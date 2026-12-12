@@ -4489,6 +4489,446 @@ async function main() {
     // ax263 old-domain invite tapped in chat routes in-app
     check('ax263 linkify rewrites old/new domain #g/#d links to in-app fragment',
       HTML.includes('(?:x-group|global-chat)')&&HTML.includes('href=mOwn[1]'));
+
+    // ax264-ax269 direct P2P file transfer (no upload)
+    {
+      const pa=loadApp({seedLocalStorage:{gc_display_name:'P2pUser'}}); const pc2=pa.ctx;
+      const gid=pc2.createGroup('P2P Room'); pc2.switchGroup(gid);
+      const room=pc2.currentGroupId;
+      const sig=(over)=>Object.assign({type:'p2p-signal',v:1,id:'sig_'+Math.random().toString(36).slice(2,10),
+        fromId:'peer1',name:'PeerOne',ts:pc2.Date.now(),_room:room,p2pKind:'offer',
+        p2pSid:'sidtest1234567890',p2pTo:'',fileName:'movie.mkv',fileSize:1234567,fileType:'video/x-matroska'},over||{});
+      const queued=()=>pc2.sendQueue.map(e=>e.m).filter(m=>m&&m.type==='p2p-signal');
+
+      // ax264 attach option exists (menu button + own picker + label)
+      pc2.applyStaticI18n();
+      check('ax264 attach menu has Send directly (no upload) + p2p picker',
+        HTML.includes('id="attachP2pBtn"')&&HTML.includes('id="p2pFileInput"')
+        &&HTML.includes("attachP2pBtn:'p2pSendDirect'")
+        &&pc2.$('attachP2pBtn').textContent.includes('Send directly (no upload)'));
+
+      // ax265 signalling sanitize: SDP CRLF kept, junk stripped/bounded
+      const clean=pc2.sanitizeMessage(sig({p2pKind:'sdp-offer',p2pTo:'me1',p2pSdp:'v=0\r\no=- 1 2 IN IP4 0.0.0.0\r\n',
+        p2pIce:['{"c":"candidate:x"}','bad\nice',42],p2pHash:'a'.repeat(64),text:'leak',replyTo:{id:'x',sender:'y',snippet:'z'}}));
+      const bad=pc2.sanitizeMessage(sig({p2pKind:'evil',p2pSid:'x!',p2pHash:'nope',p2pSdp:'v=0evil'}));
+      const plain=pc2.sanitizeMessage({type:'text',id:'t_p2p',fromId:'peer1',name:'P',ts:pc2.Date.now(),text:'hi',p2pKind:'offer',p2pSdp:'v=0'});
+      check('ax265 p2p-signal sanitize keeps bounded SDP/ICE/hash, strips text/reply/junk, non-signal loses p2p fields',
+        clean&&clean.p2pSdp.includes('\r\n')&&clean.p2pIce.length===1&&clean.p2pHash==='a'.repeat(64)
+        &&clean.text===''&&!clean.replyTo
+        &&bad&&bad.p2pKind===''&&bad.p2pSid===''&&bad.p2pHash===''&&bad.p2pSdp===''
+        &&plain&&!('p2pKind' in plain)&&!('p2pSdp' in plain));
+
+      // ax266 chunk/progress/backpressure helpers + SHA-256 + STUN-only
+      const plan=pc2.p2pChunkPlan(200000);
+      const hash=await pc2.p2pSha256Hex({size:3,arrayBuffer:async()=>new Uint8Array([97,98,99]).buffer});
+      check('ax266 64KiB chunk plan, progress, bufferedAmount backpressure, SHA-256, STUN-only config',
+        pc2.P2P_CHUNK_BYTES===65536
+        &&plan.map(x=>x.length).join(',')==='65536,65536,65536,3392'
+        &&pc2.p2pChunkPlan(0).length===0
+        &&pc2.p2pProgress(50,200).pct===25&&pc2.p2pProgress(999,200).pct===100
+        &&pc2.p2pShouldSend(0,false,false)===true
+        &&pc2.p2pShouldSend(pc2.P2P_BUFFER_HIGH+1,false,false)===false
+        &&pc2.p2pShouldSend(0,true,false)===false&&pc2.p2pShouldSend(0,false,true)===false
+        &&hash===sha256hex(Buffer.from('abc'))
+        &&/P2P_STUN=\{iceServers:\[\{urls:'stun:stun\.l\.google\.com:19302'\}/.test(HTML)
+        &&!/P2P_STUN=[^;]*turn:/.test(HTML)
+        &&HTML.includes('showSaveFilePicker')&&HTML.includes('p2pMemoryNote'));
+
+      // ax267 accept/decline/taken + group first-to-accept locks sender
+      const beforeMsgs=pc2.messages.length;
+      pc2.addMessage(sig({id:'sig_offer1'}));
+      const sess1=pc2.p2pSession('sidtest1234567890');
+      const card1=pc2.$('messages').querySelector('[data-p2p-card="sidtest1234567890"]');
+      const promptOk=!!sess1&&sess1.state==='incoming'&&!!card1
+        &&card1.textContent.includes('movie.mkv')&&card1.textContent.includes('PeerOne')
+        &&card1.textContent.includes('First to accept')
+        &&!!card1.querySelector('[data-p2p-act="accept"]')&&!!card1.querySelector('[data-p2p-act="decline"]');
+      pc2.p2pDecline('sidtest1234567890');
+      const declined=sess1.state==='declined'&&queued().some(m=>m.p2pKind==='decline'&&m.p2pTo==='peer1');
+      pc2.addMessage(sig({id:'sig_offer2',p2pSid:'sidtest2222222222'}));
+      const sess2=pc2.p2pSession('sidtest2222222222');
+      await pc2.p2pAccept('sidtest2222222222');
+      const accepted=sess2.state==='accepting'&&queued().some(m=>m.p2pKind==='accept'&&m.p2pSid==='sidtest2222222222');
+      pc2.p2pHandleSignal(sig({id:'sig_taken1',p2pSid:'sidtest2222222222',p2pKind:'taken',p2pWinner:'someoneelse'}),room);
+      const taken=sess2.state==='taken';
+      // sender side: first accepter locks, second is told taken
+      pc2.RTCPeerConnection=class{
+        constructor(cfg){ this.config=cfg; this.iceGatheringState='complete'; this.localDescription=null; this.remoteDescription=null; }
+        createDataChannel(){ return {readyState:'connecting',bufferedAmount:0,send(){},close(){},addEventListener(){},removeEventListener(){}}; }
+        async createOffer(){ return {type:'offer',sdp:'v=0\r\nfake'}; }
+        async setLocalDescription(d){ this.localDescription=d; }
+        async setRemoteDescription(d){ this.remoteDescription=d; }
+        async addIceCandidate(){}
+        addEventListener(){}
+        close(){}
+      };
+      const fakeBuf=new Uint8Array([1,2,3]).buffer;
+      const outSess=pc2.p2pStartDirect({name:'out.bin',size:3,type:'application/octet-stream',
+        arrayBuffer:async()=>fakeBuf,slice:(a,b)=>({arrayBuffer:async()=>fakeBuf.slice(a,b)})});
+      await pa.flush();
+      const offered=outSess&&outSess.state==='offered'&&queued().some(m=>m.p2pKind==='offer'&&m.p2pSid===outSess.sid&&m.p2pHash===sha256hex(Buffer.from([1,2,3])));
+      pc2.p2pHandleSignal(sig({id:'sig_acc_a',p2pSid:outSess.sid,p2pKind:'accept',fromId:'peerA',name:'Ann',p2pTo:pc2.myId}),room);
+      await pa.flush();
+      const locked=outSess.peerId==='peerA'&&outSess.state==='connecting'
+        &&queued().some(m=>m.p2pKind==='taken'&&m.p2pWinner==='peerA')
+        &&queued().some(m=>m.p2pKind==='sdp-offer'&&m.p2pTo==='peerA'&&m.p2pSdp.includes('v=0'));
+      pc2.p2pHandleSignal(sig({id:'sig_acc_b',p2pSid:outSess.sid,p2pKind:'accept',fromId:'peerB',name:'Bob',p2pTo:pc2.myId}),room);
+      const secondIgnored=outSess.peerId==='peerA';
+      // stale + wrong-peer + unverified signals are ignored
+      const staleIgnored=pc2.p2pHandleSignal(sig({id:'sig_stale',p2pSid:'sidstale12345678',ts:pc2.Date.now()-10*60*1000}),room)===false
+        &&!pc2.p2pSession('sidstale12345678');
+      const wrongPeerIgnored=pc2.p2pHandleSignal(sig({id:'sig_wrongpeer',p2pSid:outSess.sid,p2pKind:'cancel',fromId:'peerB',p2pTo:pc2.myId}),room)===false
+        &&outSess.state==='connecting';
+      check('ax267 accept prompt (name/size/sender, first-to-accept), decline, accept, taken, sender locks first accepter, stale/wrong-peer ignored',
+        promptOk&&declined&&accepted&&taken&&offered&&locked&&secondIgnored&&staleIgnored&&wrongPeerIgnored);
+
+      // ax268 Hindi parity for every p2p key + Hindi card/button
+      const p2pKeys=Object.keys(pc2.STRINGS.en).filter(k=>k.indexOf('p2p')===0);
+      const hiOk=p2pKeys.length>=25&&p2pKeys.every(k=>typeof pc2.STRINGS.hi[k]==='string'
+        &&/[\u0900-\u097F]/.test(pc2.STRINGS.hi[k])&&pc2.STRINGS.hi[k]!==pc2.STRINGS.en[k]);
+      pc2.setLanguage('hi'); pc2.applyStaticI18n();
+      const hindiBtn=pc2.$('attachP2pBtn').textContent.includes(pc2.STRINGS.hi.p2pSendDirect);
+      const hindiCard=pc2.p2pCardHtml(sess1).includes(pc2.STRINGS.hi.p2pTitle);
+      pc2.setLanguage('en'); pc2.applyStaticI18n();
+      check('ax268 Hindi parity all p2p keys + Hindi attach label/card',
+        hiOk&&hindiBtn&&hindiCard
+        &&Object.keys(pc2.STRINGS.en).length===Object.keys(pc2.STRINGS.hi).length);
+
+      // ax269 signalling never becomes a bubble / history / unread
+      const msgsBefore2=pc2.messages.length;
+      pc2.addMessage(sig({id:'sig_nobubble',p2pSid:'sidnobubble12345'}));
+      const stored=pc2.storeMessageInRoom(room,sig({id:'sig_nostore',p2pSid:'sidnostore123456'}));
+      const wrap=pc2.buildMessageWrap(pc2.sanitizeMessage(sig({id:'sig_wrap'})),null);
+      const histRaw=pa.ls('gc_msgs_v1:'+room)||'';
+      check('ax269 p2p-signal: no bubble, not stored in history, no unread message added',
+        pc2.messages.length===msgsBefore2&&pc2.messages.length===beforeMsgs
+        &&stored===false
+        &&!pc2.$('messages').querySelector('.msg[data-mid="sig_nobubble"]')
+        &&wrap.frag.children.length===0
+        &&!String(histRaw).includes('sidnobubble12345')
+        &&HTML.includes("if(m.type==='p2p-signal'){ try{ p2pHandleSignal(m, currentGroupId); }"));
+    }
+    // ax270 split expense: equal/custom paise-exact math + creator modal
+    {
+      const a = r5App(); const c = a.ctx;
+      const eq = c.splitEqualPaise(10000, [{id:'peer1',name:'Ram'},{id:c.myId,name:'Me'},{id:'peer2',name:'Sita'}], c.myId);
+      const math = eq[0].id === c.myId && eq.map(x=>x.paise).join(',') === '3334,3333,3333'
+        && c.parseRupeesPaise('1,234.5') === 123450 && c.parseRupeesPaise('10.005') === 0
+        && c.parseRupeesPaise('0') === 0 && c.fmtRupees(123450) === '₹1,234.50';
+      c.peers = { peer1:{name:'Ram', lastSeen:2}, peer2:{name:'Sita', lastSeen:1} };
+      c.openExpenseModal();
+      c.$('expenseTitleInput').value = 'Dinner';
+      c.$('expenseAmountInput').value = '100';
+      c.createExpense();
+      const m1 = c.messages.find(m => m.type === 'expense');
+      const equalOk = !!m1 && m1.title === 'Dinner' && m1.expense.amountPaise === 10000
+        && m1.expense.paidById === c.myId && m1.expense.shares.length === 3
+        && m1.expense.shares.reduce((s,x)=>s+x.paise,0) === 10000;
+      c.openExpenseModal();
+      c.$('expenseTitleInput').value = 'Taxi';
+      c.$('expenseAmountInput').value = '90';
+      c.$('expenseCustomToggle').checked = true;
+      c.renderExpenseMembers();
+      const box = c.$('expenseMembers');
+      box.querySelector('[data-exp-share="'+c.myId+'"]').value = '10';
+      box.querySelector('[data-exp-share="peer1"]').value = '30';
+      box.querySelector('[data-exp-share="peer2"]').value = '40';
+      const before = c.messages.length;
+      c.createExpense();
+      const mismatch = c.messages.length === before && c.$('expenseError').style.display === 'block';
+      box.querySelector('[data-exp-share="peer2"]').value = '50';
+      c.createExpense();
+      const m2 = c.messages.filter(m => m.type === 'expense')[1];
+      const customOk = !!m2 && m2.expense.shares.reduce((s,x)=>s+x.paise,0) === 9000
+        && m2.expense.shares.find(x=>x.id==='peer2').paise === 5000;
+      check('ax270 split expense equal (remainder to payer) + custom shares paise-exact; mismatch blocked', math && equalOk && mismatch && customOk);
+    }
+    // ax271 balances + fewest-transfers simplification
+    {
+      const a = r5App(); const c = a.ctx;
+      const msgs = [
+        {id:'e1',type:'expense',fromId:'a1',name:'Asha',title:'Dinner',expense:{amountPaise:30000,paidById:'a1',paidByName:'Asha',shares:[{id:'a1',name:'Asha',paise:10000},{id:'b1',name:'Bala',paise:10000},{id:'c1',name:'Chet',paise:10000}]}},
+        {id:'e2',type:'expense',fromId:'b1',name:'Bala',title:'Taxi',expense:{amountPaise:9000,paidById:'b1',paidByName:'Bala',shares:[{id:'a1',name:'Asha',paise:3000},{id:'b1',name:'Bala',paise:3000},{id:'c1',name:'Chet',paise:3000}]}},
+        {id:'e3',type:'expense',fromId:'c1',name:'Chet',title:'Tea',expense:{amountPaise:6000,paidById:'c1',paidByName:'Chet',shares:[{id:'a1',name:'Asha',paise:2000},{id:'c1',name:'Chet',paise:4000}]}},
+      ];
+      const bal = c.expenseBalances(msgs);
+      const tr = c.simplifyTransfers(bal.net, bal.names);
+      /* net: Asha +15000, Bala -4000, Chet -11000 -> 2 transfers, not 6 pairwise */
+      const ok = bal.net.a1 === 15000 && bal.net.b1 === -4000 && bal.net.c1 === -11000
+        && tr.length === 2 && tr.every(t => t.toId === 'a1')
+        && tr.reduce((s,t)=>s+t.amountPaise,0) === 15000
+        && c.simplifyTransfers({x:0,y:0}, {}).length === 0;
+      check('ax271 balances net per person; simplification is fewest transfers (2, not pairwise)', ok);
+    }
+    // ax272 UPI deep link + QR + copy + zero-custody copy
+    {
+      const a = r5App(); const c = a.ctx;
+      const link = c.upiPayLink('ram.k@okhdfcbank', 12345, 'X Group');
+      const linkOk = link === 'upi://pay?pa=ram.k%40okhdfcbank&am=123.45&cu=INR&tn=X%20Group'
+        && c.upiPayLink('not a upi', 100) === '' && c.upiPayLink('ram@okbank', 0) === ''
+        && !!c.qrEncode(link);
+      c.messages.push({id:'e272',type:'expense',fromId:'peer1',name:'Ram',ts:c.Date.now(),title:'Dinner',
+        expense:{amountPaise:20000,paidById:'peer1',paidByName:'Ram',paidByUpi:'ram.k@okhdfcbank',
+          shares:[{id:'peer1',name:'Ram',paise:10000},{id:c.myId,name:'Me',paise:10000}]}});
+      c.renderAll();
+      const card = bubble(c,'e272');
+      const cardOk = !!card && card.textContent.includes('Dinner') && card.textContent.includes('₹200')
+        && card.textContent.includes('Paid by Ram') && !!card.querySelector('[data-exp-settle]')
+        && !!card.querySelector('[data-exp-balances]');
+      c.openSettleForExpense('e272');
+      const pay = c.$('settlePayLink');
+      const settleOk = !!pay && pay.getAttribute('href').replace(/&amp;/g,'&') === 'upi://pay?pa=ram.k%40okhdfcbank&am=100.00&cu=INR&tn=X%20Group'
+        && c.$('settleBody').textContent.includes('ram.k@okhdfcbank')
+        && !!c.$('settleCopyUpiBtn')
+        && c.$('settleNote').textContent === 'X Group never touches money — pay in your UPI app, then mark paid.'
+        && c.$('settleQrWrap').style.display === 'block';
+      check('ax272 UPI link format + QR shown + copy UPI + expense/settle cards + zero-custody copy', linkOk && cardOk && settleOk);
+    }
+    // ax273 sanitize expense/settle whitelist
+    {
+      const a = r5App(); const c = a.ctx;
+      const good = c.sanitizeMessage({id:'x1',type:'expense',fromId:'peer1',name:'Ram',ts:c.Date.now(),title:'Dinner',
+        expense:{amountPaise:10000,paidById:'peer1',paidByName:'Ram',paidByUpi:'ram@okbank',evil:'x',
+          shares:[{id:'peer1',name:'Ram',paise:5000},{id:'peer2',name:'Sita',paise:5000}]}, settle:{phase:'paid'}});
+      const badSum = c.sanitizeMessage({id:'x2',type:'expense',fromId:'peer1',name:'Ram',ts:c.Date.now(),title:'X',
+        expense:{amountPaise:10000,paidById:'peer1',paidByName:'Ram',shares:[{id:'peer1',name:'Ram',paise:1}]}});
+      const dup = c.sanitizeMessage({id:'x3',type:'expense',fromId:'peer1',name:'Ram',ts:c.Date.now(),title:'X',
+        expense:{amountPaise:10000,paidById:'peer1',paidByName:'Ram',shares:[{id:'peer1',name:'Ram',paise:5000},{id:'peer1',name:'Ram',paise:5000}]}});
+      const badUpi = c.sanitizeMessage({id:'x4',type:'expense-settle',fromId:'peer1',name:'Ram',ts:c.Date.now(),
+        settle:{fromId:'peer1',fromName:'Ram',toId:'peer2',toName:'Sita',amountPaise:500,phase:'paid',upiId:'javascript:alert(1)'}});
+      const badPhase = c.sanitizeMessage({id:'x5',type:'expense-settle',fromId:'peer1',name:'Ram',ts:c.Date.now(),
+        settle:{fromId:'peer1',fromName:'Ram',toId:'peer2',toName:'Sita',amountPaise:500,phase:'stolen'}});
+      const text = c.sanitizeMessage({id:'x6',type:'text',fromId:'peer1',name:'Ram',ts:c.Date.now(),text:'hi',
+        expense:{amountPaise:1,paidById:'peer1',shares:[{id:'peer1',paise:1}]}, settle:{phase:'paid'}});
+      const ok = !!good && good.expense.paidByUpi === 'ram@okbank' && !('evil' in good.expense) && !('settle' in good)
+        && badSum === null && dup === null && !!badUpi && !('upiId' in badUpi.settle)
+        && badPhase === null && !!text && !('expense' in text) && !('settle' in text);
+      check('ax273 sanitize: expense/settle validated whole (sum, dup, phase, UPI), stripped from other types', ok);
+    }
+    // ax274 Hindi parity for expense strings
+    {
+      const keys = ['splitExpense','expenseAmount','expensePaidBy','expenseSplitAmong','expenseCustomShares','balances','settleUp','payViaUpi','copyUpiId','markPaid','confirmReceived','requestViaUpi','myUpiId','expenseNoMoney','balanceAllSettled'];
+      const hiOk = keys.every(k => typeof c.STRINGS.hi[k] === 'string' && /[\u0900-\u097F]/.test(c.STRINGS.hi[k]));
+      const enK = Object.keys(c.STRINGS.en), hiK = Object.keys(c.STRINGS.hi);
+      const a = r5App(); const c2 = a.ctx;
+      c2.setLanguage('hi');
+      const uiOk = c2.$('attachExpenseBtn').textContent.includes('ख़र्च')
+        && c2.$('metaBalancesBtn').textContent.includes('हिसाब');
+      check('ax274 Hindi parity expense keys + attach/balances labels in Hindi', hiOk && enK.length === hiK.length && uiOk);
+    }
+    // ax275 mark-paid -> receiver confirms state + balances move only then
+    {
+      const a = r5App(); const c = a.ctx;
+      const exp = {id:'e275',type:'expense',fromId:'peer1',name:'Ram',ts:c.Date.now(),title:'Dinner',
+        expense:{amountPaise:20000,paidById:'peer1',paidByName:'Ram',paidByUpi:'ram@okbank',
+          shares:[{id:'peer1',name:'Ram',paise:10000},{id:c.myId,name:'Me',paise:10000}]}};
+      c.messages.push(exp); c.renderAll();
+      c.openSettleForExpense('e275');
+      c.markPaid();
+      const paid = c.messages.find(m => m.type === 'expense-settle' && m.settle.phase === 'paid');
+      let bal = c.expenseBalances();
+      const pendingOk = !!paid && paid.fromId === c.myId && paid.settle.expenseId === 'e275'
+        && bal.pending.length === 1 && bal.net[c.myId] === -10000
+        && c.expenseSettleState('e275', c.myId).state === 'pending';
+      c.renderAll();
+      const waiting = bubble(c,'e275').textContent.includes('waiting for Ram to confirm');
+      /* A forged confirm from the payer does not count; the receiver's does, once. */
+      const forged = {id:'s275f',type:'expense-settle',fromId:c.myId,name:'Me',ts:c.Date.now(),
+        settle:{fromId:c.myId,fromName:'Me',toId:'peer1',toName:'Ram',amountPaise:10000,phase:'confirmed',refId:paid.id,expenseId:'e275'}};
+      const real = {id:'s275r',type:'expense-settle',fromId:'peer1',name:'Ram',ts:c.Date.now(),
+        settle:{fromId:c.myId,fromName:'Me',toId:'peer1',toName:'Ram',amountPaise:10000,phase:'confirmed',refId:paid.id,expenseId:'e275'}};
+      const dupe = {id:'s275d',type:'expense-settle',fromId:'peer1',name:'Ram',ts:c.Date.now(),
+        settle:{fromId:c.myId,fromName:'Me',toId:'peer1',toName:'Ram',amountPaise:10000,phase:'confirmed',refId:paid.id,expenseId:'e275'}};
+      bal = c.expenseBalances([...c.messages, forged]);
+      const forgedIgnored = bal.net[c.myId] === -10000 && bal.pending.length === 1;
+      bal = c.expenseBalances([...c.messages, forged, real, dupe]);
+      const confirmedOk = bal.net[c.myId] === 0 && bal.net.peer1 === 0 && bal.pending.length === 0;
+      c.messages.push(real); c.renderAll();
+      const settledCard = bubble(c,'e275').textContent.includes('Settled');
+      check('ax275 mark paid pending (balance unmoved) -> receiver confirms once, forged/double confirm ignored',
+        pendingOk && waiting && forgedIgnored && confirmedOk && settledCard);
+    }
+    // ax276 folders: create via ＋ chip, duplicate/empty rejected, name+folder caps
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:'gc-aaaaaaaaaa',name:'Alpha',logo:'',joinedAt:2},{id:'gc-bbbbbbbbbb',name:'Beta',logo:'',joinedAt:3}])}});
+      const c=a.ctx; c.renderHomeList();
+      c.$('homeFolderAddBtn').click();
+      c.$('folderNameInput').value='  Work  ';
+      c.$('folderModalBg').querySelector('[data-folder-save]').click();
+      const work=c.chatFolders[0];
+      const created=!!work&&work.name==='Work'&&c.homeFilter==='folder:'+work.id
+        &&!!c.$('homeFilters').querySelector('[data-home-folder="'+work.id+'"]')
+        &&c.$('homeEmptyNote').textContent.includes('Work');
+      c.$('homeFolderAddBtn').click();
+      c.$('folderNameInput').value='work';
+      c.$('folderModalBg').querySelector('[data-folder-save]').click();
+      const dupRejected=c.chatFolders.length===1&&c.$('toast').textContent.includes('already exists')
+        &&c.$('folderModalBg').parentNode!==null;
+      c.$('folderNameInput').value='   ';
+      c.$('folderModalBg').querySelector('[data-folder-save]').click();
+      const emptyRejected=c.chatFolders.length===1&&c.$('toast').textContent.includes('name first');
+      c.$('folderModalBg').querySelector('[data-folder-cancel]').click();
+      const long=c.createChatFolder('z'.repeat(30));
+      const nameCap=!!long&&long.name.length===24; c.deleteChatFolder(long.id);
+      for(let i=c.chatFolders.length;i<12;i++) c.createChatFolder('F'+i);
+      const capOk=c.chatFolders.length===12&&c.createChatFolder('OneTooMany')===null;
+      c.renderHomeList(); c.$('homeFolderAddBtn').click();
+      const capToast=c.$('toast').textContent.includes('up to 12');
+      check('ax276 folder create via + chip selects it + empty state; duplicate/empty names rejected; 24-char and 12-folder caps',
+        created&&dupRejected&&emptyRejected&&nameCap&&capOk&&capToast);
+    }
+    // ax277 folders: long-press chip manage, rename, delete confirm (chats kept, filter resets)
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:'gc-aaaaaaaaaa',name:'Alpha',logo:'',joinedAt:2},{id:'gc-bbbbbbbbbb',name:'Beta',logo:'',joinedAt:3}])}});
+      const c=a.ctx;
+      const f=c.createChatFolder('Work'); c.setChatInFolder(f.id,'gc-aaaaaaaaaa',true);
+      c.homeFilter='folder:'+f.id; c.renderHomeList();
+      let chip=c.$('homeFilters').querySelector('[data-home-folder="'+f.id+'"]');
+      chip.dispatch('pointerdown',{}); a.tick(500);
+      const manageOpen=c.$('folderModalBg').innerHTML.includes('Rename folder');
+      chip.click();
+      const clickSuppressed=c.homeFilter==='folder:'+f.id&&c.$('folderModalBg').parentNode!==null;
+      c.$('folderModalBg').querySelector('[data-folder-rename]').click();
+      const prefilled=c.$('folderNameInput').value==='Work';
+      c.$('folderNameInput').value='Family';
+      c.$('folderModalBg').querySelector('[data-folder-save]').click();
+      c.renderHomeList();
+      chip=c.$('homeFilters').querySelector('[data-home-folder="'+f.id+'"]');
+      const renamed=c.folderById(f.id).name==='Family'&&chip.textContent.includes('Family');
+      chip.dispatch('contextmenu',{preventDefault(){}});
+      c.$('folderModalBg').querySelector('[data-folder-delete]').click();
+      const confirmShown=c.$('confirmSheetBg').textContent.includes('Family')
+        &&c.$('confirmSheetBg').textContent.includes('not deleted');
+      c.$('confirmSheetBg').querySelector('[data-confirm-no]').click();
+      const keptOnCancel=!!c.folderById(f.id);
+      c.$('folderModalBg').querySelector('[data-folder-delete]').click();
+      c.$('confirmSheetBg').querySelector('[data-confirm-yes]').click();
+      c.renderHomeList();
+      const deleted=!c.folderById(f.id)&&c.homeFilter==='all'
+        &&c.$('homeList').innerHTML.includes('Alpha')&&c.$('homeList').innerHTML.includes('Beta')
+        &&!c.$('homeFilters').querySelector('[data-home-folder="'+f.id+'"]');
+      check('ax277 long-press/context-menu chip manages folder; rename works; delete needs confirm, chats kept, filter resets to All',
+        manageOpen&&clickSuppressed&&prefilled&&renamed&&confirmShown&&keptOnCancel&&deleted);
+    }
+    // ax278 folders: assign via home row menu checkboxes, chat in multiple folders, unassign
+    {
+      const dmRoom='dm-'+'a'.repeat(24)+'-'+'b'.repeat(24);
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:'gc-aaaaaaaaaa',name:'Alpha',logo:'',joinedAt:2}]),
+        gc_dms_v1:JSON.stringify([{roomId:dmRoom,peerPub:'c'.repeat(64),name:'DmPeer',logo:'',code:'',country:'',joinedAt:4}])}});
+      const c=a.ctx;
+      const f1=c.createChatFolder('Work'), f2=c.createChatFolder('Family');
+      c.renderHomeList(); c.openHomeRowMenu('gc-aaaaaaaaaa','group','',0,0);
+      c.$('homeRowFolderBtn').click();
+      const boxes=c.$('folderModalBg').querySelectorAll('[data-folder-check]');
+      const assignOpen=c.$('folderModalBg').textContent.includes('Add to folder')&&boxes.length===2
+        &&boxes.every(b=>b.checked===false);
+      boxes.forEach(b=>{ b.checked=true; b.dispatch('change',{}); });
+      const multi=c.folderById(f1.id).chats.includes('gc-aaaaaaaaaa')
+        &&c.folderById(f2.id).chats.includes('gc-aaaaaaaaaa');
+      const box1=c.$('folderModalBg').querySelector('[data-folder-check="'+f1.id+'"]');
+      box1.checked=false; box1.dispatch('change',{});
+      const unassigned=!c.folderById(f1.id).chats.includes('gc-aaaaaaaaaa')
+        &&c.folderById(f2.id).chats.includes('gc-aaaaaaaaaa');
+      c.$('folderModalBg').querySelector('[data-folder-done]').click();
+      c.openHomeRowMenu(dmRoom,'dm','c'.repeat(64),0,0); c.$('homeRowFolderBtn').click();
+      const dmBox=c.$('folderModalBg').querySelector('[data-folder-check="'+f1.id+'"]');
+      dmBox.checked=true; dmBox.dispatch('change',{});
+      const dmAssigned=c.folderById(f1.id).chats.includes(dmRoom);
+      check('ax278 row-menu Add to folder checkboxes assign group+DM, one chat in multiple folders, uncheck unassigns',
+        assignOpen&&multi&&unassigned&&dmAssigned);
+    }
+    // ax279 folders: filter shows only assigned; unread badge; archived/pinned behaviour preserved
+    {
+      const g1='gc-aaaaaaaaaa', g2='gc-bbbbbbbbbb', g3='gc-cccccccccc', now0=1793000000000;
+      const msg=(id,ts,text)=>JSON.stringify([{id,type:'text',v:1,fromId:'peer1',name:'Peer',ts,text}]);
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:g1,name:'Alpha',logo:'',joinedAt:2},{id:g2,name:'Beta',logo:'',joinedAt:3},{id:g3,name:'Gamma',logo:'',joinedAt:4}]),
+        ['gc_msgs_v1:'+g1]:JSON.stringify([
+          {id:'m1',type:'text',v:1,fromId:'peer1',name:'Peer',ts:now0-2000,text:'one'},
+          {id:'m2',type:'text',v:1,fromId:'peer1',name:'Peer',ts:now0-1000,text:'two'}]),
+        ['gc_msgs_v1:'+g2]:msg('m3',now0-500,'archived unread'),
+        ['gc_msgs_v1:'+g3]:msg('m4',now0-9000,'old pinned'),
+        gc_lastread_v1:JSON.stringify({[g1]:now0-3600000,[g2]:now0-3600000,[g3]:now0}),
+      }});
+      const c=a.ctx;
+      const f=c.createChatFolder('Work');
+      [g1,g2,g3].forEach(id=>c.setChatInFolder(f.id,id,true));
+      c.homeOrgSet('archived',g2,true); c.homeOrgSet('pinned',g3,true);
+      c.homeFilter='folder:'+f.id; c.renderHomeList();
+      const html=c.$('homeList').innerHTML;
+      const chip=c.$('homeFilters').querySelector('[data-home-folder="'+f.id+'"]');
+      const badge=chip.innerHTML.includes('folder-unread">2<'); /* Beta archived: excluded */
+      const filtered=html.includes('Alpha')&&html.includes('Gamma')&&!html.includes('Beta')
+        &&html.indexOf('Gamma')<html.indexOf('Alpha'); /* pinned first inside folder */
+      c.homeShowArchived=true; c.renderHomeList();
+      const archKept=c.$('homeList').innerHTML.includes('Beta');
+      c.homeShowArchived=false;
+      const empty=c.createChatFolder('Empty');
+      c.homeFilter='folder:'+empty.id; c.renderHomeList();
+      const emptyState=c.$('homeEmptyNote').style.display==='block'
+        &&c.$('homeEmptyNote').textContent.includes('Empty')
+        &&!c.$('homeList').innerHTML.includes('Alpha');
+      check('ax279 folder filter only assigned, badge counts unread excl. archived, pinned-first + archived list preserved, plain empty state',
+        badge&&filtered&&archKept&&emptyState);
+    }
+    // ax280 folders: persistence shape, sanitised reload, delete-everything gc_ sweep covers key
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:'gc-aaaaaaaaaa',name:'Alpha',logo:'',joinedAt:2}])}});
+      const c=a.ctx;
+      const f=c.createChatFolder('Work'); c.setChatInFolder(f.id,'gc-aaaaaaaaaa',true);
+      const saved=JSON.parse(a.ls('gc_folders_v1'));
+      const shape=saved.v===1&&Array.isArray(saved.folders)&&saved.folders.length===1
+        &&saved.folders[0].id===f.id&&saved.folders[0].name==='Work'
+        &&JSON.stringify(saved.folders[0].chats)===JSON.stringify(['gc-aaaaaaaaaa']);
+      const a2=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:'gc-aaaaaaaaaa',name:'Alpha',logo:'',joinedAt:2},{id:'gc-bbbbbbbbbb',name:'Beta',logo:'',joinedAt:3}]),
+        gc_folders_v1:a.ls('gc_folders_v1')}});
+      const c2=a2.ctx; c2.homeFilter='folder:'+f.id; c2.renderHomeList();
+      const reloaded=c2.chatFolders.length===1&&c2.$('homeList').innerHTML.includes('Alpha')
+        &&!c2.$('homeList').innerHTML.includes('Beta');
+      const a3=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_folders_v1:JSON.stringify({v:1,folders:[
+          {id:'fvalid12345',name:'  Keep  ',chats:['gc-aaaaaaaaaa','junk','gc-aaaaaaaaaa']},
+          {id:'fvalid12345',name:'keep',chats:[]},
+          {name:'',chats:[]},{name:'x'.repeat(40),chats:'nope'}]})}});
+      const c3=a3.ctx;
+      const sanitised=c3.chatFolders.length===2&&c3.chatFolders[0].name==='Keep'
+        &&JSON.stringify(c3.chatFolders[0].chats)===JSON.stringify(['gc-aaaaaaaaaa'])
+        &&c3.chatFolders[1].name.length===24&&c3.chatFolders[1].chats.length===0;
+      c2.deleteRoomStorage('gc-aaaaaaaaaa');
+      const pruned=c2.folderById(f.id).chats.length===0;
+      const sweep=HTML.includes("LS_FOLDERS='gc_folders_v1'")
+        &&HTML.includes("k.indexOf('gc_')===0"); /* deleteEverythingOnDevice prefix sweep */
+      check('ax280 gc_folders_v1 shape {v,folders[{id,name,chats}]}, reload filters, corrupt entries sanitised, gc_ delete sweep covers it',
+        shape&&reloaded&&sanitised&&pruned&&sweep);
+    }
+    // ax281 folders: Hindi parity EN+HI and Hindi UI renders
+    {
+      const keys=['newFolder','createFolder','renameFolder','deleteFolder','deleteFolderTitle','deleteFolderBody','folderDeleted','addToFolder','folderName','folderEmpty','noFoldersYet','folderNameTaken','folderNameNeeded','folderLimit','folderChipHint'];
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser',
+        gc_groups_v1:JSON.stringify([{id:'gc-aaaaaaaaaa',name:'Alpha',logo:'',joinedAt:2}])}});
+      const c=a.ctx;
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      const f=c.createChatFolder('Work');
+      c.setLanguage('hi'); c.homeFilter='folder:'+f.id; c.renderHomeList();
+      const hindiUi=c.$('homeFolderAddBtn').getAttribute('aria-label')===c.STRINGS.hi.newFolder
+        &&c.$('homeEmptyNote').textContent.includes('Work')
+        &&/[\u0900-\u097F]/.test(c.$('homeEmptyNote').textContent);
+      c.openHomeRowMenu('gc-aaaaaaaaaa','group','',0,0);
+      const hindiMenu=c.$('homeRowFolderBtn').textContent.includes('फ़ोल्डर');
+      c.$('homeRowFolderBtn').click();
+      const hindiModal=/[\u0900-\u097F]/.test(c.$('folderModalBg').textContent)
+        &&c.$('folderModalBg').textContent.includes('Work'); /* folder name itself untranslated */
+      c.setLanguage('en');
+      check('ax281 folder strings EN+HI parity; Hindi plus/empty/menu/modal render, folder name untranslated',
+        parity&&hindiUi&&hindiMenu&&hindiModal);
+    }
   }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
