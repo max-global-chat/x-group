@@ -192,35 +192,26 @@ async function main() {
     check('f3b unmuting restores notifications', t.swShown.length === 2);
   }
 
-  // ------------------------------------------------ f3c mute: push subscription + fan-out + SW list
+  // ------------------------------------------------ f3c mute: single server subscription + SW list (push rework)
   {
     const t = makeApp({ newSub: fakeSub('https://push.example/me') });
-    t.ctx.vapid.pub = 'testpub'; t.ctx.vapid.priv = 'testpriv'; t.ctx.vapid.ts = t.ctx.Date.now();
     await t.ctx.Push.ensureSubscription(true);
     await t.app.flush();
     const subs = t.published.filter((p) => p.topic === t.ctx.T_PUSHSUB);
-    check('f3c the published subscription carries muted:false when unmuted',
-      subs.length >= 1 && subs[subs.length - 1].obj.muted === false);
+    check('f3c no per-room subscription is published (single server VAPID)',
+      subs.length === 0);
     if (typeof t.ctx.setRoomMuted === 'function') t.ctx.setRoomMuted(t.ctx.currentGroupId, true);
     await t.app.flush(); await t.app.flush();
-    const subs2 = t.published.filter((p) => p.topic === t.ctx.T_PUSHSUB);
-    check('f3c muting re-publishes the subscription with muted:true',
-      subs2.length > subs.length && subs2[subs2.length - 1].obj.muted === true);
     const roomsMsg = t.swMessages.filter((m) => m.type === 'gc-rooms').pop();
     check('f3c the service worker is told the muted-room list',
       !!roomsMsg && Array.isArray(roomsMsg.muted) && roomsMsg.muted.indexOf(t.ctx.currentGroupId) >= 0);
-    // Fan-out: a muted subscription is skipped, an unmuted one is POSTed to.
-    t.ctx.Push.encryptPayload = async () => new Uint8Array([1, 2, 3]);
-    t.ctx.Push.vapidAuthWith = async () => 'vapid t=x, k=y';
-    t.ctx.pushSubs = { devA: { endpoint: 'https://push.example/a', p256dh: 'p', auth: 'a', vk: 'testpub', ts: t.ctx.Date.now() } };
+    const beforeFetch = t.fetchCalls.length;
     await t.ctx.Push.fanout({ name: 'Alice', type: 'text', text: 'hi' });
-    check('f3c fan-out POSTs to an unmuted subscription', t.fetchCalls.length === 1);
-    t.ctx.pushSubs.devA.muted = true;
-    await t.ctx.Push.fanout({ name: 'Alice', type: 'text', text: 'hi' });
-    check('f3c fan-out skips a muted subscription', t.fetchCalls.length === 1);
-    const store = {};
-    const ok = t.ctx.ingressSubInto(store, { id: 'devB', sub: { endpoint: 'https://push.example/b', keys: { p256dh: 'p', auth: 'a' } }, vk: 'testpub', ts: t.ctx.Date.now(), muted: true });
-    check('f3c a learned subscription keeps its muted flag', ok === true && store.devB && store.devB.muted === true);
+    check('f3c peer fan-out is gone (server fans out, generic payload)',
+      t.fetchCalls.length === beforeFetch);
+    t.ctx.Push.ingressSub({ id: 'devB', sub: { endpoint: 'https://push.example/b', keys: { p256dh: 'p', auth: 'a' } }, ts: t.ctx.Date.now(), muted: true });
+    check('f3c legacy peer subscriptions are dropped',
+      Object.keys(t.ctx.pushSubs || {}).length === 0 && typeof t.ctx.ingressSubInto === 'undefined');
     const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
     check('f3c the service worker drops pushes for muted rooms before showing or badging',
       swSrc.includes('pushMutedRooms') && swSrc.includes('pushMutedRooms.indexOf(data.g) >= 0'));
