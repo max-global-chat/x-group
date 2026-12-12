@@ -399,8 +399,12 @@
   .empty-room-card .empty-room-actions .btn{flex:1 1 130px;}
   /* Home organisation: filter chips, pinned/archived/marked-unread */
   #homeFilters{display:flex; gap:8px; padding:10px 12px 2px; flex:0 0 auto; overflow-x:auto;}
-  .home-filter{border:1px solid var(--border); background:var(--surface); color:var(--wa-text); border-radius:10px; padding:7px 14px; font-size:calc(13.5px * var(--font-scale)); font-weight:600; cursor:pointer; min-height:36px; white-space:nowrap;}
+  .home-filter{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; border:1px solid var(--border); background:var(--surface); color:var(--wa-text); border-radius:10px; padding:7px 14px; font-size:calc(13.5px * var(--font-scale)); font-weight:600; cursor:pointer; min-height:36px; white-space:nowrap; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;}
   .home-filter.active{background:var(--wa-green-light); color:#fff; border-color:var(--wa-green-light);}
+  .folder-unread{min-width:20px; height:20px; border-radius:10px; padding:0 5px; background:#f2a93b; color:#2a1a00; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center;}
+  .folder-check-row{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; box-sizing:border-box; margin-top:8px; padding:8px 12px; border-radius:12px; background:var(--surface-2); color:var(--wa-text); font-size:15px; font-weight:600; cursor:pointer;}
+  .folder-check-row input{width:20px; height:20px; flex:0 0 auto; accent-color:var(--wa-green-light);}
+  .folder-check-name{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
   .chat-row.marked-unread .chat-name{font-weight:800;}
   .chat-row.marked-unread .chat-preview{color:var(--wa-text); font-weight:600;}
   .chat-unread-dot{flex:0 0 auto; width:10px; height:10px; border-radius:4px; background:#f2a93b;}
@@ -769,6 +773,14 @@
   .progress > div{height:100%; background:var(--wa-teal); width:0%;}
   .p2p-note{font-size:12px; color:var(--note-text); background:var(--note-bg); border-radius:6px; padding:5px 8px; margin-top:6px;}
   .p2p-note svg{width:14px; height:14px; vertical-align:-2px;}
+  /* Direct P2P transfer card: ephemeral, in-chat, theme-var driven (dark-safe). */
+  .p2p-card{align-self:center; width:min(92%,420px); margin:8px auto; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--modal-bg); color:var(--wa-text); box-shadow:0 2px 10px rgba(0,0,0,.12);}
+  .p2p-card .p2p-title{font-weight:700; font-size:15px; overflow-wrap:anywhere;}
+  .p2p-card .p2p-sub{font-size:13px; color:var(--wa-muted); margin-top:3px; overflow-wrap:anywhere;}
+  .p2p-card .p2p-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  .p2p-card .p2p-actions .dl-btn{min-height:44px;}
+  .p2p-card .p2p-ghost{background:var(--surface-2); color:var(--wa-text);}
+  .p2p-card .progress{display:block;}
   /* ---------- WhatsApp-style hosted video ---------- */
   .hosted-thumb-wrap{position:relative; border-radius:8px; overflow:hidden; background:#000; cursor:pointer; min-height:120px;}
   .hosted-thumb{width:100%; max-width:100%; height:auto; max-height:60vh; object-fit:contain; display:block; border-radius:8px;}
@@ -1099,6 +1111,24 @@
   .check-add input{flex:1 1 auto; min-width:0; border:1px solid var(--border); border-radius:10px; padding:9px 10px; background:var(--input-bg); color:var(--wa-text); outline:none;}
   .check-add button{flex:0 0 auto; border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:10px; padding:9px 12px; font-weight:700; cursor:pointer; min-height:42px;}
   .check-full{font-size:12px; color:var(--text-dim);}
+  /* Split expense + UPI: card rows reuse surface/border vars (dark-safe). */
+  .exp-card{margin:2px 0; min-width:min(240px,100%); max-width:100%; box-sizing:border-box;}
+  .exp-title{font-weight:700; font-size:15px; line-height:1.35; overflow-wrap:anywhere;}
+  .exp-amt{font-weight:800; font-size:20px; margin:2px 0;}
+  .exp-sub{font-size:12.5px; color:var(--text-dim); margin:2px 0 8px; overflow-wrap:anywhere;}
+  .exp-row{display:flex; justify-content:space-between; gap:12px; font-size:14px; padding:5px 0; border-top:1px solid var(--border);}
+  .exp-row .exp-name{overflow-wrap:anywhere; min-width:0;}
+  .exp-row .exp-share{font-weight:700; white-space:nowrap;}
+  .exp-state{font-size:12.5px; font-weight:700; color:var(--wa-green-light); margin-top:6px;}
+  .exp-actions{display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:2px;}
+  .exp-btn{border:none; background:none; color:var(--wa-green-light); font-size:13px; font-weight:700; cursor:pointer; padding:8px 4px; min-height:40px;}
+  .exp-member{display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px; cursor:pointer;}
+  .exp-member input[type=checkbox]{width:20px; height:20px; accent-color:var(--wa-green-light); flex:0 0 auto;}
+  .exp-member .exp-mname{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
+  .exp-member input[type=text]{flex:0 0 110px; min-width:0;}
+  .exp-qr-wrap{text-align:center; margin:12px 0 4px;}
+  #settleQrCanvas{background:#fff; border-radius:8px; padding:8px; max-width:100%;}
+  .exp-upi{overflow-wrap:anywhere; font-weight:700;}
   /* ---------- Events (WhatsApp parity) ---------- */
   .ev-card{margin:2px 0;}
   .ev-title{font-weight:700; font-size:15.5px; line-height:1.35; margin-bottom:6px; overflow-wrap:anywhere;}
@@ -1559,9 +1589,11 @@
   <div id="attachMenu" role="menu">
     <button id="attachFileBtn" type="button" role="menuitem" title="Any file — photos, videos and other files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> Attach a file</button>
     <button id="attachDocBtn" type="button" role="menuitem" title="Documents such as PDF, Word or spreadsheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Send a document</button>
+    <button id="attachP2pBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> Send directly (no upload)</button>
     <button id="attachViewOnceBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> View once photo/video</button>
     <button id="attachPollBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Create a poll</button>
     <button id="attachChecklistBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 4-4"/><path d="m3 14 2 2 4-4"/><path d="M13 6h8"/><path d="M13 14h8"/><path d="M13 22h8"/></svg> Checklist</button>
+    <button id="attachExpenseBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 7h8M8 7c4 0 5 1.6 5 3.2S12 13.4 8 13.4h7M9.5 13.4 14 20"/></svg> Split expense</button>
     <button id="attachEventBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Create an event</button>
     <button id="attachAnonBtn" type="button" role="menuitem" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Ask anonymously</button>
     <button id="attachLocBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Share location</button>
@@ -1587,6 +1619,7 @@
   <!-- ===== Toast (share / copy confirmations, shown by showToast()) ===== -->
   <div id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="fileInput" hidden>
+  <input type="file" id="p2pFileInput" hidden>
   <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
 
   <!-- ===== Group info: name & logo, disappearing timer, admins — the ONLY editable settings ===== -->
@@ -1693,6 +1726,7 @@
       <div class="row">
         <button class="btn ghost" id="metaPinnedBtn">Pinned messages</button>
         <button class="btn ghost" id="metaStarredBtn">Starred messages</button>
+        <button class="btn ghost" id="metaBalancesBtn" type="button">Balances</button>
       </div>
       <div class="row">
         <button class="btn ghost" id="metaThemeBtn">Chat theme</button>
@@ -1814,6 +1848,9 @@
       <div class="row">
         <button class="btn ghost" id="myDmLinkCopyBtn" type="button">Copy my chat link</button>
       </div>
+      <label for="myUpiInput" id="myUpiLabel">Your UPI ID (optional)</label>
+      <input type="text" id="myUpiInput" maxlength="64" placeholder="name@okbank" autocomplete="off">
+      <p class="small" id="myUpiNote">Saved only on this device. It is shared in a chat only when you add an expense you paid for, or request a payment — never in your profile.</p>
       <label for="myCountrySelect">Your country</label>
       <select id="myCountrySelect"></select>
       <p class="small">Your country flag is detected from your connection (IP lookup) — we never store your address. Pick your country by hand if the flag is wrong.</p>
@@ -2262,6 +2299,59 @@
     </div>
   </div>
 
+  <!-- ===== Split expense (attach menu) =====
+       Sibling of the other sheets under #app (ax213: never nest a
+       modal-bg inside another). -->
+  <div class="modal-bg" id="expenseModalBg">
+    <div class="modal">
+      <h2 id="expenseModalTitle">Split expense</h2>
+      <label for="expenseTitleInput" id="expenseTitleLabel">Title</label>
+      <input type="text" id="expenseTitleInput" maxlength="100" placeholder="e.g. Dinner" autocomplete="off">
+      <label for="expenseAmountInput" id="expenseAmountLabel">Amount (₹)</label>
+      <input type="text" id="expenseAmountInput" inputmode="decimal" maxlength="16" placeholder="0.00" autocomplete="off">
+      <label for="expensePaidBySelect" id="expensePaidByLabel">Paid by</label>
+      <select id="expensePaidBySelect"></select>
+      <label id="expenseMembersLabel">Split among</label>
+      <div id="expenseMembers"></div>
+      <label class="poll-toggle"><input type="checkbox" id="expenseCustomToggle"> <span id="expenseCustomLabel">Custom shares</span></label>
+      <p class="small" id="expenseUpiNote"></p>
+      <p class="small" id="expenseError" style="display:none;color:var(--danger);margin-top:12px;"></p>
+      <div class="row">
+        <button class="btn ghost" id="expenseCancelBtn" type="button">Cancel</button>
+        <button class="btn primary" id="expenseCreateBtn" type="button">Split expense</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Balances (group info / expense card) ===== -->
+  <div class="modal-bg" id="balancesModalBg">
+    <div class="modal">
+      <h2 id="balancesTitle">Balances</h2>
+      <div id="balancesBody"></div>
+      <p class="small" id="balancesNote"></p>
+      <div class="row">
+        <button class="btn ghost" id="balancesCloseBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Settle up via UPI ===== -->
+  <div class="modal-bg" id="settleModalBg">
+    <div class="modal">
+      <h2 id="settleTitle">Settle up</h2>
+      <div id="settleBody"></div>
+      <div class="exp-qr-wrap" id="settleQrWrap" style="display:none">
+        <canvas id="settleQrCanvas" width="232" height="232" aria-label="QR code to pay by UPI"></canvas>
+        <p class="small" id="settleQrCaption" style="text-align:center;">Scan with your UPI app</p>
+      </div>
+      <p class="small" id="settleNote"></p>
+      <div class="row">
+        <button class="btn ghost" id="settleCancelBtn" type="button">Cancel</button>
+        <button class="btn primary" id="settleMarkPaidBtn" type="button">Mark paid</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== Who voted (poll results) ===== -->
   <div class="modal-bg" id="voteModalBg">
     <div class="modal">
@@ -2369,6 +2459,7 @@
       <button type="button" class="home-filter" data-home-filter="unread" role="tab" aria-selected="false">Unread</button>
       <button type="button" class="home-filter" data-home-filter="groups" role="tab" aria-selected="false">Groups</button>
       <button type="button" class="home-filter" data-home-filter="mentions" role="tab" aria-selected="false">Mentions</button>
+      <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
     <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Group chats and direct messages in your browser. No account, no phone number, no install.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
     <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">No account. No phone number. Just start.</p><p class="home-empty-line" id="homeEmptyHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p></div>
@@ -2378,6 +2469,7 @@
       <button id="homeRowPinBtn" type="button"><span class="menu-label">Pin to top</span></button>
       <button id="homeRowArchiveBtn" type="button"><span class="menu-label">Archive</span></button>
       <button id="homeRowUnreadBtn" type="button"><span class="menu-label">Mark as unread</span></button>
+      <button id="homeRowFolderBtn" type="button"><span class="menu-label">Add to folder…</span></button>
     </div>
     <button id="homeFab" type="button" aria-label="New chat or group" aria-haspopup="menu" aria-expanded="false">＋</button>
     <div id="homeFabMenu" role="menu" aria-label="Create new">
@@ -3403,6 +3495,7 @@ en:{
 language:'Language',languageNote:'Only on this device',chats:'Chats',chatOne:'{n} chat',chatMany:'{n} chats',
 searchPlaceholder:'Search chats, names and codes',searchHint:'Try from:"Ram" has:photo',
 filterAll:'All',filterUnread:'Unread',filterGroups:'Groups',filterMentions:'Mentions',archived:'Archived',
+newFolder:'New folder',createFolder:'Create folder',renameFolder:'Rename folder',deleteFolder:'Delete folder',deleteFolderTitle:'Delete folder “{name}”?',deleteFolderBody:'The folder is removed from this device. Its chats are not deleted.',folderDeleted:'Folder deleted. Its chats were not deleted.',addToFolder:'Add to folder…',folderName:'Folder name',folderEmpty:'No chats in “{name}” yet. Long-press a chat and choose Add to folder…',noFoldersYet:'No folders yet. Create one to group chats here.',folderNameTaken:'A folder with that name already exists.',folderNameNeeded:'Give the folder a name first.',folderLimit:'You can have up to {n} folders.',folderChipHint:'Long-press for folder options',
 archivedCountOne:'{n} chat',archivedCountMany:'{n} chats',backArchived:'‹ Archived',newGroup:'New group',newChat:'New chat',
 settings:'Settings',onlyDevice:'Only on this device',homeWelcome:'Group chats and direct messages — no account, no phone number. Create a group, start a chat, or open an invite link.',
 noChatsYet:'No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.',noArchived:'No archived chats.',
@@ -3498,6 +3591,7 @@ blockedToast:'Blocked — their messages are hidden on this device only.',unbloc
 checklistTitle:'Title',checklistTitlePlaceholder:'Checklist title',checklistItems:'Items (up to 20)',addItem:'Add item',addItemPlus:'+ Add item',
 checklistProgress:'{done} of {total} done',doneBy:'Done by {name}',checklistFull:'This checklist is full (50 items).',
 checklistNeedTitle:'Add a title for the checklist.',checklistNeedItem:'Add at least one item.',checklistItemPlaceholder:'Item {n}',
+splitExpense:'Split expense',expenseTitle:'Title',expenseTitlePlaceholder:'e.g. Dinner',expenseAmount:'Amount (₹)',expensePaidBy:'Paid by',expenseSplitAmong:'Split among',expenseCustomShares:'Custom shares',expenseNeedTitle:'Add a title for the expense.',expenseNeedAmount:'Enter an amount above ₹0, with at most 2 decimal places.',expenseNeedMembers:'Pick at least one person to split among.',expenseCustomSum:'Custom shares add up to {sum}, not {total}.',expensePaidByLine:'Paid by {name}',expenseLabel:'Expense: {title}',expenseYouOwe:'You owe {amt}',balances:'Balances',balanceYouAreOwed:'You are owed {amt}',balanceYouOwe:'You owe {amt}',balanceAllSettled:'All settled up',balanceOwesLine:'{from} owes {to} {amt}',balanceGetsLine:'{name} gets back {amt}',balanceOwesNetLine:'{name} owes {amt} in total',balancePendingTitle:'Waiting for confirmation',settleUp:'Settle up',payViaUpi:'Pay via UPI',copyUpiId:'Copy UPI ID',upiIdCopied:'UPI ID copied',markPaid:'Mark paid',markedPaidWaiting:'Marked paid — waiting for {name} to confirm',confirmReceived:'Confirm received',markReceived:'Mark received',settledDone:'Settled',settleRequestLine:'{name} requests {amt} from {from}',settlePaidLine:'{name} marked {amt} paid to {to}',settleConfirmedLine:'{name} confirmed {amt} from {from}',requestViaUpi:'Request via UPI',myUpiId:'Your UPI ID (optional)',myUpiNote:'Saved only on this device. It is shared in a chat only when you add an expense you paid for, or request a payment — never in your profile.',upiInvalid:'That UPI ID does not look right — check it, or leave it blank.',expenseNoMoney:'X Group never touches money — pay in your UPI app, then mark paid.',settleNoUpi:'{name} has not shared a UPI ID yet. Enter it here, or mark paid after paying another way.',settleTheirUpi:'Their UPI ID',expenseShareUpiNote:'If you paid and your UPI ID is set in your profile, it is shared in this chat so others can pay you.',settleScanUpi:'Scan with your UPI app',expenseShareFor:'Share for {name} in rupees',settleRequestSent:'Payment request sent',expenseTooManyMembers:'Showing the first {n} members here.',
 removeItem:'Remove item {n}',messageNotLoaded:'That message is not loaded on this device any more.',
 scheduleTitle:'Schedule message',scheduleNote:'Sends when the app is next open.',tonight:'Tonight',tomorrowMorning:'Tomorrow morning',schedule:'Schedule',
 remindNote:'Reminds you when the app is next open.',cancelReminder:'Cancel reminder',todayAt:'today {time}',tomorrowAt:'tomorrow {time}',
@@ -3574,13 +3668,15 @@ directoryChoice:'Let people find you by your ID? Your name, ID code and country 
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
 smartReplies:'Suggested replies',mentionEveryone:'Everyone in the group',photoCaption:'Add a caption (optional)',photoPreview:'Photo preview',sendPhotoTitle:'Send photo',attachFileHint:'Any file — photos, videos and other files',attachDocumentHint:'Documents such as PDF, Word or spreadsheets',replyHint:'Reply in this chat',threadHint:'Open a separate thread for replies',starHint:'Save for yourself in Starred messages',keepHint:'Keep past the disappearing timer on this device',newMessagesCount:'{n} new message{s} ↓',jumpLatestCount:'Jump to latest ({n} new)',
-toastInviteExpired:'This invite link has expired',toastGroupFull:'This group is full — about 5,000 known members. New members cannot join; existing members can still open it.',toastGroupNameFirst:'Give the group a name first.',toastGroupCreated:'Group “{name}” created — share its invite link to bring people in.',toastInviteSentOne:'Invite sent to {name}',toastInviteSentMany:'Invite sent to {n} people',toastNoInviteSent:'No invite sent — they may already be invited',toastPickPerson:'Pick at least one person first',toastUnblocked:'Unblocked — their new messages will show again.',toastMuted:'This chat is muted. Alert words in Settings can still notify you.',toastUnmuted:'This chat is unmuted.',toastChatDeleted:'Chat deleted',toastChatLinkSettingUp:'Your chat link is being set up — try again in a moment.',toastChatLinkCopied:'Your chat link copied',toastPhotoTooBig:'That photo is too big to use. Try a smaller one.',toastPhotoUnusable:'That photo could not be used. Try a smaller one.',toastGroupNameChanged:'The group name was changed by someone else just now.',toastGroupPictureChanged:'The group picture was changed by someone else just now.',toastChatStarting:'Starting your chat… please try again in a moment.',toastPdfInvalid:'That file is not a valid PDF, so it was not opened.',toastLockedKeys:'Still can’t open this message — its keys never arrived.',toastOutboxFull:'Too many unsent messages — the oldest unsent message was dropped.',toastHeldOtherChat:'Message held — it belongs to another chat and will send when you open it.',toastLocationUnavailable:'Could not read your location.',toastLocationDenied:'Could not get your location — permission was denied or is unavailable.',toastMicUnavailable:'Microphone is not available in this browser. You can still attach an audio file instead.',toastLinkCopied:'Link copied — paste it anywhere to share.',toastCopyLink:'Copy this link: {url}',toastLogoUnusable:'That image could not be used as a logo. Try a smaller photo.',toastForwarded:'Forwarded',toastOpening:'Opening…',toastVideoOpenFailed:'Could not open this video — your one view was not used.',toastNothingExport:'Nothing to export yet.',toastChatExported:'Chat exported — keep this file somewhere safe.',toastChatBackupCopied:'Chat backup copied.',toastImportedMessages:'Imported {n} message{s} into this chat.',toastCopyFailed:'Copy failed — try again.'
+toastInviteExpired:'This invite link has expired',toastGroupFull:'This group is full — about 5,000 known members. New members cannot join; existing members can still open it.',toastGroupNameFirst:'Give the group a name first.',toastGroupCreated:'Group “{name}” created — share its invite link to bring people in.',toastInviteSentOne:'Invite sent to {name}',toastInviteSentMany:'Invite sent to {n} people',toastNoInviteSent:'No invite sent — they may already be invited',toastPickPerson:'Pick at least one person first',toastUnblocked:'Unblocked — their new messages will show again.',toastMuted:'This chat is muted. Alert words in Settings can still notify you.',toastUnmuted:'This chat is unmuted.',toastChatDeleted:'Chat deleted',toastChatLinkSettingUp:'Your chat link is being set up — try again in a moment.',toastChatLinkCopied:'Your chat link copied',toastPhotoTooBig:'That photo is too big to use. Try a smaller one.',toastPhotoUnusable:'That photo could not be used. Try a smaller one.',toastGroupNameChanged:'The group name was changed by someone else just now.',toastGroupPictureChanged:'The group picture was changed by someone else just now.',toastChatStarting:'Starting your chat… please try again in a moment.',toastPdfInvalid:'That file is not a valid PDF, so it was not opened.',toastLockedKeys:'Still can’t open this message — its keys never arrived.',toastOutboxFull:'Too many unsent messages — the oldest unsent message was dropped.',toastHeldOtherChat:'Message held — it belongs to another chat and will send when you open it.',toastLocationUnavailable:'Could not read your location.',toastLocationDenied:'Could not get your location — permission was denied or is unavailable.',toastMicUnavailable:'Microphone is not available in this browser. You can still attach an audio file instead.',toastLinkCopied:'Link copied — paste it anywhere to share.',toastCopyLink:'Copy this link: {url}',toastLogoUnusable:'That image could not be used as a logo. Try a smaller photo.',toastForwarded:'Forwarded',toastOpening:'Opening…',toastVideoOpenFailed:'Could not open this video — your one view was not used.',toastNothingExport:'Nothing to export yet.',toastChatExported:'Chat exported — keep this file somewhere safe.',toastChatBackupCopied:'Chat backup copied.',toastImportedMessages:'Imported {n} message{s} into this chat.',toastCopyFailed:'Copy failed — try again.',
+p2pSendDirect:'Send directly (no upload)',p2pTitle:'Direct file transfer',p2pOfferFrom:'{name} wants to send you a file directly — no upload, device to device. Both of you must stay online.',p2pOfferGroup:'{name} offers a file directly — no upload, device to device. First to accept gets it; both of you must stay online.',p2pWaitingAccept:'Waiting for someone to accept… first to accept gets it. Keep this chat open and stay online.',p2pWaitingAcceptDm:'Waiting for them to accept… keep this chat open and stay online.',p2pAccept:'Accept',p2pDecline:'Decline',p2pPause:'Pause',p2pResume:'Resume',p2pCancel:'Cancel',p2pDismiss:'Dismiss',p2pConnecting:'Connecting directly…',p2pSending:'Sending directly… {pct}% · {done} of {total}',p2pReceiving:'Receiving directly… {pct}% · {done} of {total}',p2pPaused:'Paused',p2pDoneSent:'Sent directly ✓',p2pDoneReceived:'Received and saved ✓',p2pDoneVerified:'Received, saved, and SHA-256 verified ✓',p2pHashMismatch:'The received file does not match its SHA-256 check — it was not saved. Ask the sender to try again.',p2pHashMismatchSaved:'The received file does not match its SHA-256 check — delete the saved copy and ask the sender to try again.',p2pTaken:'Someone else accepted this file first.',p2pExpired:'This direct offer expired.',p2pDeclined:'They declined the file.',p2pCancelled:'Direct transfer cancelled.',p2pFailedNat:'Could not connect directly — the networks may block device-to-device links (NAT/firewall), or the other person went offline. Try the normal Attach a file instead.',p2pUnsupported:'Direct transfer is not supported in this browser. Use the normal Attach a file instead.',p2pNoChat:'Open a chat first, then send directly.',p2pMemoryNote:'This browser cannot save straight to a file, so the file is held in memory until it downloads — very large files may fail here.',p2pSaveNote:'You will choose where to save it when you accept.',p2pPreparing:'Preparing direct offer…',p2pAcceptedBy:'Accepted by {name} — connecting…'
 
 },
 hi:{
 language:'भाषा',languageNote:'सिर्फ़ इस डिवाइस पर',chats:'चैट',chatOne:'{n} चैट',chatMany:'{n} चैट',
 searchPlaceholder:'चैट, नाम और कोड खोजें',searchHint:'ऐसे खोजें: from:"Ram" has:photo',
 filterAll:'सभी',filterUnread:'बिना पढ़े',filterGroups:'ग्रुप',filterMentions:'मेंशन',archived:'आर्काइव',
+newFolder:'नया फ़ोल्डर',createFolder:'फ़ोल्डर बनाएँ',renameFolder:'फ़ोल्डर का नाम बदलें',deleteFolder:'फ़ोल्डर मिटाएँ',deleteFolderTitle:'फ़ोल्डर “{name}” मिटाएँ?',deleteFolderBody:'फ़ोल्डर इस डिवाइस से हट जाएगा। उसकी चैट नहीं मिटेंगी।',folderDeleted:'फ़ोल्डर मिट गया। उसकी चैट नहीं मिटीं।',addToFolder:'फ़ोल्डर में जोड़ें…',folderName:'फ़ोल्डर का नाम',folderEmpty:'“{name}” में अभी कोई चैट नहीं है। किसी चैट को दबाकर रखें और फ़ोल्डर में जोड़ें चुनें…',noFoldersYet:'अभी कोई फ़ोल्डर नहीं है। चैट रखने के लिए एक बनाएँ।',folderNameTaken:'इस नाम का फ़ोल्डर पहले से है।',folderNameNeeded:'पहले फ़ोल्डर का नाम लिखें।',folderLimit:'आप {n} तक फ़ोल्डर बना सकते हैं।',folderChipHint:'फ़ोल्डर विकल्पों के लिए दबाकर रखें',
 archivedCountOne:'{n} चैट',archivedCountMany:'{n} चैट',backArchived:'‹ आर्काइव',newGroup:'नया ग्रुप',newChat:'नई चैट',
 settings:'सेटिंग',onlyDevice:'सिर्फ़ इस डिवाइस पर',homeWelcome:'ग्रुप चैट और डायरेक्ट मैसेज — कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं। ग्रुप बनाएँ, चैट शुरू करें, या इनवाइट लिंक खोलें।',
 noChatsYet:'अभी कोई चैट नहीं है — अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से 1-to-1 चैट शुरू करें।',noArchived:'कोई आर्काइव चैट नहीं है।',
@@ -3676,6 +3772,7 @@ blockedToast:'ब्लॉक हो गया — उनके मैसेज 
 checklistTitle:'शीर्षक',checklistTitlePlaceholder:'चेकलिस्ट का शीर्षक',checklistItems:'आइटम (20 तक)',addItem:'आइटम जोड़ें',addItemPlus:'+ आइटम जोड़ें',
 checklistProgress:'{total} में से {done} हो गए',doneBy:'{name} ने किया',checklistFull:'यह चेकलिस्ट भर गई है (50 आइटम)।',
 checklistNeedTitle:'चेकलिस्ट का शीर्षक लिखें।',checklistNeedItem:'कम से कम एक आइटम जोड़ें।',checklistItemPlaceholder:'आइटम {n}',
+splitExpense:'ख़र्च बाँटें',expenseTitle:'शीर्षक',expenseTitlePlaceholder:'जैसे खाना',expenseAmount:'राशि (₹)',expensePaidBy:'किसने दिया',expenseSplitAmong:'किनमें बाँटें',expenseCustomShares:'अपने हिसाब से हिस्से',expenseNeedTitle:'ख़र्च का शीर्षक लिखें।',expenseNeedAmount:'₹0 से ज़्यादा राशि लिखें, दशमलव के बाद ज़्यादा से ज़्यादा 2 अंक।',expenseNeedMembers:'बाँटने के लिए कम से कम एक व्यक्ति चुनें।',expenseCustomSum:'हिस्सों का जोड़ {sum} है, {total} नहीं।',expensePaidByLine:'{name} ने दिया',expenseLabel:'ख़र्च: {title}',expenseYouOwe:'आपको {amt} देने हैं',balances:'हिसाब',balanceYouAreOwed:'आपको {amt} मिलने हैं',balanceYouOwe:'आपको {amt} देने हैं',balanceAllSettled:'सब हिसाब बराबर है',balanceOwesLine:'{from} को {to} को {amt} देने हैं',balanceGetsLine:'{name} को {amt} वापस मिलेंगे',balanceOwesNetLine:'{name} को कुल {amt} देने हैं',balancePendingTitle:'पुष्टि का इंतज़ार',settleUp:'हिसाब चुकाएँ',payViaUpi:'UPI से दें',copyUpiId:'UPI ID कॉपी करें',upiIdCopied:'UPI ID कॉपी हो गई',markPaid:'दिया हुआ बताएँ',markedPaidWaiting:'दिया हुआ बताया — {name} की पुष्टि का इंतज़ार है',confirmReceived:'मिलने की पुष्टि करें',markReceived:'मिला हुआ बताएँ',settledDone:'हिसाब पूरा',settleRequestLine:'{name} ने {from} से {amt} माँगे',settlePaidLine:'{name} ने {to} को {amt} दिए हुए बताए',settleConfirmedLine:'{name} ने {from} से {amt} मिलने की पुष्टि की',requestViaUpi:'UPI से माँगें',myUpiId:'आपकी UPI ID (चाहें तो)',myUpiNote:'सिर्फ़ इस डिवाइस पर सेव होती है। यह चैट में तभी साझा होती है जब आप अपना दिया ख़र्च जोड़ते हैं या भुगतान माँगते हैं — आपकी प्रोफ़ाइल में कभी नहीं।',upiInvalid:'यह UPI ID ठीक नहीं लगती — जाँचें, या खाली छोड़ दें।',expenseNoMoney:'X Group पैसे को कभी नहीं छूता — अपने UPI ऐप में दें, फिर दिया हुआ बताएँ।',settleNoUpi:'{name} ने अभी UPI ID साझा नहीं की है। यहाँ लिखें, या किसी और तरह देकर दिया हुआ बताएँ।',settleTheirUpi:'उनकी UPI ID',expenseShareUpiNote:'अगर आपने दिया है और आपकी प्रोफ़ाइल में UPI ID है, तो वह इस चैट में साझा होगी ताकि बाकी आपको दे सकें।',settleScanUpi:'अपने UPI ऐप से स्कैन करें',expenseShareFor:'{name} का हिस्सा रुपये में',settleRequestSent:'भुगतान की माँग भेज दी',expenseTooManyMembers:'यहाँ पहले {n} सदस्य दिख रहे हैं।',
 removeItem:'आइटम {n} हटाएँ',messageNotLoaded:'वह मैसेज अब इस डिवाइस पर लोड नहीं है।',
 scheduleTitle:'मैसेज बाद में भेजें',scheduleNote:'ऐप अगली बार खुलने पर भेजा जाएगा।',tonight:'आज रात',tomorrowMorning:'कल सुबह',schedule:'बाद में भेजें',
 remindNote:'ऐप अगली बार खुलने पर याद दिलाएगा।',cancelReminder:'रिमाइंडर रद्द करें',todayAt:'आज {time}',tomorrowAt:'कल {time}',
@@ -3752,7 +3849,8 @@ directoryChoice:'क्या लोग आपको ID से खोज सक�
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
 smartReplies:'सुझाए गए जवाब',mentionEveryone:'ग्रुप में सभी',photoCaption:'कैप्शन जोड़ें (वैकल्पिक)',photoPreview:'फ़ोटो झलक',sendPhotoTitle:'फ़ोटो भेजें',attachFileHint:'कोई भी फ़ाइल — फ़ोटो, वीडियो और अन्य फ़ाइलें',attachDocumentHint:'PDF, Word या स्प्रेडशीट जैसे दस्तावेज़',replyHint:'इसी चैट में जवाब दें',threadHint:'जवाबों के लिए अलग थ्रेड खोलें',starHint:'अपने लिए स्टार किए मैसेज में सेव करें',keepHint:'इस डिवाइस पर गायब होने वाले टाइमर के बाद भी रखें',newMessagesCount:'{n} नए मैसेज ↓',jumpLatestCount:'आख़िरी पर जाएँ ({n} नए)',
-toastInviteExpired:'यह न्योता लिंक खत्म हो गया है',toastGroupFull:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। नए सदस्य नहीं जुड़ सकते; मौजूदा सदस्य फिर भी खोल सकते हैं।',toastGroupNameFirst:'पहले ग्रुप का नाम लिखें।',toastGroupCreated:'ग्रुप “{name}” बन गया — लोगों को लाने के लिए न्योता लिंक शेयर करें।',toastInviteSentOne:'{name} को न्योता भेजा गया',toastInviteSentMany:'{n} लोगों को न्योता भेजा गया',toastNoInviteSent:'कोई न्योता नहीं भेजा गया — शायद पहले से बुलाए गए हैं',toastPickPerson:'पहले कम से कम एक व्यक्ति चुनें',toastUnblocked:'ब्लॉक हट गया — उनके नए मैसेज फिर दिखेंगे।',toastMuted:'यह चैट म्यूट है। सेटिंग के अलर्ट शब्द फिर भी सूचना दे सकते हैं।',toastUnmuted:'यह चैट अनम्यूट है।',toastChatDeleted:'चैट मिट गई',toastChatLinkSettingUp:'आपका चैट लिंक तैयार हो रहा है — थोड़ी देर में फिर कोशिश करें।',toastChatLinkCopied:'आपका चैट लिंक कॉपी हो गया',toastPhotoTooBig:'यह फ़ोटो इस्तेमाल के लिए बहुत बड़ी है। छोटी फ़ोटो आज़माएँ।',toastPhotoUnusable:'यह फ़ोटो इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastGroupNameChanged:'ग्रुप का नाम अभी किसी और ने बदल दिया।',toastGroupPictureChanged:'ग्रुप की तस्वीर अभी किसी और ने बदल दी।',toastChatStarting:'आपकी चैट शुरू हो रही है… थोड़ी देर में फिर कोशिश करें।',toastPdfInvalid:'यह फ़ाइल सही PDF नहीं है, इसलिए नहीं खोली गई।',toastLockedKeys:'यह मैसेज अभी नहीं खुल सका — उसकी चाबियाँ कभी नहीं आईं।',toastOutboxFull:'बहुत ज़्यादा बिना भेजे मैसेज — सबसे पुराना बिना भेजा मैसेज हटा दिया गया।',toastHeldOtherChat:'मैसेज रुका है — यह दूसरी चैट का है और वह चैट खोलने पर भेजा जाएगा।',toastLocationUnavailable:'आपकी जगह नहीं पढ़ी जा सकी।',toastLocationDenied:'आपकी जगह नहीं मिली — अनुमति नहीं है या उपलब्ध नहीं है।',toastMicUnavailable:'इस ब्राउज़र में माइक उपलब्ध नहीं है। आप ऑडियो फ़ाइल जोड़ सकते हैं।',toastLinkCopied:'लिंक कॉपी हो गया — शेयर करने के लिए कहीं भी चिपकाएँ।',toastCopyLink:'यह लिंक कॉपी करें: {url}',toastLogoUnusable:'यह तस्वीर लोगो के रूप में इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastForwarded:'फ़ॉरवर्ड हो गया',toastOpening:'खुल रहा है…',toastVideoOpenFailed:'यह वीडियो नहीं खुल सका — आपका एक बार देखना इस्तेमाल नहीं हुआ।',toastNothingExport:'अभी एक्सपोर्ट करने को कुछ नहीं है।',toastChatExported:'चैट एक्सपोर्ट हो गई — फ़ाइल सुरक्षित जगह रखें।',toastChatBackupCopied:'चैट बैकअप कॉपी हो गया।',toastImportedMessages:'इस चैट में {n} मैसेज इंपोर्ट हुए।',toastCopyFailed:'कॉपी नहीं हुआ — फिर कोशिश करें।'
+toastInviteExpired:'यह न्योता लिंक खत्म हो गया है',toastGroupFull:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। नए सदस्य नहीं जुड़ सकते; मौजूदा सदस्य फिर भी खोल सकते हैं।',toastGroupNameFirst:'पहले ग्रुप का नाम लिखें।',toastGroupCreated:'ग्रुप “{name}” बन गया — लोगों को लाने के लिए न्योता लिंक शेयर करें।',toastInviteSentOne:'{name} को न्योता भेजा गया',toastInviteSentMany:'{n} लोगों को न्योता भेजा गया',toastNoInviteSent:'कोई न्योता नहीं भेजा गया — शायद पहले से बुलाए गए हैं',toastPickPerson:'पहले कम से कम एक व्यक्ति चुनें',toastUnblocked:'ब्लॉक हट गया — उनके नए मैसेज फिर दिखेंगे।',toastMuted:'यह चैट म्यूट है। सेटिंग के अलर्ट शब्द फिर भी सूचना दे सकते हैं।',toastUnmuted:'यह चैट अनम्यूट है।',toastChatDeleted:'चैट मिट गई',toastChatLinkSettingUp:'आपका चैट लिंक तैयार हो रहा है — थोड़ी देर में फिर कोशिश करें।',toastChatLinkCopied:'आपका चैट लिंक कॉपी हो गया',toastPhotoTooBig:'यह फ़ोटो इस्तेमाल के लिए बहुत बड़ी है। छोटी फ़ोटो आज़माएँ।',toastPhotoUnusable:'यह फ़ोटो इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastGroupNameChanged:'ग्रुप का नाम अभी किसी और ने बदल दिया।',toastGroupPictureChanged:'ग्रुप की तस्वीर अभी किसी और ने बदल दी।',toastChatStarting:'आपकी चैट शुरू हो रही है… थोड़ी देर में फिर कोशिश करें।',toastPdfInvalid:'यह फ़ाइल सही PDF नहीं है, इसलिए नहीं खोली गई।',toastLockedKeys:'यह मैसेज अभी नहीं खुल सका — उसकी चाबियाँ कभी नहीं आईं।',toastOutboxFull:'बहुत ज़्यादा बिना भेजे मैसेज — सबसे पुराना बिना भेजा मैसेज हटा दिया गया।',toastHeldOtherChat:'मैसेज रुका है — यह दूसरी चैट का है और वह चैट खोलने पर भेजा जाएगा।',toastLocationUnavailable:'आपकी जगह नहीं पढ़ी जा सकी।',toastLocationDenied:'आपकी जगह नहीं मिली — अनुमति नहीं है या उपलब्ध नहीं है।',toastMicUnavailable:'इस ब्राउज़र में माइक उपलब्ध नहीं है। आप ऑडियो फ़ाइल जोड़ सकते हैं।',toastLinkCopied:'लिंक कॉपी हो गया — शेयर करने के लिए कहीं भी चिपकाएँ।',toastCopyLink:'यह लिंक कॉपी करें: {url}',toastLogoUnusable:'यह तस्वीर लोगो के रूप में इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastForwarded:'फ़ॉरवर्ड हो गया',toastOpening:'खुल रहा है…',toastVideoOpenFailed:'यह वीडियो नहीं खुल सका — आपका एक बार देखना इस्तेमाल नहीं हुआ।',toastNothingExport:'अभी एक्सपोर्ट करने को कुछ नहीं है।',toastChatExported:'चैट एक्सपोर्ट हो गई — फ़ाइल सुरक्षित जगह रखें।',toastChatBackupCopied:'चैट बैकअप कॉपी हो गया।',toastImportedMessages:'इस चैट में {n} मैसेज इंपोर्ट हुए।',toastCopyFailed:'कॉपी नहीं हुआ — फिर कोशिश करें।',
+p2pSendDirect:'सीधे भेजें (अपलोड नहीं)',p2pTitle:'सीधी फ़ाइल ट्रांसफ़र',p2pOfferFrom:'{name} आपको सीधे फ़ाइल भेजना चाहते हैं — अपलोड नहीं, डिवाइस से डिवाइस। दोनों को ऑनलाइन रहना होगा।',p2pOfferGroup:'{name} सीधे फ़ाइल दे रहे हैं — अपलोड नहीं, डिवाइस से डिवाइस। पहले स्वीकार करने वाले को मिलेगी; दोनों को ऑनलाइन रहना होगा।',p2pWaitingAccept:'किसी के स्वीकार करने का इंतज़ार… पहले स्वीकार करने वाले को मिलेगी। यह चैट खुली रखें और ऑनलाइन रहें।',p2pWaitingAcceptDm:'उनके स्वीकार करने का इंतज़ार… यह चैट खुली रखें और ऑनलाइन रहें।',p2pAccept:'स्वीकार करें',p2pDecline:'मना करें',p2pPause:'रोकें',p2pResume:'फिर शुरू करें',p2pCancel:'रद्द करें',p2pDismiss:'हटाएँ',p2pConnecting:'सीधे कनेक्ट हो रहा है…',p2pSending:'सीधे भेजा जा रहा है… {pct}% · {total} में से {done}',p2pReceiving:'सीधे मिल रहा है… {pct}% · {total} में से {done}',p2pPaused:'रुका हुआ है',p2pDoneSent:'सीधे भेज दिया गया ✓',p2pDoneReceived:'मिल गया और सेव हो गया ✓',p2pDoneVerified:'मिल गया, सेव हो गया, और SHA-256 जाँच सही है ✓',p2pHashMismatch:'मिली फ़ाइल SHA-256 जाँच से मेल नहीं खाती — सेव नहीं की गई। भेजने वाले से फिर कोशिश करने को कहें।',p2pHashMismatchSaved:'मिली फ़ाइल SHA-256 जाँच से मेल नहीं खाती — सेव की हुई कॉपी मिटा दें और भेजने वाले से फिर कोशिश करने को कहें।',p2pTaken:'यह फ़ाइल पहले किसी और ने स्वीकार कर ली।',p2pExpired:'यह सीधा ऑफ़र खत्म हो गया।',p2pDeclined:'उन्होंने फ़ाइल मना कर दी।',p2pCancelled:'सीधी ट्रांसफ़र रद्द हो गई।',p2pFailedNat:'सीधे कनेक्ट नहीं हो सका — नेटवर्क डिवाइस-से-डिवाइस लिंक रोक सकते हैं (NAT/फ़ायरवॉल), या दूसरा व्यक्ति ऑफ़लाइन हो गया। सामान्य फ़ाइल जोड़ें आज़माएँ।',p2pUnsupported:'इस ब्राउज़र में सीधी ट्रांसफ़र उपलब्ध नहीं है। सामान्य फ़ाइल जोड़ें इस्तेमाल करें।',p2pNoChat:'पहले चैट खोलें, फिर सीधे भेजें।',p2pMemoryNote:'यह ब्राउज़र सीधे फ़ाइल में सेव नहीं कर सकता, इसलिए फ़ाइल डाउनलोड होने तक मेमोरी में रहेगी — बहुत बड़ी फ़ाइल यहाँ असफल हो सकती है।',p2pSaveNote:'स्वीकार करते समय आप चुनेंगे कि कहाँ सेव करना है।',p2pPreparing:'सीधा ऑफ़र तैयार हो रहा है…',p2pAcceptedBy:'{name} ने स्वीकार किया — कनेक्ट हो रहा है…'
 
 }};
 function cleanLang(v){ return v==='hi' ? 'hi' : (v==='en' ? 'en' : ''); }
@@ -3831,18 +3929,18 @@ function applyStaticI18n(){
     hdrMenuInfo:(typeof isDM==='function' && typeof currentGroupId!=='undefined' && isDM(currentGroupId))?'chatInfo':'groupInfo',
     hdrMenuInvite:'invitePeople',hdrMenuGroups:'allChats',hdrMenuSearch:'search',hdrMenuNight:'darkMode',hdrMenuName:'myDisplayName',hdrMenuInstall:'installApp',
     attachFileBtn:'attachFile',attachDocBtn:'sendDocument',attachViewOnceBtn:'viewOncePhotoVideo',attachPollBtn:'createPoll',
-    attachChecklistBtn:'checklist',attachEventBtn:'createEvent',attachLocBtn:'shareLocation',attachAnonBtn:'askAnonymously',
+    attachChecklistBtn:'checklist',attachExpenseBtn:'splitExpense',attachEventBtn:'createEvent',attachLocBtn:'shareLocation',attachAnonBtn:'askAnonymously',attachP2pBtn:'p2pSendDirect',
     msgMenuReply:'reply',msgMenuReact:'react',msgMenuForward:'forward',msgMenuEdit:'edit',msgMenuDelete:'delete',msgMenuThread:'thread',msgMenuTranslate:'translate',
     homeFabNewGroupBtn:'newGroup',homeFabNewChatBtn:'newChat',metaEditBtn:'editNameLogo',metaInviteBtn:'invitePeople',
     statusSetBtn:'setStatus',statusClearBtn:'clear',descSetBtn:'setDescription',descClearBtn:'clear',welcomeSetBtn:'setWelcome',welcomeClearBtn:'clear',
     safetyKeywordsSaveBtn:'saveHiddenWords',joinWaitingLeaveBtn:'leaveGroup',joinWaitingAgainBtn:'requestAgain',disappearSaveBtn:'saveTimer',myNameBtn:'changeMyDisplayName',metaPinnedBtn:'pinnedMessages',
-    metaStarredBtn:'starredMessages',metaThemeBtn:'chatTheme',installAppBtn:'installApp',metaLeaveBtn:'leaveGroup',metaCloseBtn:'close',
+    metaStarredBtn:'starredMessages',metaBalancesBtn:'balances',metaThemeBtn:'chatTheme',installAppBtn:'installApp',metaLeaveBtn:'leaveGroup',metaCloseBtn:'close',
     memberMoreBtn:'showMoreMembers',metaMembersBackBtn:'back',metaEditBackBtn:'back',logoChangeBtn:'changeLogo',logoRemoveBtn:'removeLogo',
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
     themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
-    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc'
+    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
   try{
@@ -3863,7 +3961,7 @@ function applyStaticI18n(){
   var shareLbl=document.querySelector ? document.querySelector('.lbl-share') : null;
   if(shareLbl) shareLbl.textContent=L('share');
   var placeholders={homeSearchInput:'searchPlaceholder',searchInput:'searchMessages',msgInput:'messagePlaceholder',
-    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder'};
+    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder'};
   Object.keys(placeholders).forEach(function(id){ var el=$(id); if(el) el.placeholder=L(placeholders[id]); });
   var titles={chatBackBtn:'allChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',emojiBtn:'emoji',homeSearchClear:'clearSearch',
     homeSettingsBtn:'settings',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',schedBtn:'scheduleMessage',sendBtn:'send',
@@ -3872,7 +3970,7 @@ function applyStaticI18n(){
   var arias={chatBackBtn:'backAllChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',homeSearchInput:'searchPlaceholder',emojiBtn:'emoji',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',homeSearchClear:'clearSearch',
     searchInput:'searchMessages',schedBtn:'scheduleMessage',sendBtn:'sendLongPress',searchPrevBtn:'previousMatch',searchNextBtn:'nextMatch',
     searchCloseBtn:'closeSearch',replyCancelBtn:'cancelReply',editCancelBtn:'cancelEditing',languageSelect:'language',textSizeSelect:'textSize',
-    homeFab:'newChat',homeList:'chats',homeFilters:'search',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint'};
+    homeFab:'newChat',homeList:'chats',homeFilters:'search',homeFolderAddBtn:'newFolder',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint'};
   Object.keys(arias).forEach(function(id){ var el=$(id); if(el && el.setAttribute) el.setAttribute('aria-label',L(arias[id])); });
   try{
     var chips=document.querySelectorAll ? document.querySelectorAll('[data-home-filter]') : [];
@@ -4664,6 +4762,10 @@ function refreshBackgroundSubscriptions(){
    the message was newly stored. */
 function storeMessageInRoom(roomId, m){
   m=sanitizeMessage(m); if(!roomId || !m) return false;
+  /* P2P signalling for a background room: live-only, never stored,
+     never unread — the ephemeral card shows when that room opens
+     (if the offer has not expired by then). */
+  if(m.type==='p2p-signal'){ try{ p2pHandleSignal(m, roomId); }catch(e){} return false; }
   if(typeof isJoinWaiting==='function' && isJoinWaiting(roomId)) return false;
   if(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId)) return false;   /* Stream 3: blocked senders are never stored on this device */
   try{
@@ -5713,6 +5815,7 @@ function deleteRoomStorage(id){
     ['pinned','archived','markedUnread','lastOpened'].forEach(function(k){ delete homeOrg[k][id]; });
     saveHomeOrg();
   }catch(e){}
+  try{ pruneChatFromFolders(id); }catch(e){}
 }
 /* ---------- B-13: joining a well-formed but nonexistent group ----------
    A well-formed id (gc- + 10 chars) that no meta ever arrives for is
@@ -7069,6 +7172,8 @@ function chatPreviewText(m,roomId){
   if(m.type==='poll') return L('pollLabel',{title:String((m.poll&&m.poll.q)||m.question||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='event') return L('eventLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='checklist') return L('checklistLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
+  if(m.type==='expense') return L('expenseLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
+  if(m.type==='expense-settle') return settlePreviewText(m);
   if(m.type==='sticker') return L('sticker');
   if(m.type==='location') return L('location');
   if(m.type==='notice') return String(m.text||'');
@@ -7252,8 +7357,263 @@ function searchKnownPeople(q){
   out.sort(function(a,b){ return (a.name<b.name)?-1:(a.name>b.name?1:0); });
   return out.slice(0, 10);
 }
-var homeFilter='all';        /* all | unread | groups | mentions */
+var homeFilter='all';        /* all | unread | groups | mentions | folder:<id> */
 var homeShowArchived=false;  /* the Archived list is open */
+/* ---------- Chat folders / labels ----------
+   Personal, this-device only, like pin/archive: custom Home filter
+   chips beside All/Unread/Groups/Mentions. A chat can be in several
+   folders. Persisted as gc_folders_v1 {v:1, folders:[{id, name,
+   chats:[roomId...]}]} — the gc_ prefix means Delete-everything's
+   prefix sweep removes it too. Deleting a folder never deletes a
+   chat. Archived chats stay out of folder lists (and their badge)
+   exactly as they stay out of the main list; pinned chats keep
+   their pinned-first order inside a folder. */
+var LS_FOLDERS='gc_folders_v1';
+var FOLDER_MAX=12, FOLDER_NAME_MAX=24;
+function cleanFolderName(name){
+  return String(name==null?'':name).replace(/\s+/g,' ').trim().slice(0,FOLDER_NAME_MAX);
+}
+function sanitizeFolders(raw){
+  var list=(raw && Array.isArray(raw.folders)) ? raw.folders : (Array.isArray(raw) ? raw : []);
+  var out=[], seenId={}, seenName={};
+  for(var i=0;i<list.length && out.length<FOLDER_MAX;i++){
+    var f=list[i]; if(!f || typeof f!=='object') continue;
+    var name=cleanFolderName(f.name); if(!name) continue;
+    var nameKey=name.toLowerCase(); if(seenName[nameKey]) continue;
+    var id=(typeof f.id==='string' && /^f[a-z0-9]{6,24}$/.test(f.id) && !seenId[f.id]) ? f.id : newFolderId(seenId);
+    seenId[id]=true; seenName[nameKey]=true;
+    var chats=[], seenChat={};
+    (Array.isArray(f.chats)?f.chats:[]).forEach(function(cid){
+      if(validRoomId(cid) && !seenChat[cid] && chats.length<500){ seenChat[cid]=true; chats.push(cid); }
+    });
+    out.push({id:id, name:name, chats:chats});
+  }
+  return out;
+}
+function newFolderId(seen){
+  var alpha='abcdefghijklmnopqrstuvwxyz0123456789';
+  for(var attempt=0; attempt<50; attempt++){
+    var id='f';
+    try{
+      var buf=new Uint8Array(10); crypto.getRandomValues(buf);
+      for(var i=0;i<buf.length;i++) id+=alpha[buf[i]%36];
+    }catch(e){ id+=''+Date.now().toString(36)+attempt; }
+    if(!(seen && seen[id]) && !folderById(id)) return id;
+  }
+  return 'f'+Date.now().toString(36);
+}
+var chatFolders=[];
+try{ chatFolders=sanitizeFolders(JSON.parse(localStorage.getItem(LS_FOLDERS)||'null')); }catch(e){ chatFolders=[]; }
+function saveChatFolders(){
+  try{ localStorage.setItem(LS_FOLDERS, JSON.stringify({v:1, folders:chatFolders})); }catch(e){}
+}
+function folderById(id){
+  for(var i=0;i<chatFolders.length;i++) if(chatFolders[i].id===id) return chatFolders[i];
+  return null;
+}
+function folderNameTaken(name, exceptId){
+  var key=cleanFolderName(name).toLowerCase();
+  return chatFolders.some(function(f){ return f.id!==exceptId && f.name.toLowerCase()===key; });
+}
+function createChatFolder(name){
+  name=cleanFolderName(name);
+  if(!name || chatFolders.length>=FOLDER_MAX || folderNameTaken(name)) return null;
+  var folder={id:newFolderId(null), name:name, chats:[]};
+  chatFolders.push(folder); saveChatFolders();
+  return folder;
+}
+function renameChatFolder(id, name){
+  var folder=folderById(id); name=cleanFolderName(name);
+  if(!folder || !name || folderNameTaken(name, id)) return false;
+  folder.name=name; saveChatFolders();
+  return true;
+}
+function deleteChatFolder(id){
+  var before=chatFolders.length;
+  chatFolders=chatFolders.filter(function(f){ return f.id!==id; });
+  if(chatFolders.length===before) return false;
+  if(homeFilter==='folder:'+id) homeFilter='all';
+  saveChatFolders();
+  return true;
+}
+function setChatInFolder(folderId, chatId, on){
+  var folder=folderById(folderId);
+  if(!folder || !validRoomId(chatId)) return false;
+  var at=folder.chats.indexOf(chatId);
+  if(on && at<0){ if(folder.chats.length>=500) return false; folder.chats.push(chatId); }
+  else if(!on && at>=0) folder.chats.splice(at,1);
+  else return true;
+  saveChatFolders();
+  return true;
+}
+function pruneChatFromFolders(chatId){
+  var changed=false;
+  chatFolders.forEach(function(f){
+    var at=f.chats.indexOf(chatId);
+    if(at>=0){ f.chats.splice(at,1); changed=true; }
+  });
+  if(changed) saveChatFolders();
+}
+function folderUnreadCount(folder, chats){
+  var n=0;
+  (chats||[]).forEach(function(c){
+    if(c.archived || folder.chats.indexOf(c.id)<0) return;
+    n+=(c.unread||0) + ((c.markedUnread && !c.unread) ? 1 : 0);
+  });
+  return n;
+}
+/* Folder chips live after the built-in chips, before the ＋ chip.
+   Rebuilt only when folder names/counts/active/language change, so
+   a live re-render never steals focus or a long-press in progress. */
+var _folderChipsSig='';
+function renderFolderChips(chats){
+  var wrap=$('homeFilters'); if(!wrap || !document.createElement) return;
+  var counts=chatFolders.map(function(f){ return folderUnreadCount(f, chats); });
+  var sig=appLang+'|'+homeFilter+'|'+chatFolders.map(function(f,i){ return f.id+':'+f.name+':'+counts[i]; }).join('|');
+  var plus=$('homeFolderAddBtn');
+  if(sig===_folderChipsSig && plus && plus.parentNode===wrap) return;
+  _folderChipsSig=sig;
+  var old=wrap.querySelectorAll ? wrap.querySelectorAll('[data-home-folder]') : [];
+  for(var oi=0;oi<old.length;oi++) if(old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
+  if(!plus || plus.parentNode!==wrap){
+    if(!plus){ plus=document.createElement('button'); plus.id='homeFolderAddBtn'; plus.type='button'; plus.className='home-filter'; plus.textContent='＋'; }
+    wrap.appendChild(plus);
+  }
+  if(!plus.textContent) plus.textContent='＋';
+  if(plus.classList && !plus.classList.contains('home-filter')) plus.classList.add('home-filter');
+  plus.setAttribute('aria-label', L('newFolder'));
+  plus.setAttribute('title', L('newFolder'));
+  if(!plus.getAttribute('data-folder-wired')){
+    plus.setAttribute('data-folder-wired','1');
+    plus.addEventListener('click', function(){
+      if(chatFolders.length>=FOLDER_MAX){ showToast(L('folderLimit',{n:FOLDER_MAX})); return; }
+      openFolderNameModal(null, function(folder){
+        homeFilter='folder:'+folder.id; homeShowArchived=false; renderHomeList();
+      });
+    });
+  }
+  chatFolders.forEach(function(folder, fi){
+    var chip=document.createElement('button');
+    chip.type='button';
+    chip.className='home-filter'+(homeFilter==='folder:'+folder.id?' active':'');
+    chip.setAttribute('data-home-folder', folder.id);
+    chip.setAttribute('role','tab');
+    chip.setAttribute('aria-selected', homeFilter==='folder:'+folder.id?'true':'false');
+    chip.setAttribute('aria-label', folder.name);
+    chip.setAttribute('title', L('folderChipHint'));
+    chip.innerHTML=esc(folder.name)+(counts[fi]>0
+      ? '<span class="folder-unread">'+(counts[fi]>99?'99+':counts[fi])+'</span>' : '');
+    var lpTimer=null, lpFiredAt=0;
+    function cancelLp(){ if(lpTimer){ clearTimeout(lpTimer); lpTimer=null; } }
+    chip.addEventListener('pointerdown', function(){
+      cancelLp();
+      lpTimer=setTimeout(function(){ lpTimer=null; lpFiredAt=Date.now(); openFolderManageModal(folder.id); }, 500);
+    });
+    chip.addEventListener('pointerup', cancelLp);
+    chip.addEventListener('pointerleave', cancelLp);
+    chip.addEventListener('pointercancel', cancelLp);
+    chip.addEventListener('pointermove', cancelLp);
+    chip.addEventListener('contextmenu', function(e){
+      if(e && e.preventDefault) e.preventDefault();
+      cancelLp(); lpFiredAt=Date.now(); openFolderManageModal(folder.id);
+    });
+    chip.addEventListener('keydown', function(e){
+      if(e && e.key==='ContextMenu'){ if(e.preventDefault) e.preventDefault(); openFolderManageModal(folder.id); }
+    });
+    chip.addEventListener('click', function(){
+      if(Date.now()-lpFiredAt<700) return;   /* tap ended a long-press: manage is open */
+      homeFilter='folder:'+folder.id; homeShowArchived=false; renderHomeList();
+    });
+    wrap.insertBefore(chip, plus);
+  });
+}
+/* One shared dynamic sheet (sibling under <body>, never nested in
+   another modal — ax213), like confirmAction/forward picker. */
+function openFolderSheet(html){
+  var old=$('folderModalBg'); if(old && old.parentNode) old.parentNode.removeChild(old);
+  var bg=document.createElement('div'); bg.id='folderModalBg'; bg.className='modal-bg open';
+  bg.innerHTML='<div class="modal">'+html+'</div>';
+  document.body.appendChild(bg); try{ enhanceModalA11y(bg); }catch(e){}
+  bg.addEventListener('click', function(e){ if(e.target===bg) closeFolderSheet(); });
+  return bg;
+}
+function closeFolderSheet(){
+  var bg=$('folderModalBg'); if(bg && bg.parentNode) bg.parentNode.removeChild(bg);
+}
+function folderSheetBtn(bg, attr, fn){
+  var btns=bg.querySelectorAll('['+attr+']');
+  for(var i=0;i<btns.length;i++) btns[i].addEventListener('click', fn);
+}
+function openFolderNameModal(folder, after){
+  var bg=openFolderSheet('<h3>'+esc(L(folder?'renameFolder':'newFolder'))+'</h3>'
+    +'<label for="folderNameInput">'+esc(L('folderName'))+'</label>'
+    +'<input type="text" id="folderNameInput" maxlength="'+FOLDER_NAME_MAX+'" autocomplete="off">'
+    +'<div class="row"><button type="button" class="btn primary" data-folder-save="1">'
+    +esc(L(folder?'renameFolder':'createFolder'))+'</button>'
+    +'<button type="button" class="btn ghost" data-folder-cancel="1">'+esc(L('cancel'))+'</button></div>');
+  var input=$('folderNameInput');
+  if(input) input.value=folder ? folder.name : '';
+  function save(){
+    var name=cleanFolderName(input ? input.value : '');
+    if(!name){ showToast(L('folderNameNeeded')); return; }
+    if(folderNameTaken(name, folder ? folder.id : '')){ showToast(L('folderNameTaken')); return; }
+    if(!folder && chatFolders.length>=FOLDER_MAX){ showToast(L('folderLimit',{n:FOLDER_MAX})); return; }
+    var saved=folder ? (renameChatFolder(folder.id, name) ? folderById(folder.id) : null)
+                     : createChatFolder(name);
+    if(!saved){ showToast(L('folderNameTaken')); return; }
+    closeFolderSheet();
+    if(after) after(saved); else renderHomeList();
+  }
+  folderSheetBtn(bg, 'data-folder-save', save);
+  folderSheetBtn(bg, 'data-folder-cancel', closeFolderSheet);
+  if(input) input.addEventListener('keydown', function(e){ if(e && e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); save(); } });
+}
+function openFolderManageModal(id){
+  var folder=folderById(id); if(!folder) return;
+  var bg=openFolderSheet('<h3>'+esc(folder.name)+'</h3>'
+    +'<button type="button" class="btn ghost" data-folder-rename="1" style="display:block;width:100%;margin-top:8px;">'+esc(L('renameFolder'))+'</button>'
+    +'<button type="button" class="btn danger" data-folder-delete="1" style="display:block;width:100%;margin-top:8px;">'+esc(L('deleteFolder'))+'</button>'
+    +'<div class="row"><button type="button" class="btn ghost" data-folder-cancel="1">'+esc(L('cancel'))+'</button></div>');
+  folderSheetBtn(bg, 'data-folder-rename', function(){
+    var f=folderById(id); closeFolderSheet(); if(f) openFolderNameModal(f, null);
+  });
+  folderSheetBtn(bg, 'data-folder-delete', function(){
+    var f=folderById(id); if(!f) return;
+    confirmAction(L('deleteFolderTitle',{name:f.name}), L('deleteFolderBody'), L('deleteFolder'), function(){
+      if(deleteChatFolder(id)){ closeFolderSheet(); renderHomeList(); showToast(L('folderDeleted')); }
+    });
+  });
+  folderSheetBtn(bg, 'data-folder-cancel', closeFolderSheet);
+}
+function openFolderAssignModal(chatId){
+  if(!validRoomId(chatId)) return;
+  var rows=chatFolders.map(function(f){
+    return '<label class="folder-check-row"><input type="checkbox" data-folder-check="'+esc(f.id)+'">'
+      +'<span class="folder-check-name">'+esc(f.name)+'</span></label>';
+  }).join('');
+  var bg=openFolderSheet('<h3>'+esc(L('addToFolder'))+'</h3>'
+    +(rows || '<p class="small">'+esc(L('noFoldersYet'))+'</p>')
+    +'<div class="row"><button type="button" class="btn ghost" data-folder-new="1">'+esc(L('newFolder'))+'</button>'
+    +'<button type="button" class="btn primary" data-folder-done="1">'+esc(L('done'))+'</button></div>');
+  var boxes=bg.querySelectorAll('[data-folder-check]');
+  for(var i=0;i<boxes.length;i++)(function(box){
+    var f=folderById(box.getAttribute('data-folder-check'));
+    box.checked=!!(f && f.chats.indexOf(chatId)>=0);
+    box.addEventListener('change', function(){
+      setChatInFolder(box.getAttribute('data-folder-check'), chatId, !!box.checked);
+      renderHomeList();
+    });
+  })(boxes[i]);
+  folderSheetBtn(bg, 'data-folder-new', function(){
+    if(chatFolders.length>=FOLDER_MAX){ showToast(L('folderLimit',{n:FOLDER_MAX})); return; }
+    closeFolderSheet();
+    openFolderNameModal(null, function(folder){
+      setChatInFolder(folder.id, chatId, true);
+      renderHomeList(); openFolderAssignModal(chatId);
+    });
+  });
+  folderSheetBtn(bg, 'data-folder-done', closeFolderSheet);
+}
 function homeChatRowHtml(c){
   var av = (typeof c.logo==='string' && c.logo.indexOf('data:image/')===0)
     ? '<img class="chat-avatar" src="'+esc(c.logo)+'" alt="">'
@@ -7536,12 +7896,17 @@ function renderHomeList(){
     if(homeFilter==='unread') chats=chats.filter(function(c){ return c.unread>0 || c.markedUnread; });
     else if(homeFilter==='groups') chats=chats.filter(function(c){ return c.kind==='group'; });
     else if(homeFilter==='mentions') chats=chats.filter(function(c){ return c.mentionUnread>0; });
+    else if(homeFilter.indexOf('folder:')===0){
+      var fold=folderById(homeFilter.slice(7));
+      if(fold) chats=chats.filter(function(c){ return fold.chats.indexOf(c.id)>=0; });
+      else homeFilter='all';   /* folder deleted: fall back to All, never a dead filter */
+    }
   }
   var people = plainQ ? searchKnownPeople(plainQ) : [];
   var msgResults = (q && parsed && !parsed.invalid) ? searchStoredMessages(parsed, all) : [];
   var empty=$('homeEmptyNote');
   if(empty){
-    var showEmpty=!(chats.length || people.length || msgResults.length || (archivedChats.length && !q && !homeShowArchived));
+    var showEmpty=!(chats.length || people.length || msgResults.length || (archivedChats.length && !q && !homeShowArchived && homeFilter==='all'));
     empty.style.display = showEmpty ? 'block' : 'none';
     if(q && parsed && parsed.invalid) empty.textContent=L('searchInvalid');
     else if(q) empty.textContent=L('noSearchMatch',{q:qRaw});
@@ -7549,6 +7914,10 @@ function renderHomeList(){
     else if(homeFilter==='unread') empty.textContent=L('noUnread');
     else if(homeFilter==='groups') empty.textContent=L('noGroupsYet');
     else if(homeFilter==='mentions') empty.textContent=L('noMentions');
+    else if(homeFilter.indexOf('folder:')===0){
+      var fold2=folderById(homeFilter.slice(7));
+      empty.textContent=L('folderEmpty',{name:fold2?fold2.name:''});
+    }
     else empty.textContent=L('noChatsYet');
   }
   /* Empty state: no chats besides Saved Messages — logo, "Your
@@ -7593,6 +7962,7 @@ function renderHomeList(){
       chips[ci].classList.toggle('active', on);
       chips[ci].setAttribute('aria-selected', on?'true':'false');
     }
+    renderFolderChips(all);
   }catch(e){}
   var html='';
   if(homeShowArchived && !q){
@@ -7655,6 +8025,8 @@ function openHomeRowMenu(id, kind, pub, x, y){
   if(pin){ var pl=pin.querySelector('.menu-label'); if(pl) pl.textContent=isChatPinned(id)?L('unpin'):L('pinTop'); }
   if(arch){ var al=arch.querySelector('.menu-label'); if(al) al.textContent=isChatArchived(id)?L('unarchive'):L('archive'); }
   if(un){ var ul=un.querySelector('.menu-label'); if(ul) ul.textContent=isChatMarkedUnread(id)?L('markRead'):L('markUnread'); }
+  var foldBtn=$('homeRowFolderBtn');
+  if(foldBtn){ var fl=foldBtn.querySelector('.menu-label'); if(fl) fl.textContent=L('addToFolder'); }
   var menu=$('homeRowMenu');
   if(menu){ menu.classList.add('open'); try{ positionPopup(menu, x, y); }catch(e){} }
 }
@@ -8803,6 +9175,10 @@ $('homeRowUnreadBtn').addEventListener('click', function(){
   var on=!isChatMarkedUnread(t.id); homeOrgSet('markedUnread', t.id, on);
   showToast(on?L('markedUnreadToast'):L('markedReadToast')); renderHomeList();
 });
+$('homeRowFolderBtn').addEventListener('click', function(){
+  var t=homeRowMenuTarget; closeHomeRowMenu(); if(!t) return;
+  openFolderAssignModal(t.id);
+});
 if(typeof document!=='undefined' && document.addEventListener){
   document.addEventListener('click', function(e){
     var m=$('homeRowMenu');
@@ -9361,9 +9737,9 @@ function metaClock(v,fallback){ var n=(typeof v==='number'&&isFinite(v))?v:fallb
 function sanitizeMessage(m){
  if(!m||typeof m!=='object'||typeof m.id!=='string'||!m.id||m.id.length>128) return null;
  if(!m.type) m=Object.assign({},m,{type:'text'});
- var types=['text','image','video','audio','file','file-offer','hosted-video','hosted-video-pending','sticker','poll','event','checklist','location','notice'];
+ var types=['text','image','video','audio','file','file-offer','hosted-video','hosted-video-pending','sticker','poll','event','checklist','expense','expense-settle','location','notice','p2p-signal'];
  if(types.indexOf(m.type)<0) return null;
- var o={}; var keep=['id','type','v','fromId','name','code','country','ts','expiresAt','text','data','thumb','url','fileName','fileSize','fileType','fileId','fileFromId','fileKey','mediaKey','mediaIv','mediaTag','mediaHash','duration','transcript','imgW','imgH','stickerId','question','options','allowMultiple','hideVoters','anonymous','voterVis','endAt','ended','title','checkItems','checkState','when','location','description','cancelled','lat','lng','accuracy','viewOnce','deleted','deletedBy','deletedByAdmin','deletedTs','edited','editedTs','forwardOf','replyTo','threadOf','anonQ','_undecryptable','_e2ee','_e2eeFrom','_authorPub','_plain','_unverified','_claimedFromId','skm','dist','mediaDropped','hostedExpired','pending','sendFailed','sendFailReason','_room','photo','peaks','linkPreview'];
+ var o={}; var keep=['id','type','v','fromId','name','code','country','ts','expiresAt','text','data','thumb','url','fileName','fileSize','fileType','fileId','fileFromId','fileKey','mediaKey','mediaIv','mediaTag','mediaHash','duration','transcript','imgW','imgH','stickerId','question','options','allowMultiple','hideVoters','anonymous','voterVis','endAt','ended','title','checkItems','checkState','expense','settle','when','location','description','cancelled','lat','lng','accuracy','viewOnce','deleted','deletedBy','deletedByAdmin','deletedTs','edited','editedTs','forwardOf','replyTo','threadOf','anonQ','_undecryptable','_e2ee','_e2eeFrom','_authorPub','_plain','_unverified','_claimedFromId','skm','dist','mediaDropped','hostedExpired','pending','sendFailed','sendFailReason','_room','photo','peaks','linkPreview','p2pKind','p2pSid','p2pTo','p2pWinner','p2pSdp','p2pIce','p2pHash'];
  keep.forEach(function(k){ if(k in m)o[k]=m[k]; });
  o.id=cleanCtl(o.id,128); o.fromId=cleanCtl(o.fromId,128); o.name=cleanCtl(o.name,60)||'Someone'; o.code=cleanCtl(o.code,8); o.country=/^[A-Za-z]{2}$/.test(o.country||'')?String(o.country).toUpperCase():'';
  o.ts=(typeof o.ts==='number'&&isFinite(o.ts))?boundedNum(o.ts,0,4102444800000,Date.now()):undefined; if(o.expiresAt!=null)o.expiresAt=boundedNum(o.expiresAt,0,Date.now()+400*86400000,0);
@@ -9390,6 +9766,13 @@ function sanitizeMessage(m){
  o.title=cleanCtl(o.title,100);
  if(m.type==='checklist'){ o.checkItems=cleanCheckItems(o.checkItems,50); o.checkState=cleanCheckStateSnapshot(o.checkState,o.checkItems); }
  else { delete o.checkItems; delete o.checkState; }
+ /* Split expense: the payload is validated as a whole (shares sum
+    to the amount, paise-exact) — an invalid expense/settle is
+    dropped, never half-rendered into the balances. */
+ if(m.type==='expense'){ o.expense=cleanExpense(o.expense); if(!o.expense) return null; }
+ else delete o.expense;
+ if(m.type==='expense-settle'){ o.settle=cleanSettle(o.settle); if(!o.settle) return null; }
+ else delete o.settle;
  o.location=cleanCtl(o.location,200); o.description=cleanCtl(o.description,500); o.when=boundedNum(o.when,0,Date.now()+10*365*86400000,0); o.endAt=boundedNum(o.endAt,0,Date.now()+10*365*86400000,0);
  o.lat=boundedNum(o.lat,-90,90,0); o.lng=boundedNum(o.lng,-180,180,0); o.accuracy=boundedNum(o.accuracy,0,100000,0);
  if(o.replyTo&&typeof o.replyTo==='object')o.replyTo={id:cleanCtl(o.replyTo.id,128),sender:cleanCtl(o.replyTo.sender,60),snippet:cleanCtl(o.replyTo.snippet,240)}; else delete o.replyTo;
@@ -9413,6 +9796,19 @@ function sanitizeMessage(m){
  if(!o.peaks) delete o.peaks;
  o.linkPreview=(m.type==='text' && !o.deleted && typeof cleanLinkPreview==='function') ? cleanLinkPreview(m.linkPreview) : null;
  if(!o.linkPreview) delete o.linkPreview;
+ /* Direct P2P signalling (ephemeral; never rendered/stored as a
+    bubble — see p2pHandleSignal). SDP keeps its CRLF line breaks,
+    so it is bounded by length + a conservative charset instead of
+    cleanCtl (which would strip the line breaks and break it). */
+ if(m.type==='p2p-signal'){
+   o.p2pKind=(['offer','accept','decline','sdp-offer','sdp-answer','ice','cancel','taken'].indexOf(m.p2pKind)>=0)?m.p2pKind:'';
+   o.p2pSid=/^[A-Za-z0-9_-]{8,64}$/.test(m.p2pSid||'')?m.p2pSid:'';
+   o.p2pTo=cleanCtl(m.p2pTo,128); o.p2pWinner=cleanCtl(m.p2pWinner,128);
+   o.p2pSdp=(typeof m.p2pSdp==='string'&&m.p2pSdp.length<=12000&&/^[\x20-\x7e\r\n]+$/.test(m.p2pSdp))?m.p2pSdp:'';
+   o.p2pIce=Array.isArray(m.p2pIce)?m.p2pIce.slice(0,24).filter(function(x){return typeof x==='string'&&x.length<=600&&/^[\x20-\x7e]+$/.test(x);}):[];
+   o.p2pHash=/^[0-9a-f]{64}$/.test(m.p2pHash||'')?m.p2pHash:'';
+   o.text=''; o.data=''; o.thumb=''; delete o.replyTo; delete o.threadOf; delete o.forwardOf;
+ }else{ delete o.p2pKind; delete o.p2pSid; delete o.p2pTo; delete o.p2pWinner; delete o.p2pSdp; delete o.p2pIce; delete o.p2pHash; }
  if(m.type==='hosted-video-pending'){ o.uploadState=(['uploading','paused','resuming','needs-file','failed','toobig'].indexOf(m.uploadState)>=0)?m.uploadState:'uploading'; o.uploadPct=Math.round(boundedNum(m.uploadPct,0,100,0)); }
  return o;
 }
@@ -13383,6 +13779,10 @@ function addMessage(m, opts){
   opts = opts || {};
   if(typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)) return;
   m=sanitizeMessage(m); if(!m) return;
+  /* Direct P2P signalling is a side event, not a message: route it
+     and return before history/unread/notification/render, exactly
+     like reaction/vote side events never become bubbles. */
+  if(m.type==='p2p-signal'){ try{ p2pHandleSignal(m, currentGroupId); }catch(e){} return; }
   /* Diagnostics: every accepted message counts toward the room's
      receive rate (see Diag). Counted here — the single ingress
      point for live, backfill and E2EE-decrypted messages. */
@@ -13547,6 +13947,7 @@ function imgDimsAttrs(m){ var w=Math.round(boundedNum(m&&m.imgW,0,10000,0)),h=Ma
 function buildMessageWrap(m, prevDay){
   var frag=document.createDocumentFragment();
   var day = todayLabel(m.ts||Date.now());
+  if(m.type==='p2p-signal'){ return {frag:frag, day:prevDay}; }   /* signalling never renders — not even a day chip */
   if(day!==prevDay){ var dc=document.createElement('div'); dc.className='day-chip'; dc.textContent=day; frag.appendChild(dc); }
   /* A system notice (e.g. the disappearing-messages timer changed)
      is a centred chip, not a bubble: no sender, no ticks, no menu,
@@ -13789,6 +14190,10 @@ function buildMessageWrap(m, prevDay){
     html+=eventHtml(m);
   }else if(m.type==='checklist'){
     html+=checklistHtml(m);
+  }else if(m.type==='expense'){
+    html+=expenseHtml(m);
+  }else if(m.type==='expense-settle'){
+    html+=settleHtml(m);
   }else if(m.type==='location'){
     /* A shared location: coordinates + a link to OpenStreetMap (no
        Google dependency — the link just opens in a new tab). */
@@ -13912,6 +14317,7 @@ function renderWindow(){
   if(catchEl && !catchInserted && messages.length) box.insertBefore(catchEl, box.firstChild);
   if(welcomeEl && messages.length) box.appendChild(welcomeEl);
   lastDayLabel=prevDay||'';
+  try{ p2pRenderCards(box); }catch(e){}
   syncTransferWraps();
   observeWarmTargets();
   updatePager();
@@ -14284,6 +14690,17 @@ function wireMessageButtons(wrap, m){
     if(justLongPressed()) return;
     if(cInput && addChecklistItem(m.id, cInput.value)) cInput.value='';
   });
+  /* ---- Split expense: balances / settle / confirm ---- */
+  var xBal=wrap.querySelector('[data-exp-balances]');
+  if(xBal) xBal.addEventListener('click', function(){ if(!justLongPressed()) openBalances(); });
+  var xSet=wrap.querySelector('[data-exp-settle]');
+  if(xSet) xSet.addEventListener('click', function(){ if(!justLongPressed()) openSettleForExpense(m.id); });
+  var xConf=wrap.querySelectorAll('[data-exp-confirm]');
+  for(var xci=0;xci<xConf.length;xci++){
+    (function(btn){ btn.addEventListener('click', function(){ if(!justLongPressed()) confirmSettle(btn.getAttribute('data-exp-confirm')); }); })(xConf[xci]);
+  }
+  var xPay=wrap.querySelector('[data-settle-pay]');
+  if(xPay) xPay.addEventListener('click', function(){ if(!justLongPressed()) openSettleForRequest(m.id); });
   var dl = wrap.querySelector('[data-dl]');
   if(dl) dl.addEventListener('click', function(){
     if(!m.data || !/^data:/.test(m.data)) return; var a=document.createElement('a'); a.href=m.data; a.download=cleanCtl(m.fileName,255)||'file'; a.click();
@@ -20263,9 +20680,11 @@ function notifPreview(m,roomId){
   if(m.type==='poll') return L('pollLabel',{title:String(m.question||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='event') return L('eventLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='checklist') return L('checklistLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
+  if(m.type==='expense') return L('expenseLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
+  if(m.type==='expense-settle') return settlePreviewText(m);
   if(m.type==='sticker') return L('sticker');
   if(m.type==='location') return L('location');
-  if(m.type==='notice') return '';
+  if(m.type==='notice' || m.type==='p2p-signal') return '';
   return String(m.text||'').replace(/\s+/g,' ').slice(0,120) || L('newMessage');
 }
 var notifPrefs={enabled:true, dismissedAt:0};
@@ -20779,6 +21198,7 @@ var Push={
      must never break the send, and a failed push never blocks the
      message itself. */
   fanout: async function(m){
+    if(m && m.type==='p2p-signal') return;   /* signalling never pushes */
     try{
       if(!validRoomId(TOPIC_BASE)) return;
       /* Targets sign with this room's VAPID key — the only key a
@@ -20883,12 +21303,13 @@ function sendMessage(m, opts){
      and are never gated. A gated send is queued and sent after the
      setup completes; the returned promise settles with the real
      send's outcome (false if the user cancels). */
-  if(m && m.type!=='notice' && !isSavedRoom(currentGroupId)){
+  var _p2pSig=!!(m && m.type==='p2p-signal');
+  if(m && m.type!=='notice' && !_p2pSig && !isSavedRoom(currentGroupId)){
     var _safetyBlock=safetySendBlock(currentGroupId,m);
     if(_safetyBlock){ showToast(_safetyBlock); renderSafetyComposer(); return Promise.resolve(false); }
     if(!hasAdoptedName()) return gateSend(m, opts, showSetupSheet);
   }
-  try{localStorage.setItem('gc_has_sent','1');}catch(e){}
+  if(!_p2pSig){ try{localStorage.setItem('gc_has_sent','1');}catch(e){} }
   m.v=1; m.id=m.id||('m_'+uid()); m.fromId=myId; m.name=myName; m.ts=Date.now();
   /* The sender's code + country ride on the message itself (like the
      name), so every client can render the flag next to the sender
@@ -20903,7 +21324,7 @@ function sendMessage(m, opts){
      (persisted), so E2EE.resendDmPending re-sends it under the
      current key once the peer is learned. */
   try{
-    if(e2eeOn && isDM(m._room) && typeof E2EE!=='undefined' && E2EE.members){
+    if(!_p2pSig && e2eeOn && isDM(m._room) && typeof E2EE!=='undefined' && E2EE.members){
       var _pe=dmEntryByRoom(m._room);
       if(_pe && _pe.peerPub){
         var _mem=E2EE.members()[_pe.peerPub];
@@ -20926,7 +21347,8 @@ function sendMessage(m, opts){
        invite is unaffected. */
     if(e2eeOn && isDM(m._room) && opts && opts.invite) markDmPending(m._room, m.id);
   }catch(e){}
-  stampExpiry(m);   /* disappearing-messages timer: new messages carry their expiry (notices and View Once exempt) */
+  if(_p2pSig){ m.expiresAt=(m.ts||Date.now())+5*60*1000; } else stampExpiry(m);   /* signalling is ephemeral (5 min), never history */
+  /* disappearing-messages timer: new messages carry their expiry (notices and View Once exempt) */
   /* A reply in progress attaches to whatever is sent next — text,
      photo, video, file or voice note — and clears the reply bar.
      The replyTo rides inside the normal message JSON, so it syncs
@@ -20935,7 +21357,7 @@ function sendMessage(m, opts){
      {noReply:true}: forwarding must not pick up a reply that was
      in progress in the composer — the forwarded copy carries only
      the source message's own reply quote, if it had one. */
-  if(!m.replyTo && replyTarget && !(opts && opts.noReply)) m.replyTo=takeReply();
+  if(!_p2pSig && !m.replyTo && replyTarget && !(opts && opts.noReply)) m.replyTo=takeReply();
   if(typeof m.text==='string' && m.text.length>MAX_TEXT_LEN) m.text=m.text.slice(0, MAX_TEXT_LEN);
   /* Show instantly for the sender, but only as sent (✓✓) once a
      publish actually succeeds. While offline it shows ⏳ and is queued
@@ -20952,6 +21374,7 @@ function sendMessage(m, opts){
   m.pending = !isSavedRoom(currentGroupId);
   if(e2eeOn) m._e2ee=true;   /* the published copy will be a v2 envelope — show the lock on my own bubble */
   try{ if(typeof Diag!=='undefined') Diag.noteTx(m); }catch(e){}
+  if(_p2pSig) return queuePublish(m);   /* no local echo/bubble/history — the P2P card is the UI */
   atLatest=true; addMessage(m); windowEnd=messages.length; renderWindow(); scrollBottom(true); try{ renderSafetyComposer(); }catch(e){}
   try{ fsRaf(function(){ if(atLatest) scrollBottom(true); }); }catch(e){}
   setTimeout(function(){ try{ if(atLatest) scrollBottom(true); }catch(e){} }, 120);
@@ -23271,6 +23694,7 @@ function openMyName(){
     ? 'Your current name is “'+myName+'” — assigned automatically, no login. Pick a new one below if you like.'
     : 'You don’t have a username yet — pick one below. You’ll also be asked when you send your first message.';
   $('myNameInput').value=myName;
+  var _upi=$('myUpiInput'); if(_upi) _upi.value=myUpiId();
   renderMyProfileModal();   /* photo, code, country */
   $('myNameModalBg').classList.add('open');
   $('myNameInput').focus(); $('myNameInput').select();
@@ -23285,6 +23709,8 @@ $('myNameRandomBtn').addEventListener('click', function(){
   $('myNameInput').value=makeRandomName(); $('myNameInput').focus();
 });
 function saveMyName(){
+  var _upiEl=$('myUpiInput');
+  if(_upiEl && !setMyUpiId(_upiEl.value)){ $('myNameNote').textContent=L('upiInvalid'); _upiEl.focus(); return; }
   var res=setMyName($('myNameInput').value);
   if(res.wasTaken){
     /* Tell the user the name they actually ended up with — do not
@@ -24465,6 +24891,8 @@ function replySnippet(m){
   if(m.type==='poll') return String(m.question||L('poll')).replace(/\s+/g,' ').slice(0,120);
   if(m.type==='event') return L('eventLabel',{title:String(m.title||L('event')).replace(/\s+/g,' ').slice(0,120)});
   if(m.type==='checklist') return L('checklistLabel',{title:String(m.title||L('checklist')).replace(/\s+/g,' ').slice(0,120)});
+  if(m.type==='expense') return L('expenseLabel',{title:String(m.title||L('splitExpense')).replace(/\s+/g,' ').slice(0,120)});
+  if(m.type==='expense-settle') return settlePreviewText(m);
   if(m.type==='text') return String(m.text||'').replace(/\s+/g,' ').slice(0,120);
   if(m.type==='image') return m.viewOnce ? L('viewOncePhoto') : L('photo');
   if(m.type==='video'||m.type==='hosted-video'||m.type==='hosted-video-pending') return m.viewOnce ? L('viewOnceVideo') : (m.fileName||L('video'));
@@ -26198,6 +26626,600 @@ $('checklistCreateBtn').addEventListener('click', createChecklist);
 $('checklistCancelBtn').addEventListener('click', closeChecklistModal);
 $('attachChecklistBtn').addEventListener('click', function(){ openChecklistModal(); });
 
+/* ---------------- Split expense + UPI ----------------
+   An expense is a normal message (type 'expense'): title + a nested
+   payload {amountPaise, paidById, paidByName, paidByUpi?, shares:
+   [{id,name,paise}]}. It therefore syncs live and into history over
+   the existing MQTT + Nostr path, is E2EE-encrypted in an encrypted
+   room exactly like any message, and an older client just ignores
+   the unknown type. All money math is integer paise — no floats —
+   and sanitizeMessage drops an expense whose shares do not sum to
+   the amount, so a forged or corrupt payload can never enter the
+   balances.
+   Settling is also a message (type 'expense-settle'), not a side
+   event: it gets the same E2EE, history, offline-outbox and
+   actor-binding as any message, with no new topic/channel to plumb.
+   Phases: 'request' (the person owed asks, carrying their UPI ID),
+   'paid' (the payer marks paid after paying in their UPI app),
+   'confirmed' (the receiver confirms; only then do balances move).
+   A phase counts only from its rightful author (paid: fromId is the
+   payer; request/confirmed: fromId is the receiver), and a confirm
+   naming a paid message (refId) counts once, so re-delivery or a
+   double-tap cannot double-count. The receiver can also record a
+   direct 'confirmed' with no ref (cash in hand).
+   UPI IDs: your own is stored ONLY on this device (gc_upi_id_v1)
+   and is never put in your profile broadcast. It is shared in a
+   chat only inside an expense you paid for, or a payment request
+   you send — both deliberate acts, stated in the UI. Paying opens
+   a upi://pay deep link (or its QR, drawn with the app's existing
+   QR encoder) in the user's own UPI app: X Group never touches
+   money, holds no balance and takes no fee.
+   Balances are computed from the expense/settle messages loaded in
+   the open room, so they inherit the room's history limits (30-day
+   expiry, latest-100 on device, backfill): an expense that has
+   expired or not loaded is not counted, and deleting an expense or
+   settle message removes it from the balances. Expenses are not
+   forwarded (balances are room-scoped). Honest-users model, like
+   the rest of the app: anyone can record an expense naming another
+   payer; the group can see who recorded it (the message sender). */
+var EXPENSE_MAX_PAISE=10000000000;   /* ₹10 crore */
+var EXPENSE_MAX_MEMBERS=100;
+var LS_UPI_ID='gc_upi_id_v1';
+var settleCurrent=null;        /* transfer open in the settle sheet */
+var settleReturnBalances=false;
+var balancesTransfers=[];      /* simplified transfers shown now */
+function cleanUpiId(v){
+  v=cleanCtl(v,64).trim();
+  return /^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,}$/.test(v) ? v : '';
+}
+function myUpiId(){ try{ return cleanUpiId(localStorage.getItem(LS_UPI_ID)||''); }catch(e){ return ''; } }
+function setMyUpiId(v){
+  v=String(v||'').trim();
+  if(v && !cleanUpiId(v)) return false;
+  try{ if(v) localStorage.setItem(LS_UPI_ID, cleanUpiId(v)); else localStorage.removeItem(LS_UPI_ID); }catch(e){}
+  return true;
+}
+function cleanExpense(raw){
+  if(!raw || typeof raw!=='object' || Array.isArray(raw)) return null;
+  var amount=Math.round(Number(raw.amountPaise));
+  if(!isFinite(amount) || amount<1 || amount>EXPENSE_MAX_PAISE) return null;
+  var paidById=cleanCtl(raw.paidById,128);
+  if(!paidById || !Array.isArray(raw.shares)) return null;
+  if(raw.shares.length<1 || raw.shares.length>EXPENSE_MAX_MEMBERS) return null;
+  var shares=[], seen={}, sum=0;
+  for(var i=0;i<raw.shares.length;i++){
+    var sh=raw.shares[i];
+    if(!sh || typeof sh!=='object') return null;
+    var id=cleanCtl(sh.id,128), paise=Math.round(Number(sh.paise));
+    if(!id || seen[id] || !isFinite(paise) || paise<0 || paise>amount) return null;
+    seen[id]=true; sum+=paise;
+    shares.push({id:id, name:cleanCtl(sh.name,60)||'Someone', paise:paise});
+  }
+  if(sum!==amount) return null;   /* paise-exact, always */
+  var out={amountPaise:amount, paidById:paidById,
+    paidByName:cleanCtl(raw.paidByName,60)||'Someone', shares:shares};
+  var upi=cleanUpiId(raw.paidByUpi);
+  if(upi) out.paidByUpi=upi;
+  return out;
+}
+function cleanSettle(raw){
+  if(!raw || typeof raw!=='object' || Array.isArray(raw)) return null;
+  var amount=Math.round(Number(raw.amountPaise));
+  if(!isFinite(amount) || amount<1 || amount>EXPENSE_MAX_PAISE) return null;
+  var fromId=cleanCtl(raw.fromId,128), toId=cleanCtl(raw.toId,128);
+  if(!fromId || !toId || fromId===toId) return null;
+  if(['request','paid','confirmed'].indexOf(raw.phase)<0) return null;
+  var out={fromId:fromId, fromName:cleanCtl(raw.fromName,60)||'Someone',
+    toId:toId, toName:cleanCtl(raw.toName,60)||'Someone',
+    amountPaise:amount, phase:raw.phase};
+  var ref=cleanCtl(raw.refId,128); if(ref) out.refId=ref;
+  var exp=cleanCtl(raw.expenseId,128); if(exp) out.expenseId=exp;
+  var upi=cleanUpiId(raw.upiId); if(upi) out.upiId=upi;
+  return out;
+}
+function parseRupeesPaise(v){
+  v=String(v||'').trim().replace(/^₹/,'').replace(/,/g,'').trim();
+  if(!/^\d+(\.\d{1,2})?$/.test(v)) return 0;
+  var parts=v.split('.');
+  var paise=parseInt(parts[0],10)*100 + (parts[1] ? parseInt((parts[1]+'0').slice(0,2),10) : 0);
+  return (paise>0 && paise<=EXPENSE_MAX_PAISE) ? paise : 0;
+}
+function fmtRupees(paise){
+  var neg=paise<0, abs=Math.abs(Math.round(paise||0));
+  var txt=(abs/100).toLocaleString('en-IN',{minimumFractionDigits:(abs%100?2:0), maximumFractionDigits:2});
+  return (neg?'-':'')+'₹'+txt;
+}
+/* Equal split, paise-exact: everyone gets floor(total/n); the
+   remainder paise go one each to the first members, payer first
+   when the payer is in the split. */
+function splitEqualPaise(total, members, payerId){
+  var list=(members||[]).slice();
+  list.sort(function(a,b){ return (a.id===payerId?-1:0)-(b.id===payerId?-1:0); });
+  var n=list.length; if(!n) return [];
+  var base=Math.floor(total/n), rem=total-base*n;
+  return list.map(function(m,i){ return {id:m.id, name:m.name, paise:base+(i<rem?1:0)}; });
+}
+function upiPayLink(upiId, amountPaise, note){
+  var upi=cleanUpiId(upiId);
+  var amount=Math.round(Number(amountPaise));
+  if(!upi || !isFinite(amount) || amount<1) return '';
+  var tn=cleanCtl(note||'X Group',24).trim()||'X Group';
+  return 'upi://pay?pa='+encodeURIComponent(upi)+'&am='+(amount/100).toFixed(2)
+    +'&cu=INR&tn='+encodeURIComponent(tn);
+}
+function expRealName(id, names){
+  /* The name stored in a settle message: never 'You' — the other
+     device would read it as themselves. */
+  if(id===myId) return myName||'Someone';
+  if(names && names[id] && names[id]!=='You') return names[id];
+  var mi=null; try{ mi=memberInfo(id); }catch(e){}
+  return (mi && mi.name) || 'Someone';
+}
+function expNameFor(id, names){
+  if(id===myId) return L('you');
+  if(names && names[id]) return names[id];
+  var mi=null; try{ mi=memberInfo(id); }catch(e){}
+  return (mi && mi.name) || L('someone');
+}
+/* Net balances from the room's expense/settle messages. Positive
+   net = gets money back; negative = owes. Only confirmed settles
+   move money; 'paid' marks wait in pending for the receiver. */
+function expenseBalances(msgs){
+  var net={}, names={}, pending=[], confirmedRefs={};
+  function add(id, delta, name){
+    if(!id) return;
+    net[id]=(net[id]||0)+delta;
+    if(name && !names[id]) names[id]=name;
+  }
+  var list=(msgs||messages||[]).filter(function(m){ return m && !m.deleted && !m._undecryptable; });
+  list.forEach(function(m){
+    if(m.type==='expense'){
+      var e=cleanExpense(m.expense); if(!e) return;
+      add(e.paidById, e.amountPaise, e.paidByName);
+      e.shares.forEach(function(sh){ add(sh.id, -sh.paise, sh.name); });
+    }
+  });
+  /* Confirms first, so a pending mark confirmed anywhere in the
+     list never also shows as waiting. */
+  list.forEach(function(m){
+    if(m.type!=='expense-settle') return;
+    var st=cleanSettle(m.settle); if(!st || st.phase!=='confirmed') return;
+    if(m.fromId!==st.toId) return;                    /* receiver confirms */
+    if(st.refId){ if(confirmedRefs[st.refId]) return; confirmedRefs[st.refId]=true; }
+    add(st.fromId, st.amountPaise, st.fromName);
+    add(st.toId, -st.amountPaise, st.toName);
+  });
+  list.forEach(function(m){
+    if(m.type!=='expense-settle') return;
+    var st=cleanSettle(m.settle); if(!st || st.phase!=='paid') return;
+    if(m.fromId!==st.fromId) return;                  /* payer marks paid */
+    if(confirmedRefs[m.id]) return;
+    if(!names[st.fromId]) names[st.fromId]=st.fromName;
+    if(!names[st.toId]) names[st.toId]=st.toName;
+    pending.push({id:m.id, fromId:st.fromId, fromName:st.fromName, toId:st.toId,
+      toName:st.toName, amountPaise:st.amountPaise, expenseId:st.expenseId||''});
+  });
+  return {net:net, names:names, pending:pending};
+}
+/* Fewest-transfers simplification: repeatedly match the largest
+   debtor with the largest creditor (≤ n−1 transfers, deterministic
+   tie-break by id). */
+function simplifyTransfers(net, names){
+  var debtors=[], creditors=[];
+  Object.keys(net||{}).forEach(function(id){
+    if(net[id]<0) debtors.push({id:id, amt:-net[id]});
+    else if(net[id]>0) creditors.push({id:id, amt:net[id]});
+  });
+  function byAmt(a,b){ return (b.amt-a.amt) || (a.id<b.id?-1:1); }
+  debtors.sort(byAmt); creditors.sort(byAmt);
+  var out=[], i=0, j=0;
+  while(i<debtors.length && j<creditors.length){
+    var pay=Math.min(debtors[i].amt, creditors[j].amt);
+    if(pay>0) out.push({fromId:debtors[i].id, fromName:expRealName(debtors[i].id,names),
+      toId:creditors[j].id, toName:expRealName(creditors[j].id,names), amountPaise:pay});
+    debtors[i].amt-=pay; creditors[j].amt-=pay;
+    if(!debtors[i].amt) i++;
+    if(!creditors[j].amt) j++;
+  }
+  return out;
+}
+function knownUpiFor(id){
+  var list=messages||[];
+  for(var i=list.length-1;i>=0;i--){
+    var m=list[i]; if(!m || m.deleted) continue;
+    if(m.type==='expense' && m.expense && m.expense.paidById===id && cleanUpiId(m.expense.paidByUpi)) return cleanUpiId(m.expense.paidByUpi);
+    if(m.type==='expense-settle' && m.settle && m.settle.toId===id && cleanUpiId(m.settle.upiId)) return cleanUpiId(m.settle.upiId);
+  }
+  return id===myId ? myUpiId() : '';
+}
+function expenseSettleState(expenseId, fromId){
+  var bal=expenseBalances();
+  var i;
+  for(i=0;i<bal.pending.length;i++){
+    if(bal.pending[i].expenseId===expenseId && bal.pending[i].fromId===fromId)
+      return {state:'pending', pending:bal.pending[i]};
+  }
+  var list=messages||[];
+  for(i=0;i<list.length;i++){
+    var m=list[i];
+    if(m && !m.deleted && m.type==='expense-settle' && m.settle
+      && m.settle.phase==='confirmed' && m.settle.expenseId===expenseId
+      && m.settle.fromId===fromId && m.fromId===m.settle.toId)
+      return {state:'confirmed'};
+  }
+  return {state:'open'};
+}
+function expenseHtml(m){
+  var e=cleanExpense(m.expense);
+  if(!e) return '<div class="exp-card">'+esc(L('splitExpense'))+'</div>';
+  var names={}; names[e.paidById]=e.paidByName;
+  e.shares.forEach(function(sh){ names[sh.id]=sh.name; });
+  var html='<div class="exp-card" data-expense="'+esc(m.id)+'">';
+  html+='<div class="exp-title">'+esc(m.title||L('splitExpense'))+'</div>';
+  html+='<div class="exp-amt">'+esc(fmtRupees(e.amountPaise))+'</div>';
+  html+='<div class="exp-sub">'+esc(L('expensePaidByLine',{name:expNameFor(e.paidById,names)}))+'</div>';
+  e.shares.forEach(function(sh){
+    html+='<div class="exp-row"><span class="exp-name">'+esc(expNameFor(sh.id,names))+'</span>'
+      +'<span class="exp-share">'+esc(fmtRupees(sh.paise))+'</span></div>';
+  });
+  var myShare=null;
+  e.shares.forEach(function(sh){ if(sh.id===myId) myShare=sh; });
+  if(myShare && e.paidById!==myId && myShare.paise>0){
+    var st=expenseSettleState(m.id, myId);
+    if(st.state==='confirmed') html+='<div class="exp-state">'+esc(L('settledDone'))+'</div>';
+    else if(st.state==='pending') html+='<div class="exp-state">'+esc(L('markedPaidWaiting',{name:expNameFor(e.paidById,names)}))+'</div>';
+    else html+='<div class="exp-sub">'+esc(L('expenseYouOwe',{amt:fmtRupees(myShare.paise)}))+'</div>'
+      +'<div class="exp-actions"><button type="button" class="exp-btn" data-exp-settle="'+esc(m.id)+'">'+esc(L('settleUp'))+'</button></div>';
+  }
+  if(e.paidById===myId){
+    expenseBalances().pending.forEach(function(pn){
+      if(pn.expenseId!==m.id) return;
+      html+='<div class="exp-sub">'+esc(L('settlePaidLine',{name:expNameFor(pn.fromId,names),amt:fmtRupees(pn.amountPaise),to:L('you')}))+'</div>'
+        +'<div class="exp-actions"><button type="button" class="exp-btn" data-exp-confirm="'+esc(pn.id)+'">'+esc(L('confirmReceived'))+'</button></div>';
+    });
+  }
+  html+='<div class="exp-actions"><button type="button" class="exp-btn" data-exp-balances="1">'+esc(L('balances'))+'</button></div>';
+  html+='</div>';
+  return html;
+}
+function settlePreviewText(m){
+  var st=m && cleanSettle(m.settle);
+  if(!st) return L('settleUp');
+  var names={}; names[st.fromId]=st.fromName; names[st.toId]=st.toName;
+  var amt=fmtRupees(st.amountPaise);
+  if(st.phase==='request') return L('settleRequestLine',{name:expNameFor(st.toId,names),amt:amt,from:expNameFor(st.fromId,names)});
+  if(st.phase==='paid') return L('settlePaidLine',{name:expNameFor(st.fromId,names),amt:amt,to:expNameFor(st.toId,names)});
+  return L('settleConfirmedLine',{name:expNameFor(st.toId,names),amt:amt,from:expNameFor(st.fromId,names)});
+}
+function settleHtml(m){
+  var st=cleanSettle(m.settle);
+  if(!st) return '<div class="exp-card">'+esc(L('settleUp'))+'</div>';
+  var html='<div class="exp-card" data-settle="'+esc(m.id)+'">';
+  html+='<div class="exp-title">'+esc(settlePreviewText(m))+'</div>';
+  if(st.phase==='request' && st.fromId===myId){
+    if(st.upiId) html+='<div class="exp-sub exp-upi">'+esc(st.upiId)+'</div>';
+    html+='<div class="exp-actions"><button type="button" class="exp-btn" data-settle-pay="'+esc(m.id)+'">'+esc(L('payViaUpi'))+'</button></div>';
+  }
+  if(st.phase==='paid' && st.toId===myId){
+    var done=expenseBalances().pending.every(function(pn){ return pn.id!==m.id; });
+    if(done) html+='<div class="exp-state">'+esc(L('settledDone'))+'</div>';
+    else html+='<div class="exp-actions"><button type="button" class="exp-btn" data-exp-confirm="'+esc(m.id)+'">'+esc(L('confirmReceived'))+'</button></div>';
+  }
+  if(st.phase==='confirmed') html+='<div class="exp-state">'+esc(L('settledDone'))+'</div>';
+  html+='<div class="exp-actions"><button type="button" class="exp-btn" data-exp-balances="1">'+esc(L('balances'))+'</button></div>';
+  html+='</div>';
+  return html;
+}
+/* ---- expense creator ---- */
+function expenseMembersList(){
+  var out=[], seen={};
+  function add(id, name){
+    if(!id || seen[id] || out.length>=EXPENSE_MAX_MEMBERS) return;
+    seen[id]=true;
+    out.push({id:id, name:(id===myId ? (myName||L('you')) : (name||memberInfo(id).name||L('someone')))});
+  }
+  add(myId, myName);
+  if(isDM(currentGroupId)){
+    var entry=dmEntryByRoom(currentGroupId), peerId='';
+    try{ if(entry && typeof E2EE!=='undefined' && E2EE.idForPub) peerId=E2EE.idForPub(entry.peerPub)||''; }catch(e){}
+    if(!peerId){
+      var list=messages||[];
+      for(var i=list.length-1;i>=0;i--){ if(list[i] && list[i].fromId && list[i].fromId!==myId){ peerId=list[i].fromId; break; } }
+    }
+    if(peerId) add(peerId, (entry && entry.name && entry.name!=='Someone') ? entry.name : memberInfo(peerId).name);
+    return out;
+  }
+  seenMembers().forEach(function(mi){ add(mi.id, mi.name); });
+  Object.keys(membersSeenIds(currentGroupId)).forEach(function(id){ add(id, memberInfo(id).name); });
+  return out;
+}
+var expenseMembersCache=[];
+function renderExpenseMembers(){
+  var box=$('expenseMembers'); if(!box) return;
+  var custom=$('expenseCustomToggle') && $('expenseCustomToggle').checked;
+  var prev={};
+  try{
+    var old=box.querySelectorAll('[data-exp-member]');
+    for(var i=0;i<old.length;i++){
+      var oid=old[i].getAttribute('data-exp-member');
+      var amtEl=box.querySelector('[data-exp-share="'+oid+'"]');
+      prev[oid]={on:!!old[i].checked, amt:amtEl?amtEl.value:''};
+    }
+  }catch(e){}
+  var html='';
+  expenseMembersCache.forEach(function(mb){
+    var was=prev[mb.id];
+    var on=was ? was.on : true;
+    html+='<label class="exp-member"><input type="checkbox" data-exp-member="'+esc(mb.id)+'"'+(on?' checked':'')+'>'
+      +'<span class="exp-mname">'+esc(mb.id===myId ? L('you') : mb.name)+'</span>'
+      +(custom ? '<input type="text" inputmode="decimal" data-exp-share="'+esc(mb.id)+'" placeholder="0.00" value="'+esc(was?was.amt:'')+'" aria-label="'+esc(L('expenseShareFor',{name:mb.name}))+'">' : '')
+      +'</label>';
+  });
+  if(expenseMembersCache.length>=EXPENSE_MAX_MEMBERS)
+    html+='<p class="small">'+esc(L('expenseTooManyMembers',{n:EXPENSE_MAX_MEMBERS}))+'</p>';
+  box.innerHTML=html;
+  try{
+    var boxes=box.querySelectorAll('[data-exp-member]');
+    for(var bi=0;bi<boxes.length;bi++){
+      var bid=boxes[bi].getAttribute('data-exp-member');
+      boxes[bi].checked=prev[bid] ? prev[bid].on : true;
+    }
+  }catch(e){}
+}
+function openExpenseModal(){
+  closeAttachMenu();
+  expenseMembersCache=expenseMembersList();
+  var sel=$('expensePaidBySelect');
+  if(sel){
+    sel.innerHTML=expenseMembersCache.map(function(mb){
+      return '<option value="'+esc(mb.id)+'">'+esc(mb.id===myId ? L('you') : mb.name)+'</option>';
+    }).join('');
+    sel.value=myId;
+  }
+  $('expenseTitleInput').value=''; $('expenseAmountInput').value='';
+  var ct=$('expenseCustomToggle'); if(ct) ct.checked=false;
+  var err=$('expenseError'); if(err) err.style.display='none';
+  var note=$('expenseUpiNote'); if(note) note.textContent=L('expenseShareUpiNote');
+  renderExpenseMembers();
+  $('expenseModalBg').classList.add('open');
+  try{ $('expenseTitleInput').focus(); }catch(e){}
+}
+function closeExpenseModal(){ var bg=$('expenseModalBg'); if(bg) bg.classList.remove('open'); }
+function showExpenseError(t){ var e=$('expenseError'); if(e){ e.textContent=t; e.style.display='block'; } }
+function createExpense(){
+  var title=$('expenseTitleInput').value.trim().slice(0,100);
+  if(!title){ showExpenseError(L('expenseNeedTitle')); return; }
+  var total=parseRupeesPaise($('expenseAmountInput').value);
+  if(!total){ showExpenseError(L('expenseNeedAmount')); return; }
+  var payerId=$('expensePaidBySelect').value||myId;
+  var payer=null, picked=[];
+  var box=$('expenseMembers');
+  expenseMembersCache.forEach(function(mb){
+    if(mb.id===payerId) payer=mb;
+    var cb=box ? box.querySelector('[data-exp-member="'+mb.id+'"]') : null;
+    if(cb && cb.checked) picked.push(mb);
+  });
+  if(!payer) payer={id:myId, name:myName||L('you')};
+  if(!picked.length){ showExpenseError(L('expenseNeedMembers')); return; }
+  var shares;
+  if($('expenseCustomToggle') && $('expenseCustomToggle').checked){
+    shares=[]; var sum=0, bad=false;
+    picked.forEach(function(mb){
+      var inp=box ? box.querySelector('[data-exp-share="'+mb.id+'"]') : null;
+      var raw=inp ? String(inp.value||'').trim() : '';
+      var paise=(raw===''||raw==='0'||raw==='0.00') ? 0 : parseRupeesPaise(raw);
+      if(raw && !paise && raw!=='0' && raw!=='0.00') bad=true;
+      sum+=paise; shares.push({id:mb.id, name:mb.name, paise:paise});
+    });
+    if(bad){ showExpenseError(L('expenseNeedAmount')); return; }
+    if(sum!==total){ showExpenseError(L('expenseCustomSum',{sum:fmtRupees(sum), total:fmtRupees(total)})); return; }
+  }else{
+    shares=splitEqualPaise(total, picked, payerId);
+  }
+  var expense={amountPaise:total, paidById:payer.id, paidByName:payer.name, shares:shares};
+  if(payer.id===myId && myUpiId()) expense.paidByUpi=myUpiId();
+  var m={type:'expense', title:title, expense:expense};
+  var block=safetySendBlock(currentGroupId,m);
+  if(block){ showExpenseError(block); renderSafetyComposer(); return; }
+  closeExpenseModal();
+  sendMessage(m);
+}
+/* ---- balances view ---- */
+function openBalances(){
+  var meta=$('metaModalBg'); if(meta) meta.classList.remove('open');   /* ax213: one sheet at a time */
+  renderBalances();
+  $('balancesModalBg').classList.add('open');
+}
+function closeBalances(){ var bg=$('balancesModalBg'); if(bg) bg.classList.remove('open'); }
+function renderBalances(){
+  var body=$('balancesBody'); if(!body) return;
+  var bal=expenseBalances();
+  balancesTransfers=simplifyTransfers(bal.net, bal.names);
+  var myNet=bal.net[myId]||0;
+  var html='';
+  if(!Object.keys(bal.net).length || (!balancesTransfers.length && !bal.pending.length))
+    html+='<p>'+esc(L('balanceAllSettled'))+'</p>';
+  else if(myNet>0) html+='<p class="exp-amt">'+esc(L('balanceYouAreOwed',{amt:fmtRupees(myNet)}))+'</p>';
+  else if(myNet<0) html+='<p class="exp-amt">'+esc(L('balanceYouOwe',{amt:fmtRupees(-myNet)}))+'</p>';
+  Object.keys(bal.net).sort().forEach(function(id){
+    if(!bal.net[id]) return;
+    html+='<div class="exp-row"><span class="exp-name">'
+      +esc(bal.net[id]>0 ? L('balanceGetsLine',{name:expNameFor(id,bal.names),amt:fmtRupees(bal.net[id])})
+                         : L('balanceOwesNetLine',{name:expNameFor(id,bal.names),amt:fmtRupees(-bal.net[id])}))
+      +'</span></div>';
+  });
+  balancesTransfers.forEach(function(t, idx){
+    html+='<div class="exp-row"><span class="exp-name">'
+      +esc(L('balanceOwesLine',{from:expNameFor(t.fromId,bal.names),to:expNameFor(t.toId,bal.names),amt:fmtRupees(t.amountPaise)}))
+      +'</span></div><div class="exp-actions">';
+    if(t.fromId===myId) html+='<button type="button" class="exp-btn" data-bal-settle="'+idx+'">'+esc(L('settleUp'))+'</button>';
+    if(t.toId===myId) html+='<button type="button" class="exp-btn" data-bal-request="'+idx+'">'+esc(L('requestViaUpi'))+'</button>'
+      +'<button type="button" class="exp-btn" data-bal-received="'+idx+'">'+esc(L('markReceived'))+'</button>';
+    html+='</div>';
+  });
+  if(bal.pending.length){
+    html+='<label>'+esc(L('balancePendingTitle'))+'</label>';
+    bal.pending.forEach(function(pn){
+      html+='<div class="exp-row"><span class="exp-name">'
+        +esc(L('settlePaidLine',{name:expNameFor(pn.fromId,bal.names),amt:fmtRupees(pn.amountPaise),to:expNameFor(pn.toId,bal.names)}))
+        +'</span></div>';
+      if(pn.toId===myId)
+        html+='<div class="exp-actions"><button type="button" class="exp-btn" data-exp-confirm="'+esc(pn.id)+'">'+esc(L('confirmReceived'))+'</button></div>';
+    });
+  }
+  body.innerHTML=html;
+  var note=$('balancesNote'); if(note) note.textContent=L('expenseNoMoney');
+  function wire(attr, fn){
+    var btns=body.querySelectorAll('['+attr+']');
+    for(var i=0;i<btns.length;i++){
+      (function(btn){ btn.addEventListener('click', function(){ fn(btn); }); })(btns[i]);
+    }
+  }
+  wire('data-bal-settle', function(btn){ var t=balancesTransfers[+btn.getAttribute('data-bal-settle')]; if(t){ settleReturnBalances=true; closeBalances(); openSettle(t); } });
+  wire('data-bal-request', function(btn){ var t=balancesTransfers[+btn.getAttribute('data-bal-request')]; if(t) requestViaUpi(t); });
+  wire('data-bal-received', function(btn){ var t=balancesTransfers[+btn.getAttribute('data-bal-received')]; if(t) markReceived(t); });
+  wire('data-exp-confirm', function(btn){ confirmSettle(btn.getAttribute('data-exp-confirm')); });
+}
+/* ---- settle sheet (UPI deep link + QR + copy + mark paid) ---- */
+function drawQrToCanvas(cv, text){
+  var qr=null;
+  try{ qr=qrEncode(text); }catch(e){ qr=null; }
+  if(!qr || !cv) return !!qr;
+  try{
+    var ctx2=cv.getContext && cv.getContext('2d');
+    if(!ctx2) return true;
+    var quiet=4, scale=Math.max(1, Math.floor(232/(qr.size+quiet*2)));
+    var px=(qr.size+quiet*2)*scale;
+    cv.width=px; cv.height=px;
+    ctx2.fillStyle='#ffffff'; ctx2.fillRect(0,0,px,px);
+    ctx2.fillStyle='#000000';
+    for(var r=0;r<qr.size;r++) for(var c=0;c<qr.size;c++){
+      if(qr.modules[r][c]) ctx2.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+    }
+    return true;
+  }catch(e){ return !!qr; }
+}
+function openSettle(t){
+  if(!t || t.fromId!==myId) return;
+  settleCurrent={fromId:t.fromId, fromName:t.fromName||myName||L('you'),
+    toId:t.toId, toName:t.toName||expNameFor(t.toId), amountPaise:t.amountPaise,
+    expenseId:t.expenseId||'', upiId:cleanUpiId(t.upiId)||knownUpiFor(t.toId)};
+  renderSettle();
+  $('settleModalBg').classList.add('open');
+}
+function closeSettle(){
+  var bg=$('settleModalBg'); if(bg) bg.classList.remove('open');
+  settleCurrent=null;
+  if(settleReturnBalances){ settleReturnBalances=false; openBalances(); }
+}
+function renderSettle(){
+  var t=settleCurrent, body=$('settleBody');
+  if(!t || !body) return;
+  var link=upiPayLink(t.upiId, t.amountPaise, 'X Group');
+  var html='<p class="exp-amt">'+esc(fmtRupees(t.amountPaise))+'</p>';
+  html+='<p>'+esc(L('expenseYouOwe',{amt:fmtRupees(t.amountPaise)}))+' — '+esc(t.toName)+'</p>';
+  if(t.upiId){
+    html+='<p class="exp-upi">'+esc(t.upiId)+'</p>';
+    html+='<div class="row"><a class="btn primary" id="settlePayLink" href="'+esc(link)+'">'+esc(L('payViaUpi'))+'</a>'
+      +'<button class="btn ghost" id="settleCopyUpiBtn" type="button">'+esc(L('copyUpiId'))+'</button></div>';
+  }else{
+    html+='<p class="small">'+esc(L('settleNoUpi',{name:t.toName}))+'</p>';
+    html+='<label for="settleUpiInput">'+esc(L('settleTheirUpi'))+'</label>'
+      +'<input type="text" id="settleUpiInput" maxlength="64" placeholder="name@okbank" autocomplete="off">';
+  }
+  body.innerHTML=html;
+  var note=$('settleNote'); if(note) note.textContent=L('expenseNoMoney');
+  var wrap=$('settleQrWrap');
+  if(wrap){
+    var showQr=!!(link && drawQrToCanvas($('settleQrCanvas'), link));
+    wrap.style.display=showQr?'block':'none';
+  }
+  var copyBtn=$('settleCopyUpiBtn');
+  if(copyBtn) copyBtn.addEventListener('click', function(){
+    copyTextToClipboard(t.upiId).then(function(ok){ if(ok) showToast(L('upiIdCopied')); });
+  });
+  var inp=$('settleUpiInput');
+  if(inp) inp.addEventListener('change', function(){
+    var v=cleanUpiId(inp.value);
+    if(v){ t.upiId=v; renderSettle(); var el=$('settleUpiInput'); if(el){ el.value=v; } }
+  });
+}
+function openSettleForExpense(expenseId){
+  var m=findMessage(expenseId);
+  if(!m || m.type!=='expense') return;
+  var e=cleanExpense(m.expense); if(!e) return;
+  var mine=null;
+  e.shares.forEach(function(sh){ if(sh.id===myId) mine=sh; });
+  if(!mine || e.paidById===myId) return;
+  settleReturnBalances=false;
+  openSettle({fromId:myId, fromName:myName||L('you'), toId:e.paidById, toName:e.paidByName,
+    amountPaise:mine.paise, expenseId:expenseId, upiId:e.paidByUpi||''});
+}
+function openSettleForRequest(msgId){
+  var m=findMessage(msgId);
+  if(!m || m.type!=='expense-settle') return;
+  var st=cleanSettle(m.settle); if(!st) return;
+  settleReturnBalances=false;
+  openSettle({fromId:st.fromId, fromName:st.fromName, toId:st.toId, toName:st.toName,
+    amountPaise:st.amountPaise, expenseId:st.expenseId||'', upiId:st.upiId||''});
+}
+function sendSettle(st){
+  var m={type:'expense-settle', settle:st};
+  var block=safetySendBlock(currentGroupId,m);
+  if(block){ showToast(block); renderSafetyComposer(); return false; }
+  sendMessage(m);
+  return true;
+}
+function markPaid(){
+  var t=settleCurrent; if(!t) return;
+  var st={fromId:t.fromId, fromName:t.fromName, toId:t.toId, toName:t.toName,
+    amountPaise:t.amountPaise, phase:'paid'};
+  if(t.expenseId) st.expenseId=t.expenseId;
+  if(t.upiId) st.upiId=t.upiId;
+  if(sendSettle(st)) showToast(L('markedPaidWaiting',{name:t.toName}));
+  closeSettle();
+}
+function confirmSettle(paidMsgId){
+  var m=findMessage(paidMsgId);
+  if(!m || m.type!=='expense-settle') return false;
+  var st=cleanSettle(m.settle);
+  if(!st || st.phase!=='paid' || st.toId!==myId) return false;
+  var out={fromId:st.fromId, fromName:st.fromName, toId:st.toId, toName:st.toName,
+    amountPaise:st.amountPaise, phase:'confirmed', refId:m.id};
+  if(st.expenseId) out.expenseId=st.expenseId;
+  if(myUpiId()) out.upiId=myUpiId();
+  if(!sendSettle(out)) return false;
+  if($('balancesModalBg') && $('balancesModalBg').classList.contains('open')) renderBalances();
+  return true;
+}
+function markReceived(t){
+  if(!t || t.toId!==myId) return false;
+  var out={fromId:t.fromId, fromName:t.fromName, toId:t.toId, toName:t.toName,
+    amountPaise:t.amountPaise, phase:'confirmed'};
+  if(myUpiId()) out.upiId=myUpiId();
+  if(!sendSettle(out)) return false;
+  renderBalances();
+  return true;
+}
+function requestViaUpi(t){
+  if(!t || t.toId!==myId) return false;
+  if(!myUpiId()){ showToast(L('upiInvalid')); closeBalances(); openMyName(); return false; }
+  var out={fromId:t.fromId, fromName:t.fromName, toId:t.toId, toName:t.toName,
+    amountPaise:t.amountPaise, phase:'request', upiId:myUpiId()};
+  if(!sendSettle(out)) return false;
+  showToast(L('settleRequestSent'));
+  renderBalances();
+  return true;
+}
+$('attachExpenseBtn').addEventListener('click', function(){ openExpenseModal(); });
+$('expenseCancelBtn').addEventListener('click', closeExpenseModal);
+$('expenseCreateBtn').addEventListener('click', createExpense);
+$('expenseCustomToggle').addEventListener('change', renderExpenseMembers);
+$('balancesCloseBtn').addEventListener('click', closeBalances);
+$('settleCancelBtn').addEventListener('click', closeSettle);
+$('settleMarkPaidBtn').addEventListener('click', markPaid);
+$('metaBalancesBtn').addEventListener('click', function(){ openBalances(); });
+
 /* ---------------- Threads, translate, anonymous Q&A (round 3d) ----------------
    THREADS: a thread reply is a NORMAL message carrying
    threadOf=<root id>. It appears in BOTH the main chat (with an
@@ -27292,6 +28314,7 @@ function searchTextOf(m){
     if(m.title) parts.push(m.title);
     checklistEffectiveItems(m).forEach(function(it){ if(it.text && !checklistItemKeywordHidden(it)) parts.push(it.text); });
   }
+  if(m.type==='expense' && m.title) parts.push(m.title);
   if(m.text) parts.push(m.text);
   if(m.transcript && !m.viewOnce) parts.push(m.transcript);
   if(m.fileName) parts.push(m.fileName);
@@ -28353,7 +29376,7 @@ var NAV_MODAL_CLOSE={
   dmInfoModalBg: closeDmInfo, themeModalBg: closeThemeModal, myNameModalBg: closeMyName,
   profileModalBg: closeProfileModal,
   inviteModalBg: closeInvite, savedModalBg: closeSavedList, pollModalBg: closePollModal,
-  eventModalBg: closeEventModal, checklistModalBg: closeChecklistModal, anonModalBg: closeAnonModal, voteModalBg: closeVotePanel, rsvpModalBg: closeRsvpPanel,
+  eventModalBg: closeEventModal, checklistModalBg: closeChecklistModal, expenseModalBg: closeExpenseModal, balancesModalBg: closeBalances, settleModalBg: closeSettle, anonModalBg: closeAnonModal, voteModalBg: closeVotePanel, rsvpModalBg: closeRsvpPanel,
   rxnModalBg: closeRxnPanel, installSheetBg: closeInstallSheet,
   setupSheetBg: cancelSetupSheet,
   inviteLandingBg: function(){ closeInviteLanding(true); }
@@ -28365,6 +29388,648 @@ document.querySelectorAll('.modal-bg').forEach(function(bg){ try{ enhanceModalA1
     if(fn) fn(); else bg.classList.remove('open');
   });
 });
+
+/* ---------------- Direct P2P file transfer (no upload) ----------------
+   Attach -> "Send directly (no upload)": the file travels device to
+   device over one WebRTC data channel (DTLS-encrypted by WebRTC
+   itself). Nothing is uploaded anywhere and no size limit is
+   claimed — the honest limits are that both people must stay
+   online, the tab must stay open, and some NATs/firewalls block
+   direct links entirely (free public STUN only, no TURN relay, so
+   a symmetric-NAT pair simply cannot connect; the card then says
+   so and points at the normal Attach flow).
+
+   Signalling rides the room's normal message path as type
+   'p2p-signal' via sendMessage(), so in an encrypted room the
+   offer/answer/ICE are inside the same E2EE envelope as any
+   message. It is a SIDE EVENT, not a message: addMessage and
+   storeMessageInRoom route it to p2pHandleSignal and return
+   before history, unread, notifications or rendering — it never
+   becomes a bubble and is never persisted (5-minute expiry on the
+   wire, stale signals ignored). The only UI is an ephemeral card
+   in the chat (p2pRenderCards), rebuilt by renderWindow.
+
+   Two phases, so nobody connects to a file they did not accept:
+   (1) kind 'offer' carries only name/size/type/SHA-256. In a DM it
+       is for the peer; in a group it is an open offer and the
+       FIRST member to accept gets the transfer (the card says so;
+       everyone else then sees "taken").
+   (2) Only after accept does the sender create the peer connection
+       and send 'sdp-offer' directed at the accepter; the accepter
+       replies 'sdp-answer'. ICE candidates are mostly inside the
+       SDP (gathering is awaited, capped at 3s, because signalling
+       here is rate-limited to ~1 publish/second); late candidates
+       still trickle as batched 'ice' signals.
+
+   Security: session ids are crypto-random; a signal is acted on
+   only for a known session in the room it arrived in, from the
+   expected peer (the locked accepter / the offer sender), directed
+   at me where directed, fresh, not from a blocked/unverified/
+   unapproved sender, and never plaintext inside an encrypted
+   room. SHA-256 is included and verified when the file is small
+   enough to hash in memory (<=128 MiB — subtle.digest has no
+   incremental form); larger files transfer unverified rather than
+   pretending. Saving streams to disk via showSaveFilePicker where
+   available; otherwise chunks are held in memory and downloaded
+   as a Blob, and the card says so before Accept. */
+var P2P_CHUNK_BYTES=64*1024;              /* 64 KiB data-channel chunks */
+var P2P_BUFFER_HIGH=1024*1024;            /* pause pumping above 1 MiB buffered */
+var P2P_BUFFER_LOW=256*1024;              /* bufferedAmountLowThreshold */
+var P2P_OFFER_TTL_MS=5*60*1000;
+var P2P_CONNECT_TIMEOUT_MS=60*1000;
+var P2P_STALL_MS=60*1000;
+var P2P_HASH_MAX=128*1024*1024;
+var P2P_MAX_SESSIONS=8;
+var P2P_STUN={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'}]};
+var _p2pSessions=null, _p2pSeen=null;
+function p2pMap(){ if(!_p2pSessions) _p2pSessions={}; return _p2pSessions; }
+function p2pSeenMap(){ if(!_p2pSeen) _p2pSeen={}; return _p2pSeen; }
+function p2pSupported(){ return typeof RTCPeerConnection!=='undefined'; }
+function p2pNewSid(){
+  try{
+    var b=new Uint8Array(16); crypto.getRandomValues(b);
+    return Array.prototype.map.call(b,function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+  }catch(e){ return uid()+uid(); }
+}
+/* Pure helpers (unit-tested): chunk plan, progress, backpressure. */
+function p2pChunkPlan(size, chunk){
+  size=Math.max(0, Math.floor(Number(size)||0)); chunk=Math.max(1, Math.floor(Number(chunk)||P2P_CHUNK_BYTES));
+  var out=[]; for(var o=0;o<size;o+=chunk) out.push({offset:o, length:Math.min(chunk,size-o)});
+  return out;
+}
+function p2pProgress(done, total){
+  done=Math.max(0, Number(done)||0); total=Math.max(0, Number(total)||0);
+  return {done:done, total:total, pct: total?Math.min(100,Math.floor(done/total*100)):(done?100:0)};
+}
+function p2pShouldSend(bufferedAmount, paused, cancelled){
+  return !paused && !cancelled && (Number(bufferedAmount)||0)<=P2P_BUFFER_HIGH;
+}
+function p2pTerminal(state){ return ['done','failed','cancelled','declined','taken','expired'].indexOf(state)>=0; }
+function p2pActiveCount(){ var n=0,m=p2pMap(); Object.keys(m).forEach(function(k){ if(!p2pTerminal(m[k].state)) n++; }); return n; }
+async function p2pSha256Hex(input){
+  try{
+    if(!input || typeof crypto==='undefined' || !crypto.subtle || !crypto.subtle.digest) return '';
+    var size=(typeof input.size==='number')?input.size:(input.byteLength||0);
+    if(size>P2P_HASH_MAX) return '';
+    var buf=(typeof input.arrayBuffer==='function')?await input.arrayBuffer():input;
+    var dig=await crypto.subtle.digest('SHA-256', buf);
+    return Array.prototype.map.call(new Uint8Array(dig),function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+  }catch(e){ return ''; }
+}
+function p2pSession(sid){ return p2pMap()[sid]||null; }
+function p2pNewSession(fields){
+  var s={sid:p2pNewSid(), room:'', role:'', state:'', file:null, fileName:'file', fileSize:0, fileType:'',
+    hash:'', peerId:'', peerName:'', createdAt:Date.now(), expiresAt:Date.now()+P2P_OFFER_TTL_MS,
+    doneBytes:0, paused:false, remotePaused:false, pc:null, dc:null, pendingIce:[], iceBatch:[], iceTimer:null,
+    sdpSent:false, timer:null, connectTimer:null, stallTimer:null, parts:[], writable:null, saveHandle:null,
+    writeChain:Promise.resolve(), writeError:false, gotDone:false, finishing:false, outbox:[], lastPaint:0, failKey:''};
+  Object.keys(fields||{}).forEach(function(k){ s[k]=fields[k]; });
+  p2pMap()[s.sid]=s;
+  return s;
+}
+function p2pClearTimers(s){
+  ['timer','connectTimer','stallTimer','iceTimer'].forEach(function(k){ if(s[k]){ clearTimeout(s[k]); s[k]=null; } });
+}
+function p2pClosePc(s){
+  try{ if(s.dc) s.dc.close(); }catch(e){}
+  try{ if(s.pc) s.pc.close(); }catch(e){}
+  s.dc=null; s.pc=null;
+}
+function p2pSetState(s, state, failKey){
+  if(p2pTerminal(s.state) && state!==s.state) return;
+  s.state=state; if(failKey) s.failKey=failKey;
+  if(p2pTerminal(state)){ p2pClearTimers(s); }
+  p2pPaint(s, true);
+}
+/* Signalling out: through sendMessage (E2EE in an encrypted room).
+   sendMessage publishes on the OPEN room's topics, so a signal for
+   another room is queued on the session and flushed when that room
+   is open again (p2pRenderCards runs on every renderWindow) —
+   it must never leak into the room open now. */
+function p2pSendSignal(s, kind, to, extra){
+  var msg={type:'p2p-signal', p2pKind:kind, p2pSid:s.sid, p2pTo:to||'',
+    fileName:s.fileName, fileSize:s.fileSize, fileType:s.fileType, p2pHash:s.hash||''};
+  Object.keys(extra||{}).forEach(function(k){ msg[k]=extra[k]; });
+  if(s.room!==currentGroupId){ s.outbox.push(msg); return false; }
+  try{ sendMessage(msg); }catch(e){ return false; }
+  return true;
+}
+function p2pFlushOutbox(s){
+  if(s.room!==currentGroupId || !s.outbox.length) return;
+  var q=s.outbox; s.outbox=[];
+  q.forEach(function(msg){ try{ sendMessage(msg); }catch(e){} });
+  if(s.state==='connecting' || s.state==='accepting') p2pArmConnectTimeout(s);   /* timeout counts from when signalling could actually go out */
+}
+/* ---- sender: pick -> offer ---- */
+function p2pStartDirect(file){
+  if(!file) return null;
+  if(!currentGroupId || (typeof isSavedRoom==='function' && isSavedRoom(currentGroupId))){
+    showToast(L('p2pNoChat')); return null;
+  }
+  if(!p2pSupported()){ showToast(L('p2pUnsupported')); return null; }
+  /* First-send identity setup applies to offering a file too (the
+     signalling itself bypasses the gate so accept/answer/ICE never
+     pop the sheet). scheduleGate = resolve true, send nothing. */
+  if(typeof hasAdoptedName==='function' && !hasAdoptedName() && typeof gateSend==='function'){
+    gateSend({type:'p2p-signal'}, {scheduleGate:true}, showSetupSheet).then(function(ok){ if(ok) p2pStartDirect(file); });
+    return null;
+  }
+  var block=(typeof safetySendBlock==='function')?safetySendBlock(currentGroupId,{type:'file'}):'';
+  if(block){ showToast(block); return null; }
+  if(p2pActiveCount()>=P2P_MAX_SESSIONS){ showToast(L('p2pFailedNat')); return null; }
+  var s=p2pNewSession({room:currentGroupId, role:'send', state:'preparing', file:file,
+    fileName:String(file.name||'file').slice(0,255), fileSize:Math.max(0,Number(file.size)||0),
+    fileType:String(file.type||'')});
+  p2pArmExpiry(s); p2pPaint(s,true);
+  /* Hash first when feasible, then offer — the receiver can verify
+     against it. A hashing failure never blocks the offer. */
+  p2pSha256Hex(file).then(function(h){
+    if(p2pTerminal(s.state)) return;
+    s.hash=h||'';
+    s.state='offered'; p2pPaint(s,true);
+    p2pSendSignal(s,'offer','',{});
+  });
+  return s;
+}
+function p2pArmExpiry(s){
+  if(s.timer) clearTimeout(s.timer);
+  var wait=Math.max(0, s.expiresAt-Date.now());
+  s.timer=setTimeout(function(){
+    if(s.state==='preparing' || s.state==='offered' || s.state==='incoming') p2pSetState(s,'expired');
+  }, wait);
+}
+function p2pArmConnectTimeout(s){
+  if(s.connectTimer) clearTimeout(s.connectTimer);
+  s.connectTimer=setTimeout(function(){
+    if(!p2pTerminal(s.state) && s.state!=='transferring') p2pFail(s,'p2pFailedNat', true);
+  }, P2P_CONNECT_TIMEOUT_MS);
+}
+function p2pArmStall(s){
+  if(s.stallTimer) clearTimeout(s.stallTimer);
+  if(s.paused || s.remotePaused) return;
+  s.stallTimer=setTimeout(function(){
+    if(s.state==='transferring' && !s.paused && !s.remotePaused) p2pFail(s,'p2pFailedNat', true);
+  }, P2P_STALL_MS);
+}
+function p2pFail(s, failKey, notify){
+  if(p2pTerminal(s.state)) return;
+  if(notify && s.peerId) p2pSendSignal(s,'cancel',s.peerId,{});
+  p2pAbortWritable(s);
+  p2pClosePc(s);
+  p2pSetState(s,'failed', failKey||'p2pFailedNat');
+}
+function p2pAbortWritable(s){
+  if(s.writable){ try{ var w=s.writable; s.writable=null; if(w.abort) w.abort(); }catch(e){} }
+}
+/* ---- receiver: accept / decline ---- */
+async function p2pAccept(sid){
+  var s=p2pSession(sid);
+  if(!s || s.role!=='recv' || s.state!=='incoming') return false;
+  if(!p2pSupported()){ showToast(L('p2pUnsupported')); return false; }
+  if(typeof hasAdoptedName==='function' && !hasAdoptedName() && typeof gateSend==='function'){
+    var okGate=await gateSend({type:'p2p-signal'}, {scheduleGate:true}, showSetupSheet);
+    if(!okGate) return false;
+    return p2pAccept(sid);
+  }
+  /* Choose the save destination inside the tap (user gesture), so
+     chunks can stream straight to disk. Cancelling the picker is
+     not a decline — the offer stays open. */
+  if(typeof window!=='undefined' && typeof window.showSaveFilePicker==='function'){
+    try{
+      s.saveHandle=await window.showSaveFilePicker({suggestedName:s.fileName});
+      s.writable=await s.saveHandle.createWritable({keepExistingData:true});   /* truncate only on first chunk: a taken/cancelled offer must not empty an existing file */
+    }catch(e){
+      s.saveHandle=null; s.writable=null;
+      if(e && e.name==='AbortError') return false;
+      /* Any other picker failure: fall back to the in-memory save
+         (the card already warned where that applies). */
+    }
+  }
+  if(s.state!=='incoming'){ p2pAbortWritable(s); return false; }   /* taken/expired while picking */
+  s.state='accepting'; p2pArmConnectTimeout(s); p2pPaint(s,true);
+  p2pSendSignal(s,'accept',s.peerId,{});
+  return true;
+}
+function p2pDecline(sid){
+  var s=p2pSession(sid);
+  if(!s || s.role!=='recv' || (s.state!=='incoming' && s.state!=='accepting')) return false;
+  p2pSendSignal(s,'decline',s.peerId,{});
+  p2pAbortWritable(s); p2pClosePc(s);
+  p2pSetState(s,'declined');
+  return true;
+}
+function p2pCancel(sid){
+  var s=p2pSession(sid);
+  if(!s || p2pTerminal(s.state)) return false;
+  p2pControl(s,'cancel');
+  if(s.role==='send') p2pSendSignal(s,'cancel', s.peerId||'', {});       /* broadcast while unoffered-to-one */
+  else if(s.peerId) p2pSendSignal(s,'cancel',s.peerId,{});
+  p2pAbortWritable(s); p2pClosePc(s);
+  p2pSetState(s,'cancelled');
+  return true;
+}
+function p2pTogglePause(sid){
+  var s=p2pSession(sid);
+  if(!s || s.state!=='transferring') return false;
+  s.paused=!s.paused;
+  p2pControl(s, s.paused?'pause':'resume');
+  if(s.paused){ if(s.stallTimer){ clearTimeout(s.stallTimer); s.stallTimer=null; } }
+  else p2pArmStall(s);
+  p2pPaint(s,true);
+  return true;
+}
+function p2pDismiss(sid){
+  var s=p2pSession(sid);
+  if(!s) return false;
+  p2pClearTimers(s); p2pClosePc(s); delete p2pMap()[sid];
+  if(typeof renderWindow==='function') renderWindow();
+  return true;
+}
+function p2pControl(s, t){
+  try{ if(s.dc && s.dc.readyState==='open') s.dc.send(JSON.stringify({t:t})); }catch(e){}
+}
+/* ---- WebRTC setup (both roles) ---- */
+function p2pMakePc(s){
+  var pc=new RTCPeerConnection(P2P_STUN);
+  s.pc=pc; s.pendingIce=[]; s.iceBatch=[]; s.sdpSent=false;
+  pc.onicecandidate=function(e){
+    if(!e.candidate || !s.sdpSent) return;   /* early candidates ride inside the SDP */
+    try{ s.iceBatch.push(JSON.stringify({c:e.candidate.candidate, m:e.candidate.sdpMid, i:e.candidate.sdpMLineIndex})); }catch(err){}
+    if(s.iceTimer) return;
+    s.iceTimer=setTimeout(function(){
+      s.iceTimer=null;
+      if(s.iceBatch.length && s.peerId) p2pSendSignal(s,'ice',s.peerId,{p2pIce:s.iceBatch.splice(0,24)});
+    }, 500);
+  };
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==='failed' && !p2pTerminal(s.state)) p2pFail(s,'p2pFailedNat', false);
+  };
+  pc.oniceconnectionstatechange=function(){
+    if(pc.iceConnectionState==='failed' && !p2pTerminal(s.state)) p2pFail(s,'p2pFailedNat', false);
+  };
+  return pc;
+}
+function p2pWaitIceGathered(pc){
+  return new Promise(function(resolve){
+    if(pc.iceGatheringState==='complete'){ resolve(); return; }
+    var done=false;
+    var finish=function(){ if(!done){ done=true; resolve(); } };
+    if(pc.addEventListener) pc.addEventListener('icegatheringstatechange', function(){
+      if(pc.iceGatheringState==='complete') finish();
+    });
+    setTimeout(finish, 3000);
+  });
+}
+function p2pAddIce(s, list){
+  (list||[]).forEach(function(raw){
+    var cand=null;
+    try{ var o=JSON.parse(raw); cand={candidate:o.c, sdpMid:o.m, sdpMLineIndex:o.i}; }catch(e){ return; }
+    if(!cand.candidate) return;
+    if(s.pc && s.pc.remoteDescription){ try{ s.pc.addIceCandidate(cand).catch(function(){}); }catch(e){} }
+    else s.pendingIce.push(cand);
+  });
+}
+function p2pFlushIce(s){
+  var list=s.pendingIce; s.pendingIce=[];
+  list.forEach(function(cand){ try{ s.pc.addIceCandidate(cand).catch(function(){}); }catch(e){} });
+}
+function p2pWireDc(s, dc){
+  s.dc=dc; dc.binaryType='arraybuffer';
+  try{ dc.bufferedAmountLowThreshold=P2P_BUFFER_LOW; }catch(e){}
+  dc.onopen=function(){
+    if(s.connectTimer){ clearTimeout(s.connectTimer); s.connectTimer=null; }
+    if(p2pTerminal(s.state)) return;
+    s.state='transferring'; p2pArmStall(s); p2pPaint(s,true);
+    if(s.role==='send') p2pPump(s);
+    else if(s.fileSize===0 && s.gotDone) p2pFinishRecv(s);
+  };
+  dc.onmessage=function(e){
+    if(typeof e.data==='string'){ p2pOnControl(s, e.data); return; }
+    if(s.role==='recv') p2pOnChunk(s, e.data);
+  };
+  dc.onclose=function(){
+    if(s.role==='recv' && !p2pTerminal(s.state) && s.doneBytes>=s.fileSize && s.state==='transferring') p2pFinishRecv(s);
+  };
+  dc.onerror=function(){ if(!p2pTerminal(s.state) && s.state!=='transferring') p2pFail(s,'p2pFailedNat', false); };
+}
+async function p2pSenderConnect(s){
+  /* First accepter is locked in s.peerId; only they get the SDP. */
+  s.state='connecting'; p2pArmConnectTimeout(s); p2pPaint(s,true);
+  try{
+    var pc=p2pMakePc(s);
+    p2pWireDc(s, pc.createDataChannel('xgroup-file'));
+    var offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await p2pWaitIceGathered(pc);
+    if(p2pTerminal(s.state)) return;
+    s.sdpSent=true;
+    p2pSendSignal(s,'sdp-offer',s.peerId,{p2pSdp:pc.localDescription.sdp});
+  }catch(e){ p2pFail(s,'p2pFailedNat', true); }
+}
+async function p2pReceiverConnect(s, sdp){
+  s.state='connecting'; p2pPaint(s,true);
+  try{
+    var pc=p2pMakePc(s);
+    pc.ondatachannel=function(ev){ p2pWireDc(s, ev.channel); };
+    await pc.setRemoteDescription({type:'offer', sdp:sdp});
+    p2pFlushIce(s);
+    var answer=await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await p2pWaitIceGathered(pc);
+    if(p2pTerminal(s.state)) return;
+    s.sdpSent=true;
+    p2pSendSignal(s,'sdp-answer',s.peerId,{p2pSdp:pc.localDescription.sdp});
+  }catch(e){ p2pFail(s,'p2pFailedNat', true); }
+}
+/* ---- data plane ---- */
+async function p2pPump(s){
+  var offset=0;
+  while(offset<s.fileSize){
+    if(p2pTerminal(s.state) || !s.dc) return;
+    if(s.paused || s.remotePaused){ await new Promise(function(r){ setTimeout(r,150); }); continue; }
+    if(!p2pShouldSend(s.dc.bufferedAmount, false, false)){
+      await new Promise(function(r){
+        var done=false, dc=s.dc;
+        var finish=function(){ if(done) return; done=true; try{ dc.removeEventListener('bufferedamountlow', finish); }catch(e){} r(); };
+        try{ dc.addEventListener('bufferedamountlow', finish); }catch(e){}
+        setTimeout(finish, 250);
+      });
+      continue;
+    }
+    var end=Math.min(s.fileSize, offset+P2P_CHUNK_BYTES);
+    var buf;
+    try{ buf=await s.file.slice(offset,end).arrayBuffer(); }
+    catch(e){ p2pFail(s,'p2pFailedNat', true); return; }
+    if(p2pTerminal(s.state) || !s.dc) return;
+    try{ s.dc.send(buf); }catch(e){ p2pFail(s,'p2pFailedNat', true); return; }
+    offset=end; s.doneBytes=offset; p2pArmStall(s); p2pPaint(s,false);
+  }
+  p2pControl(s,'done');
+  /* Done when the receiver acks the save; if the ack never comes
+     but every byte left this device, say so after a grace period
+     instead of spinning forever. */
+  if(s.stallTimer) clearTimeout(s.stallTimer);
+  s.stallTimer=setTimeout(function(){
+    if(s.state==='transferring'){ p2pClosePc(s); p2pSetState(s,'done'); }
+  }, 15000);
+  p2pPaint(s,true);
+}
+function p2pOnChunk(s, data){
+  if(p2pTerminal(s.state) || s.finishing) return;
+  var len=(data && typeof data.byteLength==='number')?data.byteLength:0;
+  if(!len) return;
+  s.doneBytes+=len;
+  if(s.doneBytes>s.fileSize){ p2pFail(s,'p2pFailedNat', true); return; }   /* more than offered: protocol violation */
+  if(s.writable){
+    var w=s.writable, chunk=data, first=!s.truncated; s.truncated=true;
+    s.writeChain=s.writeChain.then(function(){
+      return (first&&w.truncate?w.truncate(0):Promise.resolve()).then(function(){ return w.write(chunk); });
+    }).catch(function(){ s.writeError=true; });
+  }else{
+    s.parts.push(data);
+  }
+  p2pArmStall(s); p2pPaint(s,false);
+  if(s.doneBytes>=s.fileSize && s.gotDone) p2pFinishRecv(s);
+}
+function p2pOnControl(s, raw){
+  var o=null; try{ o=JSON.parse(raw); }catch(e){ return; }
+  if(!o || typeof o.t!=='string') return;
+  if(o.t==='pause'){ s.remotePaused=true; if(s.stallTimer){ clearTimeout(s.stallTimer); s.stallTimer=null; } p2pPaint(s,true); }
+  else if(o.t==='resume'){ s.remotePaused=false; p2pArmStall(s); p2pPaint(s,true); }
+  else if(o.t==='cancel'){
+    if(!p2pTerminal(s.state)){ p2pAbortWritable(s); p2pClosePc(s); p2pSetState(s,'cancelled'); }
+  }
+  else if(o.t==='done' && s.role==='recv'){
+    s.gotDone=true;
+    if(s.doneBytes>=s.fileSize) p2pFinishRecv(s);
+  }
+  else if(o.t==='saved' && s.role==='send'){
+    p2pClosePc(s); p2pSetState(s,'done');
+  }
+  else if(o.t==='hash-mismatch' && s.role==='send'){
+    p2pClosePc(s); p2pSetState(s,'failed','p2pHashMismatch');
+  }
+}
+async function p2pFinishRecv(s){
+  if(s.finishing || p2pTerminal(s.state)) return;
+  s.finishing=true;
+  try{ await s.writeChain; }catch(e){ s.writeError=true; }
+  var streamed=!!s.writable;
+  if(s.writable && !s.truncated && s.writable.truncate){ try{ await s.writable.truncate(0); }catch(e){} }   /* zero-byte file */
+  if(s.writable){
+    try{ await s.writable.close(); }catch(e){ s.writeError=true; }
+    s.writable=null;
+  }
+  if(s.writeError){ p2pControl(s,'cancel'); p2pClosePc(s); p2pSetState(s,'failed','p2pFailedNat'); return; }
+  /* Verify when a hash was offered and the file is hashable. */
+  var verified=false;
+  if(s.hash && s.fileSize<=P2P_HASH_MAX){
+    var blob=null;
+    try{
+      if(streamed && s.saveHandle && s.saveHandle.getFile) blob=await s.saveHandle.getFile();
+      else if(!streamed) blob=new Blob(s.parts, {type:s.fileType||'application/octet-stream'});
+    }catch(e){ blob=null; }
+    var got=blob?await p2pSha256Hex(blob):'';
+    if(got && got!==s.hash){
+      p2pControl(s,'hash-mismatch');
+      s.parts=[];
+      setTimeout(function(){ p2pClosePc(s); }, 500);
+      p2pSetState(s,'failed', streamed?'p2pHashMismatchSaved':'p2pHashMismatch');
+      return;
+    }
+    verified=!!got;
+  }
+  if(!streamed){
+    /* In-memory save: hand the Blob to the browser as a download. */
+    try{
+      var url=URL.createObjectURL(new Blob(s.parts, {type:s.fileType||'application/octet-stream'}));
+      var a=document.createElement('a'); a.href=url; a.download=s.fileName; a.click();
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+    }catch(e){}
+    s.parts=[];
+  }
+  p2pControl(s,'saved');
+  s.verified=verified;
+  setTimeout(function(){ p2pClosePc(s); }, 500);
+  p2pSetState(s,'done');
+}
+/* ---- signalling in ---- */
+function p2pHandleSignal(m, roomId){
+  if(!m || m.type!=='p2p-signal' || !m.p2pKind || !m.p2pSid) return false;
+  if(!roomId || (typeof validRoomId==='function' && !validRoomId(roomId))) return false;
+  if(m._room && m._room!==roomId) return false;                       /* cross-room replay */
+  if(!m.fromId || m.fromId===myId || m._unverified) return false;     /* own echo / forged identity */
+  if(m._plain) return false;                                          /* plaintext inside an encrypted room */
+  var now=Date.now(), ts=(typeof m.ts==='number'&&isFinite(m.ts))?m.ts:0;
+  if(!ts || now-ts>P2P_OFFER_TTL_MS || ts-now>2*60*1000) return false;/* stale / future-dated */
+  if(typeof isBlockedSender==='function' && isBlockedSender(m.fromId)) return false;
+  if(typeof isJoinWaiting==='function' && isJoinWaiting(roomId)) return false;
+  if(!isDM(roomId) && typeof safetyForRoom==='function' && safetyForRoom(roomId).approveJoin
+     && typeof isApprovedInRoom==='function' && !isApprovedInRoom(roomId,m.fromId)
+     && ts>(safetyForRoom(roomId).approveSince||0)) return false;
+  var seen=p2pSeenMap(), seenKey=m.id||(m.p2pSid+':'+m.p2pKind+':'+m.fromId+':'+ts);
+  if(seen[seenKey]) return false;                                     /* duplicate transport delivery */
+  seen[seenKey]=now;
+  var keys=Object.keys(seen);
+  if(keys.length>500) keys.slice(0,keys.length-500).forEach(function(k){ delete seen[k]; });
+
+  var s=p2pSession(m.p2pSid);
+  if(m.p2pKind==='offer'){
+    if(s) return false;
+    if(m.p2pTo && m.p2pTo!==myId) return false;
+    if(p2pActiveCount()>=P2P_MAX_SESSIONS) return false;
+    s=p2pNewSession({sid:m.p2pSid, room:roomId, role:'recv', state:'incoming',
+      fileName:cleanCtl(m.fileName,255)||'file', fileSize:Math.max(0,Number(m.fileSize)||0),
+      fileType:cleanCtl(m.fileType,100), hash:m.p2pHash||'', peerId:m.fromId,
+      peerName:cleanCtl(m.name,60)||'Someone', createdAt:ts, expiresAt:ts+P2P_OFFER_TTL_MS});
+    p2pArmExpiry(s); p2pPaint(s,true);
+    return true;
+  }
+  if(!s || s.room!==roomId) return false;                             /* unknown session / wrong room */
+  if(m.p2pKind==='taken'){
+    if(s.role==='recv' && (s.state==='incoming' || s.state==='accepting') && m.fromId===s.peerId
+       && m.p2pWinner && m.p2pWinner!==myId){
+      p2pAbortWritable(s); p2pClosePc(s); p2pSetState(s,'taken'); return true;
+    }
+    return false;
+  }
+  if(m.p2pKind==='accept'){
+    if(s.role!=='send') return false;
+    if(s.state==='offered'){
+      /* First to accept wins; the session locks to them. */
+      s.peerId=m.fromId; s.peerName=cleanCtl(m.name,60)||'Someone';
+      if(!isDM(roomId)) p2pSendSignal(s,'taken','',{p2pWinner:m.fromId});
+      p2pSenderConnect(s);
+      return true;
+    }
+    if(s.peerId && m.fromId!==s.peerId) p2pSendSignal(s,'taken','',{p2pWinner:s.peerId});
+    return false;
+  }
+  if(m.p2pKind==='decline'){
+    if(s.role!=='send') return false;
+    if(isDM(roomId) && s.state==='offered'){ p2pSetState(s,'declined'); return true; }
+    if(s.peerId && m.fromId===s.peerId && !p2pTerminal(s.state)){
+      p2pClosePc(s); p2pSetState(s,'declined'); return true;
+    }
+    return false;   /* group: one decline never kills the open offer */
+  }
+  /* Everything below must come from the expected peer, directed at me. */
+  if(!s.peerId || m.fromId!==s.peerId) return false;
+  if(m.p2pTo && m.p2pTo!==myId) return false;
+  if(m.p2pKind==='cancel'){
+    if(!p2pTerminal(s.state)){ p2pAbortWritable(s); p2pClosePc(s); p2pSetState(s,'cancelled'); return true; }
+    return false;
+  }
+  if(m.p2pKind==='sdp-offer'){
+    if(s.role!=='recv' || (s.state!=='accepting' && s.state!=='connecting') || !m.p2pSdp) return false;
+    p2pReceiverConnect(s, m.p2pSdp);
+    return true;
+  }
+  if(m.p2pKind==='sdp-answer'){
+    if(s.role!=='send' || !s.pc || !m.p2pSdp) return false;
+    s.pc.setRemoteDescription({type:'answer', sdp:m.p2pSdp}).then(function(){ p2pFlushIce(s); }).catch(function(){});
+    return true;
+  }
+  if(m.p2pKind==='ice'){
+    p2pAddIce(s, m.p2pIce);
+    return true;
+  }
+  return false;
+}
+/* ---- card UI (ephemeral; rebuilt by renderWindow, never a bubble) ---- */
+function p2pStatusText(s){
+  var p=p2pProgress(s.doneBytes, s.fileSize);
+  var vars={name:s.peerName||L('someone'), pct:p.pct, done:fmtSize(p.done), total:fmtSize(p.total)};
+  if(s.state==='preparing') return L('p2pPreparing');
+  if(s.state==='offered') return L(isDM(s.room)?'p2pWaitingAcceptDm':'p2pWaitingAccept');
+  if(s.state==='incoming') return L(isDM(s.room)?'p2pOfferFrom':'p2pOfferGroup', vars);
+  if(s.state==='accepting') return L('p2pConnecting');
+  if(s.state==='connecting') return s.role==='send'&&s.peerName ? L('p2pAcceptedBy',vars) : L('p2pConnecting');
+  if(s.state==='transferring'){
+    if(s.paused || s.remotePaused) return L('p2pPaused')+' · '+p.pct+'% · '+fmtSize(p.done)+' / '+fmtSize(p.total);
+    return L(s.role==='send'?'p2pSending':'p2pReceiving', vars);
+  }
+  if(s.state==='done') return L(s.role==='send'?'p2pDoneSent':(s.verified?'p2pDoneVerified':'p2pDoneReceived'));
+  if(s.state==='taken') return L('p2pTaken');
+  if(s.state==='expired') return L('p2pExpired');
+  if(s.state==='declined') return L('p2pDeclined');
+  if(s.state==='cancelled') return L('p2pCancelled');
+  if(s.state==='failed') return L(s.failKey||'p2pFailedNat');
+  return '';
+}
+function p2pCardHtml(s){
+  var p=p2pProgress(s.doneBytes, s.fileSize);
+  var html='<div class="p2p-title">'+esc(L('p2pTitle'))+': '+esc(s.fileName)+'</div>'
+    +'<div class="p2p-sub">'+esc(fmtSize(s.fileSize))+(s.peerName&&s.role==='recv'?' · '+esc(s.peerName):'')+'</div>'
+    +'<div class="p2p-sub" role="status">'+esc(p2pStatusText(s))+'</div>';
+  if(s.state==='incoming'){
+    html+='<div class="p2p-sub">'+esc(L((typeof window!=='undefined'&&typeof window.showSaveFilePicker==='function')?'p2pSaveNote':'p2pMemoryNote'))+'</div>';
+  }
+  if(['connecting','transferring','done'].indexOf(s.state)>=0){
+    html+='<div class="progress" aria-hidden="true"><div style="width:'+(s.state==='done'?100:p.pct)+'%"></div></div>';
+  }
+  var btns='';
+  function btn(act,label,ghost){
+    return '<button type="button" class="dl-btn'+(ghost?' p2p-ghost':'')+'" data-p2p-act="'+act+'" data-p2p-sid="'+esc(s.sid)+'">'+esc(label)+'</button>';
+  }
+  if(s.state==='incoming'){ btns+=btn('accept',L('p2pAccept'))+btn('decline',L('p2pDecline'),true); }
+  else if(s.state==='transferring'){ btns+=btn('pause',L(s.paused?'p2pResume':'p2pPause'),true)+btn('cancel',L('p2pCancel'),true); }
+  else if(!p2pTerminal(s.state)){ btns+=btn('cancel',L('p2pCancel'),true); }
+  else { btns+=btn('dismiss',L('p2pDismiss'),true); }
+  html+='<div class="p2p-actions">'+btns+'</div>';
+  return html;
+}
+function p2pRenderCards(box){
+  if(!box) return;
+  var m=p2pMap();
+  Object.keys(m).map(function(k){ return m[k]; })
+    .filter(function(s){ return s.room===currentGroupId; })
+    .sort(function(a,b){ return a.createdAt-b.createdAt; })
+    .forEach(function(s){
+      p2pFlushOutbox(s);
+      var card=document.createElement('div');
+      card.className='p2p-card'; card.setAttribute('data-p2p-card', s.sid);
+      card.innerHTML=p2pCardHtml(s);
+      box.appendChild(card);
+    });
+}
+function p2pPaint(s, force){
+  var now=Date.now();
+  if(!force && now-s.lastPaint<200) return;
+  s.lastPaint=now;
+  if(s.room!==currentGroupId) return;
+  var box=(typeof $==='function')?$('messages'):null;
+  var card=box&&box.querySelector?box.querySelector('[data-p2p-card="'+s.sid+'"]'):null;
+  if(card){ card.innerHTML=p2pCardHtml(s); return; }
+  if(typeof renderWindow==='function') renderWindow();
+}
+/* ---- attach-menu wiring ---- */
+if(typeof document!=='undefined' && document.addEventListener){
+  document.addEventListener('click', function(e){
+    var b=(e.target && e.target.closest)?e.target.closest('[data-p2p-act]'):null;
+    if(!b) return;
+    var sid=b.getAttribute('data-p2p-sid'), act=b.getAttribute('data-p2p-act');
+    if(act==='accept') p2pAccept(sid);
+    else if(act==='decline') p2pDecline(sid);
+    else if(act==='cancel') p2pCancel(sid);
+    else if(act==='pause') p2pTogglePause(sid);
+    else if(act==='dismiss') p2pDismiss(sid);
+  });
+}
+(function(){
+  var btn=$('attachP2pBtn'), input=$('p2pFileInput');
+  if(btn) btn.addEventListener('click', function(){
+    closeAttachMenu();
+    if(!currentGroupId || (typeof isSavedRoom==='function' && isSavedRoom(currentGroupId))){ showToast(L('p2pNoChat')); return; }
+    if(!p2pSupported()){ showToast(L('p2pUnsupported')); return; }
+    if(input) input.click();
+  });
+  if(input) input.addEventListener('change', function(){
+    var f=this.files && this.files[0];
+    this.value='';
+    if(f) p2pStartDirect(f);
+  });
+})();
 
 /* ---------------- boot ---------------- */
 /* No default group: the root opens Home with no room bound. Only a
