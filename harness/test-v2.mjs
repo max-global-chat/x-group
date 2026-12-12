@@ -3288,7 +3288,7 @@ async function main() {
   /* service worker source: versioned cache, lifecycle, and the cache rules */
   const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   check('pwa-s1 SW has a versioned cache name, skipWaiting + clients.claim, and deletes old caches on activate',
-    swSrc.includes("'x-group-v11'") && swSrc.includes('skipWaiting') &&
+    swSrc.includes("'x-group-v12'") && swSrc.includes('skipWaiting') &&
     swSrc.includes('clients.claim') && swSrc.includes('caches.delete'));
   check('pwa-s2 SW passes non-GET and cross-origin requests through untouched (live chat data never cached)',
     /e\.request\.method !== 'GET'\) return;/.test(swSrc) &&
@@ -3318,8 +3318,8 @@ async function main() {
     tag(/X Group — build/) && tag(/var APP_BUILD='v9';/));
   check('rename-e exactly one "Global Chat" remains in index.html: the old-backup import compat',
     HTML.split('Global Chat').length === 2 && HTML.includes("parsed.app!=='Global Chat'"));
-  check('rename-f SW cache is the new "x-group-v11" name',
-    swSrc.includes("'x-group-v11'") && !swSrc.includes("'global-chat-v9'"));
+  check('rename-f SW cache is the new "x-group-v12" name',
+    swSrc.includes("'x-group-v12'") && !swSrc.includes("'global-chat-v9'"));
   check('rename-g Settings identity warning is the one line, and the move text is honest (no "same name, code and chats")',
     HTML.includes('Strong warning: anyone with this identity file and its password can send messages as you.') &&
     HTML.includes('back up each chat separately') &&
@@ -3443,7 +3443,7 @@ async function main() {
     tag(/<meta property="og:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/) &&
     tag(/<meta name="twitter:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/));
   check('dom3 service worker cache name is x-group-v10 (and global-chat-v9 is gone)',
-    swSrc.includes("'x-group-v11'") && !swSrc.includes("'global-chat-v9'"));
+    swSrc.includes("'x-group-v12'") && !swSrc.includes("'global-chat-v9'"));
   check('dom4 no /global-chat/ path reference remains in index.html, manifest.webmanifest or sw.js',
     !HTML.includes('/global-chat/') && !manifestSrc.includes('/global-chat/') && !swSrc.includes('/global-chat/'));
   check('dom5 og:title and og:site_name are "X Group" (phase 1: no default group)',
