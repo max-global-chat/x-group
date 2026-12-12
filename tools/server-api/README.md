@@ -160,7 +160,8 @@ order:
 | POST | /api/auth/register | Optional account → `{token, username}` |
 | POST | /api/auth/login | Same shape; wrong password 401 |
 | GET | /api/auth/me | Who is this token |
-| POST | /api/push/subscribe | Store subscription `{endpoint, keys, room, deviceId?, token?}` |
+| POST | /api/push/subscribe | Register ONE device subscription for all rooms `{v:2, endpoint, keys, rooms[], pub?, deviceId?, oldEndpoint?, token?}` (legacy `{room}` still works) |
+| POST | /api/push/unsubscribe | Delete every row for `{endpoint}` |
 | POST | /api/groups/meta | Publish group name/logo — signed proof required (below) |
 | GET | /api/groups/meta?room | Read group name/logo (public). 404 when unpublished |
 | GET | /api/groups/logo?room | Logo image bytes (magic-checked, nosniff) |
@@ -359,17 +360,27 @@ signature-proven and cannot be claimed by another key.
 
 - Single server VAPID identity (`GET /api/vapid`); any
   group-meta VAPID key is ignored server-side.
-- Subscriptions keyed `(endpoint, room)` after the hardening
-  import: one device follows many groups. The subscribe
-  endpoint shape is unchanged.
+- ONE browser subscription per device (single server key — the
+  old per-room group keys fought over it and are gone client-side;
+  legacy subscriptions are unsubscribed, re-made under the server
+  key, and their old endpoint rows deleted via `oldEndpoint`).
+  Subscriptions keyed `(endpoint, room)`: the client registers
+  its full unmuted room interest (`rooms[]`, authoritative —
+  rows outside it are deleted) plus its device pubkey (`pub`,
+  `schema-push.sql`, feature-detected), so a first-contact DM
+  reaches a device that has not opened that DM yet. The cron
+  dedupes by endpoint: one device, one push per message.
 - Endpoints allowlisted to real push services (FCM, Mozilla
   autopush, WNS `*.notify.windows.com`, Apple
   `web.push.apple.com` / `*.push.apple.com`), https only, no
   userinfo/IP literals; key shapes validated. The cron
   re-checks the allowlist before sending (SSRF guard) and
   deletes dead endpoints (404/410) in full.
-- Payload is generic: title = group name (app name for DMs),
-  body "New message". No plaintext preview, no sender name.
+- Payload is generic v2 `{v, g, t, u}` (+ generic from/preview
+  for older workers): title = group name (app name for DMs),
+  body "New message", `u` = exact-chat deep link (`/#g=<id>` or
+  `/#d=<sender pubkey>`). No plaintext preview, no sender name.
+  A tap focuses an open tab and navigates it to that chat.
   Consequence: closed-app keyword/mention matching cannot
   work from the server leg — privacy wins; the app still
   alerts on open.
