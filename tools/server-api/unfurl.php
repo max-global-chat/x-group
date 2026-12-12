@@ -822,7 +822,7 @@ function xg_unfurl_fetch($url, $accept, $maxBytes, $allowedTypes)
                     CURLOPT_FORBID_REUSE => true,
                     CURLOPT_SSL_VERIFYPEER => true,
                     CURLOPT_SSL_VERIFYHOST => 2,
-                    CURLOPT_USERAGENT => 'XGroup-LinkPreview/1.0 (+https://global-chat.is-a.dev/)',
+                    CURLOPT_USERAGENT => 'XGroup-LinkPreview/1.0 (+https://x-group.is-a.dev/)',
                     CURLOPT_HTTPHEADER => array('Accept: ' . $accept),
                     CURLOPT_ENCODING => '',
                     CURLOPT_BUFFERSIZE => 16384,
