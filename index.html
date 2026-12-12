@@ -753,7 +753,10 @@
   .meta .tick{color:#8696a0;}
   .msg img.chat-img{width:100%; max-width:100%; height:auto; max-height:60vh; object-fit:contain; border-radius:8px; display:block; cursor:pointer;}
   .msg img.chat-img.offer-thumb{cursor:pointer;}
-  .msg video.chat-video{width:100%; max-width:100%; height:auto; max-height:60vh; border-radius:8px; display:block;}
+  .msg video.chat-video{width:100%; max-width:100%; height:auto; max-height:60vh; border-radius:8px; display:block; background:#000;}
+  .media-actions{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .media-actions .dl-btn{min-height:40px;}
+  .media-meta{font-size:12px; color:var(--wa-muted); margin-top:4px;}
   .msg audio{width:100%; max-width:100%; margin-top:4px;}
   .file-card{
     display:flex; align-items:center; gap:10px; background:var(--file-bg);
@@ -813,6 +816,21 @@
   .up-label{position:absolute; left:0; right:0; bottom:8px; text-align:center; color:#fff; font-size:12.5px; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.7);}
   .hosted-err{font-size:13px; color:var(--danger); background:var(--danger-bg); border-radius:8px; padding:8px 10px; margin:6px 0; line-height:1.4;}
   .hosted-err svg,.hosted-expired svg{width:15px; height:15px; vertical-align:-2px; margin-right:2px;}
+  /* Attach preview (video/file like the photo caption flow) + received-media states.
+     Theme variables only, so dark mode follows; widths are capped for small phones. */
+  .attach-preview-media{display:block; width:100%; max-width:100%; max-height:min(52dvh,440px); object-fit:contain; border-radius:8px; background:#000;}
+  img.attach-preview-media{background:var(--surface-2);}
+  .attach-preview-file{display:flex; align-items:center; gap:12px; background:var(--file-bg); color:var(--wa-text); border:1px solid var(--border); border-radius:12px; padding:14px; min-width:0;}
+  .attach-preview-file .file-icon svg{width:40px; height:40px;}
+  .attach-preview-meta{font-size:13px; color:var(--text-dim); margin-top:8px; overflow-wrap:anywhere; line-height:1.45;}
+  .attach-preview-name{font-weight:700; color:var(--wa-text); overflow-wrap:anywhere;}
+  .media-caption{margin-top:4px; overflow-wrap:anywhere;}
+  .media-broken{display:flex; flex-direction:column; gap:8px; align-items:flex-start; background:var(--danger-bg); color:var(--danger); border-radius:8px; padding:10px 11px; font-size:13.5px; line-height:1.45; max-width:min(320px,78vw); box-sizing:border-box;}
+  .media-broken svg{width:22px; height:22px;}
+  .media-decrypting{position:absolute; left:8px; right:8px; bottom:8px; background:rgba(0,0,0,.72); color:#fff; border-radius:8px; padding:8px 10px; font-size:12.5px; font-weight:600;}
+  .media-decrypting .progress{background:rgba(255,255,255,.28);}
+  .media-decrypting .progress > div{background:#a78bfa;}
+  @media (max-width:380px){ .attach-preview-media{max-height:44dvh;} .attach-preview-file{padding:11px;} }
   /* ---------- Replies & reactions (WhatsApp parity) ---------- */
   .quote{
     background:rgba(0,0,0,.06); border-left:3px solid var(--wa-green-light);
@@ -1053,8 +1071,43 @@
   .file-thumb{width:100%; max-width:100%; height:auto; max-height:40vh; object-fit:contain; border-radius:8px; display:block; margin-bottom:6px;}
   .preview-btn{
     background:transparent; color:var(--wa-green-light); border:1px solid var(--wa-green-light);
-    border-radius:16px; padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; flex:0 0 auto; margin-right:6px;
+    border-radius:16px; padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; flex:0 0 auto;
+    min-height:40px; white-space:nowrap;
   }
+  /* Document/file viewing: the whole card info area is a real tap
+     target (never a dead tap), Preview/Download stay separate
+     buttons beside it (no nested buttons). Theme variables only,
+     so the card and the viewer follow dark mode. */
+  .file-card{flex-wrap:wrap; box-sizing:border-box;}
+  .file-card-main{display:flex; align-items:center; gap:10px; flex:1 1 170px; min-width:0; min-height:48px;
+    border:none; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; padding:2px; border-radius:8px;}
+  .file-card-main:focus-visible,.preview-btn:focus-visible,.file-thumb-btn:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:2px;}
+  .file-card-actions{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto;}
+  .file-card-actions .dl-btn{min-height:40px; white-space:nowrap;}
+  .file-thumb-btn{display:block; width:100%; border:none; background:none; padding:0; cursor:pointer; border-radius:8px;}
+  #fileViewerBg .modal{max-width:min(920px,100%); height:min(92dvh,880px); display:flex; flex-direction:column; padding:16px;}
+  .file-viewer-head{display:flex; align-items:flex-start; gap:10px; flex:0 0 auto; min-width:0;}
+  .file-viewer-head .file-icon{margin-top:2px;}
+  .file-viewer-title{flex:1 1 auto; min-width:0;}
+  .file-viewer-title h3{margin:0; font-size:17px; overflow-wrap:anywhere;}
+  .file-viewer-sub{color:var(--text-dim); font-size:13px; margin-top:2px; overflow-wrap:anywhere;}
+  .file-viewer-close{flex:0 0 auto; width:44px; height:44px; border:none; border-radius:50%; background:var(--surface-2); color:var(--wa-text); cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
+  .file-viewer-close svg{width:20px; height:20px;}
+  .file-viewer-body{flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; margin-top:12px;
+    border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--wa-text);
+    display:flex; flex-direction:column;}
+  .file-viewer-note{padding:18px 16px; font-size:14.5px; line-height:1.5; color:var(--wa-text); overflow-wrap:anywhere;}
+  .file-viewer-note .file-icon{display:block; margin-bottom:10px;}
+  .file-viewer-note .file-icon svg{width:44px; height:44px;}
+  .file-pdf{flex:1 1 auto; width:100%; min-height:320px; border:none; background:#fff;}
+  .file-text{flex:1 1 auto; margin:0; padding:14px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; line-height:1.5; color:var(--wa-text);}
+  .file-viewer-img{max-width:100%; max-height:100%; object-fit:contain; margin:auto; display:block;}
+  .file-viewer-video{width:100%; max-height:100%; margin:auto; display:block; background:#000;}
+  .file-viewer-body .voice-player{margin:auto; width:min(420px,100%);}
+  .file-viewer-foot{display:flex; flex-wrap:wrap; gap:8px; flex:0 0 auto; margin-top:12px;}
+  .file-viewer-foot .btn{flex:1 1 120px; min-height:48px;}
+  @media (max-width:480px){ #fileViewerBg{padding:8px;} #fileViewerBg .modal{height:min(94dvh,880px); padding:12px;} .file-pdf{min-height:240px;} }
   /* Emoji panel tabs (Emoji / Stickers) and the formatting row — the
      formatting buttons wrap the composer's selection in WhatsApp
      markers, so the syntax is discoverable without typing it. */
@@ -1281,14 +1334,19 @@
     padding:9px 14px; font-size:14px; font-weight:600; cursor:pointer; min-height:44px; white-space:nowrap;
   }
   .fs-dl:disabled{opacity:.55; cursor:default;}
-  .fs-stage{flex:1 1 auto; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:0; touch-action:pan-y;}
+  .fs-stage{flex:1 1 auto; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:0; touch-action:none;}
   .fs-media{width:100%; height:100%; display:flex; align-items:center; justify-content:center;}
   .fs-video,.fs-img{max-width:100%; max-height:100%; object-fit:contain; display:block;}
   /* Gallery images must never start the browser's native image drag:
      a drag that begins on an <img> swallows the mouseup/touchend the
      swipe logic waits for, so after the first swipe onto a photo every
      further swipe (and the arrows, which were unwired) did nothing. */
-  .fs-img{user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none;}
+  .fs-img{user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none; transform-origin:center center; will-change:transform;}
+  .fs-title-wrap{flex:1 1 auto; min-width:0;}
+  .fs-sub{font-size:12.5px; color:rgba(255,255,255,.82); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .fs-caption{flex:0 0 auto; max-height:22vh; overflow-y:auto; padding:8px 16px; text-align:center; font-size:15px; line-height:1.45; background:rgba(0,0,0,.55); overflow-wrap:anywhere;}
+  .fs-speed{min-width:52px; padding:9px 10px;}
+  @media (max-width:480px){ .fs-dl{padding:9px 10px; font-size:13px;} .fs-time{min-width:78px; font-size:12px;} .fs-bottom{gap:4px; padding-left:6px; padding-right:6px;} }
   .fs-video{width:100%; height:100%; background:#000;}
   .fs-note{
     position:absolute; left:16px; right:16px; bottom:18%; text-align:center; color:#fff;
@@ -1313,7 +1371,7 @@
   }
   .fs-time{font-size:13px; color:#fff; white-space:nowrap; min-width:96px; text-align:right; font-variant-numeric:tabular-nums;}
   #fsSeek{flex:1 1 auto; min-width:0; accent-color:var(--wa-green-light); height:44px; cursor:pointer;}
-  #fsPlayer.fs-hide-ui .fs-top, #fsPlayer.fs-hide-ui .fs-bottom, #fsPlayer.fs-hide-ui .fs-nav, #fsPlayer.fs-hide-ui .fs-counter{opacity:0; pointer-events:none;}
+  #fsPlayer.fs-hide-ui .fs-top, #fsPlayer.fs-hide-ui .fs-bottom, #fsPlayer.fs-hide-ui .fs-nav, #fsPlayer.fs-hide-ui .fs-counter, #fsPlayer.fs-hide-ui .fs-caption{opacity:0; pointer-events:none;}
   /* Button-press feedback (WhatsApp's restrained motion): a quick
      shrink on tap, everywhere a button is pressed. */
   .cbtn:active, #sendBtn:active, .dl-btn:active, .btn:active, .hdr-btn:active, .fs-btn:active, .fs-dl:active{transform:scale(.93);}
@@ -2406,7 +2464,8 @@
   <div id="fsPlayer" aria-hidden="true">
     <div class="fs-top">
       <button class="fs-btn" id="fsBack" type="button" aria-label="Back to chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <div class="fs-title" id="fsTitle"></div>
+      <div class="fs-title-wrap"><div class="fs-title" id="fsTitle"></div><div class="fs-sub" id="fsSub"></div></div>
+      <button class="fs-dl" id="fsShare" type="button">Share</button>
       <button class="fs-dl" id="fsDownload" type="button">Download</button>
     </div>
     <div class="fs-stage" id="fsStage">
@@ -2415,10 +2474,14 @@
       <button class="fs-nav" id="fsNext" type="button" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
       <div class="fs-counter" id="fsCounter"></div>
     </div>
+    <div class="fs-caption" id="fsCaption" style="display:none"></div>
     <div class="fs-bottom" id="fsBottom">
       <button class="fs-btn" id="fsPlayPause" type="button" aria-label="Play or pause"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg></button>
       <input type="range" id="fsSeek" min="0" max="100" value="0" step="0.1" aria-label="Seek">
       <span class="fs-time" id="fsTime">0:00 / 0:00</span>
+      <button class="fs-dl fs-speed" id="fsSpeed" type="button" aria-label="Playback speed">1×</button>
+      <button class="fs-dl" id="fsPip" type="button">PiP</button>
+      <button class="fs-dl" id="fsFull" type="button">Full screen</button>
     </div>
   </div>
 
@@ -3495,7 +3558,7 @@ en:{
 language:'Language',languageNote:'Only on this device',chats:'Chats',chatOne:'{n} chat',chatMany:'{n} chats',
 searchPlaceholder:'Search chats, names and codes',searchHint:'Try from:"Ram" has:photo',
 filterAll:'All',filterUnread:'Unread',filterGroups:'Groups',filterMentions:'Mentions',archived:'Archived',
-newFolder:'New folder',createFolder:'Create folder',renameFolder:'Rename folder',deleteFolder:'Delete folder',deleteFolderTitle:'Delete folder “{name}”?',deleteFolderBody:'The folder is removed from this device. Its chats are not deleted.',folderDeleted:'Folder deleted. Its chats were not deleted.',addToFolder:'Add to folder…',folderName:'Folder name',folderEmpty:'No chats in “{name}” yet. Long-press a chat and choose Add to folder…',noFoldersYet:'No folders yet. Create one to group chats here.',folderNameTaken:'A folder with that name already exists.',folderNameNeeded:'Give the folder a name first.',folderLimit:'You can have up to {n} folders.',folderChipHint:'Long-press for folder options',
+newFolder:'New folder',download:'Download',downloadToPlay:'Download to play',fullScreen:'Full screen',playVideo:'Play video',playbackSpeed:'Playback speed',pictureInPicture:'Picture in picture',shareMedia:'Share',previousMedia:'Previous',nextMedia:'Next',backToChat:'Back to chat',seekLabel:'Seek',mediaCounter:'{n} of {total}',downloadToPlayNote:'Download the file to play it here.',videoLoadFailedDownload:'Couldn’t load this video — tap Download to save it instead.',shareUnavailable:'Sharing is not available in this browser.',videoPreviewTap:'Video preview — tap to play',createFolder:'Create folder',renameFolder:'Rename folder',deleteFolder:'Delete folder',deleteFolderTitle:'Delete folder “{name}”?',deleteFolderBody:'The folder is removed from this device. Its chats are not deleted.',folderDeleted:'Folder deleted. Its chats were not deleted.',addToFolder:'Add to folder…',folderName:'Folder name',folderEmpty:'No chats in “{name}” yet. Long-press a chat and choose Add to folder…',noFoldersYet:'No folders yet. Create one to group chats here.',folderNameTaken:'A folder with that name already exists.',folderNameNeeded:'Give the folder a name first.',folderLimit:'You can have up to {n} folders.',folderChipHint:'Long-press for folder options',
 archivedCountOne:'{n} chat',archivedCountMany:'{n} chats',backArchived:'‹ Archived',newGroup:'New group',newChat:'New chat',
 settings:'Settings',onlyDevice:'Only on this device',homeWelcome:'Group chats and direct messages — no account, no phone number. Create a group, start a chat, or open an invite link.',
 noChatsYet:'No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.',noArchived:'No archived chats.',
@@ -3669,14 +3732,23 @@ identityWarning:'Strong warning: anyone with this identity file and its password
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
 smartReplies:'Suggested replies',mentionEveryone:'Everyone in the group',photoCaption:'Add a caption (optional)',photoPreview:'Photo preview',sendPhotoTitle:'Send photo',attachFileHint:'Any file — photos, videos and other files',attachDocumentHint:'Documents such as PDF, Word or spreadsheets',replyHint:'Reply in this chat',threadHint:'Open a separate thread for replies',starHint:'Save for yourself in Starred messages',keepHint:'Keep past the disappearing timer on this device',newMessagesCount:'{n} new message{s} ↓',jumpLatestCount:'Jump to latest ({n} new)',
 toastInviteExpired:'This invite link has expired',toastGroupFull:'This group is full — about 5,000 known members. New members cannot join; existing members can still open it.',toastGroupNameFirst:'Give the group a name first.',toastGroupCreated:'Group “{name}” created — share its invite link to bring people in.',toastInviteSentOne:'Invite sent to {name}',toastInviteSentMany:'Invite sent to {n} people',toastNoInviteSent:'No invite sent — they may already be invited',toastPickPerson:'Pick at least one person first',toastUnblocked:'Unblocked — their new messages will show again.',toastMuted:'This chat is muted. Alert words in Settings can still notify you.',toastUnmuted:'This chat is unmuted.',toastChatDeleted:'Chat deleted',toastChatLinkSettingUp:'Your chat link is being set up — try again in a moment.',toastChatLinkCopied:'Your chat link copied',toastPhotoTooBig:'That photo is too big to use. Try a smaller one.',toastPhotoUnusable:'That photo could not be used. Try a smaller one.',toastGroupNameChanged:'The group name was changed by someone else just now.',toastGroupPictureChanged:'The group picture was changed by someone else just now.',toastChatStarting:'Starting your chat… please try again in a moment.',toastPdfInvalid:'That file is not a valid PDF, so it was not opened.',toastLockedKeys:'Still can’t open this message — its keys never arrived.',toastOutboxFull:'Too many unsent messages — the oldest unsent message was dropped.',toastHeldOtherChat:'Message held — it belongs to another chat and will send when you open it.',toastLocationUnavailable:'Could not read your location.',toastLocationDenied:'Could not get your location — permission was denied or is unavailable.',toastMicUnavailable:'Microphone is not available in this browser. You can still attach an audio file instead.',toastLinkCopied:'Link copied — paste it anywhere to share.',toastCopyLink:'Copy this link: {url}',toastLogoUnusable:'That image could not be used as a logo. Try a smaller photo.',toastForwarded:'Forwarded',toastOpening:'Opening…',toastVideoOpenFailed:'Could not open this video — your one view was not used.',toastNothingExport:'Nothing to export yet.',toastChatExported:'Chat exported — keep this file somewhere safe.',toastChatBackupCopied:'Chat backup copied.',toastImportedMessages:'Imported {n} message{s} into this chat.',toastCopyFailed:'Copy failed — try again.',
-p2pSendDirect:'Send directly (no upload)',p2pTitle:'Direct file transfer',p2pOfferFrom:'{name} wants to send you a file directly — no upload, device to device. Both of you must stay online.',p2pOfferGroup:'{name} offers a file directly — no upload, device to device. First to accept gets it; both of you must stay online.',p2pWaitingAccept:'Waiting for someone to accept… first to accept gets it. Keep this chat open and stay online.',p2pWaitingAcceptDm:'Waiting for them to accept… keep this chat open and stay online.',p2pAccept:'Accept',p2pDecline:'Decline',p2pPause:'Pause',p2pResume:'Resume',p2pCancel:'Cancel',p2pDismiss:'Dismiss',p2pConnecting:'Connecting directly…',p2pSending:'Sending directly… {pct}% · {done} of {total}',p2pReceiving:'Receiving directly… {pct}% · {done} of {total}',p2pPaused:'Paused',p2pDoneSent:'Sent directly ✓',p2pDoneReceived:'Received and saved ✓',p2pDoneVerified:'Received, saved, and SHA-256 verified ✓',p2pHashMismatch:'The received file does not match its SHA-256 check — it was not saved. Ask the sender to try again.',p2pHashMismatchSaved:'The received file does not match its SHA-256 check — delete the saved copy and ask the sender to try again.',p2pTaken:'Someone else accepted this file first.',p2pExpired:'This direct offer expired.',p2pDeclined:'They declined the file.',p2pCancelled:'Direct transfer cancelled.',p2pFailedNat:'Could not connect directly — the networks may block device-to-device links (NAT/firewall), or the other person went offline. Try the normal Attach a file instead.',p2pUnsupported:'Direct transfer is not supported in this browser. Use the normal Attach a file instead.',p2pNoChat:'Open a chat first, then send directly.',p2pMemoryNote:'This browser cannot save straight to a file, so the file is held in memory until it downloads — very large files may fail here.',p2pSaveNote:'You will choose where to save it when you accept.',p2pPreparing:'Preparing direct offer…',p2pAcceptedBy:'Accepted by {name} — connecting…'
+p2pSendDirect:'Send directly (no upload)',p2pTitle:'Direct file transfer',p2pOfferFrom:'{name} wants to send you a file directly — no upload, device to device. Both of you must stay online.',p2pOfferGroup:'{name} offers a file directly — no upload, device to device. First to accept gets it; both of you must stay online.',p2pWaitingAccept:'Waiting for someone to accept… first to accept gets it. Keep this chat open and stay online.',p2pWaitingAcceptDm:'Waiting for them to accept… keep this chat open and stay online.',p2pAccept:'Accept',p2pDecline:'Decline',p2pPause:'Pause',p2pResume:'Resume',p2pCancel:'Cancel',p2pDismiss:'Dismiss',p2pConnecting:'Connecting directly…',p2pSending:'Sending directly… {pct}% · {done} of {total}',p2pReceiving:'Receiving directly… {pct}% · {done} of {total}',p2pPaused:'Paused',p2pDoneSent:'Sent directly ✓',p2pDoneReceived:'Received and saved ✓',p2pDoneVerified:'Received, saved, and SHA-256 verified ✓',p2pHashMismatch:'The received file does not match its SHA-256 check — it was not saved. Ask the sender to try again.',p2pHashMismatchSaved:'The received file does not match its SHA-256 check — delete the saved copy and ask the sender to try again.',p2pTaken:'Someone else accepted this file first.',p2pExpired:'This direct offer expired.',p2pDeclined:'They declined the file.',p2pCancelled:'Direct transfer cancelled.',p2pFailedNat:'Could not connect directly — the networks may block device-to-device links (NAT/firewall), or the other person went offline. Try the normal Attach a file instead.',p2pUnsupported:'Direct transfer is not supported in this browser. Use the normal Attach a file instead.',p2pNoChat:'Open a chat first, then send directly.',p2pMemoryNote:'This browser cannot save straight to a file, so the file is held in memory until it downloads — very large files may fail here.',p2pSaveNote:'You will choose where to save it when you accept.',p2pPreparing:'Preparing direct offer…',p2pAcceptedBy:'Accepted by {name} — connecting…',filePreview:'Preview',fileDownload:'Download',fileCopyText:'Copy text',fileCopied:'Copied',fileLoading:'Opening…',fileTapPreview:'Tap to preview',fileTapDownload:'Tap for options',filePdfNote:'Page, zoom and search controls come from your browser’s PDF viewer. If the PDF stays blank here, download it and open it in another app.',filePdfFallback:'This browser cannot show the PDF here. Download it to open it.',fileTextTruncated:'Showing the first {n} characters. Download for the full file.',fileNoPreview:'No in-app preview for this file type yet. Download it to open it in another app.',fileNotDownloaded:'This file is not on your device yet. Download it first — for a direct transfer the sender must stay online — then tap Preview.',fileNotStored:'This file is not stored on this device yet. It is in the shared history and loads from the live connection.',fileEmpty:'This file is empty.',fileBinaryNote:'This file looks like binary data, so it is not shown as text. Download it instead.',fileOwnWaiting:'Your file — waiting for a downloader',fileDirectNote:'Direct transfer — the sender must stay online while you download. For a permanent link, ask the sender to paste a Drive / Dropbox link.',fileKindPdf:'PDF',fileKindText:'Text',fileKindDoc:'Document',fileKindSheet:'Spreadsheet',fileKindSlides:'Slides',fileKindArchive:'Archive',fileKindAudio:'Audio',fileKindImage:'Image',fileKindVideo:'Video',fileKindFile:'File',audioPlay:'Play voice note',audioPause:'Pause voice note',audioSeek:'Seek voice note',audioSpeed:'Playback speed {rate}. Tap to change.',
+sendVideoTitle:'Send video',sendFileTitle:'Send file',videoPreview:'Video preview',mediaCaption:'Add a caption (optional)',attachTypeUnknown:'Unknown type',uploading:'Uploading…',
+uploadingPct:'Uploading… {pct}%',uploadPaused:'Paused — tap to resume',uploadPausedPct:'Paused at {pct}% — tap to resume',uploadResuming:'Resuming…',uploadNeedsFile:'Upload paused — pick the file again to resume',uploadFailed:'Couldn’t upload — tap Retry to try again, or send it as a direct transfer instead.',
+uploadTooBig:'This video is over 2 GB — it can’t be uploaded. Send it as a direct transfer instead (the sender must stay online while someone downloads it).',retryUpload:'Retry upload',sendDirectInstead:'Send as direct transfer',resumeUpload:'Resume upload',pickFileResume:'Pick file to resume',discardUpload:'Discard',
+pauseUpload:'Pause',downloadFile:'Download',downloading:'Downloading…',downloadingPct:'Downloading {pct}% · {done} of {total}',downloadingSize:'Downloading {done}…',decrypting:'Decrypting…',
+mediaLoading:'Loading…',mediaDecrypting:'Decrypting video…',mediaDecryptingPct:'Downloading encrypted video… {pct}%',mediaDownloadFailed:'Couldn’t download this media — check your connection and tap Download again.',mediaBrokenPhoto:'This photo could not be loaded on this device.',mediaBrokenVideo:'This video could not be loaded on this device.',
+mediaBrokenAudio:'This audio could not be loaded on this device.',mediaBrokenThumb:'Preview could not be loaded — the file itself may still download.',photoNotStored:'Photo — not stored on this device. It is in the shared history and loads from the live connection.',videoNotStored:'Video — not stored on this device. It is in the shared history and loads from the live connection.',voiceNotStored:'Voice note — not stored on this device. It is in the shared history and loads from the live connection.',directTransferNote:'Direct transfer — the sender must stay online while you download. For a permanent link, ask the sender to paste a Drive / Dropbox link.',
+directTransferShort:'direct transfer',previewFile:'Preview',videoUploadingAlt:'Video uploading',hostedVideoGone:'This video is no longer available — the hosted file could not be found.',hostedVideoLoadFailed:'Couldn’t load this video — tap to try again.',yourFileWaiting:'Your file — waiting for a downloader',
+downloadQueued:'Queued…',downloadConnecting:'Connecting…',downloadWaitingSender:'Waiting for sender…',downloadPctShort:'Downloading {pct}%',downloadSenderGone:'Couldn’t reach the sender — check they are still online, then tap Download again.',mediaLoadTap:'{kind} · {size} — tap to load',
+mediaLoadTapNoSize:'{kind} — tap to load',mediaKindPhoto:'Photo',mediaKindPreview:'Preview',mediaKindVideo:'Video',mediaLoadAria:'Load {kind}',downloadToPlay:'Download to play'
 
 },
 hi:{
 language:'भाषा',languageNote:'सिर्फ़ इस डिवाइस पर',chats:'चैट',chatOne:'{n} चैट',chatMany:'{n} चैट',
 searchPlaceholder:'चैट, नाम और कोड खोजें',searchHint:'ऐसे खोजें: from:"Ram" has:photo',
 filterAll:'सभी',filterUnread:'बिना पढ़े',filterGroups:'ग्रुप',filterMentions:'मेंशन',archived:'आर्काइव',
-newFolder:'नया फ़ोल्डर',createFolder:'फ़ोल्डर बनाएँ',renameFolder:'फ़ोल्डर का नाम बदलें',deleteFolder:'फ़ोल्डर मिटाएँ',deleteFolderTitle:'फ़ोल्डर “{name}” मिटाएँ?',deleteFolderBody:'फ़ोल्डर इस डिवाइस से हट जाएगा। उसकी चैट नहीं मिटेंगी।',folderDeleted:'फ़ोल्डर मिट गया। उसकी चैट नहीं मिटीं।',addToFolder:'फ़ोल्डर में जोड़ें…',folderName:'फ़ोल्डर का नाम',folderEmpty:'“{name}” में अभी कोई चैट नहीं है। किसी चैट को दबाकर रखें और फ़ोल्डर में जोड़ें चुनें…',noFoldersYet:'अभी कोई फ़ोल्डर नहीं है। चैट रखने के लिए एक बनाएँ।',folderNameTaken:'इस नाम का फ़ोल्डर पहले से है।',folderNameNeeded:'पहले फ़ोल्डर का नाम लिखें।',folderLimit:'आप {n} तक फ़ोल्डर बना सकते हैं।',folderChipHint:'फ़ोल्डर विकल्पों के लिए दबाकर रखें',
+newFolder:'नया फ़ोल्डर',download:'डाउनलोड',downloadToPlay:'चलाने के लिए डाउनलोड करें',fullScreen:'पूरी स्क्रीन',playVideo:'वीडियो चलाएँ',playbackSpeed:'चलने की गति',pictureInPicture:'पिक्चर इन पिक्चर',shareMedia:'शेयर',previousMedia:'पिछला',nextMedia:'अगला',backToChat:'चैट पर वापस',seekLabel:'आगे-पीछे करें',mediaCounter:'{total} में से {n}',downloadToPlayNote:'यहाँ चलाने के लिए फ़ाइल डाउनलोड करें।',videoLoadFailedDownload:'यह वीडियो लोड नहीं हुआ — सहेजने के लिए डाउनलोड दबाएँ।',shareUnavailable:'इस ब्राउज़र में शेयर उपलब्ध नहीं है।',videoPreviewTap:'वीडियो झलक — चलाने के लिए दबाएँ',createFolder:'फ़ोल्डर बनाएँ',renameFolder:'फ़ोल्डर का नाम बदलें',deleteFolder:'फ़ोल्डर मिटाएँ',deleteFolderTitle:'फ़ोल्डर “{name}” मिटाएँ?',deleteFolderBody:'फ़ोल्डर इस डिवाइस से हट जाएगा। उसकी चैट नहीं मिटेंगी।',folderDeleted:'फ़ोल्डर मिट गया। उसकी चैट नहीं मिटीं।',addToFolder:'फ़ोल्डर में जोड़ें…',folderName:'फ़ोल्डर का नाम',folderEmpty:'“{name}” में अभी कोई चैट नहीं है। किसी चैट को दबाकर रखें और फ़ोल्डर में जोड़ें चुनें…',noFoldersYet:'अभी कोई फ़ोल्डर नहीं है। चैट रखने के लिए एक बनाएँ।',folderNameTaken:'इस नाम का फ़ोल्डर पहले से है।',folderNameNeeded:'पहले फ़ोल्डर का नाम लिखें।',folderLimit:'आप {n} तक फ़ोल्डर बना सकते हैं।',folderChipHint:'फ़ोल्डर विकल्पों के लिए दबाकर रखें',
 archivedCountOne:'{n} चैट',archivedCountMany:'{n} चैट',backArchived:'‹ आर्काइव',newGroup:'नया ग्रुप',newChat:'नई चैट',
 settings:'सेटिंग',onlyDevice:'सिर्फ़ इस डिवाइस पर',homeWelcome:'ग्रुप चैट और डायरेक्ट मैसेज — कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं। ग्रुप बनाएँ, चैट शुरू करें, या इनवाइट लिंक खोलें।',
 noChatsYet:'अभी कोई चैट नहीं है — अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से 1-to-1 चैट शुरू करें।',noArchived:'कोई आर्काइव चैट नहीं है।',
@@ -3850,7 +3922,16 @@ identityWarning:'कड़ी चेतावनी: जिसके पास �
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
 smartReplies:'सुझाए गए जवाब',mentionEveryone:'ग्रुप में सभी',photoCaption:'कैप्शन जोड़ें (वैकल्पिक)',photoPreview:'फ़ोटो झलक',sendPhotoTitle:'फ़ोटो भेजें',attachFileHint:'कोई भी फ़ाइल — फ़ोटो, वीडियो और अन्य फ़ाइलें',attachDocumentHint:'PDF, Word या स्प्रेडशीट जैसे दस्तावेज़',replyHint:'इसी चैट में जवाब दें',threadHint:'जवाबों के लिए अलग थ्रेड खोलें',starHint:'अपने लिए स्टार किए मैसेज में सेव करें',keepHint:'इस डिवाइस पर गायब होने वाले टाइमर के बाद भी रखें',newMessagesCount:'{n} नए मैसेज ↓',jumpLatestCount:'आख़िरी पर जाएँ ({n} नए)',
 toastInviteExpired:'यह न्योता लिंक खत्म हो गया है',toastGroupFull:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। नए सदस्य नहीं जुड़ सकते; मौजूदा सदस्य फिर भी खोल सकते हैं।',toastGroupNameFirst:'पहले ग्रुप का नाम लिखें।',toastGroupCreated:'ग्रुप “{name}” बन गया — लोगों को लाने के लिए न्योता लिंक शेयर करें।',toastInviteSentOne:'{name} को न्योता भेजा गया',toastInviteSentMany:'{n} लोगों को न्योता भेजा गया',toastNoInviteSent:'कोई न्योता नहीं भेजा गया — शायद पहले से बुलाए गए हैं',toastPickPerson:'पहले कम से कम एक व्यक्ति चुनें',toastUnblocked:'ब्लॉक हट गया — उनके नए मैसेज फिर दिखेंगे।',toastMuted:'यह चैट म्यूट है। सेटिंग के अलर्ट शब्द फिर भी सूचना दे सकते हैं।',toastUnmuted:'यह चैट अनम्यूट है।',toastChatDeleted:'चैट मिट गई',toastChatLinkSettingUp:'आपका चैट लिंक तैयार हो रहा है — थोड़ी देर में फिर कोशिश करें।',toastChatLinkCopied:'आपका चैट लिंक कॉपी हो गया',toastPhotoTooBig:'यह फ़ोटो इस्तेमाल के लिए बहुत बड़ी है। छोटी फ़ोटो आज़माएँ।',toastPhotoUnusable:'यह फ़ोटो इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastGroupNameChanged:'ग्रुप का नाम अभी किसी और ने बदल दिया।',toastGroupPictureChanged:'ग्रुप की तस्वीर अभी किसी और ने बदल दी।',toastChatStarting:'आपकी चैट शुरू हो रही है… थोड़ी देर में फिर कोशिश करें।',toastPdfInvalid:'यह फ़ाइल सही PDF नहीं है, इसलिए नहीं खोली गई।',toastLockedKeys:'यह मैसेज अभी नहीं खुल सका — उसकी चाबियाँ कभी नहीं आईं।',toastOutboxFull:'बहुत ज़्यादा बिना भेजे मैसेज — सबसे पुराना बिना भेजा मैसेज हटा दिया गया।',toastHeldOtherChat:'मैसेज रुका है — यह दूसरी चैट का है और वह चैट खोलने पर भेजा जाएगा।',toastLocationUnavailable:'आपकी जगह नहीं पढ़ी जा सकी।',toastLocationDenied:'आपकी जगह नहीं मिली — अनुमति नहीं है या उपलब्ध नहीं है।',toastMicUnavailable:'इस ब्राउज़र में माइक उपलब्ध नहीं है। आप ऑडियो फ़ाइल जोड़ सकते हैं।',toastLinkCopied:'लिंक कॉपी हो गया — शेयर करने के लिए कहीं भी चिपकाएँ।',toastCopyLink:'यह लिंक कॉपी करें: {url}',toastLogoUnusable:'यह तस्वीर लोगो के रूप में इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastForwarded:'फ़ॉरवर्ड हो गया',toastOpening:'खुल रहा है…',toastVideoOpenFailed:'यह वीडियो नहीं खुल सका — आपका एक बार देखना इस्तेमाल नहीं हुआ।',toastNothingExport:'अभी एक्सपोर्ट करने को कुछ नहीं है।',toastChatExported:'चैट एक्सपोर्ट हो गई — फ़ाइल सुरक्षित जगह रखें।',toastChatBackupCopied:'चैट बैकअप कॉपी हो गया।',toastImportedMessages:'इस चैट में {n} मैसेज इंपोर्ट हुए।',toastCopyFailed:'कॉपी नहीं हुआ — फिर कोशिश करें।',
-p2pSendDirect:'सीधे भेजें (अपलोड नहीं)',p2pTitle:'सीधी फ़ाइल ट्रांसफ़र',p2pOfferFrom:'{name} आपको सीधे फ़ाइल भेजना चाहते हैं — अपलोड नहीं, डिवाइस से डिवाइस। दोनों को ऑनलाइन रहना होगा।',p2pOfferGroup:'{name} सीधे फ़ाइल दे रहे हैं — अपलोड नहीं, डिवाइस से डिवाइस। पहले स्वीकार करने वाले को मिलेगी; दोनों को ऑनलाइन रहना होगा।',p2pWaitingAccept:'किसी के स्वीकार करने का इंतज़ार… पहले स्वीकार करने वाले को मिलेगी। यह चैट खुली रखें और ऑनलाइन रहें।',p2pWaitingAcceptDm:'उनके स्वीकार करने का इंतज़ार… यह चैट खुली रखें और ऑनलाइन रहें।',p2pAccept:'स्वीकार करें',p2pDecline:'मना करें',p2pPause:'रोकें',p2pResume:'फिर शुरू करें',p2pCancel:'रद्द करें',p2pDismiss:'हटाएँ',p2pConnecting:'सीधे कनेक्ट हो रहा है…',p2pSending:'सीधे भेजा जा रहा है… {pct}% · {total} में से {done}',p2pReceiving:'सीधे मिल रहा है… {pct}% · {total} में से {done}',p2pPaused:'रुका हुआ है',p2pDoneSent:'सीधे भेज दिया गया ✓',p2pDoneReceived:'मिल गया और सेव हो गया ✓',p2pDoneVerified:'मिल गया, सेव हो गया, और SHA-256 जाँच सही है ✓',p2pHashMismatch:'मिली फ़ाइल SHA-256 जाँच से मेल नहीं खाती — सेव नहीं की गई। भेजने वाले से फिर कोशिश करने को कहें।',p2pHashMismatchSaved:'मिली फ़ाइल SHA-256 जाँच से मेल नहीं खाती — सेव की हुई कॉपी मिटा दें और भेजने वाले से फिर कोशिश करने को कहें।',p2pTaken:'यह फ़ाइल पहले किसी और ने स्वीकार कर ली।',p2pExpired:'यह सीधा ऑफ़र खत्म हो गया।',p2pDeclined:'उन्होंने फ़ाइल मना कर दी।',p2pCancelled:'सीधी ट्रांसफ़र रद्द हो गई।',p2pFailedNat:'सीधे कनेक्ट नहीं हो सका — नेटवर्क डिवाइस-से-डिवाइस लिंक रोक सकते हैं (NAT/फ़ायरवॉल), या दूसरा व्यक्ति ऑफ़लाइन हो गया। सामान्य फ़ाइल जोड़ें आज़माएँ।',p2pUnsupported:'इस ब्राउज़र में सीधी ट्रांसफ़र उपलब्ध नहीं है। सामान्य फ़ाइल जोड़ें इस्तेमाल करें।',p2pNoChat:'पहले चैट खोलें, फिर सीधे भेजें।',p2pMemoryNote:'यह ब्राउज़र सीधे फ़ाइल में सेव नहीं कर सकता, इसलिए फ़ाइल डाउनलोड होने तक मेमोरी में रहेगी — बहुत बड़ी फ़ाइल यहाँ असफल हो सकती है।',p2pSaveNote:'स्वीकार करते समय आप चुनेंगे कि कहाँ सेव करना है।',p2pPreparing:'सीधा ऑफ़र तैयार हो रहा है…',p2pAcceptedBy:'{name} ने स्वीकार किया — कनेक्ट हो रहा है…'
+p2pSendDirect:'सीधे भेजें (अपलोड नहीं)',p2pTitle:'सीधी फ़ाइल ट्रांसफ़र',p2pOfferFrom:'{name} आपको सीधे फ़ाइल भेजना चाहते हैं — अपलोड नहीं, डिवाइस से डिवाइस। दोनों को ऑनलाइन रहना होगा।',p2pOfferGroup:'{name} सीधे फ़ाइल दे रहे हैं — अपलोड नहीं, डिवाइस से डिवाइस। पहले स्वीकार करने वाले को मिलेगी; दोनों को ऑनलाइन रहना होगा।',p2pWaitingAccept:'किसी के स्वीकार करने का इंतज़ार… पहले स्वीकार करने वाले को मिलेगी। यह चैट खुली रखें और ऑनलाइन रहें।',p2pWaitingAcceptDm:'उनके स्वीकार करने का इंतज़ार… यह चैट खुली रखें और ऑनलाइन रहें।',p2pAccept:'स्वीकार करें',p2pDecline:'मना करें',p2pPause:'रोकें',p2pResume:'फिर शुरू करें',p2pCancel:'रद्द करें',p2pDismiss:'हटाएँ',p2pConnecting:'सीधे कनेक्ट हो रहा है…',p2pSending:'सीधे भेजा जा रहा है… {pct}% · {total} में से {done}',p2pReceiving:'सीधे मिल रहा है… {pct}% · {total} में से {done}',p2pPaused:'रुका हुआ है',p2pDoneSent:'सीधे भेज दिया गया ✓',p2pDoneReceived:'मिल गया और सेव हो गया ✓',p2pDoneVerified:'मिल गया, सेव हो गया, और SHA-256 जाँच सही है ✓',p2pHashMismatch:'मिली फ़ाइल SHA-256 जाँच से मेल नहीं खाती — सेव नहीं की गई। भेजने वाले से फिर कोशिश करने को कहें।',p2pHashMismatchSaved:'मिली फ़ाइल SHA-256 जाँच से मेल नहीं खाती — सेव की हुई कॉपी मिटा दें और भेजने वाले से फिर कोशिश करने को कहें।',p2pTaken:'यह फ़ाइल पहले किसी और ने स्वीकार कर ली।',p2pExpired:'यह सीधा ऑफ़र खत्म हो गया।',p2pDeclined:'उन्होंने फ़ाइल मना कर दी।',p2pCancelled:'सीधी ट्रांसफ़र रद्द हो गई।',p2pFailedNat:'सीधे कनेक्ट नहीं हो सका — नेटवर्क डिवाइस-से-डिवाइस लिंक रोक सकते हैं (NAT/फ़ायरवॉल), या दूसरा व्यक्ति ऑफ़लाइन हो गया। सामान्य फ़ाइल जोड़ें आज़माएँ।',p2pUnsupported:'इस ब्राउज़र में सीधी ट्रांसफ़र उपलब्ध नहीं है। सामान्य फ़ाइल जोड़ें इस्तेमाल करें।',p2pNoChat:'पहले चैट खोलें, फिर सीधे भेजें।',p2pMemoryNote:'यह ब्राउज़र सीधे फ़ाइल में सेव नहीं कर सकता, इसलिए फ़ाइल डाउनलोड होने तक मेमोरी में रहेगी — बहुत बड़ी फ़ाइल यहाँ असफल हो सकती है।',p2pSaveNote:'स्वीकार करते समय आप चुनेंगे कि कहाँ सेव करना है।',p2pPreparing:'सीधा ऑफ़र तैयार हो रहा है…',p2pAcceptedBy:'{name} ने स्वीकार किया — कनेक्ट हो रहा है…',filePreview:'झलक देखें',fileDownload:'डाउनलोड',fileCopyText:'टेक्स्ट कॉपी करें',fileCopied:'कॉपी हो गया',fileLoading:'खुल रहा है…',fileTapPreview:'झलक के लिए दबाएँ',fileTapDownload:'विकल्पों के लिए दबाएँ',filePdfNote:'पेज, ज़ूम और खोज के नियंत्रण आपके ब्राउज़र के PDF व्यूअर से आते हैं। PDF यहाँ खाली रहे तो उसे डाउनलोड करके किसी और ऐप में खोलें।',filePdfFallback:'यह ब्राउज़र PDF यहाँ नहीं दिखा सकता। खोलने के लिए डाउनलोड करें।',fileTextTruncated:'पहले {n} अक्षर दिखाए जा रहे हैं। पूरी फ़ाइल के लिए डाउनलोड करें।',fileNoPreview:'इस फ़ाइल प्रकार की ऐप में झलक अभी नहीं है। किसी और ऐप में खोलने के लिए डाउनलोड करें।',fileNotDownloaded:'यह फ़ाइल अभी आपके डिवाइस पर नहीं है। पहले डाउनलोड करें — सीधी ट्रांसफ़र के लिए भेजने वाले को ऑनलाइन रहना होगा — फिर झलक दबाएँ।',fileNotStored:'यह फ़ाइल अभी इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होती है।',fileEmpty:'यह फ़ाइल खाली है।',fileBinaryNote:'यह फ़ाइल बाइनरी डेटा लगती है, इसलिए टेक्स्ट के रूप में नहीं दिखाई गई। इसके बजाय डाउनलोड करें।',fileOwnWaiting:'आपकी फ़ाइल — डाउनलोड करने वाले का इंतज़ार',fileDirectNote:'सीधी ट्रांसफ़र — डाउनलोड करते समय भेजने वाले को ऑनलाइन रहना होगा। स्थायी लिंक के लिए भेजने वाले से Drive / Dropbox लिंक चिपकाने को कहें।',fileKindPdf:'PDF दस्तावेज़',fileKindText:'टेक्स्ट',fileKindDoc:'दस्तावेज़',fileKindSheet:'स्प्रेडशीट',fileKindSlides:'स्लाइड',fileKindArchive:'आर्काइव',fileKindAudio:'ऑडियो',fileKindImage:'तस्वीर',fileKindVideo:'वीडियो',fileKindFile:'फ़ाइल',audioPlay:'वॉइस नोट चलाएँ',audioPause:'वॉइस नोट रोकें',audioSeek:'वॉइस नोट आगे-पीछे करें',audioSpeed:'चलने की गति {rate}। बदलने के लिए दबाएँ।',
+sendVideoTitle:'वीडियो भेजें',sendFileTitle:'फ़ाइल भेजें',videoPreview:'वीडियो झलक',mediaCaption:'कैप्शन जोड़ें (वैकल्पिक)',attachTypeUnknown:'अज्ञात प्रकार',uploading:'अपलोड हो रहा है…',
+uploadingPct:'अपलोड हो रहा है… {pct}%',uploadPaused:'रुका हुआ है — फिर शुरू करने के लिए दबाएँ',uploadPausedPct:'{pct}% पर रुका है — फिर शुरू करने के लिए दबाएँ',uploadResuming:'फिर शुरू हो रहा है…',uploadNeedsFile:'अपलोड रुका है — फिर शुरू करने के लिए फ़ाइल फिर चुनें',uploadFailed:'अपलोड नहीं हो सका — फिर कोशिश के लिए Retry दबाएँ, या सीधी ट्रांसफ़र से भेजें।',
+uploadTooBig:'यह वीडियो 2 GB से बड़ा है — अपलोड नहीं हो सकता। सीधी ट्रांसफ़र से भेजें (डाउनलोड के समय भेजने वाले को ऑनलाइन रहना होगा)।',retryUpload:'फिर अपलोड करें',sendDirectInstead:'सीधी ट्रांसफ़र से भेजें',resumeUpload:'अपलोड फिर शुरू करें',pickFileResume:'फिर शुरू करने के लिए फ़ाइल चुनें',discardUpload:'हटाएँ',
+pauseUpload:'रोकें',downloadFile:'डाउनलोड',downloading:'डाउनलोड हो रहा है…',downloadingPct:'डाउनलोड हो रहा है {pct}% · {total} में से {done}',downloadingSize:'डाउनलोड हो रहा है {done}…',decrypting:'डिक्रिप्ट हो रहा है…',
+mediaLoading:'लोड हो रहा है…',mediaDecrypting:'वीडियो डिक्रिप्ट हो रहा है…',mediaDecryptingPct:'एन्क्रिप्ट वीडियो डाउनलोड हो रहा है… {pct}%',mediaDownloadFailed:'यह मीडिया डाउनलोड नहीं हो सका — कनेक्शन जाँचकर फिर डाउनलोड दबाएँ।',mediaBrokenPhoto:'यह फ़ोटो इस डिवाइस पर लोड नहीं हो सकी।',mediaBrokenVideo:'यह वीडियो इस डिवाइस पर लोड नहीं हो सका।',
+mediaBrokenAudio:'यह ऑडियो इस डिवाइस पर लोड नहीं हो सका।',mediaBrokenThumb:'झलक लोड नहीं हो सकी — फ़ाइल फिर भी डाउनलोड हो सकती है।',photoNotStored:'फ़ोटो — इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होती है।',videoNotStored:'वीडियो — इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होता है।',voiceNotStored:'वॉइस नोट — इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होता है।',directTransferNote:'सीधी ट्रांसफ़र — डाउनलोड के समय भेजने वाले को ऑनलाइन रहना होगा। स्थायी लिंक के लिए भेजने वाले से Drive / Dropbox लिंक माँगें।',
+directTransferShort:'सीधी ट्रांसफ़र',previewFile:'झलक',videoUploadingAlt:'वीडियो अपलोड हो रहा है',hostedVideoGone:'यह वीडियो अब उपलब्ध नहीं है — होस्ट की हुई फ़ाइल नहीं मिली।',hostedVideoLoadFailed:'यह वीडियो लोड नहीं हो सका — फिर कोशिश के लिए दबाएँ।',yourFileWaiting:'आपकी फ़ाइल — डाउनलोड करने वाले का इंतज़ार है',
+downloadQueued:'कतार में है…',downloadConnecting:'कनेक्ट हो रहा है…',downloadWaitingSender:'भेजने वाले का इंतज़ार है…',downloadPctShort:'डाउनलोड हो रहा है {pct}%',downloadSenderGone:'भेजने वाले तक नहीं पहुँच सके — जाँचें कि वे ऑनलाइन हैं, फिर डाउनलोड दबाएँ।',mediaLoadTap:'{kind} · {size} — लोड करने के लिए दबाएँ',
+mediaLoadTapNoSize:'{kind} — लोड करने के लिए दबाएँ',mediaKindPhoto:'फ़ोटो',mediaKindPreview:'झलक',mediaKindVideo:'वीडियो',mediaLoadAria:'{kind} लोड करें',downloadToPlay:'चलाने के लिए डाउनलोड करें'
 
 }};
 function cleanLang(v){ return v==='hi' ? 'hi' : (v==='en' ? 'en' : ''); }
@@ -4076,6 +4157,7 @@ function applyStaticI18n(){
   try{ if(typeof renderWhenOptions==='function') renderWhenOptions(); }catch(e){}
   try{ if(typeof refreshInviteUi==='function') refreshInviteUi(); }catch(e){}
   var langSel=$('languageSelect'); if(langSel) langSel.value=appLang;
+  try{ if(typeof refreshFsChrome==='function') refreshFsChrome(); }catch(e){}
 }
 function rerenderForLanguage(){
   var msg=$('msgInput'), search=$('homeSearchInput'), box=$('messages');
@@ -4151,7 +4233,7 @@ function setVoiceRate(v){
   try{ localStorage.setItem(LS_VOICE_RATE,String(voiceRate)); }catch(e){}
   try{
     var btns=document.querySelectorAll ? document.querySelectorAll('[data-voice-rate]') : [];
-    for(var i=0;i<btns.length;i++){ btns[i].textContent=voiceRateLabel(); btns[i].setAttribute('aria-label','Playback speed '+voiceRateLabel()+'. Tap to change.'); }
+    for(var i=0;i<btns.length;i++){ btns[i].textContent=voiceRateLabel(); btns[i].setAttribute('aria-label',L('audioSpeed',{rate:voiceRateLabel()})); }
     var auds=document.querySelectorAll ? document.querySelectorAll('audio.voice-audio') : [];
     for(var j=0;j<auds.length;j++){ try{ auds[j].playbackRate=voiceRate; }catch(e2){} }
   }catch(e){}
@@ -5758,7 +5840,7 @@ function enhanceModalA11y(bg){
   if(heading){ if(!heading.id) heading.id=(bg.id||'modal')+'Title'; modal.setAttribute('aria-labelledby',heading.id); }
   if(!bg._a11yWired){
     bg._a11yWired=true;
-    bg.addEventListener('keydown',function(e){
+  bg.addEventListener('keydown',function(e){
       if(e.key!=='Tab') return;
       var focusables=Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(function(el){return el.offsetParent!==null;});
       if(!focusables.length) return;
@@ -7116,6 +7198,8 @@ function navOnEscape(e){
   e._navEscapeHandled=true;
   if(fsClosing) return;   /* a player close is in flight: swallow the second Escape */
   /* Ephemeral confirmations hold no history entry: close them directly. */
+  var fv=$('fileViewerBg');
+  if(fv && fv.classList.contains('open')){ closeFileViewer(); return; }
   var del=$('delModalBg');
   if(del && del.classList.contains('open')){ closeDeleteModal(); return; }
   var pc=$('pinCapModalBg');
@@ -9755,7 +9839,7 @@ function sanitizeMessage(m){
  o.data=''; o.thumb=validDataUrl(o.thumb,['image/jpeg','image/png','image/gif','image/webp'],120000);
  if(m.type==='image')o.data=validDataUrl(m.data,['image/jpeg','image/png','image/gif','image/webp'],250000);
  else if(m.type==='video')o.data=validDataUrl(m.data,['video/mp4','video/webm','video/quicktime'],350000);
- else if(m.type==='audio')o.data=validDataUrl(m.data,['audio/webm','audio/ogg','audio/mpeg','audio/mp4','audio/wav','audio/x-wav'],350000);
+ else if(m.type==='audio')o.data=validDataUrl(m.data,['audio/webm','audio/ogg','audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','audio/x-wav','audio/flac','audio/aac','audio/opus','audio/amr','audio/3gpp'],350000);
  else if(m.type==='sticker')o.data=validDataUrl(m.data,['image/jpeg','image/png','image/webp'],120000);
  else if(m.type==='file')o.data=(typeof m.data==='string'&&m.data.length<=350000&&/^data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(m.data))?m.data:'';
  o.url=(m.type==='hosted-video')?validHttpsUrl(m.url):'';
@@ -9814,7 +9898,7 @@ function sanitizeMessage(m){
 }
 function storageFullBanner(){ var b=$('floodBanner'); if(b){b.textContent='Storage is full on this device — older messages may not be saved. Free up space or export a chat backup.';b.style.display='block';} }
 function persistStorageOnce(){ try{ if(!window.__gcPersistAsked&&navigator.storage&&navigator.storage.persist){window.__gcPersistAsked=true;navigator.storage.persist();} }catch(e){} }
-function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playing','playFailed','_canplay','_stallChecker','_playStartedAt','_lastProgressAt','_room','_decryptedUrl','_ingress','_actorPub','_dsLoaded'].indexOf(k)<0)c[k]=m[k]; } if(c.data&&String(c.data).length>LS_MEDIA_MAX){c.data='';c.mediaDropped=true;} if(c.thumb&&String(c.thumb).length>LS_MEDIA_MAX)c.thumb=''; return c; }
+function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playing','playFailed','_canplay','_stallChecker','_playStartedAt','_lastProgressAt','_room','_decryptedUrl','_ingress','_actorPub','_dsLoaded','_decrypting','_decryptPct','_decryptPromise','_mediaBroken'].indexOf(k)<0)c[k]=m[k]; } if(c.data&&String(c.data).length>LS_MEDIA_MAX){c.data='';c.mediaDropped=true;} if(c.thumb&&String(c.thumb).length>LS_MEDIA_MAX)c.thumb=''; return c; }
 
 /* ---------------- on-device media store (round 3b, audit #13) ----------------
    Inline media (photo / video / voice note / document data URLs)
@@ -13128,10 +13212,10 @@ function voicePlayerHtml(m, src){
   var cur=(typeof st.t==='number' && st.t>0)?st.t:0;
   var playing=!!st.playing;
   return '<div class="voice-player" data-voice-player="'+esc(m.id)+'">'
-    + '<button type="button" class="voice-play" data-voice-play="'+esc(m.id)+'" aria-label="'+(playing?'Pause voice note':'Play voice note')+'">'+(playing?IC.pause:IC.play)+'</button>'
-    + '<div class="voice-main"><span class="voice-wave-wrap">'+voiceWaveHtml(m)+'<input type="range" class="voice-seek" data-voice-seek="'+esc(m.id)+'" min="0" max="1000" step="1" value="'+(dur?Math.round(Math.min(1,cur/dur)*1000):0)+'" aria-label="Seek voice note"></span>'
+    + '<button type="button" class="voice-play" data-voice-play="'+esc(m.id)+'" aria-label="'+esc(L(playing?'audioPause':'audioPlay'))+'">'+(playing?IC.pause:IC.play)+'</button>'
+    + '<div class="voice-main"><span class="voice-wave-wrap">'+voiceWaveHtml(m)+'<input type="range" class="voice-seek" data-voice-seek="'+esc(m.id)+'" min="0" max="1000" step="1" value="'+(dur?Math.round(Math.min(1,cur/dur)*1000):0)+'" aria-label="'+esc(L('audioSeek'))+'"></span>'
     + '<div class="voice-times"><span data-voice-elapsed="1">'+fmtDuration(cur)+'</span><span data-voice-total="1">'+(dur?fmtDuration(dur):'--:--')+'</span></div></div>'
-    + '<button type="button" class="voice-rate" data-voice-rate="'+esc(m.id)+'" aria-label="Playback speed '+voiceRateLabel()+'. Tap to change.">'+voiceRateLabel()+'</button>'
+    + '<button type="button" class="voice-rate" data-voice-rate="'+esc(m.id)+'" aria-label="'+esc(L('audioSpeed',{rate:voiceRateLabel()}))+'">'+voiceRateLabel()+'</button>'
     + '<audio class="voice-audio" data-voice-audio="'+esc(m.id)+'" src="'+esc(src)+'" preload="metadata"></audio></div>';
 }
 /* The transcript under a voice note: hidden until tapped, so the
@@ -13188,8 +13272,8 @@ function wireVoicePlayer(wrap, m){
     if(_wf) _wf.style.width=(dur?Math.round(Math.min(1,cur/dur)*100):0)+'%';
     var playing=!audio.paused && !audio.ended;
     playBtn.innerHTML=playing?IC.pause:IC.play;
-    playBtn.setAttribute('aria-label',playing?'Pause voice note':'Play voice note');
-    if(rateBtn){ rateBtn.textContent=voiceRateLabel(); rateBtn.setAttribute('aria-label','Playback speed '+voiceRateLabel()+'. Tap to change.'); }
+    playBtn.setAttribute('aria-label',L(playing?'audioPause':'audioPlay'));
+    if(rateBtn){ rateBtn.textContent=voiceRateLabel(); rateBtn.setAttribute('aria-label',L('audioSpeed',{rate:voiceRateLabel()})); }
   }
   function save(playing, force){
     var t=audio.ended?0:(isFinite(audio.currentTime)?audio.currentTime:0);
@@ -13261,13 +13345,30 @@ function dataSaverHides(m){ return !!(dataSaverOn && m && !m._dsLoaded); }
 function mediaLoadHtml(m, kind){
   var size=(typeof m.fileSize==='number' && m.fileSize>0) ? m.fileSize
     : (m.data ? Math.round(String(m.data).length*3/4) : 0);
-  var noun=(kind==='photo')?'Photo':(kind==='preview'?'Preview':'Video');
-  var label=noun+(size?' · '+fmtSize(size):'')+' — tap to load';
-  return '<button type="button" class="media-load" data-load-media="'+esc(m.id)+'" aria-label="Load '+noun.toLowerCase()+'">'
+  var noun=L(kind==='photo'?'mediaKindPhoto':(kind==='preview'?'mediaKindPreview':'mediaKindVideo'));
+  var label=size?L('mediaLoadTap',{kind:noun,size:fmtSize(size)}):L('mediaLoadTapNoSize',{kind:noun});
+  return '<button type="button" class="media-load" data-load-media="'+esc(m.id)+'" aria-label="'+esc(L('mediaLoadAria',{kind:noun}))+'">'
     + (kind==='photo'||kind==='preview'?IC.image:IC.film)+'<span>'+esc(label)+'</span></button>';
 }
 
 
+/* Caption under any media/file bubble (photo flow generalised):
+   the caption rides m.text, which sanitizeMessage already bounds
+   and E2EE already encrypts with the message — no new field. */
+function captionHtml(m){ return (m && m.text) ? '<div class="media-caption">'+formatHtml(m.text)+'</div>' : ''; }
+/* Broken received media: an honest placeholder, never a broken-image
+   glyph or a dead player. Retry re-creates the element (the bytes
+   may load now); Download stays available whenever bytes/URL exist
+   so the user can still save the file and open it elsewhere. */
+function mediaBrokenHtml(m, kind){
+  var msg=L(kind==='photo'?'mediaBrokenPhoto':(kind==='audio'?'mediaBrokenAudio':(kind==='thumb'?'mediaBrokenThumb':'mediaBrokenVideo')));
+  var icon=(kind==='photo'||kind==='thumb')?IC.image:(kind==='audio'?IC.music:IC.film);
+  var dl='';
+  if(m.type==='hosted-video' && m.url && !m.hostedExpired) dl='<button class="dl-btn" data-hosted-dl="'+esc(m.id)+'">'+esc(L('downloadFile'))+'</button>';
+  else if(m.data) dl='<button class="dl-btn" data-dl="'+esc(m.id)+'">'+esc(L('downloadFile'))+'</button>';
+  else if(m.type==='file-offer') dl='';
+  return '<div class="media-broken" role="alert">'+icon+'<span>'+esc(msg)+'</span><span><button class="dl-btn" data-retry-media="'+esc(m.id)+'">'+esc(L('tryAgain'))+'</button>'+(dl?' '+dl:'')+'</span></div>';
+}
 loadDeletedForMe();   /* before history loads: a message deleted for me must not come back on boot */
 loadPendingEdits();   /* edit/delete events that arrived before their message */
 loadPollVotes();      /* poll results remembered on this device */
@@ -14033,27 +14134,33 @@ function buildMessageWrap(m, prevDay){
   else if(m.type==='text'){
     html+='<span>'+formatHtml(m.text)+'</span>'+linkPreviewHtml(m)+translationHtml(m);
   }else if(m.type==='image'){
-    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.image+' Photo — not stored on this device. It is in the shared history and loads from the live connection.</div>';
+    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.image+' '+esc(L('photoNotStored'))+'</div>';
+    else if(m._mediaBroken) html+=mediaBrokenHtml(m,'photo');
     else if(dataSaverHides(m)) html+=mediaLoadHtml(m,'photo');
-    else html+='<img class="chat-img" loading="lazy" decoding="async"'+imgDimsAttrs(m)+' src="'+esc(m.data)+'" alt="Photo">';
-    if(m.text) html+='<div>'+formatHtml(m.text)+'</div>';
+    else html+='<img class="chat-img" loading="lazy" decoding="async"'+imgDimsAttrs(m)+' src="'+esc(m.data)+'" alt="'+esc(L('photo'))+'">';
+    if(m.data && !m.mediaDropped && !m._mediaBroken) html+='<div class="media-actions"><button class="dl-btn" data-dl="'+esc(m.id)+'">'+esc(L('download'))+'</button><button class="dl-btn" data-share-media="'+esc(m.id)+'">'+esc(L('shareMedia'))+'</button><button class="dl-btn" data-expand-media="'+esc(m.id)+'">'+esc(L('fullScreen'))+'</button></div>';
+    html+=captionHtml(m);
   }else if(m.type==='video'){
-    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.film+' Video — not stored on this device. It is in the shared history and loads from the live connection.</div>';
+    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.film+' '+esc(L('videoNotStored'))+'</div>';
+    else if(m._mediaBroken) html+=mediaBrokenHtml(m,'video');
     else if(dataSaverHides(m)){
       html+=mediaLoadHtml(m,'video');
-      html+='<div><button class="dl-btn" data-dl="'+esc(m.id)+'">Download</button></div>';
+      html+=videoMetaHtml(m)+mediaActionsHtml(m,'data-dl');
     }else{
-      html+='<video class="chat-video" src="'+esc(m.data)+'" controls playsinline preload="metadata"></video>';
-      /* Inline video AND a Download button in the same bubble. */
-      html+='<div><button class="dl-btn" data-dl="'+esc(m.id)+'">Download</button></div>';
+      html+='<video class="chat-video" src="'+esc(m.data)+'"'+(m.thumb?' poster="'+esc(m.thumb)+'"':'')+' controls playsinline preload="metadata" aria-label="'+esc(m.fileName||L('video'))+'"></video>';
+      /* Inline tap-play (native controls: seek/fullscreen) AND
+         Download / Full screen / Speed / PiP in the same bubble. */
+      html+=videoMetaHtml(m)+mediaActionsHtml(m,'data-dl');
     }
-    if(m.text) html+='<div>'+formatHtml(m.text)+'</div>';
+    html+=captionHtml(m);
   }else if(m.type==='audio'){
-    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.music+' Voice note — not stored on this device. It is in the shared history and loads from the live connection.</div>';
+    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.music+' '+esc(L('voiceNotStored'))+'</div>';
+    else if(m._mediaBroken) html+=mediaBrokenHtml(m,'audio');
     else{
       html+=voicePlayerHtml(m,m.data);
-      html+='<div><button class="dl-btn" data-dl="'+esc(m.id)+'">Download</button></div>';
+      html+='<div><button class="dl-btn" data-dl="'+esc(m.id)+'">'+esc(L('fileDownload'))+'</button></div>';
     }
+    html+=captionHtml(m);
     /* The transcript shows even on the not-stored stub: the text
        is small and rides with the message itself. */
     html+=transcriptHtml(m);
@@ -14062,11 +14169,15 @@ function buildMessageWrap(m, prevDay){
        a Preview button for PDFs, a thumbnail for images sent as
        documents. A history stub whose bytes were stripped has its
        Download disabled and a note instead of a dead button. */
-    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.file+' File — not stored on this device. It is in the shared history and loads from the live connection.</div>';
-    var isPdfDoc=/\.pdf$/i.test(m.fileName||'') || (m.fileType||'')==='application/pdf';
+    if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.file+' '+esc(L('fileNotStored'))+'</div>';
+    var docKind=fileKindOf(m.fileName, m.fileType);
     var docThumb=(m.data && !m.mediaDropped && /^data:image\//.test(m.data)) ? m.data : '';
     if(docThumb && dataSaverHides(m)){ html+=mediaLoadHtml(m,'photo'); docThumb=''; }
-    html+=fileCardHtml(m.fileName, m.fileSize, 'inline', m.id, {preview:isPdfDoc && !!m.data && !m.mediaDropped, thumb:docThumb, noData:(m.mediaDropped || !m.data)});
+    /* Music/audio sent as a document still plays inline, with the
+       same waveform/speed player as a voice note. */
+    if(docKind==='audio' && m.data && !m.mediaDropped) html+=voicePlayerHtml(m, m.data);
+    html+=fileCardHtml(m.fileName, m.fileSize, 'inline', m.id, {preview:filePreviewable(docKind) && !!m.data && !m.mediaDropped, thumb:docThumb, noData:(m.mediaDropped || !m.data), fileType:m.fileType});
+    html+=captionHtml(m);
   }else if(m.type==='sticker'){
     /* A sticker renders large, on a transparent bubble — WhatsApp
        style. The SVG lives in the app (STICKERS), so only the id
@@ -14081,58 +14192,65 @@ function buildMessageWrap(m, prevDay){
        it never vanishes on reload or for a late joiner — the thumbnail
        is part of that same event. Only the bytes are fetched on demand.
        Thumbnails are lazy: they decode only when scrolled into view. */
-    if(m.thumb && dataSaverHides(m) && !downloadedMedia[m.fileId] && !ownMediaUrls[m.fileId]) html+=mediaLoadHtml(m,'preview');
-    else if(m.thumb) html+='<img class="chat-img offer-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="Preview of '+esc(m.fileName||'file')+' — tap Download for the full file">';
+    if(m._mediaBroken && m.thumb) html+=mediaBrokenHtml(m,'thumb');
+    else if(m.thumb && dataSaverHides(m) && !downloadedMedia[m.fileId] && !ownMediaUrls[m.fileId]) html+=mediaLoadHtml(m,'preview');
+    else if(m.thumb) html+='<img class="chat-img offer-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="'+esc(L('videoPreviewTap'))+'">';
     /* Placeholder the inline player is inserted into once the video/
        audio has been downloaded (receiver) or is already local (sender).
        The player replaces the thumbnail for video; the Download button
        in the file card below stays in the same bubble. */
     html+='<div class="offer-media"></div>';
+    if(mediaTypeOf(m)==='video') html+=videoMetaHtml(m)+mediaActionsHtml(m,'');
     html+=transcriptHtml(m);   /* a large voice note's transcript, under its player */
-    html+=fileCardHtml(m.fileName, m.fileSize, 'p2p', m.id);
-    html+='<div class="p2p-note">'+IC.swap+' Direct transfer — the sender must stay online while you download. For a permanent link, ask the sender to paste a Drive / Dropbox link.</div>';
+    var offerKind=fileKindOf(m.fileName, m.fileType);
+    var offerHaveBytes=!!downloadedMedia[m.fileId] || (m.fromId===myId && !!offers[m.fileId]);
+    html+=fileCardHtml(m.fileName, m.fileSize, 'p2p', m.id, {preview:filePreviewable(offerKind) && offerHaveBytes, fileType:m.fileType, note:(m.fromId===myId && offers[m.fileId]) ? L('fileOwnWaiting') : ''});
+    html+=captionHtml(m);
+    html+='<div class="p2p-note">'+IC.swap+' '+esc(L('fileDirectNote'))+'</div>';
   }else if(m.type==='hosted-video-pending'){
     /* WhatsApp-style upload state — LOCAL ONLY, never published:
        the bubble appears at once for the sender with the thumbnail,
        a clock inside a circular progress ring, and "Uploading…".
        Nobody else sees anything until the upload completes. */
     html+='<div class="hosted-thumb-wrap" style="cursor:default">';
-    if(m.thumb) html+='<img class="chat-img hosted-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="Video uploading">';
+    if(m.thumb) html+='<img class="chat-img hosted-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="'+esc(L('videoUploadingAlt'))+'">';
     else html+='<div class="hosted-thumb-ph">'+IC.film+'</div>';
     if(m.uploadState==='failed'){
-      html+='<div class="hosted-err">'+IC.alert+' Couldn’t upload — tap Retry to try again, or send it as a direct transfer instead.</div>';
+      html+='<div class="hosted-err" role="alert">'+IC.alert+' '+esc(L('uploadFailed'))+'</div>';
     }else if(m.uploadState==='toobig'){
-      html+='<div class="hosted-err">'+IC.alert+' This video is over 2 GB — it can’t be uploaded. Send it as a direct transfer instead (the sender must stay online while someone downloads it).</div>';
+      html+='<div class="hosted-err" role="alert">'+IC.alert+' '+esc(L('uploadTooBig'))+'</div>';
     }else{
       var pct=Math.max(0, Math.min(100, m.uploadPct||0));
       var off=(163.36*(1-pct/100)).toFixed(1);
-      var ring='<div class="up-ring-wrap"><svg class="up-ring" viewBox="0 0 64 64" width="64" height="64"><circle class="up-ring-bg" cx="32" cy="32" r="26"></circle><circle class="up-ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:'+off+'"></circle></svg><span class="up-clock">'+IC.clock+'</span></div>';
+      var ring='<div class="up-ring-wrap" role="progressbar" aria-label="'+esc(L('uploading'))+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><svg class="up-ring" viewBox="0 0 64 64" width="64" height="64"><circle class="up-ring-bg" cx="32" cy="32" r="26"></circle><circle class="up-ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:'+off+'"></circle></svg><span class="up-clock">'+IC.clock+'</span></div>';
       if(m.uploadState==='paused'){
-        html+=ring+'<div class="up-label">Paused — tap to resume</div>';
+        html+=ring+'<div class="up-label">'+esc(pct?L('uploadPausedPct',{pct:pct}):L('uploadPaused'))+'</div>';
       }else if(m.uploadState==='resuming'){
-        html+=ring+'<div class="up-label">Resuming…</div>';
+        html+=ring+'<div class="up-label">'+esc(L('uploadResuming'))+'</div>';
       }else if(m.uploadState==='needs-file'){
         /* The tab was closed/reloaded mid-upload: the bytes are gone,
            so there is no ring to show — only the pick-again action. */
-        html+='<div class="up-label">Upload paused — pick the file again to resume</div>';
+        html+='<div class="up-label">'+esc(L('uploadNeedsFile'))+'</div>';
       }else{
-        html+=ring+'<div class="up-label">Uploading…</div>';
+        html+=ring+'<div class="up-label">'+esc(pct?L('uploadingPct',{pct:pct}):L('uploading'))+'</div>';
       }
     }
     html+='</div>';
     html+='<div class="file-size">'+esc(m.fileName||'video')+' · '+fmtSize(m.fileSize||0)+'</div>';
+    html+=captionHtml(m);
     if(m.uploadState==='failed'){
-      html+='<div><button class="dl-btn" data-retry-upload="'+esc(m.id)+'">Retry upload</button> <button class="dl-btn" data-direct-fallback="'+esc(m.id)+'">Send as direct transfer</button></div>';
+      /* Failed is a state, not a dead end: retry, direct fallback, or discard. */
+      html+='<div><button class="dl-btn" data-retry-upload="'+esc(m.id)+'">'+esc(L('retryUpload'))+'</button> <button class="dl-btn" data-direct-fallback="'+esc(m.id)+'">'+esc(L('sendDirectInstead'))+'</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">'+esc(L('discardUpload'))+'</button></div>';
     }else if(m.uploadState==='toobig'){
-      html+='<div><button class="dl-btn" data-direct-fallback="'+esc(m.id)+'">Send as direct transfer</button></div>';
+      html+='<div><button class="dl-btn" data-direct-fallback="'+esc(m.id)+'">'+esc(L('sendDirectInstead'))+'</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">'+esc(L('discardUpload'))+'</button></div>';
     }else if(m.uploadState==='paused'){
-      html+='<div><button class="dl-btn" data-resume-upload="'+esc(m.id)+'">Resume upload</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">Cancel</button></div>';
+      html+='<div><button class="dl-btn" data-resume-upload="'+esc(m.id)+'">'+esc(L('resumeUpload'))+'</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">'+esc(L('cancel'))+'</button></div>';
     }else if(m.uploadState==='needs-file'){
-      html+='<div><button class="dl-btn" data-repick-upload="'+esc(m.id)+'">Pick file to resume</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">Discard</button></div>';
+      html+='<div><button class="dl-btn" data-repick-upload="'+esc(m.id)+'">'+esc(L('pickFileResume'))+'</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">'+esc(L('discardUpload'))+'</button></div>';
     }else if(m.uploadState==='resuming'){
-      html+='<div><button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">Cancel</button></div>';
+      html+='<div><button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">'+esc(L('cancel'))+'</button></div>';
     }else{
-      html+='<div><button class="dl-btn" data-pause-upload="'+esc(m.id)+'">Pause</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">Cancel</button></div>';
+      html+='<div><button class="dl-btn" data-pause-upload="'+esc(m.id)+'">'+esc(L('pauseUpload'))+'</button> <button class="dl-btn" data-cancel-upload="'+esc(m.id)+'">'+esc(L('cancel'))+'</button></div>';
     }
   }else if(m.type==='hosted-video'){
     /* The message that goes out AFTER the upload completes: inline
@@ -14145,15 +14263,15 @@ function buildMessageWrap(m, prevDay){
        encrypted chunk sidecar, we do not claim otherwise). The
        sender does not need to stay online: the video lives at m.url. */
     if(m.hostedExpired){
-      html+='<div class="hosted-expired">'+IC.alert+' This video is no longer available — the hosted file could not be found.</div>';
+      html+='<div class="hosted-expired" role="alert">'+IC.alert+' '+esc(L('hostedVideoGone'))+'</div>';
     }else if(m.playing){
       if(m.playFailed){
         /* A playback error or a stall is NOT proof the file is gone
            (filebin proved it: its warning page is a 200 text/html
            answer, so the <video> errors on a file that still
            exists). Show retry, keep Download, mark nothing. */
-        html+='<div class="hosted-err">'+IC.alert+' Couldn’t load this video — tap to try again.</div>';
-        html+='<div><button class="dl-btn" data-retry-play="'+esc(m.id)+'">Retry</button> <button class="dl-btn" data-hosted-dl="'+esc(m.id)+'">Download</button></div>';
+        html+='<div class="hosted-err" role="alert">'+IC.alert+' '+esc(L('hostedVideoLoadFailed'))+'</div>';
+        html+='<div class="media-actions"><button class="dl-btn" data-retry-play="'+esc(m.id)+'">'+esc(L('tryAgain'))+'</button><button class="dl-btn" data-hosted-dl="'+esc(m.id)+'">'+esc(L('download'))+'</button></div>';
         html+='<div class="progress" style="display:none"><div></div></div>';
       }else{
         /* A clip the user stopped with Back never auto-plays on
@@ -14168,22 +14286,30 @@ function buildMessageWrap(m, prevDay){
         var msAuto=(!videoStoppedByBack[m.id] && !(fsOpen && fsMsgId===m.id) && (!mediaState[m.id] || mediaState[m.id].playing!==false)) ? ' autoplay' : '';
         /* E2EE: an encrypted video plays from its decrypted blob URL,
            never from the ciphertext URL (see the play tap). */
-        html+='<video class="chat-video hosted-video-el" src="'+esc(m._decryptedUrl||validHttpsUrl(m.url)||'')+'" controls'+msAuto+' playsinline preload="auto"></video>';
-        html+='<div class="hosted-loading">Loading…</div>';
-        html+='<div class="file-size">'+esc(fmtDuration(m.duration))+' · '+fmtSize(m.fileSize||0)+'</div>';
-        html+='<div><button class="dl-btn" data-hosted-dl="'+esc(m.id)+'">Download</button> <button class="dl-btn" data-expand-hosted="'+esc(m.id)+'" aria-label="Full screen">Full screen</button></div>';
+        html+='<video class="chat-video hosted-video-el" src="'+esc(m._decryptedUrl||validHttpsUrl(m.url)||'')+'"'+(m.thumb?' poster="'+esc(m.thumb)+'"':'')+' controls'+msAuto+' playsinline preload="auto" aria-label="'+esc(m.fileName||L('video'))+'"></video>';
+        html+='<div class="hosted-loading">'+esc(L('mediaLoading'))+'</div>';
+        html+=videoMetaHtml(m)+mediaActionsHtml(m,'data-hosted-dl');
         html+='<div class="progress" style="display:none"><div></div></div>';
       }
     }else{
       html+='<div class="hosted-thumb-wrap" data-play-hosted="'+esc(m.id)+'">';
-      if(m.thumb) html+='<img class="chat-img hosted-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="Video preview — tap to play">';
+      if(m.thumb && !m._mediaBroken) html+='<img class="chat-img hosted-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="'+esc(L('videoPreview'))+'">';
       else html+='<div class="hosted-thumb-ph">'+IC.film+'</div>';
-      html+='<button class="hosted-play" type="button" aria-label="Play video">'+IC.play+'</button>';
-      html+='<span class="hosted-dur">'+esc(fmtDuration(m.duration))+' · '+fmtSize(m.fileSize||0)+'</span>';
+      if(m._decrypting){
+        /* E2EE placeholder while the ciphertext downloads/decrypts:
+           real % while bytes arrive, honest label for the decrypt. */
+        var _dp=(typeof m._decryptPct==='number' && m._decryptPct>=0)?Math.min(100,m._decryptPct):-1;
+        html+='<div class="media-decrypting" role="status">'+esc(_dp>=0?L('mediaDecryptingPct',{pct:_dp}):L('mediaDecrypting'))+(_dp>=0?'<div class="progress"><div style="width:'+_dp+'%"></div></div>':'')+'</div>';
+      }else{
+        html+='<button class="hosted-play" type="button" aria-label="'+esc(L('playVideo'))+'">'+IC.play+'</button>';
+      }
+      html+='<span class="hosted-dur">'+esc(videoMetaText(m))+'</span>';
       html+='</div>';
-      html+='<div><button class="dl-btn" data-hosted-dl="'+esc(m.id)+'">Download</button> <button class="dl-btn" data-expand-hosted="'+esc(m.id)+'" aria-label="Full screen">Full screen</button></div>';
+      if(m._mediaBroken) html+=mediaBrokenHtml(m,'thumb');
+      html+=mediaActionsHtml(m,'data-hosted-dl');
       html+='<div class="progress" style="display:none"><div></div></div>';
     }
+    html+=captionHtml(m);
   }else if(m.type==='poll'){
     html+=pollHtml(m);
   }else if(m.type==='event'){
@@ -14517,37 +14643,312 @@ function syncTransferWraps(){
         hd.wrap=nw2;
         hd._bar=nw2.querySelector('.progress'); hd._fill=nw2.querySelector('.progress > div');
         var nb=nw2.querySelector('[data-hosted-dl]');
-        if(nb){ hd.btn=nb; nb.disabled=true; nb.textContent=hd._lastText||'Downloading…'; }
+        if(nb){ hd.btn=nb; nb.disabled=true; nb.textContent=hd._lastText||L('downloading'); }
         if(hd._bar) hd._bar.style.display='block';
         if(hd._fill && typeof hd._lastPct==='number') hd._fill.style.width=hd._lastPct+'%';
       }
     }
   }
 }
+/* ---- document / file viewing ----
+   Kinds: pdf and text/code/CSV/JSON preview in-app; image previews
+   in-app; audio/video play inline in the bubble; office/archive/
+   other types get a clear card and a download prompt — never a
+   blank or dead tap. Bytes come from wherever they already are:
+   the inline data URL, a downloaded file-offer (downloadedMedia),
+   or my own still-held offer (offers). Nothing is fetched here. */
+var FILE_TEXT_MAX_BYTES=512*1024;   /* read cap for a text preview */
+var FILE_TEXT_MAX_CHARS=200000;     /* render cap (a huge log must not freeze the chat) */
+function fileExtOf(name){
+  var m=/\.([a-z0-9]{1,12})$/i.exec(String(name||'').trim());
+  return m ? m[1].toLowerCase() : '';
+}
+function fileKindOf(name, type){
+  var t=String(type||'').toLowerCase().split(';')[0].trim();
+  var e=fileExtOf(name);
+  if(t==='application/pdf' || e==='pdf') return 'pdf';
+  if(/^audio\//.test(t) || /^(mp3|wav|ogg|oga|m4a|m4b|flac|aac|opus|weba|amr)$/.test(e)) return 'audio';
+  if(/^video\//.test(t) || /^(mp4|mov|webm|mkv|m4v|avi|3gp)$/.test(e)) return 'video';
+  if(/^image\//.test(t) || /^(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif)$/.test(e)) return 'image';
+  if(/^(xls|xlsx|ods|numbers)$/.test(e) || /spreadsheet|ms-excel/.test(t)) return 'sheet';
+  if(/^(ppt|pptx|odp|key)$/.test(e) || /presentation|ms-powerpoint/.test(t)) return 'slides';
+  if(/^(doc|docx|odt|rtf|pages|epub)$/.test(e) || /msword|wordprocessing|opendocument\.text|rtf|epub/.test(t)) return 'doc';
+  if(/^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|jar|apk)$/.test(e) || /zip|rar|7z|tar|gzip|archive/.test(t)) return 'archive';
+  if(/^text\//.test(t) || /^(application\/(json|javascript|xml|x-sh|x-yaml|yaml|toml))$/.test(t) || /\+(json|xml)$/.test(t)
+     || /^(txt|md|markdown|log|csv|tsv|json|jsonl|ndjson|xml|yml|yaml|toml|ini|cfg|conf|env|js|mjs|cjs|ts|tsx|jsx|css|scss|html|htm|py|java|c|h|cpp|hpp|cs|go|rs|rb|php|sh|bash|zsh|sql|r|swift|kt|kts|scala|pl|lua|vue|srt|vtt|diff|patch)$/.test(e)) return 'text';
+  return 'file';
+}
+function fileKindLabel(kind){
+  var k={pdf:'fileKindPdf',text:'fileKindText',doc:'fileKindDoc',sheet:'fileKindSheet',slides:'fileKindSlides',
+         archive:'fileKindArchive',audio:'fileKindAudio',image:'fileKindImage',video:'fileKindVideo'}[kind]||'fileKindFile';
+  return L(k);
+}
+function fileIconFor(kind){
+  return kind==='image' ? IC.image : kind==='video' ? IC.film : kind==='audio' ? IC.music
+       : kind==='sheet' ? IC.sheet : kind==='archive' ? IC.archive
+       : (kind==='pdf'||kind==='text'||kind==='doc'||kind==='slides') ? IC.doc : IC.file;
+}
+/* Types the in-app viewer can actually show (audio/video play in
+   the bubble instead, so they need no Preview button). */
+function filePreviewable(kind){ return kind==='pdf' || kind==='text' || kind==='image'; }
+function fileBytesFor(m){
+  if(!m) return null;
+  if(m.type==='file-offer'){
+    var d=downloadedMedia[m.fileId];
+    if(d && d.blob) return {blob:d.blob, url:d.url||'', name:m.fileName||d.name||'file', type:m.fileType||d.type||''};
+    var own=offers[m.fileId];
+    if(own) return {blob:own, url:ownMediaUrls[m.fileId]||'', name:m.fileName||own.name||'file', type:m.fileType||own.type||''};
+    return null;
+  }
+  if(m.data && /^data:/.test(m.data)){
+    var blob=dataUrlToBlob(m.data);
+    if(blob) return {blob:blob, url:'', name:m.fileName||'file', type:m.fileType||blob.type||''};
+  }
+  return null;
+}
+function saveFileBytes(m, bytes){
+  if(!bytes || !bytes.blob) return false;
+  var url=bytes.url||'';
+  var made=false;
+  if(!url){ try{ url=URL.createObjectURL(bytes.blob); made=true; }catch(e){ return false; } }
+  var a=document.createElement('a'); a.href=url; a.download=cleanCtl(bytes.name,255)||'file'; a.click();
+  if(made) setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+  return true;
+}
+var _fileViewerUrl='';   /* blob URL minted for the open viewer; revoked on close */
+function closeFileViewer(){
+  var bg=$('fileViewerBg');
+  if(bg && bg.parentNode) bg.parentNode.removeChild(bg);
+  if(_fileViewerUrl){ try{ URL.revokeObjectURL(_fileViewerUrl); }catch(e){} _fileViewerUrl=''; }
+  try{ if(_modalReturnFocus && _modalReturnFocus.focus) _modalReturnFocus.focus(); }catch(e){}
+}
+/* In-app file viewer: one dynamic sheet, sibling under <body>
+   (ax213 — never nested in another modal). PDF uses the browser's
+   own viewer in an <object> (its page/zoom/search controls), with
+   an honest fallback note + Download when a browser (some mobile
+   WebViews) cannot embed it — no pdf.js is vendored. Text is set
+   via textContent only, so markup/code in the file can never run. */
+function openFileViewer(m, wrap){
+  if(!m) return null;
+  closeFileViewer();
+  var kind=fileKindOf(m.fileName, m.fileType);
+  var bytes=fileBytesFor(m);
+  var name=String(m.fileName||'file');
+  var sub=fileKindLabel(kind)+' · '+fmtSize(m.fileSize||(bytes&&bytes.blob?bytes.blob.size:0));
+  var bg=document.createElement('div'); bg.id='fileViewerBg'; bg.className='modal-bg open';
+  bg.innerHTML='<div class="modal">'
+    +'<div class="file-viewer-head"><span class="file-icon">'+fileIconFor(kind)+'</span>'
+    +'<div class="file-viewer-title"><h3>'+esc(name)+'</h3><div class="file-viewer-sub">'+esc(sub)+'</div></div>'
+    +'<button type="button" class="file-viewer-close" data-file-close="1" aria-label="'+esc(L('close'))+'">'+IC.close+'</button></div>'
+    +'<div class="file-viewer-body" data-file-body="1"></div>'
+    +'<div class="file-viewer-foot">'
+    +(kind==='text' && bytes ? '<button type="button" class="btn ghost" data-file-copy="1" disabled>'+esc(L('fileCopyText'))+'</button>' : '')
+    +'<button type="button" class="btn primary" data-file-download="1"'+((!bytes && m.type!=='file-offer')?' disabled':'')+'>'+esc(L('fileDownload'))+'</button>'
+    +'<button type="button" class="btn ghost" data-file-close="1">'+esc(L('close'))+'</button>'
+    +'</div></div>';
+  document.body.appendChild(bg); try{ enhanceModalA11y(bg); }catch(e){}
+  var _dl0=bg.querySelector('[data-file-download]'); if(_dl0) _dl0.disabled=(!bytes && m.type!=='file-offer');
+  var _cp0=bg.querySelector('[data-file-copy]'); if(_cp0) _cp0.disabled=true;
+  var body=bg.querySelector('[data-file-body]');
+  function noteHtml(text){
+    return '<div class="file-viewer-note"><span class="file-icon">'+fileIconFor(kind)+'</span>'+esc(text)+'</div>';
+  }
+  function viewerUrl(mime){
+    if(bytes && bytes.url) return bytes.url;
+    var blob=bytes.blob;
+    if(mime && blob.type!==mime){ try{ blob=new Blob([blob],{type:mime}); }catch(e){} }
+    try{ _fileViewerUrl=URL.createObjectURL(blob); }catch(e){ _fileViewerUrl=''; }
+    return _fileViewerUrl;
+  }
+  var shownText='';
+  if(!bytes){
+    body.innerHTML=noteHtml(m.type==='file-offer' ? L('fileNotDownloaded') : L('fileNotStored'));
+  }else if(kind==='pdf'){
+    body.innerHTML=noteHtml(L('fileLoading'));
+    var headP;
+    try{ headP=bytes.blob.slice(0,5).text(); }catch(e){ headP=Promise.resolve(''); }
+    Promise.resolve(headP).then(function(head){
+      if(!bg.parentNode) return;
+      if(head!=='%PDF-'){ body.innerHTML=noteHtml(L('toastPdfInvalid')); return; }
+      var url=viewerUrl('application/pdf');
+      if(!url){ body.innerHTML=noteHtml(L('filePdfFallback')); return; }
+      body.innerHTML='<object class="file-pdf" data="'+esc(url)+'" type="application/pdf" aria-label="'+esc(name)+'">'
+        +noteHtml(L('filePdfFallback'))+'</object>'
+        +'<div class="file-viewer-note" style="flex:0 0 auto;padding:10px 14px;">'+esc(L('filePdfNote'))+'</div>';
+    }).catch(function(){ if(bg.parentNode) body.innerHTML=noteHtml(L('filePdfFallback')); });
+  }else if(kind==='text'){
+    body.innerHTML=noteHtml(L('fileLoading'));
+    var capped=bytes.blob.size>FILE_TEXT_MAX_BYTES;
+    var readP;
+    try{ readP=bytes.blob.slice(0,FILE_TEXT_MAX_BYTES).text(); }catch(e){ readP=Promise.reject(e); }
+    Promise.resolve(readP).then(function(text){
+      if(!bg.parentNode) return;
+      text=String(text==null?'':text);
+      if(!text){ body.innerHTML=noteHtml(L('fileEmpty')); return; }
+      if(text.indexOf('\u0000')>=0){ body.innerHTML=noteHtml(L('fileBinaryNote')); return; }
+      if(fileExtOf(name)==='json' && !capped){
+        try{ text=JSON.stringify(JSON.parse(text), null, 2); }catch(e){ /* not valid JSON: show raw */ }
+      }
+      var truncated=capped || text.length>FILE_TEXT_MAX_CHARS;
+      shownText=text.slice(0,FILE_TEXT_MAX_CHARS);
+      body.innerHTML='';
+      var pre=document.createElement('pre'); pre.className='file-text'; pre.textContent=shownText;
+      body.appendChild(pre);
+      if(truncated){
+        var tn=document.createElement('div'); tn.className='file-viewer-note';
+        tn.style.flex='0 0 auto'; tn.style.padding='10px 14px';
+        tn.textContent=L('fileTextTruncated',{n:shownText.length});
+        body.appendChild(tn);
+      }
+      var copyBtn=bg.querySelector('[data-file-copy]');
+      if(copyBtn) copyBtn.disabled=false;
+    }).catch(function(){ if(bg.parentNode) body.innerHTML=noteHtml(L('fileNoPreview')); });
+  }else if(kind==='image'){
+    var iurl=(m.data && /^data:image\//.test(m.data)) ? m.data : viewerUrl('');
+    body.innerHTML=iurl ? '<img class="file-viewer-img" src="'+esc(iurl)+'" alt="'+esc(name)+'">' : noteHtml(L('fileNoPreview'));
+  }else if(kind==='audio'){
+    body.innerHTML=voicePlayerHtml(m, viewerUrl(''));
+    wireVoicePlayer(bg, m);
+  }else if(kind==='video'){
+    body.innerHTML='<video class="file-viewer-video" src="'+esc(viewerUrl(''))+'" controls playsinline preload="metadata"></video>';
+  }else{
+    body.innerHTML=noteHtml(L('fileNoPreview'));
+  }
+  bg.addEventListener('click', function(e){ if(e.target===bg) closeFileViewer(); });
+  var closers=bg.querySelectorAll('[data-file-close]');
+  for(var ci=0;ci<closers.length;ci++) closers[ci].addEventListener('click', closeFileViewer);
+  var copyBtn2=bg.querySelector('[data-file-copy]');
+  if(copyBtn2) copyBtn2.addEventListener('click', function(){
+    if(!shownText) return;
+    copyTextToClipboard(shownText).then(function(ok){
+      showToast(L(ok?'fileCopied':'toastCopyFailed'));
+    }).catch(function(){ showToast(L('toastCopyFailed')); });
+  });
+  var dlBtn=bg.querySelector('[data-file-download]');
+  if(dlBtn) dlBtn.addEventListener('click', function(){
+    if(bytes){ saveFileBytes(m, bytes); return; }
+    /* Not downloaded yet: hand over to the bubble's own Download
+       (direct transfer / chunk path), then close so its progress
+       in the bubble is visible. */
+    var b=wrap ? wrap.querySelector('[data-p2p]') : null;
+    closeFileViewer();
+    if(b && !b.disabled) b.click();
+  });
+  return bg;
+}
+/* A document card: file-type icon, name, kind + size, a tappable
+   info area, Preview when the bytes are here and the type can be
+   shown in-app, and Download. opts: {preview, thumb, noData,
+   fileType, note}. kind 'inline' = bytes ride in the message;
+   'p2p' = file-offer (direct transfer, fetched on Download). */
 /* A document's icon follows its extension family (WhatsApp shows a
    file-type icon in the document card). opts: {preview} adds a
    Preview button (PDFs only), {thumb} an image thumbnail, {noData}
    disables Download because the bytes are not on this device yet
    (a history stub — they come back from the relay on connect). */
+function fileIconHtml(name, type){
+  var n=String(name||''), t=String(type||'').toLowerCase();
+  if(/^image\//.test(t) || /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(n)) return IC.image;
+  if(/^video\//.test(t) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(n)) return IC.film;
+  if(/^audio\//.test(t) || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(n)) return IC.music;
+  if(/\.(pdf|doc|docx|odt|rtf|txt|md|ppt|pptx|odp)$/i.test(n)) return IC.doc;
+  if(/\.(xls|xlsx|csv|ods)$/i.test(n)) return IC.sheet;
+  if(/\.(zip|rar|7z|tar|gz|bz2)$/i.test(n)) return IC.archive;
+  return IC.file;
+}
 function fileCardHtml(name, size, kind, msgId, opts){
+  opts=opts||{};
   var n=String(name||'');
-  var icon = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(n) ? IC.image
-           : /\.(mp4|mov|webm|mkv|avi)$/i.test(n) ? IC.film
-           : /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(n) ? IC.music
-           : /\.(pdf|doc|docx|odt|rtf|txt|md)$/i.test(n) ? IC.doc
-           : /\.(xls|xlsx|csv|ods)$/i.test(n) ? IC.sheet
-           : /\.(ppt|pptx|odp)$/i.test(n) ? IC.doc
-           : /\.(zip|rar|7z|tar|gz|bz2)$/i.test(n) ? IC.archive
-           : IC.file;
+  var fk=fileKindOf(n, opts.fileType);
   var btn = kind==='inline'
-    ? '<button class="dl-btn" data-dl="'+esc(msgId)+'"'+((opts&&opts.noData)?' disabled':'')+'>Download</button>'
-    : '<button class="dl-btn" data-p2p="'+esc(msgId)+'">Download</button>';
-  var pv = (opts&&opts.preview) ? '<button class="preview-btn" data-preview-doc="'+esc(msgId)+'">Preview</button>' : '';
-  var th = (opts&&opts.thumb) ? '<img class="file-thumb" loading="lazy" decoding="async" src="'+esc(opts.thumb)+'" alt="Preview of '+esc(n||'file')+'">' : '';
-  return th+'<div class="file-card"><div class="file-icon">'+icon+'</div>'+
-    '<div class="file-info"><div class="file-name">'+esc(n||'file')+'</div>'+
-    '<div class="file-size">'+fmtSize(size||0)+(kind==='p2p'?' · direct transfer':'')+'</div>'+
-    '<div class="progress" style="display:none"><div></div></div></div>'+pv+btn+'</div>';
+    ? '<button type="button" class="dl-btn" data-dl="'+esc(msgId)+'"'+(opts.noData?' disabled':'')+'>'+esc(L('fileDownload'))+'</button>'
+    : '<button type="button" class="dl-btn" data-p2p="'+esc(msgId)+'">'+esc(L('fileDownload'))+'</button>';
+  var pv = opts.preview ? '<button type="button" class="preview-btn" data-preview-doc="'+esc(msgId)+'">'+esc(L('filePreview'))+'</button>' : '';
+  var th = opts.thumb ? '<button type="button" class="file-thumb-btn" data-file-open="'+esc(msgId)+'" aria-label="'+esc(n||'file')+' — '+esc(L('fileTapPreview'))+'"><img class="file-thumb" loading="lazy" decoding="async" src="'+esc(opts.thumb)+'" alt="'+esc(n||'file')+'"></button>' : '';
+  var sub=fileKindLabel(fk)+' · '+fmtSize(size||0)
+    +(kind==='p2p'?' · '+L('directTransferShort'):'')
+    +(opts.note?' · '+opts.note:'')
+    +' · '+(opts.preview?L('fileTapPreview'):L('fileTapDownload'));
+  return th+'<div class="file-card">'
+    +'<button type="button" class="file-card-main" data-file-open="'+esc(msgId)+'" aria-label="'+esc(n||'file')+' — '+esc(opts.preview?L('fileTapPreview'):L('fileTapDownload'))+'">'
+    +'<span class="file-icon">'+fileIconFor(fk)+'</span>'
+    +'<span class="file-info"><span class="file-name" style="display:block;">'+esc(n||'file')+'</span>'
+    +'<span class="file-size" style="display:block;">'+esc(sub)+'</span>'
+    +'<span class="progress" style="display:none"><div></div></span></span>'
+    +'</button>'
+    +'<span class="file-card-actions">'+pv+btn+'</span></div>';
+}
+/* ---- video/image bubble helpers (improve21) ---- */
+function videoMetaText(m){
+  var parts=[];
+  if(m && m.duration>0) parts.push(fmtDuration(m.duration));
+  if(m && m.fileSize>0) parts.push(fmtSize(m.fileSize));
+  return parts.join(' · ');
+}
+function videoMetaHtml(m){ var t=videoMetaText(m); return t?'<div class="media-meta">'+esc(t)+'</div>':''; }
+function pipSupported(el){
+  try{
+    if(el && el.webkitSetPresentationMode) return true;
+    return !!(typeof document!=='undefined' && document.pictureInPictureEnabled);
+  }catch(e){ return false; }
+}
+function videoRateLabel(){ return ((typeof fsRate==='number'&&fsRate)?fsRate:1)+'×'; }
+function mediaActionsHtml(m, dlAttr){
+  if(!m || m.viewOnce) return '';   /* View Once: no Download/share/expand row anywhere */
+  var h='<div class="media-actions">';
+  if(dlAttr) h+='<button class="dl-btn" '+dlAttr+'="'+esc(m.id)+'">'+esc(L('download'))+'</button>';
+  h+='<button class="dl-btn" data-expand-media="'+esc(m.id)+'" data-expand-hosted="'+esc(m.id)+'">'+esc(L('fullScreen'))+'</button>';
+  h+='<button class="dl-btn" data-video-speed="'+esc(m.id)+'" aria-label="'+esc(L('playbackSpeed'))+'">'+esc(videoRateLabel())+'</button>';
+  if(pipSupported()) h+='<button class="dl-btn" data-video-pip="'+esc(m.id)+'" aria-label="'+esc(L('pictureInPicture'))+'">PiP</button>';
+  h+='<button class="dl-btn" data-share-media="'+esc(m.id)+'">'+esc(L('shareMedia'))+'</button>';
+  return h+'</div>';
+}
+function cycleVideoRate(el){
+  var rates=[0.5,1,1.25,1.5,2];
+  var cur=(typeof fsRate==='number'&&fsRate)?fsRate:1;
+  var i=rates.indexOf(cur); fsRate=rates[(i+1)%rates.length];
+  if(el){ try{ el.playbackRate=fsRate; }catch(e){} }
+  if(typeof fsEl!=='undefined' && fsEl && fsEl.tagName==='VIDEO'){ try{ fsEl.playbackRate=fsRate; }catch(e){} }
+  try{
+    var btns=document.querySelectorAll?document.querySelectorAll('[data-video-speed]'):[];
+    for(var j=0;j<btns.length;j++) btns[j].textContent=videoRateLabel();
+    var fsSp=$('fsSpeed'); if(fsSp) fsSp.textContent=videoRateLabel();
+  }catch(e){}
+  return fsRate;
+}
+function requestVideoPip(el){
+  if(!el || el.tagName!=='VIDEO') return false;
+  try{
+    if(el.requestPictureInPicture && document.pictureInPictureEnabled){ var pr=el.requestPictureInPicture(); if(pr&&pr.catch)pr.catch(function(){}); return true; }
+    if(el.webkitSetPresentationMode){ el.webkitSetPresentationMode('picture-in-picture'); return true; }
+  }catch(e){}
+  return false;
+}
+function shareMediaMessage(m){
+  /* User-tapped share only; View Once is never shareable. Hosted
+     videos share their https link; inline/downloaded media share
+     as a file where the browser supports it. No share API = a
+     plain toast, never a forced download. */
+  if(!m || m.viewOnce) return Promise.resolve(false);
+  var src=m._decryptedUrl||m.data||'';
+  if(!src && m.type==='hosted-video') src=validHttpsUrl(m.url)||'';
+  if(!src && m.type==='file-offer') src=(downloadedMedia[m.fileId]&&downloadedMedia[m.fileId].url)||ownMediaUrls[m.fileId]||'';
+  if(!src || typeof navigator==='undefined' || !navigator.share){ showToast(L('shareUnavailable')); return Promise.resolve(false); }
+  var title=m.fileName||(m.type==='image'?L('photo'):L('video'));
+  var text=m.text||'';
+  function done(p){ return Promise.resolve(p).then(function(){return true;}).catch(function(e){ return !!(e&&e.name==='AbortError'); }); }
+  if(/^https:\/\//.test(src)) return done(navigator.share({title:title,text:text,url:src}));
+  var blob=null;
+  if(/^data:/.test(src) && typeof dataUrlToBlob==='function') blob=dataUrlToBlob(src);
+  function shareBlob(b){
+    if(!b || typeof File==='undefined' || !navigator.canShare) { showToast(L('shareUnavailable')); return Promise.resolve(false); }
+    var f; try{ f=new File([b], title, {type:b.type||m.fileType||'application/octet-stream'}); }catch(e){ showToast(L('shareUnavailable')); return Promise.resolve(false); }
+    if(!navigator.canShare({files:[f]})){ showToast(L('shareUnavailable')); return Promise.resolve(false); }
+    return done(navigator.share({title:title,text:text,files:[f]}));
+  }
+  if(blob) return shareBlob(blob);
+  if(typeof fetch==='function') return fetch(src).then(function(r){return r.blob();}).then(shareBlob).catch(function(){ showToast(L('shareUnavailable')); return false; });
+  showToast(L('shareUnavailable')); return Promise.resolve(false);
 }
 function wireMessageButtons(wrap, m){
   /* ---- Replies & reactions: long-press (touch) / right-click opens
@@ -14705,22 +15106,27 @@ function wireMessageButtons(wrap, m){
   if(dl) dl.addEventListener('click', function(){
     if(!m.data || !/^data:/.test(m.data)) return; var a=document.createElement('a'); a.href=m.data; a.download=cleanCtl(m.fileName,255)||'file'; a.click();
   });
-  /* A PDF document's Preview button opens the inline file in a new
-     tab (blob URL — the browser's own PDF viewer). Guarded: in a
-     context with no window.open it is simply a no-op. */
-  var pv = wrap.querySelector('[data-preview-doc]');
-  if(pv) pv.addEventListener('click', function(){
-    var raw=dataUrlToBlob(m.data); if(!raw) return;
-    var head=''; try{ head=atob(String(m.data).split(',')[1]||'').slice(0,5); }catch(e){}
-    if(head!=='%PDF-'){ showToast(L('toastPdfInvalid')); return; }
-    var blob=new Blob([raw],{type:'application/pdf'});
-    var url=null;
-    try{ url=URL.createObjectURL(blob); }catch(e){ return; }
-    if(url && typeof window!=='undefined' && window.open){
-      try{ window.open(url, '_blank'); }catch(e){}
-      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+  /* Preview and the whole card info area open the in-app file
+     viewer (PDF/text/image there; office/zip/other get a clear
+     download prompt; not-yet-downloaded offers explain + offer
+     Download). Audio/video that already play in this bubble just
+     toggle/open their player — no second copy. Never a dead tap. */
+  function openThisFile(){
+    if(justLongPressed()) return;
+    var fk=fileKindOf(m.fileName, m.fileType);
+    if(fk==='audio'){
+      var vb=wrap.querySelector('[data-voice-play]');
+      if(vb){ vb.click(); return; }
     }
-  });
+    if(fk==='video' && m.type==='file-offer' && downloadedMedia[m.fileId]){
+      openFsPlayer(m.id); return;
+    }
+    openFileViewer(m, wrap);
+  }
+  var pv = wrap.querySelector('[data-preview-doc]');
+  if(pv) pv.addEventListener('click', openThisFile);
+  var fileOpens=wrap.querySelectorAll('[data-file-open]');
+  for(var foi=0; foi<fileOpens.length; foi++) fileOpens[foi].addEventListener('click', openThisFile);
   var img = wrap.querySelector('.chat-img');
   if(img){
     /* Learn the image's real size on load (covers photos received
@@ -14753,7 +15159,10 @@ function wireMessageButtons(wrap, m){
           media.play(); openFsPlayer(m.id); return;
         }
       }
-      var b=wrap.querySelector('[data-p2p]'); if(b && !b.disabled) b.click(); return;
+      /* No forced download: tapping the preview opens the viewer
+         (thumbnail + Download-to-play choice); bytes move only
+         when the user taps Download there or in the bubble. */
+      openFsPlayer(m.id); return;
     }
     if(m.data) openFsPlayer(m.id);
   });
@@ -14772,13 +15181,16 @@ function wireMessageButtons(wrap, m){
            play it in the bubble immediately — no download needed. */
         if(!ownMediaUrls[m.fileId]) ownMediaUrls[m.fileId]=URL.createObjectURL(myFile);
         insertMediaPlayer(wrap, m, ownMediaUrls[m.fileId]);
-        p2p.disabled=false; p2p.textContent='Download';
+        p2p.disabled=false; p2p.textContent=L('fileDownload');
         p2p.addEventListener('click', function(){
           var a=document.createElement('a'); a.href=ownMediaUrls[m.fileId]; a.download=m.fileName||'file'; a.click();
         });
       }else{
-        /* your own non-media offer: you are the sender, nothing to download */
-        p2p.disabled=true; p2p.textContent='Your file — waiting for a downloader';
+        /* Your own non-media offer: the card says it is waiting for
+           a downloader, Preview works from the held bytes, and
+           Download saves your own copy — no dead disabled button. */
+        p2p.disabled=false; p2p.textContent=L('fileDownload');
+        p2p.addEventListener('click', function(){ saveFileBytes(m, fileBytesFor(m)); });
       }
     }else if(downloadedMedia[m.fileId]){
       /* Already downloaded in this session (e.g. the bubble was
@@ -14786,7 +15198,7 @@ function wireMessageButtons(wrap, m){
          the same bytes instead of fetching them a second time. */
       var d=downloadedMedia[m.fileId];
       insertMediaPlayer(wrap, m, d.url);
-      p2p.disabled=false; p2p.textContent='Download';
+      p2p.disabled=false; p2p.textContent=L('fileDownload');
       p2p.addEventListener('click', function(){
         var a=document.createElement('a'); a.href=d.url; a.download=m.fileName||'file'; a.click();
       });
@@ -14807,6 +15219,23 @@ function wireMessageButtons(wrap, m){
   if(repickBtn) repickBtn.addEventListener('click', function(){ repickUpload(m); });
   var directBtn = wrap.querySelector('[data-direct-fallback]');
   if(directBtn) directBtn.addEventListener('click', function(){ fallbackToDirectTransfer(m); });
+  /* Broken received media -> honest placeholder + Retry/Download
+     (mediaBrokenHtml). Hosted <video> has its own error/stall state
+     below; thumbnails, inline video and voice audio land here. */
+  var retryMediaBtn = wrap.querySelector('[data-retry-media]');
+  if(retryMediaBtn) retryMediaBtn.addEventListener('click', function(){
+    m._mediaBroken=false; renderAll();
+  });
+  if(wrap.querySelectorAll){
+    var _bmEls=wrap.querySelectorAll('img.chat-img, video.chat-video, audio.voice-audio');
+    for(var _bi=0;_bi<_bmEls.length;_bi++)(function(el){
+      if(el.className && el.className.indexOf('hosted-video-el')!==-1) return;
+      el.addEventListener('error', function(){
+        if(m._mediaBroken) return;
+        m._mediaBroken=true; renderAll();
+      }, true);
+    })(_bmEls[_bi]);
+  }
   /* Tap the thumbnail (or the big play button on it) = play. The
      thumbnail is swapped for a <video> that streams the hosted
      file, so it starts playing while it keeps downloading in the
@@ -14829,11 +15258,25 @@ function wireMessageButtons(wrap, m){
     m.playing=true; m.playFailed=false; m._canplay=false; renderAll();
   }
   function playHosted(){
-    if(m.hostedExpired) return;
+    if(m.hostedExpired || m._decrypting) return;
     if(m.mediaKey && !m._decryptedUrl){
-      E2EE.ensureDecryptedUrl(m).then(function(u){
-        if(!u){ m.playFailed=true; renderAll(); return; }
+      /* Placeholder with progress while ciphertext downloads, then
+         an honest decrypting label — never a silent no-op tap. A
+         failure lands in the retry+Download state (playing+playFailed
+         is the branch that renders it). */
+      m._decrypting=true; m._decryptPct=0; m.playFailed=false; renderAll();
+      E2EE.ensureDecryptedUrl(m, function(pct){
+        m._decryptPct=pct;
+        var w2=document.querySelector ? document.querySelector('.msg[data-mid="'+m.id+'"] .media-decrypting') : null;
+        if(w2) w2.innerHTML=esc(pct>=0?L('mediaDecryptingPct',{pct:pct}):L('mediaDecrypting'))
+          +(pct>=0?'<div class="progress"><div style="width:'+pct+'%"></div></div>':'');
+      }).then(function(u){
+        m._decrypting=false; m._decryptPct=-1;
+        if(!u){ m.playing=true; m.playFailed=true; renderAll(); return; }
         startHostedPlay();
+      }).catch(function(){
+        m._decrypting=false; m._decryptPct=-1;
+        m.playing=true; m.playFailed=true; renderAll();
       });
       return;
     }
@@ -14852,8 +15295,34 @@ function wireMessageButtons(wrap, m){
   if(retryPlayBtn) retryPlayBtn.addEventListener('click', function(){
     playHosted();
   });
-  var expandBtn=wrap.querySelector('[data-expand-hosted]');
-  if(expandBtn) expandBtn.addEventListener('click',function(){ openFsPlayer(m.id); });
+  var expandBtn=wrap.querySelector('[data-expand-media]')||wrap.querySelector('[data-expand-hosted]');
+  if(expandBtn) expandBtn.addEventListener('click',function(){
+    if(justLongPressed()) return;
+    if(m.type==='hosted-video' && m.mediaKey && !m._decryptedUrl){
+      /* Never hand the viewer the ciphertext URL. */
+      E2EE.ensureDecryptedUrl(m).then(function(u){ if(u) openFsPlayer(m.id); else { m.playFailed=true; renderAll(); } });
+      return;
+    }
+    openFsPlayer(m.id);
+  });
+  var speedBtn=wrap.querySelector('[data-video-speed]');
+  if(speedBtn) speedBtn.addEventListener('click',function(){
+    if(justLongPressed()) return;
+    cycleVideoRate(wrap.querySelector('video'));
+  });
+  var pipBtn=wrap.querySelector('[data-video-pip]');
+  if(pipBtn) pipBtn.addEventListener('click',function(){
+    if(justLongPressed()) return;
+    var v=wrap.querySelector('video');
+    if(v && requestVideoPip(v)) return;
+    openFsPlayer(m.id);
+    setTimeout(function(){ if(typeof fsEl!=='undefined') requestVideoPip(fsEl); },60);
+  });
+  var shareBtn=wrap.querySelector('[data-share-media]');
+  if(shareBtn) shareBtn.addEventListener('click',function(){
+    if(justLongPressed()) return;
+    shareMediaMessage(m);
+  });
   var hostedDl = wrap.querySelector('[data-hosted-dl]');
   if(hostedDl) hostedDl.addEventListener('click', function(){ downloadHostedVideo(m, wrap, hostedDl); });
   /* WhatsApp-style profiles: tapping a sender's name in a group
@@ -14994,8 +15463,8 @@ function mediaTypeOf(m){
   if(/^video\//.test(t)) return 'video';
   if(/^audio\//.test(t)) return 'audio';
   var n=((m&&m.fileName)||'').toLowerCase();
-  if(/\.(mp4|mov|webm|mkv|m4v|avi)$/.test(n)) return 'video';
-  if(/\.(mp3|wav|ogg|m4a|flac|aac)$/.test(n)) return 'audio';
+  if(/\.(mp4|mov|webm|mkv|m4v|avi|3gp)$/.test(n)) return 'video';
+  if(/\.(mp3|wav|ogg|oga|m4a|m4b|flac|aac|opus|weba|amr)$/.test(n)) return 'audio';
   return '';
 }
 /* Put a playable <video>/<audio> for an offer into its bubble, in the
@@ -15012,7 +15481,7 @@ function insertMediaPlayer(wrap, m, url){
     return wireVoicePlayer(wrap,m);
   }
   var el=document.createElement('video');
-  el.className='chat-video'; el.controls=true; el.playsInline=true; el.preload='metadata';
+  el.className='chat-video'; el.controls=true; el.playsInline=true; el.preload='metadata'; if(m.thumb) el.poster=m.thumb; try{ el.playbackRate=(typeof fsRate==='number'&&fsRate)?fsRate:1; }catch(e){}
   var th=wrap.querySelector('.offer-thumb'); if(th) th.style.display='none';
   el.src=url; box.appendChild(el);
   /* Same position memory as hosted videos: a re-render mid-play
@@ -15104,7 +15573,26 @@ var fsOpen=false, fsItems=[], fsIndex=-1, fsMsgId=null, fsEl=null,
     fsStatePushed=false, fsSavedScroll=null, fsRestoredScrollTop=0,
     fsPoppedByClose=false,   /* closeFsPlayer already ran for this open: the popstate from the history.back() that follows it must be swallowed, or it would close a player the user reopened in the meantime */
     fsSwipeX0=0, fsSwipeY0=0, fsSwipeT0=0, fsSwipeMoved=false, fsMouseDown=false,
-    fsClosing=false;   /* a history.back() for the player is already in flight */
+    fsClosing=false,   /* a history.back() for the player is already in flight */
+    fsRate=1, fsZoom=1, fsPanX=0, fsPanY=0, fsPinchD0=0, fsPinchZ0=1, fsLastTapAt=0, fsLastTapX=0, fsLastTapY=0, fsTapTimer=null;
+function fsApplyZoom(){
+  if(!fsEl || fsEl.tagName!=='IMG') return;
+  fsZoom=Math.max(1,Math.min(4,fsZoom));
+  if(fsZoom===1){ fsPanX=0; fsPanY=0; }
+  try{ fsEl.style.transform='translate('+fsPanX+'px,'+fsPanY+'px) scale('+fsZoom+')'; }catch(e){}
+}
+function fsResetZoom(){ fsZoom=1; fsPanX=0; fsPanY=0; fsApplyZoom(); }
+function fsToggleZoom(){ fsZoom=(fsZoom>1)?1:2.5; if(fsZoom===1){fsPanX=0;fsPanY=0;} fsApplyZoom(); return fsZoom; }
+function refreshFsChrome(){
+  var b=$('fsBack'); if(b)b.setAttribute('aria-label',L('backToChat'));
+  var pv=$('fsPrev'); if(pv)pv.setAttribute('aria-label',L('previousMedia'));
+  var nx=$('fsNext'); if(nx)nx.setAttribute('aria-label',L('nextMedia'));
+  var sk=$('fsSeek'); if(sk)sk.setAttribute('aria-label',L('seekLabel'));
+  var sh=$('fsShare'); if(sh)sh.textContent=L('shareMedia');
+  var sp=$('fsSpeed'); if(sp){ sp.textContent=videoRateLabel(); sp.setAttribute('aria-label',L('playbackSpeed')); }
+  var pp=$('fsPip'); if(pp)pp.setAttribute('aria-label',L('pictureInPicture'));
+  var fu=$('fsFull'); if(fu)fu.textContent=L('fullScreen');
+}
 function buildGallery(){
   var items=[];
   for(var i=0;i<messages.length;i++){
@@ -15123,7 +15611,7 @@ function buildGallery(){
       items.push({id:m.id, kind:'video', src:(m._decryptedUrl||m.url), name:m.fileName||'Video', m:m, hosted:true});
     }else if(m.type==='file-offer' && mediaTypeOf(m)==='video'){
       var d=downloadedMedia[m.fileId];
-      items.push({id:m.id, kind:'video', src:d?d.url:null, name:m.fileName||'Video', m:m, offer:true});
+      items.push({id:m.id, kind:'video', src:d?d.url:(ownMediaUrls[m.fileId]||null), name:m.fileName||'Video', m:m, offer:true});
     }
   }
   /* The gallery order must be chronological, not load order: history
@@ -15208,16 +15696,36 @@ function fsShowItem(i, expectId){
   }
   var stage=$('fsMedia'); if(!stage) return;
   stage.innerHTML='';
+  fsResetZoom();
+  refreshFsChrome();
   var title=$('fsTitle'); if(title) title.textContent=item.name||'';
-  var counter=$('fsCounter'); if(counter) counter.textContent=(i+1)+' of '+fsItems.length;
+  var sub=$('fsSub');
+  if(sub){
+    var mm=item.m||{};
+    var who=(mm.fromId===myId)?L('you'):(mm.name||L('someone'));
+    var when=mm.ts?(todayLabel(mm.ts)+' · '+fmtTime(mm.ts)):'';
+    var meta=(item.kind==='video')?videoMetaText(mm):'';
+    sub.textContent=[who,when,meta].filter(Boolean).join(' · ');
+  }
+  var cap=$('fsCaption');
+  if(cap){
+    var capText=(item.m&&item.m.text)?String(item.m.text):'';
+    cap.textContent=capText; cap.style.display=capText?'':'none';
+  }
+  var counter=$('fsCounter'); if(counter) counter.textContent=L('mediaCounter',{n:i+1,total:fsItems.length});
   var dl=$('fsDownload');
   if(dl){
     /* A View Once has no Download anywhere — not in the bubble, not
        here. The button is hidden (not just disabled) so there is
-       nothing to tap by mistake. */
+       nothing to tap by mistake. Same for Share. */
     dl.style.display=item.viewOnce?'none':'';
-    dl.disabled=false; dl.textContent=(item.offer && !item.src) ? 'Download to play' : 'Download';
+    dl.disabled=false; dl.textContent=(item.offer && !item.src) ? L('downloadToPlay') : L('download');
   }
+  var shBtn=$('fsShare'); if(shBtn) shBtn.style.display=item.viewOnce?'none':'';
+  var isVid=item.kind==='video';
+  var spBtn=$('fsSpeed'); if(spBtn) spBtn.style.display=isVid?'':'none';
+  var pipBtn=$('fsPip'); if(pipBtn) pipBtn.style.display=(isVid&&pipSupported())?'':'none';
+  var fullBtn=$('fsFull'); if(fullBtn) fullBtn.style.display=isVid?'':'none';
   var bottom=$('fsBottom'); if(bottom) bottom.style.display=(item.kind==='video') ? '' : 'none';
   if(item.kind==='image'){
     var im=document.createElement('img');
@@ -15233,13 +15741,13 @@ function fsShowItem(i, expectId){
     var th=item.m && item.m.thumb;
     if(th){ var tim=document.createElement('img'); tim.className='fs-img'; tim.src=th; tim.draggable=false; stage.appendChild(tim); fsEl=tim; }
     var note=document.createElement('div'); note.className='fs-note';
-    note.textContent='Download the file to play it here.';
+    note.textContent=L('downloadToPlayNote');
     stage.appendChild(note);
     updateFsPlayPause();
     return;
   }
   var v=document.createElement('video');
-  v.className='fs-video'; v.controls=false; v.playsInline=true; v.preload='auto'; v.addEventListener('canplay',function(){item._loaded=true;}); v.addEventListener('playing',function(){item._loaded=true;}); v.src=item.src;
+  v.className='fs-video'; v.controls=false; v.playsInline=true; v.preload='auto'; if(item.m&&item.m.thumb)v.poster=item.m.thumb; try{v.playbackRate=fsRate||1;}catch(e){} v.addEventListener('canplay',function(){item._loaded=true;}); v.addEventListener('playing',function(){item._loaded=true;}); v.src=item.src;
   v.setAttribute('aria-label', item.name||'Video');
   stage.appendChild(v); fsEl=v;
   trackMediaState(v, item.m);
@@ -15253,7 +15761,7 @@ function fsShowItem(i, expectId){
   v.addEventListener('error', function(){
     if(stage.querySelector && stage.querySelector('.fs-note')) return;
     var n=document.createElement('div'); n.className='fs-note';
-    n.textContent='Couldn’t load this video — tap Download to save it instead.';
+    n.textContent=L('videoLoadFailedDownload');
     stage.appendChild(n);
   });
   try{ var pr=v.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
@@ -15446,10 +15954,10 @@ function fsDownloadClick(){
     var bw=fsBubbleWrap();
     var bb=bw ? bw.querySelector('[data-p2p]') : null;
     if(bw && bb && !bb.disabled){
-      btn.disabled=true; btn.textContent='Downloading…';
+      btn.disabled=true; btn.textContent=L('downloading');
       startDownload(item.m, bw, bb);
     }else if(!transfers[item.m.fileId]){
-      btn.disabled=true; btn.textContent='Downloading…';
+      btn.disabled=true; btn.textContent=L('downloading');
       startDownload(item.m, $('fsPlayer'), btn);
     }
   }
@@ -15464,6 +15972,7 @@ function fsRefreshForDownload(fileId){
   for(var i=0;i<fsItems.length;i++){ if(fsItems[i].id===id){ fsShowItem(i, id); return; } }
 }
 function fsSwipeEnd(x, y){
+  if(fsZoom>1){ fsSwipeMoved=true; return; }   /* zoomed photo: drag pans, it must not change photo */
   var dx=x-fsSwipeX0, dy=y-fsSwipeY0;
   fsSwipeMoved=false;
   if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5){
@@ -15476,6 +15985,24 @@ function wireFsPlayer(){
   if(back) back.addEventListener('click', function(){ fsCloseViaBack(); });
   var dl=$('fsDownload');
   if(dl) dl.addEventListener('click', function(){ fsDownloadClick(); });
+  var sh=$('fsShare');
+  if(sh) sh.addEventListener('click', function(){
+    var item=fsItems[fsIndex]; if(!item||item.viewOnce) return;
+    shareMediaMessage(item.m);
+  });
+  var sp=$('fsSpeed');
+  if(sp) sp.addEventListener('click', function(){ cycleVideoRate(fsEl); });
+  var pip=$('fsPip');
+  if(pip) pip.addEventListener('click', function(){ requestVideoPip(fsEl); });
+  var full=$('fsFull');
+  if(full) full.addEventListener('click', function(){
+    try{
+      if(document.fullscreenElement && document.exitFullscreen){ document.exitFullscreen(); return; }
+      var p=$('fsPlayer');
+      if(p && p.requestFullscreen){ var pr=p.requestFullscreen(); if(pr&&pr.catch)pr.catch(function(){}); return; }
+      if(fsEl && fsEl.webkitEnterFullscreen) fsEl.webkitEnterFullscreen();
+    }catch(e){}
+  });
   var pp=$('fsPlayPause');
   if(pp) pp.addEventListener('click', function(){
     if(!fsEl || fsEl.tagName!=='VIDEO') return;
@@ -15498,12 +16025,51 @@ function wireFsPlayer(){
   var stage=$('fsStage');
   if(stage){
     stage.addEventListener('touchstart', function(e){
+      if(e.touches && e.touches.length===2){
+        var a=e.touches[0], b=e.touches[1];
+        fsPinchD0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); fsPinchZ0=fsZoom; fsSwipeMoved=true;
+        return;
+      }
       var t=e.touches && e.touches[0]; if(!t) return;
       fsSwipeMoved=false; fsSwipeX0=t.clientX; fsSwipeY0=t.clientY; fsSwipeT0=Date.now();
     });
+    stage.addEventListener('touchmove', function(e){
+      if(e.touches && e.touches.length===2 && fsPinchD0>0){
+        var a=e.touches[0], b=e.touches[1];
+        var d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+        fsZoom=fsPinchZ0*(d/fsPinchD0); fsApplyZoom();
+        if(e.preventDefault)e.preventDefault();
+        return;
+      }
+      var t=e.touches && e.touches[0]; if(!t) return;
+      if(fsZoom>1 && fsEl && fsEl.tagName==='IMG'){
+        fsPanX+=t.clientX-fsSwipeX0; fsPanY+=t.clientY-fsSwipeY0;
+        fsSwipeX0=t.clientX; fsSwipeY0=t.clientY; fsSwipeMoved=true; fsApplyZoom();
+        if(e.preventDefault)e.preventDefault();
+      }
+    });
     stage.addEventListener('touchend', function(e){
+      if(e.touches && e.touches.length>0) return;
+      fsPinchD0=0;
       var t=e.changedTouches && e.changedTouches[0]; if(!t) return;
+      /* Double-tap zoom on photos (single tap still toggles UI,
+         delayed briefly in the click handler to tell them apart). */
+      if(fsEl && fsEl.tagName==='IMG' && Math.abs(t.clientX-fsSwipeX0)<12 && Math.abs(t.clientY-fsSwipeY0)<12){
+        var now=Date.now();
+        if(now-fsLastTapAt<320 && Math.abs(t.clientX-fsLastTapX)<40 && Math.abs(t.clientY-fsLastTapY)<40){
+          fsLastTapAt=0; fsSwipeMoved=true; fsToggleZoom(); return;
+        }
+        fsLastTapAt=now; fsLastTapX=t.clientX; fsLastTapY=t.clientY;
+      }
       fsSwipeEnd(t.clientX, t.clientY);
+    });
+    stage.addEventListener('dblclick', function(e){
+      if(fsEl && fsEl.tagName==='IMG'){ fsToggleZoom(); if(e.preventDefault)e.preventDefault(); }
+    });
+    stage.addEventListener('wheel', function(e){
+      if(fsEl && fsEl.tagName==='IMG' && e.ctrlKey){
+        fsZoom*=((e.deltaY<0)?1.15:0.87); fsApplyZoom(); if(e.preventDefault)e.preventDefault();
+      }
     });
     stage.addEventListener('mousedown', function(e){
       fsMouseDown=true; fsSwipeMoved=false; fsSwipeX0=e.clientX; fsSwipeY0=e.clientY; fsSwipeT0=Date.now();
@@ -15520,7 +16086,7 @@ function wireFsPlayer(){
     stage.addEventListener('dragstart', function(e){ if(e && e.preventDefault) e.preventDefault(); return false; });
     stage.addEventListener('click', function(e){
       if(e.target && e.target.closest && e.target.closest('button, input, a')) return;
-      if(fsSwipeMoved && Date.now()-fsSwipeT0<300) return;   /* the tap that ends a swipe must not toggle the UI */
+      if(fsSwipeMoved && Date.now()-fsSwipeT0<300) return;   /* the tap that ends a swipe/pinch/double-tap must not toggle the UI */
       var p=$('fsPlayer'); if(p) p.classList.toggle('fs-hide-ui');
     });
   }
@@ -15624,7 +16190,7 @@ function savePendingUploadRecord(m){
   try{
     var raw=localStorage.getItem(LS_PENDING_UPLOADS); var arr=raw?JSON.parse(raw):[];
     if(!arr || !arr.length) arr=[];
-    var rec={id:m.id, fileName:m.fileName, fileSize:m.fileSize, fileType:m.fileType,
+    var rec={id:m.id, fileName:m.fileName, fileSize:m.fileSize, fileType:m.fileType, text:m.text||'',
       thumb:m.thumb||'', duration:m.duration||0, ts:m.ts||Date.now(), replyTo:m.replyTo||null, viewOnce:m.viewOnce||false,
       room:currentGroupId};   /* multi-group: a pending upload belongs to the room it started in */
     var found=false;
@@ -15659,7 +16225,7 @@ function restorePendingUploads(){
        carry an old ts from an earlier session, and a plain push
        would break the store's chronological order (see
        insertMessageSorted). */
-    insertMessageSorted({type:'hosted-video-pending', v:1, id:r.id, fromId:myId, name:myName, ts:r.ts||Date.now(),
+    insertMessageSorted({type:'hosted-video-pending', v:1, id:r.id, fromId:myId, name:myName, ts:r.ts||Date.now(), text:r.text||'',
       fileName:r.fileName||'video', fileSize:r.fileSize||0, fileType:r.fileType||'video/mp4',
       thumb:r.thumb||'', duration:r.duration||0, uploadState:'needs-file', uploadPct:0, pending:true,
       replyTo:r.replyTo||undefined, viewOnce:r.viewOnce||undefined});
@@ -20011,21 +20577,45 @@ var E2EE = (function(){
     var pt=await decryptMedia(buf, m.mediaKey, m.mediaIv);
     return new Blob([pt], {type:m.fileType||'video/mp4'});
   }
-  async function ensureDecryptedUrl(m){
+  async function ensureDecryptedUrl(m, onProgress){
     if(!m || !m.mediaKey) return m.url||null;
     if(m._decryptedUrl) return m._decryptedUrl;
-    try{
-      var resp=await fetch(m.url);
-      if(!resp || !resp.ok) return null;
-      var buf=new Uint8Array(await resp.arrayBuffer());
-      if(m.mediaHash){
-        var h=await sha256hex(buf);
-        if(h!==m.mediaHash) return null;
-      }
-      var pt=await decryptMedia(buf, m.mediaKey, m.mediaIv);
-      m._decryptedUrl=URL.createObjectURL(new Blob([pt], {type:m.fileType||'video/mp4'}));
-      return m._decryptedUrl;
-    }catch(e){ return null; }
+    if(m._decryptPromise) return m._decryptPromise;
+    var job=(async function(){
+      try{
+        var resp=await fetch(m.url);
+        if(!resp || !resp.ok) return null;
+        var buf=null;
+        /* Stream when possible so the placeholder shows a real %;
+           total falls back to the size the message already knows. */
+        if(resp.body && typeof resp.body.getReader==='function'){
+          var total=0;
+          try{ total=parseInt(resp.headers && resp.headers.get ? resp.headers.get('Content-Length') : '',10)||0; }catch(e){}
+          if(!total) total=m.fileSize||0;
+          var reader=resp.body.getReader(), chunks=[], loaded=0;
+          for(;;){
+            var r=await reader.read();
+            if(r.done) break;
+            if(r.value){ chunks.push(r.value); loaded+=r.value.length||0;
+              if(onProgress && total>0) onProgress(Math.min(100,Math.round(loaded/total*100))); }
+          }
+          buf=new Uint8Array(loaded);
+          var off=0; chunks.forEach(function(c){ buf.set(c,off); off+=c.length; });
+        }else{
+          buf=new Uint8Array(await resp.arrayBuffer());
+        }
+        if(onProgress) onProgress(-1);   /* bytes in: decrypting now, no honest % */
+        if(m.mediaHash){
+          var h=await sha256hex(buf);
+          if(h!==m.mediaHash) return null;
+        }
+        var pt=await decryptMedia(buf, m.mediaKey, m.mediaIv);
+        m._decryptedUrl=URL.createObjectURL(new Blob([pt], {type:m.fileType||'video/mp4'}));
+        return m._decryptedUrl;
+      }catch(e){ return null; }
+    })();
+    m._decryptPromise=job;
+    try{ return await job; }finally{ if(m._decryptPromise===job) delete m._decryptPromise; }
   }
 
   /* ---------- safety numbers ---------- */
@@ -21767,30 +22357,124 @@ function compressImage(file, maxDim, quality){
     img.src=url;
   });
 }
-var pendingPhotoPreview=null;
-function showPhotoPreview(file, vo){
-  pendingPhotoPreview={file:file,vo:vo};
+/* ---- Attach preview before send (photo flow, generalised) ----
+   Every attach pick — photo, GIF, video, document, audio file or
+   any other file — is previewed first with an optional caption,
+   like WhatsApp: nothing is sent (and no upload starts) until the
+   user taps Send, and Cancel sends nothing. The sheet is a sibling
+   modal-bg appended to <body> (ax213: never nested inside another
+   modal; any previous preview sheet is removed first), uses theme
+   variables (dark-safe) and caps media height for small phones.
+   Picks queue: choosing several files previews them one at a time.
+   The caption rides m.text (see captionHtml) on whichever transport
+   the file ends up taking — inline, hosted upload or file offer. */
+var pendingPhotoPreview=null;   /* kept name: the open preview {file,vo,doc,kind,url} */
+var attachPreviewQueue=[];
+function attachKindOf(file, doc){
+  var type=(file && file.type)||'', name=(file && file.name)||'';
+  if(doc) return 'file';
+  if(/^image\/gif$/i.test(type) || /\.gif$/i.test(name)) return 'image';
+  if(/^image\//.test(type)) return 'image';
+  if(/^video\//.test(type) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(name)) return 'video';
+  if(/^audio\//.test(type) || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(name)) return 'audio';
+  return 'file';
+}
+function attachTypeLabel(file){
+  if(file && file.type) return file.type;
+  var m=/\.([A-Za-z0-9]{1,10})$/.exec((file && file.name)||'');
+  return m ? '.'+m[1].toLowerCase() : L('attachTypeUnknown');
+}
+function showAttachPreview(file, vo, doc){
+  if(!file) return;
+  if(pendingPhotoPreview){ attachPreviewQueue.push({file:file, vo:!!vo, doc:!!doc}); return; }
+  var kind=attachKindOf(file, doc);
   var old=$('photoPreviewBg'); if(old&&old.parentNode)old.parentNode.removeChild(old);
   var bg=document.createElement('div'); bg.id='photoPreviewBg'; bg.className='modal-bg open';
-  var url=''; try{url=URL.createObjectURL(file);}catch(e){}
-  bg.innerHTML='<div class="modal"><h3>'+esc(L('sendPhotoTitle'))+'</h3>'+(url?'<img src="'+url+'" alt="'+esc(L('photoPreview'))+'" style="max-width:100%;border-radius:8px;">':'')+'<input type="text" id="photoCaption" placeholder="'+esc(L('photoCaption'))+'" aria-label="'+esc(L('photoCaption'))+'" maxlength="4000" style="width:100%;margin-top:10px;"><div class="row" style="margin-top:12px;"><button type="button" class="btn primary" data-photo-send="1">'+esc(L('send'))+'</button><button type="button" class="btn ghost" data-photo-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
+  var url=''; try{ url=URL.createObjectURL(file); }catch(e){}
+  pendingPhotoPreview={file:file, vo:!!vo, doc:!!doc, kind:kind, url:url};
+  var title=L(kind==='image'?'sendPhotoTitle':(kind==='video'?'sendVideoTitle':'sendFileTitle'));
+  var media='';
+  if(kind==='image' && url) media='<img class="attach-preview-media" src="'+esc(url)+'" alt="'+esc(L('photoPreview'))+'">';
+  else if(kind==='video' && url) media='<video class="attach-preview-media" data-attach-video="1" src="'+esc(url)+'" controls playsinline preload="metadata" aria-label="'+esc(L('videoPreview'))+'"></video>';
+  else if(kind==='audio' && url) media='<div class="attach-preview-file"><div class="file-icon">'+fileIconHtml(file.name,file.type)+'</div><div style="flex:1 1 auto;min-width:0"><div class="attach-preview-name">'+esc(file.name||'file')+'</div><audio data-attach-audio="1" src="'+esc(url)+'" controls preload="metadata" style="width:100%;margin-top:8px"></audio></div></div>';
+  else media='<div class="attach-preview-file"><div class="file-icon">'+fileIconHtml(file.name,file.type)+'</div><div style="flex:1 1 auto;min-width:0"><div class="attach-preview-name">'+esc(file.name||'file')+'</div><div class="file-size">'+esc(fmtSize(file.size||0))+' · '+esc(attachTypeLabel(file))+'</div></div></div>'
+    +((/^image\//.test(file.type||'') && url)?'<img class="attach-preview-media" src="'+esc(url)+'" alt="'+esc(L('filePreview'))+'" style="margin-top:10px">':'');
+  var meta='<div class="attach-preview-meta"><span class="attach-preview-name">'+esc(file.name||'file')+'</span> · '+esc(fmtSize(file.size||0))+' · '+esc(attachTypeLabel(file))
+    +(kind==='video'?' · <span data-attach-duration="1"></span>':'')+'</div>';
+  bg.innerHTML='<div class="modal"><h3>'+esc(title)+'</h3>'+media+meta
+    +'<input type="text" id="photoCaption" placeholder="'+esc(L('mediaCaption'))+'" aria-label="'+esc(L('mediaCaption'))+'" maxlength="4000" style="width:100%;margin-top:10px;">'
+    +'<div class="row" style="margin-top:12px;"><button type="button" class="btn primary" data-photo-send="1">'+esc(L('send'))+'</button><button type="button" class="btn ghost" data-photo-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
   document.body.appendChild(bg); try{ enhanceModalA11y(bg); }catch(e){}
+  /* Video: duration from metadata, poster from the first frame —
+     both best-effort; the playable element is the preview either way. */
+  var vel=bg.querySelector ? bg.querySelector('[data-attach-video]') : null;
+  if(vel){
+    var showDur=function(){
+      var d=bg.querySelector('[data-attach-duration]');
+      if(d && isFinite(vel.duration) && vel.duration>0) d.textContent=fmtDuration(vel.duration);
+    };
+    vel.addEventListener('loadedmetadata', showDur); showDur();
+    try{
+      videoThumbAndDuration(file).then(function(mt){
+        if(pendingPhotoPreview && pendingPhotoPreview.file===file && mt && mt.thumb){
+          try{ vel.setAttribute('poster', mt.thumb); }catch(e){}
+          var d2=bg.querySelector('[data-attach-duration]');
+          if(d2 && mt.duration) d2.textContent=fmtDuration(mt.duration);
+        }
+      }).catch(function(){});
+    }catch(e){}
+  }
+  var _previewToken=pendingPhotoPreview;
+  function closePreview(){
+    if(pendingPhotoPreview!==_previewToken) return null;   /* already closed (button + backdrop bubble) */
+    if(bg.parentNode) bg.parentNode.removeChild(bg);
+    var pend=pendingPhotoPreview; pendingPhotoPreview=null;
+    if(pend && pend.url){ try{ URL.revokeObjectURL(pend.url); }catch(e){} }
+    var next=attachPreviewQueue.shift();
+    if(next) showAttachPreview(next.file, next.vo, next.doc);
+    return pend;
+  }
   bg.addEventListener('click',function(e){
     var t=e.target;
-    if(t===bg||(t.getAttribute&&t.getAttribute('data-photo-cancel'))){bg.parentNode.removeChild(bg);pendingPhotoPreview=null;return;}
+    if(t===bg||(t.getAttribute&&t.getAttribute('data-photo-cancel'))){ closePreview(); return; }
     if(t.getAttribute&&t.getAttribute('data-photo-send')){
-      var cap=($('photoCaption')||{}).value||''; var pend=pendingPhotoPreview; pendingPhotoPreview=null;
-      bg.parentNode.removeChild(bg);
-      if(pend) sendPhotoFile(pend.file, pend.vo, cap.trim());
+      var cap=(($('photoCaption')||{}).value||'').trim();
+      var pend=closePreview();
+      if(pend) sendAttachFile(pend.file, pend.vo, pend.doc, cap);
+    }
+  });
+  /* Direct button wiring as well as the backdrop handler: the
+     token guard in closePreview makes a bubbled second call a no-op. */
+  if(bg.querySelectorAll){
+    var _pbtns=bg.querySelectorAll('[data-photo-send],[data-photo-cancel]');
+    for(var _pi=0;_pi<_pbtns.length;_pi++)(function(b){
+      b.addEventListener('click', function(){
+        if(b.getAttribute('data-photo-cancel')){ closePreview(); return; }
+        var cap3=(($('photoCaption')||{}).value||'').trim();
+        var pend3=closePreview();
+        if(pend3) sendAttachFile(pend3.file, pend3.vo, pend3.doc, cap3);
+      });
+    })(_pbtns[_pi]);
+  }
+  bg.addEventListener('keydown',function(e){
+    if(e.key==='Enter' && e.target && e.target.id==='photoCaption'){
+      e.preventDefault();
+      var cap2=(($('photoCaption')||{}).value||'').trim();
+      var pend2=closePreview();
+      if(pend2) sendAttachFile(pend2.file, pend2.vo, pend2.doc, cap2);
     }
   });
 }
+function showPhotoPreview(file, vo){ showAttachPreview(file, vo, false); }
 async function sendPhotoFile(file, vo, caption){
   var fit=await compressImageToFit(file);
-  if(fit){ sendMessage({type:'image', data:fit.data, text:caption||'', viewOnce:vo||undefined, imgW:fit.w||undefined, imgH:fit.h||undefined}); return; }
+  if(fit){ sendMessage({type:'image', data:fit.data, text:caption||'', fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'', viewOnce:vo||undefined, imgW:fit.w||undefined, imgH:fit.h||undefined}); return; }
   var thumb=await compressImage(file, 320, 0.5).then(function(b){ return fileToDataUrl(b); }).catch(function(){ return ''; });
-  offerFile(file, thumb);
+  offerFile(file, thumb, {caption:caption||''});
 }
+/* Entry point for every attach pick (file input, camera, share
+   target): consume the one-shot flags, run the safety gate, then
+   preview — the actual send is sendAttachFile, after Send is tapped. */
 async function handleFile(file){
   if(!file) return;
   /* A one-shot View Once pick (attach menu → "View once
@@ -21799,6 +22483,13 @@ async function handleFile(file){
      file is never accidentally View Once. */
   var vo=viewOnceNext; viewOnceNext=false;
   var doc=docNext; docNext=false;
+  var _fb=safetySendBlock(currentGroupId,{type:'file'});
+  if(_fb){ showToast(_fb); renderSafetyComposer(); return; }
+  showAttachPreview(file, vo, doc);
+}
+async function sendAttachFile(file, vo, doc, caption){
+  if(!file) return;
+  caption=String(caption||'').slice(0,4000);
   var _fb=safetySendBlock(currentGroupId,{type:'file'});
   if(_fb){ showToast(_fb); renderSafetyComposer(); return; }
   var isImage=/^image\//.test(file.type);
@@ -21812,7 +22503,7 @@ async function handleFile(file){
   /* Some phones report no MIME type for a video (or a generic one),
      so the extension is a fallback — same rule as mediaTypeOf. */
   var isVideo=/^video\//.test(file.type) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(file.name||'');
-  var isAudio=/^audio\//.test(file.type);
+  var isAudio=/^audio\//.test(file.type) || /\.(mp3|wav|ogg|oga|m4a|m4b|flac|aac|opus|weba|amr)$/i.test(file.name||'');
   try{
     if(doc){
       /* A document is sent as-is — no compression, original file
@@ -21823,46 +22514,37 @@ async function handleFile(file){
       if(file.size<=INLINE_FILE_MAX){
         var ddata=await fileToDataUrl(file);
         if(ddata.length<=NOSTR_MAX){
-          sendMessage({type:'file', data:ddata, fileName:file.name, fileSize:file.size, fileType:file.type||''});
+          sendMessage({type:'file', data:ddata, text:caption, fileName:file.name, fileSize:file.size, fileType:file.type||''});
           return;
         }
       }
-      offerFile(file); return;
+      if(isAudio && file.size<=25*1024*1024){ var _dpk=await computeVoicePeaks(file); offerFile(file,'',_dpk?{peaks:_dpk,caption:caption}:{caption:caption}); return; }
+      offerFile(file, '', {caption:caption}); return;
     }
     if(isGif){
       var gdata=await fileToDataUrl(file);
-      if(gdata.length<=NOSTR_MAX){ sendMessage({type:'image', data:gdata, text:'', viewOnce:vo||undefined}); return; }
+      if(gdata.length<=NOSTR_MAX){ sendMessage({type:'image', data:gdata, text:caption, fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'image/gif', viewOnce:vo||undefined}); return; }
       /* Too big for a relay event: a file offer with a still
          first-frame thumbnail (the canvas draws frame one). */
       var gthumb='';
       try{ gthumb=await compressImage(file, 320, 0.5).then(function(b){ return fileToDataUrl(b); }); }catch(e){}
-      offerFile(file, gthumb||''); return;
-    }
-    if(isImage && !doc){
-      showPhotoPreview(file, vo); return;
+      offerFile(file, gthumb||'', {caption:caption}); return;
     }
     if(isImage){
-      /* Shrink step by step until the photo fits a Nostr event
-         (~100KB), so it travels live AND stays in history even
-         when MQTT is down. Almost any phone photo fits at 320px. */
-      var fit=await compressImageToFit(file);
-      if(fit){ sendMessage({type:'image', data:fit.data, text:'', viewOnce:vo||undefined, imgW:fit.w||undefined, imgH:fit.h||undefined}); return; }
-      /* Even the smallest version does not fit (extremely detailed
-         photo): send a file offer with a small thumbnail instead of
-         an MQTT-only inline photo that would disappear for late
-         joiners. The full photo still moves direct, on demand.
-         An offer is NOT a View Once — its bytes move on demand and
-         the offer itself is persistent history, so the single-view
-         rule cannot hold; the flag is spent. */
-      var thumb=await compressImage(file, 320, 0.5).then(function(b){ return fileToDataUrl(b); }).catch(function(){ return ''; });
-      offerFile(file, thumb); return;
+      await sendPhotoFile(file, vo, caption); return;
     }
     if(isVideo){
       /* Tiny videos that fit a relay event still go inline — that
          path is proven live and needs no upload. */
       if(file.size<=INLINE_FILE_MAX){
         var vdata=await fileToDataUrl(file);
-        if(vdata.length<=NOSTR_MAX){ sendMessage({type:'video', data:vdata, fileName:file.name, fileSize:file.size, viewOnce:vo||undefined}); return; }
+        if(vdata.length<=NOSTR_MAX){
+          var vmeta={thumb:'',duration:0};
+          try{ vmeta=await videoThumbAndDuration(file); }catch(e){}
+          var vthumb=(vmeta.thumb && vdata.length+vmeta.thumb.length<=NOSTR_MAX)?vmeta.thumb:'';
+          sendMessage({type:'video', data:vdata, text:caption, thumb:vthumb||undefined, duration:vmeta.duration||undefined, fileName:file.name, fileSize:file.size, fileType:file.type||'', viewOnce:vo||undefined});
+          return;
+        }
       }
       /* Anything bigger: WhatsApp-style hosted upload (see
          startHostedVideoUpload). The bubble appears at once with
@@ -21871,22 +22553,23 @@ async function handleFile(file){
          hosted copy even after the sender goes offline. The old
          direct-transfer offer is kept only as a fallback if the
          upload itself fails. */
-      await startHostedVideoUpload(file, vo);
+      await startHostedVideoUpload(file, vo, caption);
       return;
     }
     if(file.size<=INLINE_FILE_MAX){
       var data=await fileToDataUrl(file);
       if(data.length<=NOSTR_MAX){
         var type=isAudio?'audio':'file';
-        var _msg={type:type, data:data, fileName:file.name, fileSize:file.size};
+        var _msg={type:type, data:data, text:caption, fileName:file.name, fileSize:file.size, fileType:file.type||''};
         if(isAudio){ var _pk=await computeVoicePeaks(file); if(_pk) _msg.peaks=_pk; }
         sendMessage(_msg);
         return;
       }
     }
-    offerFile(file);
+    if(isAudio && file.size<=25*1024*1024){ var _apk=await computeVoicePeaks(file); offerFile(file,'',_apk?{peaks:_apk,caption:caption}:{caption:caption}); return; }
+    offerFile(file, '', {caption:caption});
   }catch(e){
-    offerFile(file);   /* fall back to direct transfer */
+    offerFile(file, '', {caption:caption});   /* fall back to direct transfer */
   }
 }
 /* Try 1280px -> 960px -> 640px -> 480px -> 320px until the data URL
@@ -21947,7 +22630,7 @@ function offerFile(file, thumb, extra){
      AND via Nostr (persistent history) — it appears immediately for
      everyone and is still there for late joiners. The bytes move
      direct device-to-device only when someone taps Download. */
-  var offer={type:'file-offer', fileId:fileId, fileName:file.name, fileSize:file.size, fileType:file.type||'application/octet-stream', thumb:thumb||''};
+  var offer={type:'file-offer', fileId:fileId, fileName:file.name, fileSize:file.size, fileType:file.type||'application/octet-stream', thumb:thumb||'', text:(extra&&extra.caption)?String(extra.caption).slice(0,4000):''};
   /* A large recorded voice note carries its duration (so the
      receiver's player shows the length before download) and,
      when the sender opted in, its transcript. Attached files
@@ -22050,7 +22733,7 @@ function shrinkDataUrlThumb(dataUrl, maxDim, quality){
 /* Sender picks a video that is too big to send inline: show the
    local-only pending bubble at once, then upload. The message is
    NOT published here — only after the upload succeeds. */
-async function startHostedVideoUpload(file, viewOnce){
+async function startHostedVideoUpload(file, viewOnce, caption){
   var _hb=safetySendBlock(currentGroupId,{type:'hosted-video'});
   if(_hb){ showToast(_hb); renderSafetyComposer(); return; }
   if(typeof hasAdoptedName==='function' && !hasAdoptedName()){
@@ -22063,6 +22746,7 @@ async function startHostedVideoUpload(file, viewOnce){
     try{ meta.thumb=await shrinkDataUrlThumb(meta.thumb, 160, 0.5); }catch(e){}
   }
   var m={type:'hosted-video-pending', v:1, id:'m_'+uid(), fromId:myId, name:myName, ts:Date.now(),
+    text:String(caption||'').slice(0,4000),
     fileName:file.name, fileSize:file.size, fileType:file.type||'video/mp4',
     thumb:meta.thumb||'', duration:meta.duration||0, uploadState:'uploading', uploadPct:0, pending:true,
     viewOnce:viewOnce||undefined};
@@ -22305,8 +22989,14 @@ function updateUploadRing(m){
   if(typeof document==='undefined' || !document.querySelector) return;
   var wrap=document.querySelector('.msg[data-mid="'+m.id+'"]');
   if(!wrap) return;
+  var pct=Math.max(0,Math.min(100,m.uploadPct||0));
   var fg=wrap.querySelector('.up-ring-fg');
-  if(fg) fg.style.strokeDashoffset=(163.36*(1-(m.uploadPct||0)/100)).toFixed(1);
+  if(fg) fg.style.strokeDashoffset=(163.36*(1-pct/100)).toFixed(1);
+  var ring=wrap.querySelector('.up-ring-wrap');
+  if(ring) ring.setAttribute('aria-valuenow', String(pct));
+  var label=wrap.querySelector('.up-label');
+  if(label && m.uploadState!=='paused' && m.uploadState!=='needs-file')
+    label.textContent=pct?L('uploadingPct',{pct:pct}):L('uploading');
 }
 function cancelHostedUpload(m){
   var rec=pendingUploads[m.id];
@@ -22330,7 +23020,7 @@ function fallbackToDirectTransfer(m){
   delete pendingUploads[m.id];
   dropPendingUploadRecord(m.id);
   removeMessageById(m.id);
-  if(file) offerFile(file, m.thumb||'');
+  if(file) offerFile(file, m.thumb||'', {duration:m.duration||0, caption:m.text||''});
 }
 function removeMessageById(id){
   for(var i=0;i<messages.length;i++){
@@ -22382,8 +23072,8 @@ function downloadHostedVideo(m, wrap, btn){
   if(hostedDownloads[m.id]) return;   /* already downloading */
   var bar=wrap.querySelector('.progress'), fill=wrap.querySelector('.progress > div');
   if(bar) bar.style.display='block';
-  btn.disabled=true; btn.textContent='Downloading…';
-  hostedDownloads[m.id]={wrap:wrap, btn:btn, _bar:bar, _fill:fill, xhr:null, _lastText:'Downloading…',
+  btn.disabled=true; btn.textContent=L('downloading');
+  hostedDownloads[m.id]={wrap:wrap, btn:btn, _bar:bar, _fill:fill, xhr:null, _lastText:L('downloading'),
     _loaded:0, _total:0, _timer:null, _lastYield:Date.now()};
   /* Paint the latest known progress on the live button, on a timer
      as well as on every chunk: the timer is the safety net for a
@@ -22420,9 +23110,9 @@ function downloadHostedVideo(m, wrap, btn){
     if(total>0){
       var pct=Math.max(0, Math.min(100, Math.round(loaded/total*100)));
       setDlPct(pct);
-      setDlText('Downloading '+pct+'% · '+fmtSize(loaded)+' of '+fmtSize(total));
+      setDlText(L('downloadingPct',{pct:pct,done:fmtSize(loaded),total:fmtSize(total)}));
     }else if(loaded>0){
-      setDlText('Downloading '+fmtSize(loaded)+'…');
+      setDlText(L('downloadingSize',{done:fmtSize(loaded)}));
     }
   }
   /* Resolve the live button/bar BEFORE deleting the record, so the
@@ -22432,7 +23122,7 @@ function downloadHostedVideo(m, wrap, btn){
     if(rec && rec._timer){ try{ clearInterval(rec._timer); }catch(e){} }
     var b=dlBtn(), br=dlBar();
     delete hostedDownloads[m.id];
-    b.disabled=false; b.textContent='Download';
+    b.disabled=false; b.textContent=L('fileDownload');
     if(br) br.style.display='none';
   }
   function saveBlob(blob){
@@ -22441,12 +23131,12 @@ function downloadHostedVideo(m, wrap, btn){
        ciphertext. A hash mismatch or decrypt failure saves nothing
        and leaves the button usable. */
     if(m.mediaKey){
-      setDlText('Decrypting…');
+      setDlText(L('decrypting'));
       E2EE.decryptHostedBlob(m, blob).then(function(plain){
         resetDl();
         var url=URL.createObjectURL(plain);
         var a=document.createElement('a'); a.href=url; a.download=m.fileName||'video.mp4'; a.click();
-      }).catch(function(){ resetDl(); });
+      }).catch(function(){ resetDl(); showToast(L('mediaDownloadFailed')); });
       return;
     }
     resetDl();
@@ -22456,9 +23146,11 @@ function downloadHostedVideo(m, wrap, btn){
   function failDl(status){
     resetDl();
     if(status===404 || status===410) markHostedExpired(m);
+    else showToast(L('mediaDownloadFailed'));
   }
   function errDl(){
     resetDl();
+    showToast(L('mediaDownloadFailed'));
     /* E2EE: opening the hosted URL of an encrypted video would only
        show ciphertext — no fallback for those. */
     if(m.mediaKey) return;
@@ -22572,11 +23264,11 @@ function startDownload(m, wrap, btn){
      transfers at once. Extras wait in a queue. */
   if(activeDownloads>=MAX_CHUNK_DOWNLOADS){
     downloadQueue.push({m:m, wrap:wrap, btn:btn});
-    btn.disabled=true; btn.textContent='Queued…';
+    btn.disabled=true; btn.textContent=L('downloadQueued');
     return;
   }
   activeDownloads++;
-  btn.disabled=true; btn.textContent='Connecting…';
+  btn.disabled=true; btn.textContent=L('downloadConnecting');
   var state={meta:m, wrap:wrap, btn:btn, received:[], chunks:null, receivedBytes:0,
     done:false, failed:false, cancelled:false, mode:null, pc:null, dc:null,
     pendingIce:[], stallTimer:null};
@@ -22589,7 +23281,7 @@ function startDownload(m, wrap, btn){
     /* small file: ask the sender for Nostr chunks first */
     state.mode='chunked'; state.chunks=[];
     sendSignal(offerHolderId(m),'chunk-request',{fileId:fileId});
-    btn.textContent='Waiting for sender…';
+    btn.textContent=L('downloadWaitingSender');
     armStallTimer(state, 15000);   /* no first chunk in 15s -> try WebRTC once */
   }
 }
@@ -22625,9 +23317,9 @@ function failDownload(state){
   if(state.stallTimer) clearTimeout(state.stallTimer);
   if(state.pc){ try{state.pc.close();}catch(e){} }
   var note=state.wrap.querySelector('.p2p-note');
-  if(note) note.innerHTML=IC.alert+' Couldn’t reach the sender — check they are still online, then tap Download again.';
+  if(note) note.innerHTML=IC.alert+' '+esc(L('downloadSenderGone'));
   var bar=state.wrap.querySelector('.progress'); if(bar) bar.style.display='none';
-  state.btn.disabled=false; state.btn.textContent='Download';
+  state.btn.disabled=false; state.btn.textContent=L('fileDownload');
   delete transfers[state.meta.fileId];
   releaseDownloadSlot();
 }
@@ -22648,7 +23340,7 @@ function startWebRTC(state){
     received.push(e.data); state.receivedBytes+=e.data.byteLength;
     var pct=m.fileSize ? Math.min(100, Math.round(state.receivedBytes/m.fileSize*100)) : 0;
     if(fill) fill.style.width=pct+'%';
-    btn.textContent='Downloading '+pct+'%';
+    btn.textContent=L('downloadPctShort',{pct:pct});
     armStallTimer(state, 30000);   /* stalled mid-transfer -> visible error */
     if(m.fileSize && state.receivedBytes>=m.fileSize) finishDownload(fileId);
   };
@@ -22658,7 +23350,7 @@ function startWebRTC(state){
   pc.createOffer().then(function(offer){
     return pc.setLocalDescription(offer).then(function(){
       sendSignal(offerHolderId(m),'offer',{fileId:fileId, sdp:pc.localDescription});
-      btn.textContent='Waiting for sender…';
+      btn.textContent=L('downloadWaitingSender');
     });
   }).catch(function(){ failDownload(state); });
 }
@@ -22772,7 +23464,7 @@ function storeChunk(st, total){
   st.receivedBytes=bytes;
   var pct=st.meta.fileSize ? Math.min(100, Math.round(bytes/st.meta.fileSize*100)) : 0;
   if(st._fill) st._fill.style.width=pct+'%';
-  st.btn.textContent='Downloading '+pct+'%';
+  st.btn.textContent=L('downloadPctShort',{pct:pct});
   armStallTimer(st, 30000);   /* stalled mid-transfer -> visible error */
   if(got>=total){
     if(st.stallTimer) clearTimeout(st.stallTimer);
@@ -22801,7 +23493,7 @@ function finishDownload(fileId){
        the button for a clean copy that saves the bytes we already have. */
     var nb=st.btn.cloneNode(true);
     st.btn.parentNode.replaceChild(nb, st.btn); st.btn=nb;
-    st.btn.disabled=false; st.btn.textContent='Download';
+    st.btn.disabled=false; st.btn.textContent=L('fileDownload');
     st.btn.addEventListener('click', function(){
       var a2=document.createElement('a'); a2.href=url; a2.download=st.meta.fileName||'file'; a2.click();
     });
@@ -22809,6 +23501,12 @@ function finishDownload(fileId){
   }else{
     st.btn.disabled=false; st.btn.innerHTML='Saved '+IC.check;
     if(note) note.innerHTML=IC.checkCircle+' Downloaded directly from '+(st.meta.name||'the sender')+'’s device — nothing was stored on any server.';
+    /* A PDF/text/image that just landed can be previewed now —
+       re-render its row so the Preview button appears immediately
+       instead of only after some later re-render. */
+    if(filePreviewable(fileKindOf(st.meta.fileName, st.meta.fileType))){
+      try{ updateMessageRow(st.meta.id); }catch(e){}
+    }
   }
   if(st.pc){ try{st.pc.close();}catch(e){} }   /* chunked downloads have no pc */
   releaseDownloadSlot();
@@ -25717,7 +26415,7 @@ function applyDelete(d){
     if(ni<0) closeFsPlayer();
     else{
       fsIndex=ni;
-      var c=$('fsCounter'); if(c) c.textContent=(ni+1)+' of '+fsItems.length;
+      var c=$('fsCounter'); if(c) c.textContent=L('mediaCounter',{n:ni+1,total:fsItems.length});
     }
   }
   dropTranslation(m.id);
