@@ -1,0 +1,41 @@
+<?php
+/* X Group — server API config template (tools/server-api/config.php.example).
+ *
+ * COPY this file to config.php ON THE SERVER (in public_html/api/)
+ * and fill in the real values. config.php is NEVER committed to
+ * the repo and NEVER uploaded from it — it only exists on the
+ * server. If config.php is missing, the API answers 500.
+ *
+ * - db_*: the MySQL database created for the API in hPanel
+ *   (Databases > MySQL). Use a dedicated database + user.
+ * - cron_secret: a long random string (e.g. 32+ random chars).
+ *   The Hostinger cron job sends it as the X-Cron-Secret header
+ *   when it hits POST /api/cron/run. Anyone without it gets 403.
+ * - vapid_public / vapid_private: the server's OWN Web Push
+ *   keypair. Generate it once with gen-vapid.php (run it via a
+ *   one-off Hostinger cron job, or any PHP 8.3): it prints a
+ *   public key (base64url) and a private key (PEM). Paste the
+ *   public key here and the PEM as vapid_private. The public key
+ *   is also what GET /api/vapid returns to the app. Leave both
+ *   empty to run without push (everything else still works).
+ * - vapid_subject: who operates the push sender — a mailto: or
+ *   a URL. Shown to push services, never to users.
+ * - site_base: OPTIONAL. This API site's own public base URL,
+ *   e.g. 'https://spry-lightseagreen-eel-67.hostingersite.com'.
+ *   Used to build logo/thumbnail URLs without trusting the
+ *   request Host header. Leave '' to auto-accept only a
+ *   *.hostingersite.com host; set it if the API moves to a
+ *   custom domain. The app domain itself is final:
+ *   x-group.is-a.dev (never changes).
+ */
+return array(
+    'db_host' => 'localhost',
+    'db_name' => 'u123456789_xgroup',
+    'db_user' => 'u123456789_xgroup',
+    'db_pass' => 'REPLACE-WITH-THE-DATABASE-PASSWORD',
+    'cron_secret' => 'REPLACE-WITH-A-LONG-RANDOM-STRING',
+    'vapid_public' => '',
+    'vapid_private' => '',
+    'vapid_subject' => 'https://x-group.is-a.dev/',
+    'site_base' => '',
+);
