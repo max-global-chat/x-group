@@ -1714,8 +1714,8 @@ async function main() {
     badBoot.ctx.currentGroupId === '' && badBoot.ctx.currentView === 'home' &&
     !badBoot.ctx.groups.some((g) => g.id === 'not-a-real-link'));
   check('j7 the removed group id is still recognised for removed-screen routing',
-    jctx.extractGroupId('https://global-chat.is-a.dev/#g=max-global-chat-v1') === 'max-global-chat-v1' &&
-    jctx.extractGroupId('https://global-chat.is-a.dev/#g=gc-abcdefghij') === 'gc-abcdefghij');
+    jctx.extractGroupId('https://x-group.is-a.dev/#g=max-global-chat-v1') === 'max-global-chat-v1' &&
+    jctx.extractGroupId('https://x-group.is-a.dev/#g=gc-abcdefghij') === 'gc-abcdefghij');
   const xBoot = loadApp({ withHistory: true, withWindowEvents: true, locationHash: '#g=max-global-chat-v1' });
   check('j8 booting with the removed group link shows the removed screen on Home, never joins',
     xBoot.ctx.currentGroupId === '' && xBoot.ctx.currentView === 'home' &&
@@ -1910,7 +1910,7 @@ async function main() {
   const r6bBub = bubble(r6bCtx, 'r6b-m1');
   const r6bLinks = r6bBub ? r6bBub.querySelectorAll('a') : [];
   check('r6b0 an invite link in a message bubble renders as a link element',
-    r6bLinks.length === 1 && r6bLinks[0].getAttribute('href') === 'https://x-group.is-a.dev/#g=gc-abc123',
+    r6bLinks.length === 1 && r6bLinks[0].getAttribute('href') === '#g=gc-abc123' /* own-domain invite rewritten to in-app fragment (old-domain rescue) */,
     'bubble=' + (r6bBub ? r6bBub.innerHTML.slice(0, 300) : 'NONE'));
   check('r6b1 our own invite link has no target=_blank (it opens in-app, same tab)',
     r6bLinks.length === 1 && r6bLinks[0].getAttribute('target') === null,
