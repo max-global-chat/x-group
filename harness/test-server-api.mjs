@@ -273,7 +273,7 @@ async function main() {
           /http-equiv="refresh"/.test(GO) && !/<script/.test(GO) &&
           /X-Content-Type-Options: nosniff/.test(GO) && /Content-Security-Policy/.test(GO) &&
           /xg_site_base\(\)/.test(GO) && !/HTTP_HOST/.test(GO.replace(/\/\*[\s\S]*?\*\//g, '')) &&
-          /xg_is_dm_room/.test(GO) && /global-chat\.is-a\.dev/.test(GO) &&
+          /xg_is_dm_room/.test(GO) && /x-group\.is-a\.dev/.test(GO) &&
           /CREATE TABLE IF NOT EXISTS group_meta/.test(SCHEMA_G) && /PRIMARY KEY \(room\)/.test(SCHEMA_G);
       } catch (e) { return false; }
     })());
@@ -290,7 +290,7 @@ async function main() {
     /expires_at/.test(API_PHP) &&
     /\$st->execute\(array\(\$username, \$hash\)\)/.test(API_PHP) &&
     !/\$st->execute\(array\(\$username, \$password\)\)/.test(API_PHP));
-  check('sv1e CORS allows only the two app origins',
+  check('sv1e CORS allows only the two app origins (permanent x-group + legacy global-chat for old-origin clients)',
     /https:\/\/global-chat\.is-a\.dev/.test(LIB_PHP) && /https:\/\/x-group\.is-a\.dev/.test(LIB_PHP) &&
     !/\*\s*\)/.test((LIB_PHP.match(/\$ALLOWED_ORIGINS = array\(([\s\S]*?)\);/) || [])[1] || ''));
   check('sv1f the schema has the accounts, messages, push and rate-limit tables with the poll/cap indexes',
