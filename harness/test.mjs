@@ -724,7 +724,7 @@ async function main() {
 
   // ---- audit fixes (12 Dec 2026) ----
   check('ax1 XSS: img dims coerced, bad data MIME and non-https hosted url stripped at ingress', (()=>{ const m=ctx.sanitizeMessage({type:'image',id:'ax1',fromId:'p',name:'P',ts:ctx.Date.now(),data:'data:text/html;base64,AAAA',imgW:'1" onerror="x',imgH:99999}); const h=ctx.sanitizeMessage({type:'hosted-video',id:'ax1b',fromId:'p',name:'P',ts:ctx.Date.now(),url:'javascript:alert(1)'}); return m.data===''&&!m.imgW&&m.imgH===10000&&h.url===''&&ctx.imgDimsAttrs({imgW:'x',imgH:5})===''; })());
-  check('ax1b PDF preview checks %PDF magic and forces application/pdf', HTML.includes("head!=='%PDF-'")&&HTML.includes("new Blob([raw],{type:'application/pdf'})"));
+  check('ax1b PDF preview checks %PDF magic and forces application/pdf', HTML.includes("head!=='%PDF-'")&&HTML.includes("viewerUrl('application/pdf')"));
   check('ax2 meta future clocks clamped, logo validated, bidi stripped from name', (()=>{ const a=loadApp(); const c=a.ctx; c.applyMeta({name:'Evil\u202eName',logo:'https://evil.example/x.png',nameTs:c.Date.now()+10*365*86400000,logoTs:c.Date.now()+10*365*86400000,ts:c.Date.now()},c.Date.now()); return c.groupName==='EvilName'&&c.groupLogo===''&&c.lastNameTs<=c.Date.now()+5*60*1000+1000; })());
   check('ax3 DM invite never leaks dm room; previewLinkFor empty for DM; no invite block in Settings (group invite lives in the group)', ctx.previewLinkFor('dm-abc')===''&&!ctx.inviteLinkFor('dm-abc').includes('dm-abc')&&!HTML.includes('id="settingsInviteTitle"')&&HTML.includes('id="inviteExpirySelect"'));
   check('ax4 view-once hosted video decrypts first and only marks viewed after load', HTML.includes('E2EE.ensureDecryptedUrl(m).then')&&HTML.includes('closedItem._loaded'));
@@ -1910,7 +1910,7 @@ async function main() {
       && HTML.includes('id="settingsStorageList"')
       && /\.voice-player\{/.test(HTML) && /\.welcome-card\{[^}]*var\(--surface-2\)/.test(HTML)
       && /\.media-load\{[^}]*var\(--surface-2\)/.test(HTML) && /\.storage-row\{[^}]*var\(--border\)/.test(HTML)
-      && HTML.includes('aria-label="Seek voice note"') && HTML.includes('aria-label="Dismiss welcome message"'));
+      && HTML.includes("audioSeek:'Seek voice note'") && HTML.includes('aria-label="Dismiss welcome message"'));
   }
   check('ax90 voice recording stamps duration for the player total',
     HTML.includes('recordingStartedAt=Date.now()') && HTML.includes('duration:duration'));
@@ -4930,6 +4930,395 @@ async function main() {
         parity&&hindiUi&&hindiMenu&&hindiModal);
     }
   }
+
+    // ax282 video bubbles: poster, duration+size, inline controls, Download/Full screen/Speed/Share same bubble (own+received, plain+hosted)
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.messages.push(
+        {type:'video',v:1,id:'ax282a',fromId:'peer1',name:'PeerOne',ts:c.Date.now()-2000,data:'data:video/mp4;base64,AAAA',thumb:'data:image/jpeg;base64,BBBB',duration:65,fileSize:2048000,fileName:'clip.mp4',text:'cap A'},
+        {type:'video',v:1,id:'ax282b',fromId:c.myId,name:c.myName,ts:c.Date.now()-1000,data:'data:video/mp4;base64,CCCC',thumb:'data:image/jpeg;base64,DDDD',duration:9,fileSize:512000,fileName:'mine.mp4'},
+        hostedMsg(c,'ax282c',{text:'cap C'}));
+      c.renderAll();
+      const b1=bubble(c,'ax282a'), b2=bubble(c,'ax282b'), b3=bubble(c,'ax282c');
+      const v1=b1.querySelector('video.chat-video');
+      const plain=!!v1&&b1.innerHTML.includes('controls')&&v1.getAttribute('poster')==='data:image/jpeg;base64,BBBB'
+        &&b1.textContent.includes('1:05')&&b1.textContent.includes('2.05 MB')
+        &&!!b1.querySelector('[data-dl]')&&!!b1.querySelector('[data-expand-media]')
+        &&!!b1.querySelector('[data-video-speed]')&&!!b1.querySelector('[data-share-media]');
+      const own=!!b2.querySelector('video.chat-video')&&!!b2.querySelector('[data-dl]')&&b2.textContent.includes('0:09');
+      const hosted=!!b3.querySelector('.hosted-thumb')&&!!b3.querySelector('.hosted-play')
+        &&b3.textContent.includes('0:45')&&!!b3.querySelector('[data-hosted-dl]')
+        &&!!b3.querySelector('[data-expand-media]')&&!!b3.querySelector('[data-video-speed]');
+      check('ax282 plain+hosted video bubbles (own+received): poster/thumb, duration+size, inline controls, Download+Full screen+Speed+Share in same bubble',
+        plain&&own&&hosted);
+    }
+    // ax283 fullscreen video: caption, sender/time/meta, seek, speed, PiP, native fullscreen, share/download
+    {
+      const a=loadApp({share:'ok',seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.document.pictureInPictureEnabled=true;
+      c.messages.push(hostedMsg(c,'ax283a',{text:'hello caption'}));
+      c.renderAll(); c.openFsPlayer('ax283a');
+      const cap=c.$('fsCaption').textContent==='hello caption'&&c.$('fsCaption').style.display!=='none';
+      const sub=c.$('fsSub').textContent.includes('PeerOne')&&c.$('fsSub').textContent.includes('0:45');
+      const chrome=c.$('fsDownload').style.display!=='none'&&c.$('fsShare').style.display!=='none'
+        &&c.$('fsSpeed').style.display!=='none'&&c.$('fsPip').style.display!=='none'&&c.$('fsFull').style.display!=='none';
+      let pip=0, full=0;
+      c.fsEl.requestPictureInPicture=()=>{pip++; return Promise.resolve();};
+      c.$('fsPip').click();
+      c.$('fsPlayer').requestFullscreen=()=>{full++; return Promise.resolve();};
+      c.$('fsFull').click();
+      c.$('fsSpeed').click();
+      const speed=c.fsRate===1.25&&c.fsEl.playbackRate===1.25&&c.$('fsSpeed').textContent==='1.25×';
+      c.fsEl.duration=100; const seek=c.$('fsSeek'); seek.value='25'; seek.dispatch('input',{target:seek});
+      const seeked=c.fsEl.currentTime===25;
+      c.$('fsShare').click(); await a.flush();
+      const shared=a.shareCalls.length===1&&/^https:\/\//.test(a.shareCalls[0].url||'');
+      c.closeFsPlayer();
+      check('ax283 fs video: caption+sender/time/duration, seek, speed cycle, PiP, native fullscreen, Download+Share',
+        cap&&sub&&chrome&&pip===1&&full===1&&speed&&seeked&&shared);
+    }
+    // ax284 images: tap fullscreen, swipe between chat images, pinch/double-tap zoom (zoomed drag pans, no swipe), caption/sender/time, download/share chrome
+    {
+      const a=loadApp({share:'ok',seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.messages.push(
+        {type:'image',v:1,id:'ax284a',fromId:'peer1',name:'PeerOne',ts:c.Date.now()-2000,data:'data:image/png;base64,AAAA',fileName:'a.png',text:'first cap'},
+        {type:'image',v:1,id:'ax284b',fromId:c.myId,name:c.myName,ts:c.Date.now()-1000,data:'data:image/png;base64,BBBB',fileName:'b.png',text:'second cap'});
+      c.renderAll();
+      bubble(c,'ax284a').querySelector('img.chat-img').click();
+      const opened=c.fsOpen===true&&c.fsMsgId==='ax284a'&&c.$('fsCaption').textContent==='first cap'
+        &&c.$('fsSub').textContent.includes('PeerOne')&&c.$('fsCounter').textContent==='1 of 2'
+        &&c.$('fsDownload').style.display!=='none'&&c.$('fsShare').style.display!=='none'
+        &&c.$('fsSpeed').style.display==='none';
+      const stage=c.$('fsStage');
+      stage.dispatch('touchstart',{touches:[{clientX:300,clientY:200}]});
+      stage.dispatch('touchend',{touches:[],changedTouches:[{clientX:120,clientY:205}]});
+      const swiped=c.fsMsgId==='ax284b'&&c.$('fsCaption').textContent==='second cap'&&c.$('fsCounter').textContent==='2 of 2';
+      stage.dispatch('dblclick',{preventDefault(){}});
+      const dbl=c.fsZoom===2.5&&String(c.fsEl.style.transform).includes('scale(2.5)');
+      stage.dispatch('touchstart',{touches:[{clientX:100,clientY:200},{clientX:200,clientY:200}]});
+      stage.dispatch('touchmove',{touches:[{clientX:50,clientY:200},{clientX:250,clientY:200}],preventDefault(){}});
+      const pinch=c.fsZoom===4;
+      c.fsSwipeX0=300; c.fsSwipeY0=200; c.fsSwipeEnd(100,200);
+      const noSwipeWhileZoomed=c.fsMsgId==='ax284b';
+      c.fsShowItem(0);
+      const reset=c.fsZoom===1&&c.fsMsgId==='ax284a';
+      c.closeFsPlayer();
+      check('ax284 image viewer: tap opens, swipe between images, caption+sender/time+counter, double-tap+pinch zoom, zoomed drag does not swipe, zoom resets',
+        opened&&swiped&&dbl&&pinch&&noSwipeWhileZoomed&&reset);
+    }
+    // ax285 view-once respected + no forced download on file-offer preview tap
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      const vo={type:'image',v:1,id:'ax285a',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),data:'data:image/png;base64,AAAA',viewOnce:true,text:'secret cap'};
+      const offer={type:'file-offer',v:1,id:'ax285b',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),fileId:'f_ax285',fileName:'big.mp4',fileSize:9000000,fileType:'video/mp4',thumb:'data:image/jpeg;base64,BBBB',duration:120};
+      c.messages.push(vo,offer); c.renderAll();
+      const vb=bubble(c,'ax285a');
+      const noActions=!vb.querySelector('[data-dl]')&&!vb.querySelector('[data-share-media]')&&!vb.querySelector('.media-actions');
+      c.openViewOnce(vo);
+      const voChrome=c.fsOpen===true&&c.$('fsDownload').style.display==='none'&&c.$('fsShare').style.display==='none'
+        &&c.buildGallery().every((x)=>x.id!=='ax285a');
+      if(c.fsEl) c.fsEl.dispatch('load',{target:c.fsEl}); /* real browsers fire load; only a loaded view is consumed */
+      c.closeFsPlayer();
+      const consumed=!!c.viewOnceViewed['ax285a']&&bubble(c,'ax285a').textContent.includes('Opened');
+      bubble(c,'ax285b').querySelector('img.offer-thumb').click();
+      const noForce=c.fsOpen===true&&c.fsMsgId==='ax285b'&&!c.transfers['f_ax285']
+        &&c.$('fsDownload').textContent==='Download to play'
+        &&c.$('fsMedia').textContent.includes('Download the file to play it here.');
+      c.closeFsPlayer();
+      check('ax285 view-once: no bubble/viewer Download or Share, gallery-excluded, consumed on close; offer preview tap opens viewer without starting download',
+        noActions&&voChrome&&consumed&&noForce);
+    }
+    // ax286 Hindi parity for new media strings + Hindi bubble/viewer chrome, caption untranslated
+    {
+      const keys=['download','downloadToPlay','fullScreen','playVideo','playbackSpeed','pictureInPicture','shareMedia','previousMedia','nextMedia','backToChat','seekLabel','mediaCounter','downloadToPlayNote','videoLoadFailedDownload','shareUnavailable','videoPreviewTap'];
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      const parity=keys.every((k)=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.messages.push({type:'image',v:1,id:'ax286a',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),data:'data:image/png;base64,AAAA',text:'Keep this caption'});
+      c.setLanguage('hi'); c.renderAll();
+      const bub=bubble(c,'ax286a');
+      const hindiBubble=bub.querySelector('[data-dl]').textContent===c.STRINGS.hi.download
+        &&bub.querySelector('[data-share-media]').textContent===c.STRINGS.hi.shareMedia;
+      c.openFsPlayer('ax286a');
+      const hindiFs=c.$('fsDownload').textContent===c.STRINGS.hi.download
+        &&c.$('fsShare').textContent===c.STRINGS.hi.shareMedia
+        &&c.$('fsBack').getAttribute('aria-label')===c.STRINGS.hi.backToChat
+        &&c.$('fsCaption').textContent==='Keep this caption';
+      c.closeFsPlayer(); c.setLanguage('en');
+      check('ax286 media strings EN+HI parity; Hindi bubble+viewer chrome render, caption untranslated',
+        parity&&hindiBubble&&hindiFs);
+    }
+    // ax287 ax213 nesting preserved for fsPlayer + dark/mobile media CSS
+    {
+      const markup=HTML.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<!--[\s\S]*?-->/g,'');
+      const VOID=new Set(['meta','link','input','img','br','hr','source','path','circle','rect','line','polyline','polygon','use']);
+      const stack=[]; let fsAncestors=null;
+      const tagRe=/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g; let tm;
+      while((tm=tagRe.exec(markup))!==null){
+        const closing=!!tm[1],tag=tm[2].toLowerCase(),attrs=tm[3]||'',selfClose=!!tm[4];
+        if(closing){ for(let i=stack.length-1;i>=0;i--){ if(stack[i].tag===tag){stack.length=i;break;} } continue; }
+        const idm=attrs.match(/\bid="([^"]+)"/), clm=attrs.match(/\bclass="([^"]*)"/);
+        const el={tag,id:idm?idm[1]:'',cls:clm?clm[1]:''};
+        if(el.id==='fsPlayer') fsAncestors=stack.slice();
+        if(!VOID.has(tag)&&!selfClose) stack.push(el);
+      }
+      const fsAt=fsAncestors?1:-1;
+      const lastModalOpen=(fsAncestors&&fsAncestors.some((x)=>x.cls.split(/\s+/).includes('modal-bg')))?999:-1;
+      const css=HTML.includes('.media-actions{display:flex; flex-wrap:wrap')
+        &&HTML.includes('.fs-caption{')&&HTML.includes('@media (max-width:480px){ .fs-dl')
+        &&HTML.includes('.media-meta{font-size:12px; color:var(--wa-muted)')
+        &&HTML.includes('#fsPlayer{')&&HTML.includes('background:#000; color:#fff;');
+      check('ax287 fsPlayer is not nested in a modal-bg (ax213); media actions/caption wrap on mobile, theme-var meta, black viewer in both themes',
+        fsAt>0&&lastModalOpen<fsAt&&css&&HTML.includes('id="fsCaption"')&&HTML.includes('id="fsShare"'));
+    }
+  /* ---- document/file viewing (ax288-ax293) ---- */
+  {
+    const a=loadApp({seedLocalStorage:{gc_display_name:'FileUser'}}); const c=a.ctx;
+    c.ensureGroup('gc-fileview12','Files'); c.switchGroup('gc-fileview12');
+    const b64=(t)=>Buffer.from(t,'utf8').toString('base64');
+    const fmsg=(id,over={})=>({type:'file',v:1,id,fromId:'peer1',name:'PeerOne',ts:c.Date.now(),...over});
+
+    // ax288 PDF: in-app native embed + fallback + download; invalid PDF honest
+    const pdf=show(c,fmsg('ax288-pdf',{fileName:'report.pdf',fileSize:15,fileType:'application/pdf',data:'data:application/pdf;base64,'+b64('%PDF-1.4 hello')}));
+    const pdfCard=!!pdf.querySelector('[data-preview-doc]')&&!!pdf.querySelector('[data-file-open]')&&pdf.textContent.includes('PDF')&&pdf.textContent.includes('Tap to preview');
+    pdf.querySelector('[data-preview-doc]').click(); await a.flush(4);
+    const viewer=c.$('fileViewerBg');
+    const obj=viewer&&viewer.querySelector('object.file-pdf');
+    const pdfOk=!!obj&&(obj.getAttribute('data')||'').startsWith('blob:')&&obj.getAttribute('type')==='application/pdf'
+      &&viewer.textContent.includes('cannot show the PDF here')&&viewer.textContent.includes('zoom')
+      &&!!viewer.querySelector('[data-file-download]')&&viewer.parentNode===c.document.body;
+    c.closeFileViewer();
+    const bad=show(c,fmsg('ax288-bad',{fileName:'fake.pdf',fileSize:6,fileType:'application/pdf',data:'data:application/pdf;base64,'+b64('notpdf')}));
+    bad.querySelector('[data-file-open]').click(); await a.flush(4);
+    const badViewer=c.$('fileViewerBg');
+    const badOk=!!badViewer&&!badViewer.querySelector('object.file-pdf')&&badViewer.textContent.includes('not a valid PDF');
+    c.closeFileViewer();
+    check('ax288 PDF previews in-app (native object embed, fallback+zoom note, download, body sibling); invalid PDF honest, no embed', pdfCard&&pdfOk&&badOk&&!badViewer.parentNode);
+
+    // ax289 text/code/CSV/JSON escaped + cap + copy + download
+    const txt=show(c,fmsg('ax289-txt',{fileName:'notes.txt',fileSize:40,fileType:'text/plain',data:'data:text/plain;base64,'+b64('<script>alert(1)</'+'script>\nhello')}));
+    txt.querySelector('[data-preview-doc]').click(); await a.flush(4);
+    let v=c.$('fileViewerBg'); let pre=v&&v.querySelector('pre.file-text');
+    const escOk=!!pre&&pre.textContent.includes('<script>alert(1)</'+'script>')&&!v.querySelector('script');
+    const copyBtn=v.querySelector('[data-file-copy]');
+    const copyEnabled=copyBtn&&copyBtn.disabled===false;
+    copyBtn.click(); await a.flush(4);
+    const copied=a.clipboardCalls.some((t)=>t.includes('hello'));
+    c.closeFileViewer();
+    const js=show(c,fmsg('ax289-json',{fileName:'data.json',fileSize:7,fileType:'application/json',data:'data:application/json;base64,'+b64('{"a":1}')}));
+    js.querySelector('[data-preview-doc]').click(); await a.flush(4);
+    v=c.$('fileViewerBg'); pre=v&&v.querySelector('pre.file-text');
+    const jsonOk=!!pre&&pre.textContent.includes('"a": 1')&&!!v.querySelector('[data-file-download]');
+    c.closeFileViewer();
+    c.downloadedMedia['f_ax289big']={blob:new Blob(['x'.repeat(600000)],{type:'text/csv'}),url:'blob:big',type:'text/csv',name:'big.csv'};
+    const big=show(c,{type:'file-offer',v:1,id:'ax289-big',fileId:'f_ax289big',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),fileName:'big.csv',fileSize:600000,fileType:'text/csv',thumb:''});
+    const bigPv=!!big.querySelector('[data-preview-doc]');
+    big.querySelector('[data-preview-doc]').click(); await a.flush(6);
+    v=c.$('fileViewerBg'); pre=v&&v.querySelector('pre.file-text');
+    const capOk=!!pre&&pre.textContent.length===200000&&v.textContent.includes('Showing the first 200000 characters');
+    c.closeFileViewer();
+    check('ax289 text escaped via textContent (no script node), copy works, JSON pretty, CSV capped at 200k chars + truncation note + download', escOk&&copyEnabled&&copied&&jsonOk&&bigPv&&capOk&&c.fileKindOf('a.csv','')==='text'&&c.fileKindOf('a.py','')==='text');
+
+    // ax290 office/zip/other + not-downloaded + stub + own offer: clear card, never dead tap
+    const docx=show(c,fmsg('ax290-docx',{fileName:'letter.docx',fileSize:2048,fileType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',data:'data:application/octet-stream;base64,'+b64('PKfake')}));
+    const docxCard=!docx.querySelector('[data-preview-doc]')&&docx.textContent.includes('Document')&&docx.textContent.includes('2.0 KB');
+    docx.querySelector('[data-file-open]').click(); await a.flush(3);
+    v=c.$('fileViewerBg');
+    const docxOk=!!v&&v.textContent.includes('No in-app preview')&&v.querySelector('[data-file-download]').disabled===false;
+    c.closeFileViewer();
+    const zip=show(c,{type:'file-offer',v:1,id:'ax290-zip',fileId:'f_ax290zip',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),fileName:'photos.zip',fileSize:5242880,fileType:'application/zip',thumb:''});
+    const zipCard=zip.textContent.includes('Archive')&&zip.textContent.includes('5.24 MB')&&!zip.querySelector('[data-preview-doc]');
+    zip.querySelector('[data-file-open]').click(); await a.flush(3);
+    v=c.$('fileViewerBg');
+    const zipOk=!!v&&v.textContent.includes('not on your device yet')&&v.querySelector('[data-file-download]').disabled===false;
+    c.closeFileViewer();
+    const stub=show(c,fmsg('ax290-stub',{fileName:'old.pdf',fileSize:100,fileType:'application/pdf',mediaDropped:true}));
+    stub.querySelector('[data-file-open]').click(); await a.flush(3);
+    v=c.$('fileViewerBg');
+    const stubOk=!!v&&v.textContent.includes('not stored on this device')&&v.querySelector('[data-file-download]').disabled===true;
+    c.closeFileViewer();
+    c.offers['f_ax290own']=new Blob(['%PDF-1.4 own'],{type:'application/pdf'});
+    const own=show(c,{type:'file-offer',v:1,id:'ax290-own',fileId:'f_ax290own',fromId:c.myId,name:c.myName,ts:c.Date.now(),fileName:'mine.pdf',fileSize:12,fileType:'application/pdf',thumb:''});
+    const ownOk=!!own.querySelector('[data-preview-doc]')&&own.textContent.includes('waiting for a downloader')
+      &&own.querySelector('[data-p2p]').disabled===false;
+    check('ax290 DOCX/ZIP clear kind+size card, tap=download prompt; not-downloaded/stub honest; own offer previews + Download enabled', docxCard&&docxOk&&zipCard&&zipOk&&stubOk&&ownOk);
+
+    // ax291 audio/music inline player like voice (waveform + speed), incl. document-sent + flac ingress
+    const song=show(c,fmsg('ax291-song',{fileName:'song.mp3',fileSize:1234,fileType:'audio/mpeg',data:'data:audio/mpeg;base64,AAAA',peaks:[10,50,90,40,20,60,30,80]}));
+    const bars=song.querySelectorAll('.voice-bar').length;
+    const rateBtn=song.querySelector('[data-voice-rate]');
+    let speedOk=false;
+    if(rateBtn){ rateBtn.click(); speedOk=c.voiceRate===1.5&&song.querySelector('audio').playbackRate===1.5&&rateBtn.textContent==='1.5×'; c.setVoiceRate(1); }
+    const flac=c.sanitizeMessage({id:'ax291-flac',type:'audio',v:1,fromId:'peer1',name:'P',ts:c.Date.now(),data:'data:audio/flac;base64,AAAA',fileName:'a.flac'});
+    check('ax291 audio-as-document gets voice player + waveform bars + speed cycle; flac survives sanitize; opus kind=audio',
+      !!song.querySelector('[data-voice-player]')&&bars>=8&&speedOk&&!!flac&&flac.data.startsWith('data:audio/flac')&&c.fileKindOf('a.opus','')==='audio'&&c.mediaTypeOf({fileName:'a.opus',fileType:''})==='audio');
+
+    // ax292 Hindi parity + Hindi card/viewer/voice labels
+    const keys=['filePreview','fileDownload','fileCopyText','fileCopied','fileLoading','fileTapPreview','fileTapDownload','filePdfNote','filePdfFallback','fileTextTruncated','fileNoPreview','fileNotDownloaded','fileNotStored','fileEmpty','fileBinaryNote','fileOwnWaiting','fileDirectNote','fileKindPdf','fileKindText','fileKindDoc','fileKindSheet','fileKindSlides','fileKindArchive','fileKindAudio','fileKindImage','fileKindVideo','fileKindFile','audioPlay','audioPause','audioSeek','audioSpeed'];
+    const parity=keys.every((k)=>typeof c.STRINGS.en[k]==='string'&&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]));
+    const enK=Object.keys(c.STRINGS.en).length, hiK=Object.keys(c.STRINGS.hi).length;
+    c.setLanguage('hi'); c.renderAll();
+    const hiBubble=bubble(c,'ax288-pdf');
+    const hiCard=hiBubble.textContent.includes(c.STRINGS.hi.filePreview)&&hiBubble.textContent.includes(c.STRINGS.hi.fileDownload);
+    hiBubble.querySelector('[data-preview-doc]').click(); await a.flush(4);
+    v=c.$('fileViewerBg');
+    const hiViewer=!!v&&v.textContent.includes(c.STRINGS.hi.filePdfNote)&&v.textContent.includes(c.STRINGS.hi.close);
+    c.closeFileViewer();
+    const hiVoice=bubble(c,'ax291-song').querySelector('[data-voice-play]').getAttribute('aria-label')===c.STRINGS.hi.audioPlay;
+    c.setLanguage('en'); c.renderAll();
+    check('ax292 Hindi parity all file/audio keys (EN=HI counts) + Hindi card/viewer/voice labels render', parity&&enK===hiK&&hiCard&&hiViewer&&hiVoice);
+
+    // ax293 dark/mobile CSS, ax213 nesting, Escape closes viewer
+    const cssOk=/#fileViewerBg \.modal\{[^}]*min\(920px/.test(HTML)&&/\.file-viewer-body\{[^}]*var\(--surface-2\)[^}]*var\(--wa-text\)/.test(HTML)
+      &&/\.file-card-main\{[^}]*min-height:48px/.test(HTML)&&/@media \(max-width:480px\)\{ #fileViewerBg/.test(HTML)
+      &&HTML.includes('html[data-theme="dark"]');
+    const b2=bubble(c,'ax288-pdf');
+    b2.querySelector('[data-file-open]').click(); await a.flush(4);
+    v=c.$('fileViewerBg');
+    let anc=v&&v.parentNode, nested=false;
+    while(anc){ if(anc.className&&String(anc.className).includes('modal-bg')) nested=true; anc=anc.parentNode; }
+    const sibling=!!v&&v.parentNode===c.document.body&&!nested;
+    c.navOnEscape({key:'Escape'});
+    check('ax293 viewer dark-var surfaces + mobile breakpoint + 48px card target; ax213 body sibling, Escape closes', cssOk&&sibling&&!v.parentNode);
+  }
+    // ax294 video preview before send: playable element, duration, meta, caption, cancel sends nothing, queue, ax213 sibling
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      await c.handleFile({name:'clip.mp4',size:5000000,type:'video/mp4'});
+      await c.handleFile({name:'second.mp4',size:6000000,type:'video/mp4'}); /* queues behind the open preview */
+      const bg=c.$('photoPreviewBg');
+      const vel=bg.querySelector('[data-attach-video]');
+      const queued=c.attachPreviewQueue.length===1;
+      let durOk=false;
+      if(vel){ vel.duration=65; vel.dispatch('loadedmetadata',{}); durOk=bg.querySelector('[data-attach-duration]').textContent==='1:05'; }
+      const shown=!!vel && vel.getAttribute('controls')!==null && bg.textContent.includes('Send video')
+        && bg.textContent.includes('clip.mp4') && bg.textContent.includes('5.00 MB') && bg.textContent.includes('video/mp4')
+        && !!c.$('photoCaption') && c.messages.length===0 && !c.pendingUploads[Object.keys(c.pendingUploads)[0]];
+      const sibling=bg.parentNode===a.doc.body && !bg.parentNode.closest('.modal-bg');
+      bg.querySelector('[data-photo-cancel]').click();
+      const nextShown=c.$('photoPreviewBg').textContent.includes('second.mp4') && c.messages.length===0;
+      c.$('photoPreviewBg').querySelector('[data-photo-cancel]').click();
+      check('ax294 video preview before send (play/duration/name/size/type/caption), cancel sends nothing, picks queue, ax213 sibling sheet',
+        shown && durOk && queued && sibling && nextShown && !c.pendingPhotoPreview && HTML.includes("vel.setAttribute('poster'"));
+    }
+    // ax295 file/document preview: icon/name/size/type + caption rides the sent message and renders
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.docNext=true;
+      await c.handleFile({name:'report.pdf',size:5000,type:'application/pdf',_dataUrl:'data:application/pdf;base64,JVBERi0xLjQK'});
+      const bg=c.$('photoPreviewBg');
+      const shown=bg.textContent.includes('Send file') && bg.textContent.includes('report.pdf')
+        && bg.textContent.includes('5.0 KB') && bg.textContent.includes('application/pdf')
+        && !!bg.querySelector('.attach-preview-file .file-icon svg') && c.messages.length===0;
+      c.$('photoCaption').value='quarterly report';
+      bg.querySelector('[data-photo-send]').click();
+      await a.flush(3); a.tick(300); c.renderAll();
+      const m=c.messages[c.messages.length-1];
+      const sent=m && m.type==='file' && m.text==='quarterly report' && m.fileName==='report.pdf';
+      const rendered=sent && c.$('messages').textContent.includes('quarterly report');
+      /* a large file offer carries the caption too */
+      c.offerFile({name:'big.zip',size:9000000,type:'application/zip'},'',{caption:'offer caption'});
+      a.tick(300); c.renderAll();
+      const om=c.messages[c.messages.length-1];
+      const offerOk=om && om.type==='file-offer' && om.text==='offer caption'
+        && c.$('messages').textContent.includes('offer caption');
+      check('ax295 file preview (icon/name/size/type) + caption sent inline and on file offers, rendered in bubble',
+        shown && sent && rendered && offerOk);
+    }
+    // ax296 upload progress % + cancel in flight; failed state retry/direct/discard; caption in pending record
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const f=fakeFile('big.mp4',9000000);
+      const m={type:'hosted-video-pending',v:1,id:'up294',fromId:c.myId,name:c.myName,ts:c.Date.now(),text:'up caption',
+        fileName:'big.mp4',fileSize:9000000,fileType:'video/mp4',thumb:'',duration:30,uploadState:'uploading',uploadPct:42,pending:true};
+      let aborted=false;
+      c.pendingUploads['up294']={file:f,xhr:{abort(){aborted=true;}},lastStatus:0,lastLen:0,paused:false,autoPaused:false};
+      c.messages.push(m); c.renderAll();
+      let w=bubble(c,'up294');
+      const prog=w.querySelector('.up-label').textContent.includes('42%')
+        && w.querySelector('.up-ring-wrap').getAttribute('aria-valuenow')==='42'
+        && w.textContent.includes('up caption') && !!w.querySelector('[data-pause-upload]') && !!w.querySelector('[data-cancel-upload]');
+      m.uploadPct=77; c.updateUploadRing(m);
+      const live=w.querySelector('.up-label').textContent.includes('77%');
+      c.savePendingUploadRecord(m);
+      const recOk=(a.ls('gc_pending_uploads')||'').includes('up caption');
+      m.uploadState='failed'; c.renderAll(); w=bubble(c,'up294');
+      const failed=!!w.querySelector('[data-retry-upload]') && !!w.querySelector('[data-direct-fallback]')
+        && !!w.querySelector('[data-cancel-upload]') && w.textContent.includes('Retry upload');
+      w.querySelector('[data-cancel-upload]').click();
+      const discarded=!bubble(c,'up294') && !c.pendingUploads['up294'] && aborted;
+      check('ax296 upload progress % (label+aria+live ring), pause/cancel, failed retry/direct/discard, caption survives pending record',
+        prog && live && recOk && failed && discarded);
+    }
+    // ax297 received E2EE video: decrypting placeholder with %, failure -> retry + Download (not silent)
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const hv=hostedMsg(c,'hv294',{mediaKey:'k',text:'video caption',_decrypting:true,_decryptPct:35});
+      show(c,hv);
+      let w=bubble(c,'hv294');
+      const placeholder=!!w.querySelector('.media-decrypting')
+        && w.querySelector('.media-decrypting').textContent.includes('35%')
+        && !w.querySelector('.hosted-play') && w.textContent.includes('video caption');
+      hv._decrypting=false; hv._decryptPct=-1; c.renderAll(); w=bubble(c,'hv294');
+      w.querySelector('[data-play-hosted]').click(); /* no fetch here: decrypt fails honestly */
+      await a.flush(4); c.renderAll(); w=bubble(c,'hv294');
+      const failed=!!w.querySelector('[data-retry-play]') && !!w.querySelector('[data-hosted-dl]')
+        && w.textContent.includes('try again');
+      check('ax297 decrypting placeholder with progress; decrypt failure shows retry + Download',
+        placeholder && failed && HTML.includes('onProgress') && HTML.includes('mediaDecryptingPct'));
+    }
+    // ax298 broken received media: honest placeholder + retry/download; retry restores the element
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const img={type:'image',v:1,id:'img294',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),
+        data:'data:image/png;base64,AAAA',text:'cap',fileName:'p.png'};
+      show(c,img);
+      bubble(c,'img294').querySelector('img.chat-img').dispatch('error',{});
+      let w=bubble(c,'img294');
+      const broken=!!w.querySelector('.media-broken') && w.textContent.includes('could not be loaded')
+        && !!w.querySelector('[data-retry-media]') && !!w.querySelector('[data-dl]');
+      w.querySelector('[data-retry-media]').click();
+      const restored=!!bubble(c,'img294').querySelector('img.chat-img');
+      const vid={type:'video',v:1,id:'vid294',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),
+        data:'data:video/mp4;base64,AAAA',fileName:'v.mp4',text:'vcap'};
+      show(c,vid);
+      bubble(c,'vid294').querySelector('video.chat-video').dispatch('error',{});
+      w=bubble(c,'vid294');
+      const vidBroken=!!w.querySelector('.media-broken') && !!w.querySelector('[data-dl]') && w.textContent.includes('vcap');
+      check('ax298 broken photo/video placeholder with retry + Download; retry restores media',
+        broken && restored && vidBroken);
+    }
+    // ax299 Hindi parity + Hindi preview/upload/broken render; dark/mobile CSS for new surfaces
+    {
+      const keys=['sendVideoTitle','sendFileTitle','videoPreview','filePreview','mediaCaption','attachTypeUnknown','uploading','uploadingPct','uploadPaused','uploadResuming','uploadNeedsFile','uploadFailed','uploadTooBig','retryUpload','sendDirectInstead','resumeUpload','pickFileResume','discardUpload','pauseUpload','downloadFile','downloading','downloadingPct','decrypting','mediaLoading','mediaDecrypting','mediaDecryptingPct','mediaDownloadFailed','mediaBrokenPhoto','mediaBrokenVideo','mediaBrokenAudio','mediaBrokenThumb','photoNotStored','videoNotStored','voiceNotStored','fileNotStored','directTransferNote','playVideo','fullScreen','previewFile','hostedVideoGone','hostedVideoLoadFailed','downloadToPlay'];
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.setLanguage('hi');
+      await c.handleFile({name:'clip.mp4',size:5000000,type:'video/mp4'});
+      const hindiPreview=c.$('photoPreviewBg').textContent.includes('वीडियो भेजें');
+      c.$('photoPreviewBg').querySelector('[data-photo-cancel]').click();
+      const m={type:'hosted-video-pending',v:1,id:'up299',fromId:c.myId,name:c.myName,ts:c.Date.now(),
+        fileName:'big.mp4',fileSize:9000000,fileType:'video/mp4',thumb:'',duration:30,uploadState:'failed',uploadPct:0,pending:true};
+      c.pendingUploads['up299']={file:fakeFile('big.mp4',10),xhr:null,lastStatus:0,lastLen:0,paused:false};
+      c.messages.push(m); c.renderAll();
+      const hindiUpload=/[\u0900-\u097F]/.test(bubble(c,'up299').textContent)
+        && bubble(c,'up299').textContent.includes(c.STRINGS.hi.retryUpload);
+      c.setLanguage('en');
+      const css=/\.attach-preview-media\{[^}]*max-height:min\(52dvh,440px\)/.test(HTML)
+        && /\.media-broken\{[^}]*background:var\(--danger-bg\)/.test(HTML)
+        && /\.attach-preview-file\{[^}]*background:var\(--file-bg\)/.test(HTML)
+        && HTML.includes('@media (max-width:380px){ .attach-preview-media{max-height:44dvh;}');
+      check('ax299 Hindi parity + Hindi preview/upload render; dark/mobile theme-var CSS for preview/broken surfaces',
+        parity && hindiPreview && hindiUpload && css);
+    }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
