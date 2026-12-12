@@ -304,9 +304,10 @@ any other setting — only the group name and logo, as intended.
 ## Custom domain — switched to the root (1 Dec 2026)
 
 The site now lives at its own address **https://x-group.is-a.dev/** (root,
-`/`). The is-a.dev request (PR https://github.com/is-a-dev/register/pull/63643,
-"Add global-chat.is-a.dev") merged on 1 Dec 2026, and the GitHub Pages
-custom-domain setting was re-added with Enforce HTTPS. The old GitHub Pages
+`/`). History: the site first lived at global-chat.is-a.dev (is-a.dev PR #63643,
+merged 1 Dec 2026). That registration was deleted when the x-group request
+(PR #64920) merged on 12 Dec 2026; the owner then made x-group.is-a.dev the
+permanent domain (12 Dec 2026) and GitHub Pages serves it with Enforce HTTPS. The old GitHub Pages
 address `https://max-global-chat.github.io/global-chat/` stopped working when
 the repo was renamed to x-group on 9 Dec 2026; the site now lives only at
 https://x-group.is-a.dev/.
