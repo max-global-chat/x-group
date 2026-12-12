@@ -9,10 +9,11 @@
  * client subscribes under the server's public key (GET /api/vapid)
  * and posts the subscription to /api/push/subscribe.
  *
- * The payload the service worker expects is the same shape the
- * peer fan-out already sends: {"from": "...", "preview": "...",
- * "g": "<room>", "t": "X Group"}. The worker gates on the room
- * list and shows only text, exactly as before.
+ * The payload is GENERIC: {"v":2, "from":"X Group",
+ * "preview":"New message", "g":"<room>", "t":"<title>",
+ * "u":"/#g=<id>" | "/#d=<peer pubkey>"} — room hint + exact-chat
+ * url, never sender name or message text. The worker gates on
+ * the device's room list and shows "New message".
  *
  * NOTE: this file cannot be tested on the build machine (no PHP
  * there). It is written against the documented behaviour of
