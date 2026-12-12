@@ -4,7 +4,7 @@ The app's own backend, on the user's Hostinger shared hosting
 (PHP 8.3 + MySQL, no persistent processes). It is an **additional
 transport** for the chat app — not a replacement for Nostr, MQTT
 or Blossom. The app stays on GitHub Pages at
-`https://global-chat.is-a.dev` (**the domain is final** — owner
+`https://x-group.is-a.dev` (**the domain is final** — owner
 decision 12 Dec 2026; never change it); the API lives at
 `https://spry-lightseagreen-eel-67.hostingersite.com/api` and the
 app reads that URL from `transports.json` (the `api` field), so
@@ -142,7 +142,7 @@ order:
    app, publish your directory entry and look your own code
    up; open `go.php?g=max-global-chat-v1` and confirm the
    preview names only "X Group" (no group image) and lands on
-   `https://global-chat.is-a.dev/#g=max-global-chat-v1`, where
+   `https://x-group.is-a.dev/#g=max-global-chat-v1`, where
    the app shows its removed-group screen; check a normal
    group's `go.php?g=<room>` preview is unchanged.
 
@@ -272,7 +272,7 @@ magic-checked bytes with `nosniff` + sandbox CSP.
 
 `go.php?g=<room>[&exp=<ms>]` serves per-group og tags
 (group image full-bleed, name, link — no app logo) and
-redirects to `https://global-chat.is-a.dev/#g=<room>`.
+redirects to `https://x-group.is-a.dev/#g=<room>`.
 The logo URL is built from config `site_base` or a validated
 `*.hostingersite.com` host, never a raw Host header; DM
 rooms redirect home; responses carry nosniff/CSP/referrer
@@ -282,7 +282,7 @@ headers and no inline script.
 (group X, removed 12 Dec 2026) no longer previews as a live
 group — it serves og tags naming only the app ("X Group",
 no group image) and redirects to
-`https://global-chat.is-a.dev/#g=max-global-chat-v1`. The
+`https://x-group.is-a.dev/#g=max-global-chat-v1`. The
 hash form is deliberate (not the bare app root): the app
 shows its "this group was removed" screen for that room
 instead of silently landing the visitor on the home list.
@@ -460,9 +460,9 @@ longer exhaust the code/auth budgets from the same address
   deleted/moved) does not resolve.
 - Storage: 30-day expiry + per-room trim above 200,000
   envelopes (oldest shed, ≤10,000/room/cron run).
-- CORS allows only `https://global-chat.is-a.dev` and
+- CORS allows only `https://x-group.is-a.dev` and
   `https://x-group.is-a.dev` (the latter kept harmlessly;
-  the app domain is global-chat.is-a.dev, final).
+  the app domain is x-group.is-a.dev, final).
 - Metadata (room, sender pubkey, timing, sizes) is visible
   to the server, as to any relay.
 
