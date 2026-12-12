@@ -973,7 +973,7 @@
     padding:10px 16px; border-radius:22px; box-shadow:0 2px 10px rgba(0,0,0,.35);
     display:none; z-index:40; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-  html[data-theme="dark"] #toast{background:#eceaf6; color:#17142b;}
+  html[data-theme="dark"] #toast{background:#2a2450; color:#f2f0ff; border:1px solid #57508a;}
   /* Steps of the install instructions sheet (plain list, roomy). */
   #installSheetSteps{margin:10px 0 10px 20px; line-height:1.55;}
   #installSheetSteps li{margin-bottom:8px;}
@@ -1405,6 +1405,38 @@
   .thread-chip,.rxn-chip,.translate-toggle{min-height:44px; min-width:44px;}
   @media (max-width:380px){ .cbtn{width:44px; height:44px; min-width:44px;} }
   @media (max-height:560px){ .modal{max-height:94dvh;} #homeFabMenu{max-height:62dvh;} }
+
+  /* Residual live-fail fixes (12 Dec 2026, 20:21): FAB never covers
+     a chat time, Find/switch labels never crush, settings switches
+     hug their content, dark toast is themed, official invite link
+     is the boxed link. */
+  /* (1) FAB docked in flow at the foot of Home instead of floating
+     over the list: #homeView is a flex column, so the list shrinks
+     and no row — at initial scroll or any width — can sit under it.
+     The menu still floats above the docked button. */
+  #homeFab{position:relative; right:auto; bottom:auto; flex:0 0 auto; align-self:flex-end; margin:8px 16px calc(16px + env(safe-area-inset-bottom)); z-index:16;}
+  #homeList{padding-bottom:12px; scroll-padding-bottom:12px;}
+  .chat-row .chat-time,.search-msg-row .chat-time{white-space:nowrap;}
+  /* (3) Find-by-ID row: input may shrink, Find/Cancel never do.
+     .btn{flex:1} + .row>.btn{min-width:0;overflow-wrap:anywhere}
+     plus the modal input's width:100% crushed Find to F/i/n/d. */
+  .find-id-row{display:flex; align-items:center; gap:8px; margin-top:18px;}
+  .find-id-row input{flex:1 1 auto; min-width:0; width:auto;}
+  .find-id-row .btn{flex:0 0 auto; min-width:76px; white-space:nowrap; overflow-wrap:normal; padding:12px 16px;}
+  /* (4)+(5) Switches hug track+label everywhere: no flex:1 stretch
+     (settings wide empty box), no anywhere-wrap (mute O/ff). */
+  .switch-btn{flex:0 0 auto !important; width:auto; max-width:100%; white-space:nowrap; overflow-wrap:normal; justify-content:flex-start;}
+  .switch-label{white-space:nowrap; overflow-wrap:normal; flex:0 0 auto;}
+  .settings-row .switch-btn,.settings-toggle-btn{flex:0 0 auto; min-width:0; width:auto;}
+  .safety-row .switch-btn{flex:0 0 auto;}
+  /* (6) Dark toast: dark surface + light text + border, not white. */
+  html[data-theme="dark"] #toast{background:#2a2450; color:#f2f0ff; border:1px solid #57508a; box-shadow:0 4px 18px rgba(0,0,0,.55);}
+  /* (2) Official invite link boxed/prominent; preview secondary. */
+  .invite-official-label{font-size:13px; font-weight:700; color:var(--wa-text); margin:12px 0 0;}
+  .invite-link.official{font-size:14.5px; font-weight:650; border:1.5px solid var(--wa-green-light); padding:12px; margin:6px 0 8px;}
+  .invite-preview-wrap{margin:4px 0 2px;}
+  .invite-preview-note{margin:0 0 4px;}
+  .invite-link.preview{font-size:12px; color:var(--text-dim); padding:8px 10px; margin:0 0 6px; border-style:dotted;}
 </style>
 </head>
 <body>
@@ -1857,7 +1889,12 @@
           </select></div>
         <p class="small">Expiry is checked by the app; an old link without expiry still works.</p>
       </div>
-      <div class="invite-link" id="inviteLink"></div>
+      <p class="invite-official-label" id="inviteOfficialLabel">Official invite link</p>
+      <div class="invite-link official" id="inviteLink"></div>
+      <div class="invite-preview-wrap" id="invitePreviewWrap" style="display:none">
+        <p class="small invite-preview-note" id="invitePreviewNote"></p>
+        <div class="invite-link preview" id="invitePreviewLink"></div>
+      </div>
       <p class="small invite-trust" id="inviteTrustNote"></p>
       <div id="inviteQrWrap">
         <canvas id="inviteQrCanvas" width="232" height="232" aria-label="QR code for the invite link"></canvas>
@@ -1865,10 +1902,10 @@
       </div>
       <input type="text" id="shareFallbackInput" readonly style="display:none; width:100%; margin-top:8px;" aria-label="Invite link — long-press to copy">
       <div class="row">
-        <button class="btn primary" id="copyLinkBtn">Copy invite link</button>
-        <button class="btn ghost" id="shareBtn">Share…</button>
+        <button class="btn primary" id="copyLinkBtn">Copy official link</button>
+        <button class="btn ghost" id="shareBtn">Share (with preview)</button>
       </div>
-      <p class="small" style="margin-top:12px;">Share text you can paste anywhere:</p>
+      <p class="small" id="shareTextNote" style="margin-top:12px;">Share text (with preview) you can paste anywhere:</p>
       <div class="invite-link" id="shareText"></div>
       <div class="row">
         <button class="btn ghost" id="inviteCloseBtn">Close</button>
@@ -3428,7 +3465,7 @@ slowModeWait:'Slow mode — you can send again in {n}s',newMemberHold:'New membe
 slowModeLine:'Slow mode: one message every {label}.',secondOne:'{n} second',secondMany:'{n} seconds',minuteOne:'{n} minute',minuteMany:'{n} minutes',
 hiddenWordsLineOne:'{n} hidden word in this group.',hiddenWordsLineMany:'{n} hidden words in this group.',
 approveNewMembers:'Approve new members',approveJoinNote:"New members can't read messages until approved. They can still see the group name and picture.",waitingToJoin:'Waiting to join',approveMember:'Approve',declineMember:'Decline',waitingApproval:'Waiting for approval',waitingApprovalText:'Waiting for an admin to approve you',waitingApprovalNote:'You can read and send messages once an admin approves you.',checkingJoinText:'Checking this group…',declinedJoinText:'An admin declined your request to join.',declinedJoinNote:'You can ask again after 24 hours.',requestAgain:'Request again',approveJoinLine:'New members need admin approval to join.',joinRequestSent:'Request sent again.',joinApprovedToast:'Approved — they can join now.',joinDeclinedToast:'Declined.',noJoinRequests:'No one is waiting to join.',
-copyInviteLink:'Copy invite link',shareDots:'Share…',addMembers:'Add members',sendInvites:'Send invite(s)',invited:'Invited ✓',reinvite:'Re-invite',invite:'Invite',
+copyInviteLink:'Copy invite link',shareDots:'Share…',officialInviteLink:'Official invite link',copyOfficialLink:'Copy official link',shareWithPreview:'Share (with preview)',previewLinkNote:'Preview link for sharing: shows this group’s picture and name, then opens the official link above.',shareTextPreviewNote:'Share text (with preview) you can paste anywhere:',shareTextNote:'Share text you can paste anywhere:',addMembers:'Add members',sendInvites:'Send invite(s)',invited:'Invited ✓',reinvite:'Re-invite',invite:'Invite',
 noOneSeenInvite:'No one seen yet — share the invite link instead.',copied:'Copied',inviteLinkCopied:'Invite link copied',forwardedToast:'Forwarded',
 pinnedToast:'Pinned to top',unpinnedToast:'Unpinned',archivedToast:'Archived',unarchivedToast:'Moved back to chats',markedUnreadToast:'Marked as unread',markedReadToast:'Marked as read',
 couldNotOpenChat:'Could not open that chat.',chatLinkUnknownToast:'Chat link not known yet — they need to be online once with the current app, or share their chat link.',
@@ -3606,7 +3643,7 @@ slowModeWait:'स्लो मोड — {n} सेकंड बाद फिर
 slowModeLine:'स्लो मोड: हर {label} में एक मैसेज।',secondOne:'{n} सेकंड',secondMany:'{n} सेकंड',minuteOne:'{n} मिनट',minuteMany:'{n} मिनट',
 hiddenWordsLineOne:'इस ग्रुप में {n} छिपा शब्द है।',hiddenWordsLineMany:'इस ग्रुप में {n} छिपे शब्द हैं।',
 approveNewMembers:'नए सदस्यों को मंज़ूरी दें',approveJoinNote:'मंज़ूरी मिलने तक नए सदस्य मैसेज नहीं पढ़ सकते। वे ग्रुप का नाम और तस्वीर फिर भी देख सकते हैं।',waitingToJoin:'जुड़ने का इंतज़ार कर रहे हैं',approveMember:'मंज़ूरी दें',declineMember:'मना करें',waitingApproval:'मंज़ूरी का इंतज़ार',waitingApprovalText:'एडमिन की मंज़ूरी का इंतज़ार है',waitingApprovalNote:'एडमिन की मंज़ूरी मिलने पर आप मैसेज पढ़ और भेज सकेंगे।',checkingJoinText:'इस ग्रुप की जाँच हो रही है…',declinedJoinText:'एडमिन ने जुड़ने का आपका अनुरोध मना कर दिया।',declinedJoinNote:'आप 24 घंटे बाद फिर पूछ सकते हैं।',requestAgain:'फिर अनुरोध करें',approveJoinLine:'नए सदस्यों को जुड़ने के लिए एडमिन की मंज़ूरी चाहिए।',joinRequestSent:'अनुरोध फिर भेज दिया गया।',joinApprovedToast:'मंज़ूरी मिल गई — अब वे जुड़ सकते हैं।',joinDeclinedToast:'मना कर दिया गया।',noJoinRequests:'कोई जुड़ने का इंतज़ार नहीं कर रहा है।',
-copyInviteLink:'इनवाइट लिंक कॉपी करें',shareDots:'शेयर…',addMembers:'सदस्य जोड़ें',sendInvites:'इनवाइट भेजें',invited:'बुलाया गया ✓',reinvite:'फिर बुलाएँ',invite:'बुलाएँ',
+copyInviteLink:'इनवाइट लिंक कॉपी करें',shareDots:'शेयर…',officialInviteLink:'आधिकारिक न्योता लिंक',copyOfficialLink:'आधिकारिक लिंक कॉपी करें',shareWithPreview:'शेयर करें (प्रीव्यू के साथ)',previewLinkNote:'शेयर करने के लिए प्रीव्यू लिंक: यह ग्रुप की तस्वीर और नाम दिखाता है, फिर ऊपर वाला आधिकारिक लिंक खोलता है।',shareTextPreviewNote:'शेयर टेक्स्ट (प्रीव्यू के साथ) — कहीं भी पेस्ट करें:',shareTextNote:'शेयर टेक्स्ट — कहीं भी पेस्ट करें:',addMembers:'सदस्य जोड़ें',sendInvites:'इनवाइट भेजें',invited:'बुलाया गया ✓',reinvite:'फिर बुलाएँ',invite:'बुलाएँ',
 noOneSeenInvite:'अभी कोई नहीं दिखा — इनवाइट लिंक शेयर करें।',copied:'कॉपी हो गया',inviteLinkCopied:'इनवाइट लिंक कॉपी हो गया',forwardedToast:'आगे भेज दिया',
 pinnedToast:'ऊपर पिन हो गया',unpinnedToast:'पिन हट गया',archivedToast:'आर्काइव हो गया',unarchivedToast:'चैट में वापस आ गया',markedUnreadToast:'बिना पढ़ा दिखाया गया',markedReadToast:'पढ़ा हुआ दिखाया गया',
 couldNotOpenChat:'वह चैट नहीं खुल सकी।',chatLinkUnknownToast:'चैट लिंक अभी पता नहीं है — उन्हें नए ऐप के साथ एक बार ऑनलाइन आना होगा, या अपना चैट लिंक शेयर करना होगा।',
@@ -3783,7 +3820,7 @@ function applyStaticI18n(){
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
-    themeCloseBtn:'done',copyLinkBtn:'copyInviteLink',shareBtn:'shareDots',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
+    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
     checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
@@ -7701,8 +7738,8 @@ function clearFindById(prefix){
 function findByIdHtml(prefix){
   return '<label for="'+prefix+'FindIdInput">'+esc(L('findById'))+'</label>'
     +'<p class="small find-id-hint" id="'+prefix+'FindIdHint">'+esc(L('findIdHint'))+'</p>'
-    +'<div class="row" style="align-items:center;">'
-    +'<input type="text" id="'+prefix+'FindIdInput" maxlength="4" placeholder="'+esc(L('idCodePlaceholder'))+'" autocomplete="off" autocapitalize="characters" aria-describedby="'+prefix+'FindIdHint" style="flex:1 1 auto; text-transform:uppercase;">'
+    +'<div class="find-id-row">'
+    +'<input type="text" id="'+prefix+'FindIdInput" maxlength="4" placeholder="'+esc(L('idCodePlaceholder'))+'" autocomplete="off" autocapitalize="characters" aria-describedby="'+prefix+'FindIdHint" style="text-transform:uppercase;">'
     +'<button class="btn ghost" id="'+prefix+'FindIdBtn" type="button">'+esc(L('find'))+'</button>'
     +'<button class="btn ghost" id="'+prefix+'FindIdCancelBtn" type="button" style="display:none">'+esc(L('findIdCancel'))+'</button></div>'
     +'<div class="find-id-result" id="'+prefix+'FindIdResult" role="status" aria-live="polite"></div>';
@@ -8130,10 +8167,14 @@ function renderAddPeople(){
     +'<option value="86400000"'+(expChoice===86400000?' selected':'')+'>'+esc(L('in1Day'))+'</option>'
     +'<option value="604800000"'+(expChoice===604800000?' selected':'')+'>'+esc(L('in1Week'))+'</option></select></div>'
     +'<p class="small">'+esc(L('inviteExpiryHonest'))+'</p>'
-    +'<div class="invite-link">'+esc(link)+'</div>'
-    +'<p class="small invite-trust">'+esc(L('inviteLinkTrust',{url:snap.appUrl}))+'</p>'
-    +'<div class="row" style="margin-top:8px;"><button class="btn ghost" id="apCopyBtn" type="button">'+esc(L('copyInviteLink'))+'</button>'
-    +'<button class="btn ghost" id="apShareBtn" type="button">'+esc(L('shareDots'))+'</button></div>'
+    +'<p class="invite-official-label">'+esc(L('officialInviteLink'))+'</p>'
+    +'<div class="invite-link official">'+esc(snap.appUrl)+'</div>'
+    +(snap.preview
+      ? '<div class="invite-preview-wrap"><p class="small invite-preview-note">'+esc(L('previewLinkNote'))+'</p>'
+        +'<div class="invite-link preview">'+esc(link)+'</div></div>'
+      : '')
+    +'<div class="row" style="margin-top:8px;"><button class="btn ghost" id="apCopyBtn" type="button">'+esc(L('copyOfficialLink'))+'</button>'
+    +'<button class="btn ghost" id="apShareBtn" type="button">'+esc(snap.preview?L('shareWithPreview'):L('shareDots'))+'</button></div>'
     +(picker
       ? '<p class="small">'+esc(L('addPeopleInviteNote'))+'</p>'
         +'<div id="apFindById"></div>'
@@ -8146,7 +8187,7 @@ function renderAddPeople(){
   if(apExp) apExp.addEventListener('change', function(){ setInviteExpiryChoice(this.value); renderAddPeople(); refreshInviteUi(); });
   var cp=$('apCopyBtn');
   if(cp) cp.addEventListener('click', async function(){
-    var ok=false; try{ ok=await copyTextToClipboard(inviteSnapshotFor(currentGroupId).url); }catch(e){}
+    var ok=false; try{ ok=await copyTextToClipboard(inviteSnapshotFor(currentGroupId).appUrl); }catch(e){}
     showToast(ok?L('inviteLinkCopied'):L('toastCopyFailed'));
   });
   var sh=$('apShareBtn');
@@ -24260,7 +24301,11 @@ function renderInviteQr(url){
     return true;
   }catch(e){ return !!qr; }
 }
-function inviteUrl(){ return validGroupId(currentGroupId) ? inviteSnapshotFor(currentGroupId).url : inviteLinkFor(currentGroupId); }
+/* The boxed/copy link is always the OFFICIAL app link
+   (https://global-chat.is-a.dev/#g=...). The go.php preview
+   address is used only by Share / share-text, labelled as such,
+   so per-group previews keep working without looking official. */
+function inviteUrl(){ return validGroupId(currentGroupId) ? inviteSnapshotFor(currentGroupId).appUrl : appInviteLinkFor(currentGroupId); }
 function refreshInviteUi(){
   var dm=isDM(currentGroupId);
   var cap=$('inviteQrCaption');
@@ -24274,13 +24319,22 @@ function refreshInviteUi(){
   var expNote=wrap && wrap.querySelector ? wrap.querySelector('.small') : null;
   if(expNote) expNote.textContent=L('inviteExpiryHonest');
   var fb=$('shareFallbackInput'); if(fb){ fb.style.display='none'; fb.value=''; }
+  var payload=shareChatPayload();
+  var official=payload.appUrl||payload.url;
+  var hasPreview=!dm && !!payload.preview && payload.url!==official;
+  var offLabel=$('inviteOfficialLabel'); if(offLabel) offLabel.textContent=dm?L('shareMyChatLink'):L('officialInviteLink');
+  var copyBtn=$('copyLinkBtn'); if(copyBtn && copyBtn.textContent.indexOf(L('copied'))!==0) copyBtn.textContent=dm?L('copyInviteLink'):L('copyOfficialLink');
+  var shareBtnEl=$('shareBtn'); if(shareBtnEl) shareBtnEl.textContent=hasPreview?L('shareWithPreview'):L('shareDots');
+  var stNote=$('shareTextNote'); if(stNote) stNote.textContent=hasPreview?L('shareTextPreviewNote'):L('shareTextNote');
   var bg=$('inviteModalBg');
   if(bg && bg.classList.contains('open')){
-    var payload=shareChatPayload();
-    $('inviteLink').textContent=payload.url;
+    $('inviteLink').textContent=official;
+    var pvWrap=$('invitePreviewWrap'), pvNote=$('invitePreviewNote'), pvLink=$('invitePreviewLink');
+    if(pvWrap) pvWrap.style.display=hasPreview?'':'none';
+    if(hasPreview){ if(pvNote) pvNote.textContent=L('previewLinkNote'); if(pvLink) pvLink.textContent=payload.url; }
     var trust=$('inviteTrustNote');
-    if(trust) trust.textContent=dm?'':L('inviteLinkTrust',{url:payload.appUrl||payload.url});
-    renderInviteQr(payload.url);
+    if(trust){ trust.textContent=''; trust.style.display='none'; }
+    renderInviteQr(official);
     $('shareText').textContent=payload.text+'\n'+payload.url;
   }
 }
@@ -24339,7 +24393,7 @@ $('copyLinkBtn').addEventListener('click', async function(){
   var ok = await copyTextToClipboard(url);
   if(ok){ this.innerHTML=esc(L('copied'))+' '+IC.check; }
   else{ showLinkInSelectableInput(url); }
-  var b=this; setTimeout(function(){ b.textContent=L('copyInviteLink'); }, 2000);
+  setTimeout(function(){ refreshInviteUi(); }, 2000);
 });
 
 /* ---------------- Replies & reactions (WhatsApp parity) --------------
