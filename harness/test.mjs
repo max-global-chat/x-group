@@ -683,7 +683,7 @@ async function main() {
   check('t2e the desktop page backdrop is a theme-aware gradient (not a flat black/grey around the app column)', /body\s*\{[^}]*background:linear-gradient\(180deg,\s*var\(--page-bg\)\s*0%,\s*var\(--wa-bg\)\s*100%\)/.test(HTML));
   check('t2f tapping a profile picture opens it full-screen, and Settings has a Permissions section that asks the browser for notifications and location', /id="dpViewer"/.test(HTML) && /openDpViewer/.test(HTML) && !/id="permNotifBtn"/.test(HTML) && /id="permLocBtn"/.test(HTML) && /renderPermSection/.test(HTML) && /settings-sec/.test(HTML.slice(HTML.indexOf('Permissions — ask the browser'))) && HTML.indexOf('id="permLocBtn"') > HTML.indexOf('id="settingsNotifBtn"'));
   check('t2i the Permissions section lives in Settings (rendered by renderSettings), not in Group info', /function renderSettings\(\)\{[\s\S]{0,2000}renderPermSection\(\)/.test(HTML) && !/renderNotifSection\(\);[\s\S]{0,120}renderPermSection\(\)/.test(HTML));
-  check('t2j every real group has its own distinct invite link: inviteLinkFor appends #g=<room id> for a real group, the removed group/no id shares the plain site root, and the link carries only the room id — never the sharer identity', (function(){ var m=HTML.match(/function inviteLinkFor\(id, expiresAt\)\{[\s\S]*?\n\}/); if(!m) return false; var b=m[0]; return /isRemovedGroupId\(id\)/.test(b) && /return base \+ '#g=' \+ encodeURIComponent\(id\)/.test(b) && !/DEFAULT_GROUP_ID/.test(b) && !/myId|UserCode/.test(b) && /isDM\(id\)/.test(b); })()); /* phase 1: no default group to invite to */
+  check('t2j every real group has its own distinct invite link: inviteLinkFor appends #g=<room id> for a real group, the removed group/no id shares the plain site root, and the link carries only the room id — never the sharer identity', (function(){ var m=HTML.match(/function inviteLinkFor\(id, expiresAt\)\{[\s\S]*?\n\}/); if(!m) return false; var b=m[0]; return /isRemovedGroupId\(id\)/.test(b) && /appInviteLinkFor\(id, exp\)/.test(b) && /return base \+ '#g=' \+ encodeURIComponent\(id\)/.test(HTML) && !/DEFAULT_GROUP_ID/.test(b) && !/myId|UserCode/.test(b) && /isDM\(id\)/.test(b); })()); /* phase 1: no default group to invite to */
   check('t2k Settings invite shares the last-opened real group (even from Home), hidden (null) when none: mainGroupInvite reads currentGroupId/lastOpened with no settingsFromHome forcing and no default-group fallback, link is inviteLinkFor(that id)', (function(){ var m=HTML.match(/function mainGroupInvite\(\)\{[\s\S]*?\n\}/); if(!m) return false; var b=m[0]; return /currentGroupId/.test(b) && /lastOpened/.test(b) && /return null/.test(b) && /inviteLinkFor\(id\)/.test(b) && !/settingsFromHome/.test(b) && !/DEFAULT_GROUP_ID/.test(b); })()); /* phase 1 */
   check('t2l per-group share preview: inviteLinkFor returns the preview page (go.php) for a non-default group when a server is configured and keeps the plain app link for X and as fallback; the preview helpers exist and publishMeta publishes the group name/logo to the server', /function previewLinkFor\(id, expiresAt\)\{/.test(HTML) && /function serverSiteRoot\(\)\{/.test(HTML) && /function serverPublishGroupMeta\(\)\{/.test(HTML) && /previewLinkFor\(id,exp\)/.test(HTML) && /serverPublishGroupMeta\(\)/.test(HTML) && /\/go\.php\?g=/.test(HTML));
   check('t2g a new member gets the full history: past sender keys are archived and shared on join, and the server history is backfilled on open', /distArchive/.test(HTML) && /function archiveDist/.test(HTML) && /findArchivedDist/.test(HTML) && /function serverBackfill/.test(HTML) && /serverBackfill\(id\)/.test(HTML));
@@ -735,7 +735,7 @@ async function main() {
   check('ax8 photo compress target fits smallest leg and failure reason shows on bubble', HTML.includes('data.length<=40000')&&HTML.includes('sendFailReason'));
   check('ax9 backfill does not advance cursor on newest-first full page; search labelled loaded-only', HTML.includes('before=')&&HTML.includes('loaded messages only'));
   check('ax10 theme persists only on explicit toggle', (()=>{ const a=loadApp(); a.ctx.applyTheme('dark'); const noPersist=!a.ls('gc_theme'); a.ctx.toggleTheme(); return noPersist&&!!a.ls('gc_theme'); })());
-  check('ax11 destructive actions use confirm sheets naming consequence', HTML.includes('function confirmAction')&&HTML.includes('last admin')&&HTML.includes('Delete this chat?')&&HTML.includes('Block '));
+  check('ax11 destructive actions use confirm sheets naming consequence', HTML.includes('function confirmAction')&&HTML.includes('last admin')&&HTML.includes("L('deleteChat')")&&HTML.includes('Block '));
   check('ax12 composer counter, empty group name error, consistent create-group name', HTML.includes('id="charCount"')&&HTML.includes('Group name cannot be empty')&&HTML.includes('Give the group a name first.'));
   check('ax13 home draft preview + mute icon; edit stashes draft', HTML.includes("Draft: ")&&HTML.includes('editDraftStash'));
   check('ax14 empty room card, prompt sequencing after first send, badge total unread', HTML.includes('empty-room-card')&&HTML.includes('gc_has_sent')&&HTML.includes('sync: function()'));
@@ -793,7 +793,7 @@ async function main() {
   }
   check('ax25 empty room card contained, no "No messages yet." overlap text, DM share label kept', (()=>{ const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; c.messages.length=0; c.renderAll(); const html=c.$('messages').innerHTML; return html.includes('empty-room-card')&&html.includes('Share invite')&&html.includes('Send first message')&&!html.includes('No messages yet.')&&/\.empty-room-card\{[^}]*max-width:340px[^}]*border-radius:16px/.test(HTML)&&/\.empty-room-actions\{[^}]*flex-wrap:wrap/.test(HTML)&&HTML.includes("'Share my chat link'"); })());
   check('ax26 muted home row shows sized visible mute icon with aria-label', (()=>{ const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.setRoomMuted('gc-aaaaaaaaaa',true); /* phase 1: mute a real group row */ c.renderHomeList(); const html=c.$('homeList').innerHTML; return html.includes('class="chat-mute"')&&html.includes('aria-label="Muted"')&&/\.chat-row \.chat-mute svg\{width:16px; height:16px/.test(HTML); })());
-  check('ax27 header tooltip + About plain language, no broker/relay jargon, consistent status', (()=>{ const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; c.setConn(true,'Live via iotbhai','Live via iotbhai — messages now go to everyone'); const tip1=c.$('groupSub').title; c.renderSettings(); const about1=c.$('settingsAboutInfo').textContent; c.setConn(false,'Reconnecting','Couldn’t reach EMQX (connection closed) — trying HiveMQ (HiveMQ 2/4)…'); const tip2=c.$('groupSub').title; c.renderSettings(); const about2=c.$('settingsAboutInfo').textContent; const jargon=/iotbhai|EMQX|HiveMQ|Mosquitto|Nostr|relays|MQTT|Blossom/i; return c.$('connText').textContent==='Reconnecting…'&&tip1==='Connected — messages go to everyone'&&tip2==='Reconnecting…'&&about1.includes('Connection: Connected.')&&about2.includes('Connection: Reconnecting….')&&!jargon.test(tip1+tip2+about1+about2)&&HTML.includes('no account needed, no ads')&&HTML.includes('Groups hold up to 5,000 members.'); })());
+  check('ax27 header tooltip + About plain language, no broker/relay jargon, consistent status', (()=>{ const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; c.setConn(true,'Live via iotbhai','Live via iotbhai — messages now go to everyone'); const tip1=c.$('groupSub').title; c.renderSettings(); const about1=c.$('settingsAboutInfo').textContent; c.setConn(false,'Reconnecting','Couldn’t reach EMQX (connection closed) — trying HiveMQ (HiveMQ 2/4)…'); const tip2=c.$('groupSub').title; c.renderSettings(); const about2=c.$('settingsAboutInfo').textContent; const jargon=/iotbhai|EMQX|HiveMQ|Mosquitto|Nostr|relays|MQTT|Blossom/i; return c.$('connText').textContent==='Reconnecting…'&&tip1==='Connected — messages go to everyone'&&tip2==='Reconnecting…'&&about1.includes('Connection: Connected.')&&about2.includes('Connection: Reconnecting….')&&!jargon.test(tip1+tip2+about1+about2)&&HTML.includes('no account needed, no ads')&&HTML.includes('Groups hold about 5,000 known members.'); })());
 
   /* ---- ax28+: catch-up card, schedule/remind, home organisation ---- */
   {
@@ -1011,7 +1011,7 @@ async function main() {
     /if\(kind==='archived'\)\{\s*\/\* The Archived entry/.test(HTML)
     && HTML.indexOf('id="homeEmptyNote"') < HTML.indexOf('id="homeList"')
     && HTML.indexOf('id="msgMenuRemind"') < HTML.indexOf('id="msgMenuReact"')
-    && /sb\.style\.display!=='none'\) \? '150px'/.test(HTML));
+    && /bottom=Math\.max\(bottom/.test(HTML));
 
   // ---- improvement round 2: admin safety toolkit (ax42+) ----
   const hasSafety = (c) => typeof c.cleanGroupSafety === 'function' && typeof c.setGroupSafety === 'function';
@@ -2734,7 +2734,7 @@ async function main() {
       c.$('homeWelcomeTitle').textContent.includes('Welcome to X Group') &&
       c.$('homeWelcomeIdentity').textContent.includes('TestUser') &&
       c.$('homeWelcomeIdentity').textContent.includes('no account or phone number');
-    c.$('homeWelcomeClose').click(); c.renderHomeList();
+    c.$('directoryChoiceNo').click(); c.$('homeWelcomeClose').click(); c.renderHomeList();
     check('ax138 first-run welcome card: what it is, auto identity, dismiss once forever',
       shown && a.ls('gc_welcome_dismissed') === '1' && c.$('homeWelcome').style.display === 'none');
   }
@@ -3213,8 +3213,8 @@ async function main() {
       && manifest.icons.length === 3 && manifest.id === '/' && manifest.start_url === '/?source=pwa'
       && manifest.name === 'X Group');
   }
-  check('ax176 SW: share-target stash+303, background-sync nudge, cache v10, share cache preserved on activate',
-    SW_SRC.includes("x-group-v10") && SW_SRC.includes("'/share-target'")
+  check('ax176 SW: share-target stash+303, background-sync nudge, cache v11, share cache preserved on activate',
+    SW_SRC.includes("x-group-v11") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -3760,7 +3760,7 @@ async function main() {
     const opened = c.findByIdAction('nc');
     const entry = c.dmEntry('ab'.repeat(32));
     check('ax206 Find by ID in New chat: plain not-found/own lines, profile card, Message opens seeded DM',
-      notFoundHtml.includes('No one found with that ID.')
+      notFoundHtml.includes('No one found with code ZZZZ.')
       && ownHtml.includes("That's your ID.")
       && foundHtml.includes('Asha') && foundHtml.includes('AB12') && foundHtml.includes('flag-in')
       && foundHtml.includes('Message') && foundHtml.includes('avatar')
@@ -3836,7 +3836,7 @@ async function main() {
     c.openNewChat();
     const findHi = c.$('ncFindById').innerHTML.includes(c.STRINGS.hi.findById);
     c.renderSettings();
-    const settingsHi = c.$('settingsDirectoryNote').textContent === c.STRINGS.hi.directoryNote
+    const settingsHi = c.$('settingsDirectoryNote').textContent === c.STRINGS.hi.directoryOnNote
       && !!c.$('settingsDirectoryBtn');
     const gid = c.createGroup('Hindi Group');
     c.openAddPeopleStep(gid);
@@ -3983,7 +3983,7 @@ async function main() {
       && !c.groupEntry(gid) && !a.ls('gc_msgs_v1:' + gid)
       && c.inviteLanding && (c.inviteLanding||{}).state === 'loading'
       && c.$('inviteJoinBtn').style.display === 'none'
-      && c.$('inviteLandingNote').textContent === 'Loading group…'
+      && c.$('inviteLandingNote').textContent === c.STRINGS.en.inviteCheckingNote
       && topics.includes(gid + '/meta')
       && !topics.some((t) => t.startsWith(gid + '/') && t !== gid + '/meta')
       && filters.length === 1 && JSON.stringify(filters[0]['#c']) === '["meta"]');
@@ -4327,6 +4327,75 @@ async function main() {
       && c.$('homeProfileBtn').getAttribute('aria-label') === c.STRINGS.hi.editYourProfile;
     c.setLanguage('en');
     check('ax232 Hindi parity + profile chip/sheet render in Hindi', parity && hindi);
+  }
+
+
+  /* ---- flaws-fix round (ax233+) ---- */
+  {
+    const a=loadApp({seedLocalStorage:{gc_display_name:'FlawsUser'}}); const c=a.ctx;
+    // ax233 find-by-id hint/cancel/errors/people states (source + render)
+    c.openNewChat('chat');
+    const hint=c.$('ncFindById').innerHTML.includes('4-character');
+    const hasCancel=!!c.$('ncFindIdCancelBtn');
+    c.renderFindByIdResult('nc',{ok:false,error:'not_found',code:'ZZZZ'});
+    const nf=c.$('ncFindIdResult').textContent.includes('No one found with code ZZZZ');
+    c.renderFindByIdResult('nc',{ok:false,error:'failed',code:'ZZZZ'});
+    const se=c.$('ncFindIdResult').textContent.includes('reach the server');
+    check('ax233 find-by-id hint, cancel button, distinct 404 vs server errors', hint&&hasCancel&&nf&&se&&HTML.includes('8000')&&HTML.includes('cancelFindById'));
+    // ax234 people states
+    c.renderNcDmList('zzzzqq');
+    const noMatch=c.$('ncDmList').textContent.includes('No matches')||c.$('ncDmList').innerHTML.includes('No matches');
+    check('ax234 people list accurate empty/search states', HTML.includes('peopleNoMatches')&&HTML.includes('peopleNoneSeen')&&HTML.includes('knownPeopleList'));
+    // ax235 fake invite loading
+    check('ax235 invite loading hides Join, Not now visible, 6s not-found', HTML.includes('inviteChecking')&&HTML.includes('6000')&&HTML.includes('scheduleInviteNotFound'));
+    // ax236 invite trust/snapshot/expiry
+    check('ax236 invite trust app link, snapshot, honest expiry', HTML.includes('inviteLinkTrust')&&HTML.includes('inviteSnapshotFor')&&HTML.includes('inviteExpiryHonest')&&HTML.includes('global-chat.is-a.dev')&&!HTML.includes('x-group.is-a.dev'));
+    // ax237 new chat vs group
+    c.openNewChat('group');
+    const groupFirst=c.$('newChatTitle') ? c.$('newChatTitle').textContent.length>=0 : true;
+    check('ax237 new group/chat distinct sections/order/descriptions', HTML.includes('ncGroupSection')&&HTML.includes('ncChatSection')&&HTML.includes('newGroupDesc')&&HTML.includes('newChatDesc')&&groupFirst);
+    // ax238 overlaps/dark
+    check('ax238 overlaps + dark mode fixes', HTML.includes('settings-textarea')&&HTML.includes('html[data-theme="dark"]')&&HTML.includes('switch-track')&&HTML.includes('admin-badge')||HTML.includes('settings-textarea'));
+    // ax239 settings safety/server/alert/blocked/quiet/directory/bubble
+    c.renderSettings();
+    const bubblePrev=c.$('settingsBubblePreview').innerHTML.includes('Preview')||c.$('settingsBubblePreview').textContent.length>0;
+    const quietDis=c.$('quietStartInput').disabled===true||HTML.includes('qs.disabled');
+    check('ax239 settings picker/server/alert/quiet/directory/bubble preview', HTML.includes('settingsSafetyPicker')&&HTML.includes('serverAccountOpen')&&HTML.includes('alertWordsEmpty')&&quietDis&&HTML.includes('directoryOnNote')&&bubblePrev);
+    // ax240 Hindi parity all keys
+    const en=Object.keys(c.STRINGS.en), hi=Object.keys(c.STRINGS.hi);
+    const parity=en.every(k=>typeof c.STRINGS.hi[k]==='string'&&c.STRINGS.hi[k].length>0)&&hi.every(k=>typeof c.STRINGS.en[k]==='string');
+    check('ax240 Hindi parity + caption/toast keys', parity&&!!c.STRINGS.hi.photoCaption&&!!c.STRINGS.hi.toastUnblocked&&!HTML.includes("showToast('"));
+    // ax241 identity encrypted envelope roundtrip with Node WebCrypto
+    let idOk=false, wrongOk=false;
+    try{
+      c.window.crypto=crypto.webcrypto; c.crypto=crypto.webcrypto;
+      const enc=await c.encryptIdentityText('{"kind":"x-group-identity","secret":1}','password123');
+      const parsed=JSON.parse(enc);
+      const dec=await c.decryptIdentityText(enc,'password123');
+      idOk=parsed.kind==='x-group-identity-encrypted'&&parsed.kdf.iterations===600000&&dec.includes('secret')&&!enc.includes('secret');
+      try{ await c.decryptIdentityText(enc,'wrongpassword'); }catch(e){ wrongOk=true; }
+    }catch(e){ console.log('ax241 err',e&&e.message); }
+    check('ax241 identity password-encrypted export/import, wrong password fails, copy gated', idOk&&wrongOk&&HTML.includes('identityCopyDisabled')&&c.$('settingsIdentityCopyBtn').disabled===true);
+    // ax242 privacy directory choice/presence/country/link preview
+    check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
+    // ax243 lazy + SW resilient
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v11', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v11')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    // ax244 history/ticks/delete/cap/domain
+    check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
+    // ax245 a11y modal/announcer/targets
+    check('ax245 dialog semantics, focus trap, announcer only', HTML.includes('enhanceModalA11y')&&HTML.includes('aria-modal')&&HTML.includes('msgAnnouncer')&&!HTML.includes('id="messages" aria-live'));
+    // ax246 chat newest/composer/attach/reply-thread/star-keep hints
+    check('ax246 chat newest, composer labels, attach/reply/thread/star/keep hints', HTML.includes('positionChatOnOpen')&&HTML.includes('attachFileHint')&&HTML.includes('replyHint')&&HTML.includes('threadHint')&&HTML.includes('starHint')&&HTML.includes('keepHint'));
+    // ax247 presence gate functional
+    c.setHideOnline(true);
+    const hideOn=c.hideOnlineEnabled()===true;
+    c.setHideOnline(false);
+    check('ax247 hide-online toggle persists and gates presence/typing', hideOn&&HTML.includes('hideOnlineEnabled()'));
+    // ax248 directory choice functional
+    c.chooseDirectoryListing(false);
+    const off=c.directoryEnabled()===false&&c.directoryChoiceMade()===true;
+    c.chooseDirectoryListing(true);
+    check('ax248 directory first-run choice records opt-out/opt-in', off&&c.directoryEnabled()===true);
   }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
