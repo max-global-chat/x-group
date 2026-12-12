@@ -2030,6 +2030,9 @@ async function main() {
   const fakeDoc = { name: 'report.pdf', size: 5000, type: 'application/pdf', _dataUrl: 'data:application/pdf;base64,JVBERi0xLjQK' };
   dctx.docNext = true;
   await dctx.handleFile(fakeDoc);
+  dctx.$('photoPreviewBg').querySelector('[data-photo-send]').click();
+  await dapp.flush(3); /* attach preview before send */
+  await dapp.flush(3);
   dapp.tick(300);   /* addMessage batches renders on a 250 ms timer */
   const docMsg = dctx.messages[dctx.messages.length - 1];
   check('dc1 a document sends as a file message with its original bytes (not compressed)',
@@ -2052,6 +2055,8 @@ async function main() {
   // a photo sent as a document keeps its original bytes and shows a thumbnail
   dctx.docNext = true;
   await dctx.handleFile({ name: 'photo.png', size: 3000, type: 'image/png', _dataUrl: 'data:image/png;base64,iVBORw0KGgo=' });
+  dctx.$('photoPreviewBg').querySelector('[data-photo-send]').click();
+  await dapp.flush(3);
   dapp.tick(300);
   const imgDoc = dctx.messages[dctx.messages.length - 1];
   check('dc5 a photo sent as a document is not compressed and keeps its original bytes',
@@ -2062,6 +2067,8 @@ async function main() {
   // GIFs: the original animated bytes are sent, never recompressed
   const gifData = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   await dctx.handleFile({ name: 'fun.gif', size: 40000, type: 'image/gif', _dataUrl: gifData });
+  dctx.$('photoPreviewBg').querySelector('[data-photo-send]').click();
+  await dapp.flush(3);
   dapp.tick(300);
   const gifMsg = dctx.messages[dctx.messages.length - 1];
   check('gf1 a GIF sends as an image with its original animated bytes (never recompressed)',
@@ -2073,6 +2080,8 @@ async function main() {
     dctx.buildGallery().some(function (g) { return g.id === gifMsg.id && g.kind === 'image'; }));
   const bigGif = 'data:image/gif;base64,' + 'A'.repeat(101000);
   await dctx.handleFile({ name: 'big.gif', size: 80000, type: 'image/gif', _dataUrl: bigGif });
+  dctx.$('photoPreviewBg').querySelector('[data-photo-send]').click();
+  await dapp.flush(3);
   const bigGifMsg = dctx.messages[dctx.messages.length - 1];
   check('gf4 a GIF too big for a relay event goes as a file offer (full animated file on download)',
     bigGifMsg && bigGifMsg.type === 'file-offer' && bigGifMsg.fileName === 'big.gif');
