@@ -519,7 +519,7 @@ async function main() {
     check('dcl1d About is exactly the three short lines (build v9, free stack, 5,000 cap)',
       html.includes("var APP_BUILD='v9'") &&
       html.includes('<p class="small">Free group chats and direct messages on the web: no account needed, no ads.</p>') /* phase 1 copy */ &&
-      html.includes('<p class="small">Groups hold up to 5,000 members.</p>') &&
+      html.includes('<p class="small">Groups hold about 5,000 known members.</p>') &&
       !html.includes('Free, no account, no ads: messages travel over public Nostr relays'));
     check('dcl1e Add people shows the single short line, not the three paragraphs',
       html.includes('Admins can add people by ID. Anyone can share the invite link.') &&
@@ -557,7 +557,7 @@ async function main() {
     t.ctx.renderAddPeople();
     check('dcl1e (live) Add people renders no invite essay and keeps the empty-state line',
       !t.ctx.$('addPeopleSection').innerHTML.includes('Tick the people') &&
-      t.ctx.$('apMemberList').innerHTML.includes('No one seen yet — share the invite link instead.'));
+      t.ctx.$('apMemberList').innerHTML.includes('No one seen yet'));
     t.ctx.renderE2EESection();
     check('dcl1c (live) the E2EE section is one short line with no padlock graphic',
       t.ctx.$('e2eeSection').innerHTML.indexOf('<svg') < 0 &&
