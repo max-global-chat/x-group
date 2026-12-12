@@ -1,6 +1,6 @@
 // Notifications harness tests — Layer 1 local notifications, Layer 2
-// Web Push (VAPID JWT + aes128gcm fan-out + service-worker push/click
-// handlers), and Share location.
+// Web Push (ONE subscription under the single server VAPID key for
+// all rooms + generic payload + exact-chat tap), and Share location.
 //
 // Run: node test-notifications.mjs   (exit 0 = all checks pass)
 import { loadApp } from './harness.mjs';
@@ -29,11 +29,13 @@ FakeNotification.instances = [];
 FakeNotification.permission = 'granted';
 FakeNotification._next = 'granted';
 
-function fakeSub(endpoint, p256dh, auth) {
+function fakeSub(endpoint, p256dh, auth, keyBytes) {
   return {
     endpoint,
-    options: { applicationServerKey: null },
+    options: { applicationServerKey: keyBytes || null },
     keys: { p256dh: p256dh || 'BP_test_p256dh', auth: auth || 'test_auth' },
+    unsubscribed: false,
+    async unsubscribe() { this.unsubscribed = true; return true; },
     toJSON() { return { endpoint: this.endpoint, keys: this.keys }; },
   };
 }
@@ -62,8 +64,14 @@ function makeApp(opts = {}) {
     pushManager: {
       _sub: opts.existingSub || null,
       subscribeOpts: null,
+      subscribeCalls: 0,
       getSubscription: async function () { return this._sub; },
-      subscribe: async function (subOpts) { this.subscribeOpts = subOpts; this._sub = opts.newSub || fakeSub(); return this._sub; },
+      subscribe: async function (subOpts) {
+        this.subscribeOpts = subOpts; this.subscribeCalls++;
+        this._sub = opts.newSub || fakeSub('https://fcm.googleapis.com/fcm/send/ep-new');
+        this._sub.options.applicationServerKey = subOpts.applicationServerKey;
+        return this._sub;
+      },
     },
   };
   const badgeCalls = [];
@@ -82,7 +90,12 @@ function makeApp(opts = {}) {
   ctx.client = null;   /* tests that need the raw MQTT client (retained clears) set this to a fake */
   const fetchCalls = [];
   let fetchStatus = opts.fetchStatus || 201;
-  ctx.fetch = async (url, o) => { fetchCalls.push({ url, opts: o }); return { status: fetchStatus, ok: fetchStatus >= 200 && fetchStatus < 300 }; };
+  ctx.serverApiBase = 'https://api.example/api';
+  ctx.fetch = async (url, o) => {
+    fetchCalls.push({ url: String(url), opts: o });
+    const ok = fetchStatus >= 200 && fetchStatus < 300;
+    return { status: fetchStatus, ok, json: async () => (String(url).endsWith('/vapid') ? { ok: true, vapidPublicKey: opts.serverVapidPub || null } : { ok: true }) };
+  };
   let geoMode = opts.geoMode || 'ok';
   ctx.navigator.geolocation = {
     getCurrentPosition: (ok, err) => {
@@ -124,7 +137,7 @@ async function addOther(t, over) {
   await addOther(t, { id: 'n1c-text', text: 'hello there' });
   check('n1c Notification shown while hidden, group name as title', t.swShown.length === 1 && t.swShown[0].title === 'Alpha');
   check('n1d Notification body is sender + text', t.swShown[0].opts.body === 'Alice: hello there');
-  check('n1e Notification uses the group tag (collapses)', t.swShown[0].opts.tag === 'gc-group');
+  check('n1e Notification uses the per-room tag + exact-chat url (collapses with push)', t.swShown[0].opts.tag === 'gc-gc-aaaaaaaaaa' && t.swShown[0].opts.data.url === '/#g=gc-aaaaaaaaaa');
 }
 {
   const t = makeApp();
@@ -210,117 +223,109 @@ async function addOther(t, over) {
   check('n1o Coming back resets the count', t.swShown.length === 3 && t.swShown[2].opts.body === 'Alice: third');
 }
 
-// --- Layer 2: Web Push ----------------------------------------------------
+// --- Layer 2: Web Push (single server VAPID, all rooms) -------------------
 async function makeVapid() {
   const kp = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const pubRaw = new Uint8Array(await webcrypto.subtle.exportKey('raw', kp.publicKey));
   const privJwk = await webcrypto.subtle.exportKey('jwk', kp.privateKey);
   return { kp, pub: b64url(pubRaw), priv: JSON.stringify(privJwk), pubRaw };
 }
-async function makeRecipient() {
-  const kp = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
-  const pubRaw = new Uint8Array(await webcrypto.subtle.exportKey('raw', kp.publicKey));
-  return { kp, pub: b64url(pubRaw), pubRaw };
-}
-// Independent RFC 8291 aes128gcm decrypt (written from the spec here,
-// not using the app's encryptor) — validates the app's output.
-async function decryptPush(body, recipientPriv, recipientPubRaw) {
-  const b = new Uint8Array(body);
-  const salt = b.slice(0, 16);
-  const rs = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
-  const keyIdLen = b[20];
-  const senderPubRaw = b.slice(21, 21 + keyIdLen);
-  const ct = b.slice(21 + keyIdLen);
-  const senderPub = await webcrypto.subtle.importKey('raw', senderPubRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const shared = await webcrypto.subtle.deriveBits({ name: 'ECDH', public: senderPub }, recipientPriv, 256);
-  const prk = await webcrypto.subtle.importKey('raw', shared, { name: 'HKDF' }, false, ['deriveBits']);
-  const info = new Uint8Array(14 + 65 + 65);
-  info.set(new TextEncoder().encode('WebPush: info'), 0); info[13] = 0;
-  info.set(recipientPubRaw, 14); info.set(senderPubRaw, 79);
-  const cek = await webcrypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, prk, 128);
-  const nonce = await webcrypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('Content-Encoding: nonce\0') }, prk, 96);
-  const key = await webcrypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['decrypt']);
-  const pt = await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ct);
-  return { rs, pt: new TextDecoder().decode(pt) };
-}
+const pushPosts = (t) => t.fetchCalls.filter((c) => c.url.endsWith('/push/subscribe'));
 {
-  const t = makeApp();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  const auth = await t.ctx.Push.vapidAuth('https://fcm.googleapis.com/fcm/send/abc123');
-  check('n2a VAPID auth header is well formed', typeof auth === 'string' && auth.startsWith('vapid t=') && auth.includes(', k=' + v.pub));
-  const jwt = auth.slice('vapid t='.length, auth.indexOf(', k='));
-  const [hB64, pB64, sB64] = jwt.split('.');
-  const claims = JSON.parse(Buffer.from(pB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-  const appNow = Math.floor(t.ctx.Date.now() / 1000);   /* the app runs on the harness fake clock here */
-  check('n2b VAPID JWT claims: aud is the push origin, exp ~12h', claims.aud === 'https://fcm.googleapis.com' && claims.exp > appNow && claims.exp <= appNow + 12 * 3600 + 60);
-  const pubJwk = JSON.parse(v.priv);
-  const verifyKey = await webcrypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: pubJwk.x, y: pubJwk.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-  const sigOk = await webcrypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifyKey, b64urlDec(sB64), new TextEncoder().encode(hB64 + '.' + pB64));
-  check('n2c VAPID JWT signature verifies with the group public key', sigOk === true);
-  check('n2d Non-https endpoint yields no VAPID auth', (await t.ctx.Push.vapidAuth('http://x/')) === null);
-}
-{
-  const t = makeApp();
-  const r = await makeRecipient();
-  const body = await t.ctx.Push.encryptPayload(r.pub, { g: 'gc-aaaaaaaaaa', t: 'Alpha', from: 'Alice', preview: 'hello' });
-  check('n2e Encrypted body layout: salt + 4096 record size + 65-byte key id', body.length > 86 && body[16] === 0 && body[17] === 0 && body[18] === 0x10 && body[19] === 0 && body[20] === 65);
-  const dec = await decryptPush(body, r.kp.privateKey, r.pubRaw);
-  check('n2f Payload decrypts (independent RFC 8291 decrypt) to the sent preview', dec.rs === 4096 && JSON.parse(dec.pt).preview === 'hello' && JSON.parse(dec.pt).g === 'gc-aaaaaaaaaa');
-}
-{
-  const t = makeApp();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  const rB = await makeRecipient();
-  const rC = await makeRecipient();
-  t.ctx.Push.ingressSub({ v: 1, id: 'devB', sub: { endpoint: 'https://push.example.com/epB', keys: { p256dh: rB.pub, auth: 'authB' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  t.ctx.Push.ingressSub({ v: 1, id: 'devC', sub: { endpoint: 'https://push.example.com/epC', keys: { p256dh: rC.pub, auth: 'authC' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  t.ctx.Push.ingressSub({ v: 1, id: t.ctx.myId, sub: { endpoint: 'https://push.example.com/epMe', keys: { p256dh: rB.pub, auth: 'authMe' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  await t.ctx.Push.fanout({ type: 'text', text: 'hi there', name: 'Alice' });
+  /* One subscription under the SERVER key, registered for every
+     unmuted room (group + second group + DM), pubkey for
+     first-contact DMs, nothing published to any room. */
+  const srv = await makeVapid();
+  const t = makeApp({ serverVapidPub: srv.pub });
+  t.ctx.ensureGroup('gc-bbbbbbbbbb', 'Beta');
+  const peer = 'a'.repeat(64); t.ctx.ensureDM(peer);
+  const dmId = t.ctx.dmRoomId(t.ctx.myNostrPub(), peer);
+  t.ctx.setRoomMuted('gc-bbbbbbbbbb', true);
+  await t.app.flush(); t.published.length = 0;   /* room/mute changes already triggered registration */
+  const sub = await t.ctx.Push.ensureSubscription(true);
+  const posts = pushPosts(t);
+  const body = posts.length ? JSON.parse(posts[posts.length - 1].opts.body) : {};
+  check('n2a Subscribes once under the server VAPID key', !!sub && t.reg.pushManager.subscribeCalls === 1 &&
+    b64url(new Uint8Array(t.reg.pushManager.subscribeOpts.applicationServerKey)) === srv.pub);
+  check('n2b Registers all unmuted rooms + pubkey with the server (muted excluded)',
+    posts.length >= 1 && body.v === 2 && body.rooms.includes('gc-aaaaaaaaaa') && body.rooms.includes(dmId) &&
+    !body.rooms.includes('gc-bbbbbbbbbb') && body.muted.includes('gc-bbbbbbbbbb') && body.pub === t.ctx.myNostrPub(), JSON.stringify(body));
+  check('n2c Nothing is published to the room (no pushsub channel)', !t.published.some((x) => String(x.topic || '').includes('pushsub') || x.chan === 'pushsub'));
+  check('n2d Registration marker is v2 with the room count', (() => { const m = JSON.parse(t.app.ls('gc_server_sub_v1')); return m.v === 2 && m.rooms === body.rooms.length; })());
+  /* Dedupe: repeats (incl. forced tick + concurrent) do not re-POST. */
+  const postsBefore = pushPosts(t).length;
+  await Promise.all([t.ctx.Push.ensureSubscription(true), t.ctx.Push.ensureSubscription(true)]);
+  await t.ctx.Push.ensureSubscription(false);
+  check('n2e Repeat/concurrent ensures are deduped (one subscribe, no extra POST)',
+    t.reg.pushManager.subscribeCalls === 1 && pushPosts(t).length === postsBefore);
+  /* Interest change (unmute) re-registers the same subscription. */
+  t.ctx.setRoomMuted('gc-bbbbbbbbbb', false);
   await t.app.flush();
-  check('n2g Fan-out posts once per known subscription, never to self', t.fetchCalls.length === 2);
-  const c0 = t.fetchCalls[0];
-  check('n2h Fan-out POST has VAPID auth + aes128gcm + TTL headers',
-    c0.opts.method === 'POST' && c0.opts.headers['Content-Encoding'] === 'aes128gcm' &&
-    c0.opts.headers.TTL === '86400' && c0.opts.headers.Authorization.startsWith('vapid t='));
-  const decB = await decryptPush(c0.opts.body, rB.kp.privateKey, rB.pubRaw);
-  check('n2i Fan-out payload decrypts to the sender + preview', JSON.parse(decB.pt).from === 'Alice' && JSON.parse(decB.pt).preview === 'hi there');
-  t.setFetchStatus(410);
-  t.ctx.fetch = async (url, o) => { t.fetchCalls.push({ url, opts: o }); const gone = String(url).includes('epB'); return { status: gone ? 410 : 201, ok: !gone }; };
-  await t.ctx.Push.fanout({ type: 'text', text: 'again', name: 'Alice' });
-  await t.app.flush();
-  check('n2j Dead endpoint (410) is dropped from the known list', !t.ctx.pushSubs.devB && !!t.ctx.pushSubs.devC);
+  const posts2 = pushPosts(t);
+  check('n2f Unmuting re-registers interest incl. that room, same subscription',
+    posts2.length === postsBefore + 1 && JSON.parse(posts2[posts2.length - 1].opts.body).rooms.includes('gc-bbbbbbbbbb') &&
+    t.reg.pushManager.subscribeCalls === 1, JSON.stringify(posts2.map((c) => c.url)));
 }
 {
+  /* Migration: a legacy per-room-key subscription is unsubscribed
+     and replaced under the server key; oldEndpoint tells the
+     server to delete its stale rows; legacy LS keys are deleted. */
+  const srv = await makeVapid(); const legacy = await makeVapid();
+  const old = fakeSub('https://fcm.googleapis.com/fcm/send/ep-legacy', 'BP_old', 'auth_old', legacy.pubRaw);
+  const t = makeApp({ serverVapidPub: srv.pub, existingSub: old,
+    seedLS: { 'gc_vapid_v1:gc-aaaaaaaaaa': '{"pub":"x","priv":"y"}', 'gc_pushsubs_v1:gc-aaaaaaaaaa': '{}', 'gc_pushsub_last_v1:gc-aaaaaaaaaa': '{}' } });
+  await t.app.flush(); t.fetchCalls.length = 0;
+  const sub = await t.ctx.Push.ensureSubscription(true);
+  const body = JSON.parse(pushPosts(t)[0].opts.body);
+  check('n2g Legacy subscription migrated: old unsubscribed, new under server key',
+    old.unsubscribed === true && !!sub && sub !== old && t.reg.pushManager.subscribeCalls === 1);
+  check('n2h Migration sends oldEndpoint for server-side dedupe', body.oldEndpoint === 'https://fcm.googleapis.com/fcm/send/ep-legacy');
+  check('n2i Legacy per-room VAPID/subscription storage is deleted',
+    !t.app.ls('gc_vapid_v1:gc-aaaaaaaaaa') && !t.app.ls('gc_pushsubs_v1:gc-aaaaaaaaaa') && !t.app.ls('gc_pushsub_last_v1:gc-aaaaaaaaaa'));
+}
+{
+  /* Server key unavailable: the existing subscription is NOT
+     dropped (migration only happens with the server key in hand). */
+  const legacy = await makeVapid();
+  const old = fakeSub('https://fcm.googleapis.com/fcm/send/ep-legacy', 'BP_old', 'auth_old', legacy.pubRaw);
+  const t = makeApp({ serverVapidPub: null, existingSub: old });
+  const sub = await t.ctx.Push.ensureSubscription(true);
+  check('n2j No server key: old subscription kept, nothing subscribed', sub === null && old.unsubscribed === false && t.reg.pushManager.subscribeCalls === 0);
+}
+{
+  /* No per-room key machinery remains: meta VAPID fields are
+     ignored, publishMeta carries none, fan-out/ingress are no-ops,
+     no pushsub topic/filter is subscribed. */
   const t = makeApp();
-  const before = Object.keys(t.ctx.pushSubs).length;
-  t.ctx.Push.ingressSub({ v: 1, id: 'bad1', sub: { endpoint: 'http://not-https/x', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
-  t.ctx.Push.ingressSub({ v: 1, id: 'bad2', sub: { endpoint: 'https://push.example.com/e', keys: { p256dh: 'x' } }, ts: t.ctx.Date.now() });
-  t.ctx.Push.ingressSub({ v: 1, id: t.ctx.myId, sub: { endpoint: 'https://push.example.com/e', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
-  check('n2k Bad / own subscriptions are ignored', Object.keys(t.ctx.pushSubs).length === before);
-}
-{
-  const t = makeApp({ permission: 'default' });
   const v = await makeVapid();
-  const ts1 = t.ctx.Date.now();
-  t.ctx.applyMeta({ name: 'X', logo: '', ts: ts1, vapidPub: v.pub, vapidPriv: v.priv, vapidTs: ts1 }, ts1);
-  check('n2l Group meta VAPID keys are adopted', t.ctx.vapid.pub === v.pub && t.ctx.vapid.priv === v.priv);
-  const v2 = await makeVapid();
-  t.ctx.applyMeta({ name: 'X', logo: '', ts: ts1 - 1000, vapidPub: v2.pub, vapidPriv: v2.priv, vapidTs: ts1 - 1000 }, ts1 - 1000);
-  check('n2l2 An older VAPID key never overwrites a newer one', t.ctx.vapid.pub === v.pub);
-  t.ctx.applyMeta({ name: 'X', logo: '', ts: ts1 + 1000, vapidPub: v2.pub, vapidPriv: v2.priv, vapidTs: ts1 + 1000 }, ts1 + 1000);
-  check('n2l3 A newer VAPID key wins (generation race converges)', t.ctx.vapid.pub === v2.pub);
+  const ts = t.ctx.Date.now() + 1000;
+  t.ctx.applyMeta({ name: 'Alpha', logo: '', ts, vapidPub: v.pub, vapidPriv: v.priv, vapidTs: ts }, ts);
+  t.ctx.lastMetaTs = ts; t.published.length = 0; t.ctx.publishMeta(true);
+  const metas = t.published.filter((x) => x.topic === 'gc-aaaaaaaaaa/meta' || x.chan === 'meta');
+  check('n2k Group-meta VAPID keys are ignored and never republished',
+    !t.ctx.vapid.pub && metas.length >= 1 && metas.every((m) => !('vapidPub' in m.obj) && !('vapidPriv' in m.obj)));
+  check('n2l ensureVapid mints nothing', (await t.ctx.Push.ensureVapid()) === false && !t.ctx.vapid.pub);
+  t.fetchCalls.length = 0;
+  t.ctx.Push.ingressSub({ v: 1, id: 'devB', sub: { endpoint: 'https://push.example.com/epB', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
+  const fanned = await t.ctx.Push.fanout({ type: 'text', text: 'secret preview', name: 'Alice' });
+  check('n2m Peer fan-out/ingress are gone (no endpoint POST, no stored subs)',
+    fanned === false && t.fetchCalls.length === 0 && Object.keys(t.ctx.pushSubs).length === 0);
+  check('n2m2 No pushsub MQTT topic or Nostr filter is subscribed',
+    !t.ctx.MQTT_TOPICS.some((x) => String(x).includes('pushsub')) &&
+    !t.ctx.nostrFilters().some((f) => f['#c'] && f['#c'][0] === 'pushsub'));
 }
 {
-  const t = makeApp();
-  t.ctx.lastMetaTs = t.ctx.Date.now();
-  const tooSoon = await t.ctx.Push.ensureVapid();
-  check('n2m0 No mint inside the 30 s grace period (a slow joiner must not rotate the group key)', tooSoon === false && !t.ctx.vapid.pub);
-  t.app.tick(31000);   /* the grace period passes with no key in sight: this room has none */
-  const ok = await t.ctx.Push.ensureVapid();
-  check('n2m VAPID keypair is generated when the group has none', ok === true && typeof t.ctx.vapid.pub === 'string' && t.ctx.vapid.pub.length > 50 && t.ctx.vapid.priv.includes('"d":'));
-  check('n2m2 Generated keys are published in the group meta', t.published.some((p) => p.topic === 'gc-aaaaaaaaaa/meta' && p.obj.vapidPub === t.ctx.vapid.pub));
+  /* Notifications off: server rows deleted + browser unsubscribed. */
+  const srv = await makeVapid();
+  const t = makeApp({ serverVapidPub: srv.pub });
+  await t.ctx.Push.ensureSubscription(true);
+  const ep = t.reg.pushManager._sub.endpoint;
+  t.fetchCalls.length = 0;
+  t.ctx.Notif.setEnabled(false);
+  await t.app.flush();
+  const un = t.fetchCalls.filter((c) => c.url.endsWith('/push/unsubscribe'));
+  check('n2m3 Turning notifications off deletes server rows and unsubscribes',
+    un.length === 1 && JSON.parse(un[0].opts.body).endpoint === ep && t.reg.pushManager._sub.unsubscribed === true && !t.app.ls('gc_server_sub_v1'));
 }
 
 // --- Service worker: push + notificationclick ---------------------------
@@ -390,13 +395,15 @@ async function fireSW(sw, type, ev) {
 {
   const sw = makeSW();
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'] } }); /* phase 1: page posts its own rooms */
-  await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha', from: 'Alice', preview: 'hello' }) }, waitUntil: () => {} });
-  check('n2n SW shows a notification for a valid push', sw.shown.length === 1 && sw.shown[0].title === 'Alpha' && sw.shown[0].opts.body === 'Alice: hello');
-  await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha', from: 'Bob', preview: 'second' }) }, waitUntil: () => {} });
-  check('n2n2 SW collapses repeat pushes with a count', sw.shown.length === 2 && sw.shown[1].opts.body === '2 new messages · Bob: second');
+  await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa', from: 'Alice', preview: 'hello secret' }) }, waitUntil: () => {} });
+  check('n2n SW shows a GENERIC notification (sender/preview never shown) with exact-chat data',
+    sw.shown.length === 1 && sw.shown[0].title === 'Alpha' && sw.shown[0].opts.body === 'New message' &&
+    sw.shown[0].opts.tag === 'gc-gc-aaaaaaaaaa' && sw.shown[0].opts.data.url === '/#g=gc-aaaaaaaaaa');
+  await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa' }) }, waitUntil: () => {} });
+  check('n2n2 SW collapses repeat pushes per room with a generic count', sw.shown.length === 2 && sw.shown[1].opts.body === '2 new messages');
   await fireSW(sw, 'push', { data: null, waitUntil: () => {} });
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'other-group', t: 'Alpha', from: 'Mallory', preview: 'spam' }) }, waitUntil: () => {} });
-  await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', from: 42 }) }, waitUntil: () => {} });
+  await fireSW(sw, 'push', { data: { json: () => ({ g: 'not-a-room', from: 42 }) }, waitUntil: () => {} });
   await fireSW(sw, 'push', { data: { json: () => { throw new Error('bad json'); } }, waitUntil: () => {} });
   check('n2n3 SW ignores data-less / wrong-group / malformed pushes silently', sw.shown.length === 2);
 }
@@ -411,14 +418,14 @@ async function fireSW(sw, type, ev) {
   sharedCacheStore.clear();
   const DM_ROOM = 'dm-' + 'a'.repeat(24) + '-' + 'b'.repeat(24);
   const OTHER_GROUP = 'gc-abcdefghij';
-  const pushFor = (g) => ({ data: { json: () => ({ g, t: 'Chat', from: 'Alice', preview: 'hello' }) }, waitUntil: () => {} });
+  const pushFor = (g) => ({ data: { json: () => ({ v: 2, g, t: 'Chat' }) }, waitUntil: () => {} });
   const sw = makeSW({ sharedCache: true });
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', OTHER_GROUP, DM_ROOM] } });
   await fireSW(sw, 'push', pushFor(OTHER_GROUP));
-  check('n5a SW shows a push for a non-X group once the page posted its rooms', sw.shown.length === 1 && sw.shown[0].opts.body === 'Alice: hello');
+  check('n5a SW shows a push for a non-X group once the page posted its rooms', sw.shown.length === 1 && sw.shown[0].opts.body === 'New message' && sw.shown[0].opts.data.url === '/#g=' + OTHER_GROUP);
   await fireSW(sw, 'push', pushFor(DM_ROOM));
-  check('n5a2 SW shows a push for a DM room once the page posted its rooms', sw.shown.length === 2 && sw.shown[1].opts.body === '2 new messages · Alice: hello');
-  await fireSW(sw, 'push', pushFor('gc-notmyroom'));
+  check('n5a2 SW shows a push for a DM room once the page posted its rooms (own count/tag)', sw.shown.length === 2 && sw.shown[1].opts.body === 'New message' && sw.shown[1].opts.tag === 'gc-' + DM_ROOM);
+  await fireSW(sw, 'push', pushFor('gc-zzzzzzzzzz'));
   check('n5b SW still drops a push for a room the device is not in', sw.shown.length === 2);
 }
 {
@@ -445,7 +452,7 @@ async function fireSW(sw, type, ev) {
   await new Promise((r) => setImmediate(r));   /* let the async Cache API put land */
   const sw2 = makeSW({ sharedCache: true });
   await fireSW(sw2, 'push', { data: { json: () => ({ g: DM_ROOM, t: 'Chat', from: 'Alice', preview: 'hello after restart' }) }, waitUntil: () => {} });
-  check('n5d A restarted worker still accepts a DM push from the persisted room list', sw2.shown.length === 1 && sw2.shown[0].opts.body === 'Alice: hello after restart');
+  check('n5d A restarted worker still accepts a DM push from the persisted room list', sw2.shown.length === 1 && sw2.shown[0].opts.body === 'New message');
 }
 {
   /* Page side: syncPushRoomsToSW posts the current room list to the
@@ -467,172 +474,35 @@ async function fireSW(sw, type, ev) {
 {
   const sw = makeSW();
   const fire = (type, ev) => { for (const fn of (sw.listeners[type] || [])) fn(ev); };
-  let focused = false;
-  sw.clients._list = [{ url: 'https://x-group.is-a.dev/', focus: async () => { focused = true; } }];
-  fire('notificationclick', { notification: { close: () => {} }, waitUntil: () => {} });
-  await new Promise((r) => setImmediate(r));
-  check('n2o Tapping a notification focuses the open app', focused === true && sw.clients._opened === null);
+  let focused = false, navigated = null;
+  sw.clients._list = [{ url: 'https://x-group.is-a.dev/', focus: async () => { focused = true; },
+    navigate: async (u) => { navigated = u; return sw.clients._list[0]; } }];
+  fire('notificationclick', { notification: { close: () => {}, data: { g: 'gc-aaaaaaaaaa', url: '/#g=gc-aaaaaaaaaa' } }, waitUntil: () => {} });
+  await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+  check('n2o Tapping focuses the open tab AND navigates it to the exact group',
+    focused === true && navigated === 'https://x-group.is-a.dev/#g=gc-aaaaaaaaaa' && sw.clients._opened === null);
   sw.clients._list = [];
-  fire('notificationclick', { notification: { close: () => {} }, waitUntil: () => {} });
+  const peer = 'b'.repeat(64);
+  const dmRoom = 'dm-' + 'a'.repeat(24) + '-' + 'b'.repeat(24);
+  fire('notificationclick', { notification: { close: () => {}, data: { g: dmRoom, url: '/#d=' + peer } }, waitUntil: () => {} });
   await new Promise((r) => setImmediate(r));
-  check('n2o2 With no open tab, tapping opens the app', sw.clients._opened === '/');
+  check('n2o2 With no open tab, tapping a DM push opens that exact DM', sw.clients._opened === '/#d=' + peer);
+  sw.clients._opened = null;
+  fire('notificationclick', { notification: { close: () => {}, data: { g: 'gc-aaaaaaaaaa', url: 'https://evil.example/phish' } }, waitUntil: () => {} });
+  await new Promise((r) => setImmediate(r));
+  check('n2o3 A foreign url in notification data is never opened (falls back to the room link)',
+    sw.clients._opened === '/#g=gc-aaaaaaaaaa');
 }
 
-// --- §4: closed-app chain repair (2 Dec 2026) ----------------------------
-// Live failure mode: the VAPID key lived only on primal's meta, the
-// subscriptions only on nos.lol — no device saw the whole chain, so
-// closed-app push never worked. These tests reproduce that split by
-// construction: a member that only ever sees ONE relay (or only
-// MQTT) must still end up with the VAPID key AND every other
-// member's subscription, and a fan-out must reach it.
+// --- §4: migration + muted/quiet SW gates --------------------------------
 {
-  const t = makeApp();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  t.ctx.lastMetaTs = t.ctx.Date.now();
-  t.published.length = 0;
-  const ok = t.ctx.republishMeta();
-  const metas = t.published.filter((p) => p.topic === 'gc-aaaaaaaaaa/meta' || p.chan === 'meta');
-  check('n4a republishMeta carries the VAPID key with the original ts on both transports',
-    ok === true && metas.length === 2 && metas.every((m) => m.obj.vapidPub === v.pub && m.obj.ts === t.ctx.lastMetaTs),
-    JSON.stringify(metas.map((m) => ({ topic: m.topic, chan: m.chan, ts: m.obj.ts, hasVapid: !!m.obj.vapidPub }))));
-}
-{
-  const t = makeApp();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  t.ctx.lastMetaTs = t.ctx.Date.now();
-  t.published.length = 0;
-  t.ctx.onNostrRelayReady('wss://nos.lol');
-  await t.app.flush();
-  const metas = t.published.filter((p) => (p.topic === 'gc-aaaaaaaaaa/meta' || p.chan === 'meta') && p.obj.vapidPub === v.pub);
-  check('n4b A relay coming back re-publishes the meta WITH the VAPID key (the old hand-built object dropped it)', metas.length >= 1,
-    JSON.stringify(t.published.map((p) => p.topic || p.chan)));
-}
-{
-  const t = makeApp();
-  t.ctx.lastMetaTs = 0;
-  const tooSoon = await t.ctx.Push.ensureVapid();
-  check('n4c No mint before the room is seen (a slow joiner must not rotate the group key)', tooSoon === false && !t.ctx.vapid.pub);
-  t.app.tick(31000);
-  const ok = await t.ctx.Push.ensureVapid();
-  check('n4c2 After the grace period with no key, minting is allowed (new room)', ok === true && !!t.ctx.vapid.pub);
-}
-{
-  const t = makeApp();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  t.ctx.lastMetaTs = t.ctx.Date.now();
-  t.published.length = 0;
-  const ok = t.ctx.Push.ensureVapidPublished();
-  check('n4d A minted-but-unpublished VAPID key is re-published in the meta', ok === true && t.published.some((p) => (p.topic === 'gc-aaaaaaaaaa/meta' || p.chan === 'meta') && p.obj.vapidPub === v.pub));
-  t.published.length = 0;
-  const ok2 = t.ctx.Push.ensureVapidPublished();
-  check('n4d2 Once published, it is not re-published again', ok2 === true && t.published.length === 0);
-}
-{
-  const t = makeApp({ newSub: fakeSub('https://push.example.com/ep1') });
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  await t.ctx.Push.ensureSubscription(true);
-  await t.app.flush();
-  const dev = t.published.filter((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + t.ctx.myId);
-  check('n4e Subscription is published RETAINED on the per-device topic', dev.length === 1 && dev[0].opts && dev[0].opts.retain === true, JSON.stringify(t.published.map((p) => p.topic || p.chan)));
-  check('n4e2 Shared pushsub topic is still published for older clients', t.published.some((p) => p.topic === 'gc-aaaaaaaaaa/pushsub'));
-  check('n4e3 Nostr pushsub is published', t.published.some((p) => p.chan === 'pushsub'));
-}
-{
-  const t = makeApp({ newSub: fakeSub('https://push.example.com/ep1') });
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  await t.ctx.Push.ensureSubscription(true);
-  await t.app.flush();
-  const first = t.published.filter((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + t.ctx.myId).length;
-  t.published.length = 0;
-  await t.ctx.Push.ensureSubscription(true);   /* transport-ready re-send */
-  await t.app.flush();
-  const second = t.published.filter((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + t.ctx.myId).length;
-  check('n4f A forced re-send re-publishes the subscription (a lost publish heals)', first === 1 && second === 1, first + '/' + second);
-  t.published.length = 0;
-  await t.ctx.Push.ensureSubscription(false);   /* unforced: the dedup may skip it */
-  await t.app.flush();
-  check('n4f2 An unforced repeat is deduped (no spam)', t.published.filter((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + t.ctx.myId).length === 0);
-}
-{
-  // The live split, end to end: A only ever sees primal (meta WITH
-  // the key); B only ever sees nos.lol (stale meta WITHOUT the key,
-  // pushsub events only there). Before the fix B could never
-  // subscribe and A never learned B's subscription.
-  const v = await makeVapid();
-  const rB = await makeRecipient();
-  const a = makeApp({ newSub: fakeSub('https://push.example.com/epA') });
-  const b = makeApp({ newSub: fakeSub('https://push.example.com/epB', rB.pub, 'authB') });
-  a.ctx.vapid.pub = v.pub; a.ctx.vapid.priv = v.priv; a.ctx.vapid.ts = 1000;
-  a.ctx.lastMetaTs = 1000;
-  b.ctx.lastMetaTs = 500;   /* stale nos.lol meta: no VAPID key */
-  const subBefore = await b.ctx.Push.ensureSubscription();
-  check('n4g1 Without the VAPID key, B cannot subscribe', subBefore === null);
-  a.published.length = 0;
-  a.ctx.republishMeta();
-  const metaToB = a.published.find((p) => p.chan === 'meta' || p.topic === 'gc-aaaaaaaaaa/meta');
-  if (metaToB) b.ctx.applyMeta(metaToB.obj, metaToB.obj.ts);
-  check('n4g2 B adopts the VAPID key from the re-published meta', !!metaToB && b.ctx.vapid.pub === v.pub);
-  b.published.length = 0;
-  await b.ctx.Push.ensureSubscription(true);
-  await b.app.flush();
-  const subEvent = b.published.find((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + b.ctx.myId);
-  check('n4g3 B publishes its subscription on its retained per-device topic', !!subEvent);
-  if (subEvent) a.ctx.Push.ingressSub(subEvent.obj);
-  check('n4g4 A learns B\'s subscription from the per-device topic', !!subEvent && !!a.ctx.pushSubs[b.ctx.myId] && a.ctx.pushSubs[b.ctx.myId].endpoint === 'https://push.example.com/epB');
-  await a.ctx.Push.fanout({ type: 'text', text: 'hello B', name: 'Alice' });
-  await a.app.flush();
-  check('n4g5 A\'s fan-out POSTs to B\'s push endpoint', !!subEvent && a.fetchCalls.some((c) => c.url === 'https://push.example.com/epB'), JSON.stringify(a.fetchCalls.map((c) => c.url)));
-}
-{
-  const t = makeApp();
-  t.ctx.Push.ingressSub({ v: 1, id: 'old1', sub: { endpoint: 'https://push.example.com/e', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() - 8 * 24 * 3600 * 1000 });
-  check('n4h A subscription older than a week is ignored (dead device)', !t.ctx.pushSubs.old1);
-  t.ctx.Push.ingressSub({ v: 1, id: 'new1', sub: { endpoint: 'https://push.example.com/e2', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
-  check('n4h2 A fresh subscription is kept', !!t.ctx.pushSubs.new1);
-}
-{
-  const t = makeApp();
-  t.ctx.client = { connected: true, publish: (topic, payload, opts) => { t.rawPublishes.push({ topic, payload, opts }); } };
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  const rB = await makeRecipient();
-  t.ctx.Push.ingressSub({ v: 1, id: 'devB', sub: { endpoint: 'https://push.example.com/epB', keys: { p256dh: rB.pub, auth: 'authB' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  t.setFetchStatus(410);
-  await t.ctx.Push.fanout({ type: 'text', text: 'hi', name: 'Alice' });
-  await t.app.flush();
-  check('n4i A 410 clears the dead endpoint\'s retained subscription', t.rawPublishes.some((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/devB' && p.payload === '' && p.opts && p.opts.retain === true), JSON.stringify(t.rawPublishes));
-  check('n4i2 The debug counter records the failure', t.ctx.Push._debug.fanoutFail === 1 && t.ctx.Push._debug.lastStatus === 410, JSON.stringify(t.ctx.Push._debug));
-}
-{
-  const t = makeApp();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  const rB = await makeRecipient();
-  t.ctx.Push.ingressSub({ v: 1, id: 'devB', sub: { endpoint: 'https://push.example.com/epB', keys: { p256dh: rB.pub, auth: 'authB' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  await t.ctx.Push.fanout({ type: 'text', text: 'hi', name: 'Alice' });
-  await t.app.flush();
-  check('n4j Fan-out POST sends Content-Type: application/octet-stream (RFC 8030)', t.fetchCalls.length === 1 && t.fetchCalls[0].opts.headers['Content-Type'] === 'application/octet-stream', JSON.stringify(t.fetchCalls.map((c) => c.opts.headers)));
-  check('n4j2 Debug counter records the successful fan-out', t.ctx.Push._debug.fanout === 1 && t.ctx.Push._debug.fanoutOk === 1 && t.ctx.Push._debug.fanoutFail === 0, JSON.stringify(t.ctx.Push._debug));
-}
-{
-  const t = makeApp();
-  check('n4k The MQTT subscribe list covers every published topic incl. the pushsub wildcard',
-    t.ctx.MQTT_TOPICS.includes('gc-aaaaaaaaaa/pushsub/#') && t.ctx.MQTT_TOPICS.includes('gc-aaaaaaaaaa/pushsub') && t.ctx.MQTT_TOPICS.includes('gc-aaaaaaaaaa/meta') && t.ctx.MQTT_TOPICS.includes('gc-aaaaaaaaaa/keybundle'));
-  check('n4k2 Per-device pushsub topics are derived from the shared topic', t.ctx.pushSubTopicFor('devX') === 'gc-aaaaaaaaaa/pushsub/devX');
-}
-{
-  const t = makeApp({ existingSub: fakeSub('https://push.example.com/ep1') });
-  t.reg.pushManager._sub.unsubscribe = async () => { t.unsubscribed = true; };
-  t.ctx.client = { connected: true, publish: (topic, payload, opts) => { t.rawPublishes.push({ topic, payload, opts }); } };
-  t.ctx.Notif.setEnabled(false);
-  await t.app.flush();
-  check('n4l Turning notifications off unsubscribes from push', t.unsubscribed === true);
-  check('n4l2 ...and clears the retained subscription', t.rawPublishes.some((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + t.ctx.myId && p.payload === '' && p.opts && p.opts.retain === true), JSON.stringify(t.rawPublishes));
+  const sw = makeSW();
+  await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', 'gc-bbbbbbbbbb'], muted: ['gc-bbbbbbbbbb'],
+    alerts: { words: ['urgent'], quietEnabled: false, quietStart: '22:00', quietEnd: '07:00', quietExceptions: true, name: 'Me', blockedIds: [], blockedNames: [] } } });
+  await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: 'gc-bbbbbbbbbb', t: 'Beta', u: '/#g=gc-bbbbbbbbbb' }) }, waitUntil: () => {} });
+  check('n4a SW drops a push for a muted room', sw.shown.length === 0);
+  await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa' }) }, waitUntil: () => {} });
+  check('n4b SW still shows an unmuted room push', sw.shown.length === 1);
 }
 
 // --- §5: App-icon badge ----------------------------------------------------
@@ -726,123 +596,36 @@ async function fireSW(sw, type, ev) {
   check('n3h Unavailable geolocation sends nothing, just a toast', !t.ctx.messages.some((x) => x.type === 'location') && t.ctx.$('toast').textContent.includes('not available'));
 }
 
-// --- §6: DM push without a default group (phase 1) -----------------
-// There is no shared/default room any more, so there is no global
-// pushsub store: a subscription is learned only in its own room.
-// A DM fan-out reaches a peer whose subscription was learned in
-// that DM; a first DM to a never-opened chat wakes a closed phone
-// only via the server push leg or when the peer next opens the app.
+// --- §6: DM push (single subscription + pubkey interest) -----------------
 {
-  const t = makeApp({ newSub: fakeSub('https://push.example.com/ep1') });
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
+  /* Registration carries the device pubkey even with no DM open,
+     so the server can match a first-contact DM job to this device;
+     pushUrlForRoom gives the exact DM deep link. */
+  const srv = await makeVapid();
+  const t = makeApp({ serverVapidPub: srv.pub });
   await t.ctx.Push.ensureSubscription(true);
-  await t.app.flush();
-  const dev = t.published.filter((p) => p.topic === 'gc-aaaaaaaaaa/pushsub/' + t.ctx.myId);
-  check('n6a Subscription payload carries my Nostr pubkey', dev.length === 1 && dev[0].obj.pub === t.ctx.myNostrPub(), JSON.stringify(dev.map((p) => p.obj)));
-}
-{
-  const t = makeApp();
-  const v = await makeVapid();   /* the DM room's VAPID keypair */
-  const rPeer = await makeRecipient();
-  const peerPub = 'b'.repeat(64);
-  t.ctx.ensureDM(peerPub);
-  t.ctx.switchDM(peerPub);
-  await t.app.flush();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  /* The peer subscription, learned in this DM room. */
-  t.ctx.Push.ingressSub({ v: 1, id: 'devPeer', pub: peerPub, sub: { endpoint: 'https://push.example.com/epPeer', keys: { p256dh: rPeer.pub, auth: 'authPeer' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  await t.ctx.Push.fanout({ type: 'text', text: 'hello first time', name: 'Alice' });
-  await t.app.flush();
-  check('n6b DM fan-out reaches the peer via their DM-room subscription', t.fetchCalls.some((c) => c.url === 'https://push.example.com/epPeer'), JSON.stringify(t.fetchCalls.map((c) => c.url)));
-  const c0 = t.fetchCalls.find((c) => c.url === 'https://push.example.com/epPeer');
-  check('n6b2 ...signed with the DM room key', !!c0 && c0.opts.headers.Authorization.includes(', k=' + v.pub));
-  const dec = await decryptPush(c0.opts.body, rPeer.kp.privateKey, rPeer.pubRaw);
-  check('n6b3 ...and the payload is the DM room with the preview', JSON.parse(dec.pt).g === t.ctx.dmRoomId(t.ctx.myNostrPub(), peerPub) && JSON.parse(dec.pt).preview === 'hello first time');
-}
-{
-  const t = makeApp();
-  const peerPub = 'b'.repeat(64);
-  t.ctx.ensureDM(peerPub);
-  t.ctx.switchDM(peerPub);
-  await t.app.flush();
-  /* No global store exists to learn a stranger subscription from,
-     and a background pushsub for the removed group is dropped. */
-  t.ctx.handleBackgroundEvent('max-global-chat-v1', 'pushsub', { v: 1, id: 'devStranger', pub: 'c'.repeat(64), sub: { endpoint: 'https://push.example.com/epStranger', keys: { p256dh: 'x', auth: 'y' } }, vk: 'vk', ts: t.ctx.Date.now() });
-  await t.ctx.Push.fanout({ type: 'text', text: 'private dm', name: 'Alice' });
-  await t.app.flush();
-  check('n6c No global push store; a DM preview is never POSTed to a stranger endpoint', t.ctx.pushSubsGlobal === undefined && typeof t.ctx.Push.ingressGlobalSub === 'undefined' && t.fetchCalls.length === 0, JSON.stringify(t.fetchCalls.map((c) => c.url)));
-}
-{
-  const t = makeApp();
-  const v = await makeVapid();
-  const gid = t.ctx.createGroup('Second Group');
-  await t.app.flush();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  t.ctx.handleBackgroundEvent('max-global-chat-v1', 'pushsub', { v: 1, id: 'devG', pub: 'd'.repeat(64), sub: { endpoint: 'https://push.example.com/epG', keys: { p256dh: 'x', auth: 'y' } }, vk: v.pub, ts: t.ctx.Date.now() });
-  check('n6d0 A removed-group background pushsub is dropped, not stored anywhere', !t.ctx.pushSubs.devG && t.ctx.pushSubsGlobal === undefined);
-  await t.ctx.Push.fanout({ type: 'text', text: 'group hello', name: 'Alice' });
-  await t.app.flush();
-  check('n6d Group fan-out uses only this room subscriptions', t.fetchCalls.length === 0, JSON.stringify(t.fetchCalls.map((c) => c.url)));
-}
-{
-  const t = makeApp();
-  const peerPub = 'b'.repeat(64);
-  t.ctx.ensureDM(peerPub);
-  t.ctx.switchDM(peerPub);
-  await t.app.flush();
-  const v = await makeVapid();
-  t.ctx.vapid.pub = v.pub; t.ctx.vapid.priv = v.priv; t.ctx.vapid.ts = t.ctx.Date.now();
-  t.ctx.vapidPublishedTs = 0;
-  t.published.length = 0;
-  const ok = t.ctx.Push.ensureVapidPublished();
-  const dmId = t.ctx.dmRoomId(t.ctx.myNostrPub(), peerPub);
-  check('n6e A DM publishes its minimal meta carrying the VAPID key', ok === true && t.published.some((p) => p.topic === dmId + '/meta' && p.obj.vapidPub === v.pub), JSON.stringify(t.published.map((p) => p.topic || p.chan)));
-  t.published.length = 0;
-  const ok2 = t.ctx.Push.ensureVapidPublished();
-  check('n6e2 Once published, it is not re-published again', ok2 === true && t.published.length === 0);
-  const v2 = await makeVapid();
-  const ts2 = t.ctx.Date.now() + 1000;
-  t.ctx.applyMeta({ v: 1, ts: ts2, disappear: 0, disappearTs: 0, e2ee: true, e2eeTs: ts2, vapidPub: v2.pub, vapidPriv: v2.priv, vapidTs: ts2 }, ts2);
-  check('n6e3 A newer peer key is adopted in the DM', t.ctx.vapid.pub === v2.pub);
-  t.published.length = 0;
-  t.ctx.Push.ensureVapidPublished();
-  check('n6e4 ...and the adopted key is published in the DM meta', t.published.some((p) => p.topic === dmId + '/meta' && p.obj.vapidPub === v2.pub), JSON.stringify(t.published.map((p) => p.topic || p.chan)));
-}
-{
-  const t = makeApp();
-  const peerPub = 'b'.repeat(64);
-  t.ctx.ensureDM(peerPub);
-  t.ctx.switchDM(peerPub);
-  await t.app.flush();
-  check('n6f MQTT never subscribes to removed-group topics while in a DM', !JSON.stringify(t.ctx.desiredMqttTopics()).includes('max-global-chat-v1'));
-  check('n6f2 Nostr filters never include the removed group while in a DM', !JSON.stringify(t.ctx.nostrFilters()).includes('max-global-chat-v1'));
-  t.ctx.handleBackgroundEvent('max-global-chat-v1', 'pushsub', { v: 1, id: 'devR', pub: 'e'.repeat(64), sub: { endpoint: 'https://push.example.com/epR', keys: { p256dh: 'x', auth: 'y' } }, vk: 'vk', ts: t.ctx.Date.now() });
-  check('n6f3 A background removed-group pushsub is dropped', !t.ctx.pushSubs.devR && t.ctx.pushSubsGlobal === undefined);
-}
-{
-  const t = makeApp();
-  check('n6f4 In a real group there is exactly one pushsub filter for that group (no duplicate, no global)', t.ctx.nostrFilters().filter((f) => f['#c'] && f['#c'][0] === 'pushsub' && f['#g'][0] === 'gc-aaaaaaaaaa').length === 1 && !JSON.stringify(t.ctx.nostrFilters()).includes('max-global-chat-v1'));
-}
-{
-  const t = makeApp();
-  const peerPub = 'b'.repeat(64);
-  t.ctx.ensureDM(peerPub);
-  t.ctx.switchDM(peerPub);
-  await t.app.flush();
-  const before = Object.keys(t.ctx.pushSubs).length;
-  t.ctx.Push.ingressSub({ v: 1, id: 'bad1', pub: 'x', sub: { endpoint: 'http://not-https/x', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
-  t.ctx.Push.ingressSub({ v: 1, id: t.ctx.myId, pub: t.ctx.myNostrPub(), sub: { endpoint: 'https://push.example.com/e', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
-  t.ctx.Push.ingressSub({ v: 1, id: 'old1', pub: 'e'.repeat(64), sub: { endpoint: 'https://push.example.com/e2', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() - 8 * 24 * 3600 * 1000 });
-  check('n6k Bad / own / stale room subscriptions are ignored', Object.keys(t.ctx.pushSubs).length === before);
-}
-{
-  const t = makeApp();
-  const peer = 'a'.repeat(64);
-  t.ctx.ensureDM(peer);
+  const body = JSON.parse(pushPosts(t)[0].opts.body);
+  check('n6a Registration carries my Nostr pubkey for first-contact DM matching', body.pub === t.ctx.myNostrPub());
+  const peer = 'b'.repeat(64); t.ctx.ensureDM(peer);
+  const dmId = t.ctx.dmRoomId(t.ctx.myNostrPub(), peer);
+  check('n6b pushUrlForRoom: DM opens by peer pubkey, group by id',
+    t.ctx.pushUrlForRoom(dmId) === '/#d=' + peer && t.ctx.pushUrlForRoom('gc-aaaaaaaaaa') === '/#g=gc-aaaaaaaaaa' &&
+    t.ctx.pushUrlForRoom('dm-' + 'a'.repeat(24) + '-' + 'c'.repeat(24)) === '');
   await t.app.flush();
   const posted = t.swMessages.filter((m) => m && m.type === 'gc-rooms');
   check('n6j Page posts its Nostr pubkey with the room list', posted.length >= 1 && posted[posted.length - 1].pub === t.ctx.myNostrPub(), JSON.stringify(t.swMessages));
+}
+{
+  const t = makeApp();
+  const peerPub = 'b'.repeat(64);
+  t.ctx.ensureDM(peerPub); t.ctx.switchDM(peerPub); await t.app.flush();
+  check('n6f MQTT/Nostr never subscribe to removed-group or pushsub topics while in a DM',
+    !JSON.stringify(t.ctx.desiredMqttTopics()).includes('max-global-chat-v1') &&
+    !JSON.stringify(t.ctx.desiredMqttTopics()).includes('pushsub') &&
+    !JSON.stringify(t.ctx.nostrFilters()).includes('pushsub'));
+  t.ctx.handleBackgroundEvent('max-global-chat-v1', 'pushsub', { v: 1, id: 'devR', sub: { endpoint: 'https://push.example.com/epR', keys: { p256dh: 'x', auth: 'y' } }, ts: t.ctx.Date.now() });
+  check('n6f3 A background legacy pushsub is dropped, not stored anywhere',
+    Object.keys(t.ctx.pushSubs).length === 0 && t.ctx.pushSubsGlobal === undefined);
 }
 
 // --- §6 (SW): the worker accepts a push for a DM addressed to me ------
@@ -851,14 +634,14 @@ async function fireSW(sw, type, ev) {
   const MY_PUB = 'c'.repeat(64);
   const MY_DM = 'dm-' + 'c'.repeat(24) + '-' + 'd'.repeat(24);
   const OTHER_DM = 'dm-' + 'd'.repeat(24) + '-' + 'e'.repeat(24);
-  const pushFor = (g) => ({ data: { json: () => ({ g, t: 'Chat', from: 'Alice', preview: 'hello' }) }, waitUntil: () => {} });
+  const pushFor = (g) => ({ data: { json: () => ({ v: 2, g, t: 'Chat' }) }, waitUntil: () => {} });
   const sw = makeSW({ sharedCache: true });
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], pub: MY_PUB } });
   await fireSW(sw, 'push', pushFor(MY_DM));
-  check('n6g SW shows a push for a first-contact DM addressed to me', sw.shown.length === 1 && sw.shown[0].opts.body === 'Alice: hello');
+  check('n6g SW shows a generic push for a first-contact DM addressed to me', sw.shown.length === 1 && sw.shown[0].opts.body === 'New message');
   await fireSW(sw, 'push', pushFor(OTHER_DM));
   check('n6g2 SW still drops a DM between two other people', sw.shown.length === 1);
-  await fireSW(sw, 'push', pushFor('gc-notmyroom'));
+  await fireSW(sw, 'push', pushFor('gc-zzzzzzzzzz'));
   check('n6g3 SW still drops a group I am not in', sw.shown.length === 1);
 }
 {
@@ -869,15 +652,16 @@ async function fireSW(sw, type, ev) {
   await fireSW(sw1, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], pub: MY_PUB } });
   await new Promise((r) => setImmediate(r));   /* let the async Cache API put land */
   const sw2 = makeSW({ sharedCache: true });
-  await fireSW(sw2, 'push', { data: { json: () => ({ g: MY_DM, t: 'Chat', from: 'Alice', preview: 'hello after restart' }) }, waitUntil: () => {} });
-  check('n6h A restarted worker still accepts a first-contact DM push from the persisted pubkey', sw2.shown.length === 1 && sw2.shown[0].opts.body === 'Alice: hello after restart');
+  await fireSW(sw2, 'push', { data: { json: () => ({ v: 2, g: MY_DM, t: 'X Group', u: '/#d=' + 'd'.repeat(64) }) }, waitUntil: () => {} });
+  check('n6h A restarted worker still accepts a first-contact DM push, exact DM url kept',
+    sw2.shown.length === 1 && sw2.shown[0].opts.body === 'New message' && sw2.shown[0].opts.data.url === '/#d=' + 'd'.repeat(64));
 }
 {
   sharedCacheStore.clear();
   const MY_DM = 'dm-' + 'c'.repeat(24) + '-' + 'd'.repeat(24);
   const sw = makeSW({ sharedCache: true });
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], pub: 'not-a-key' } });
-  await fireSW(sw, 'push', { data: { json: () => ({ g: MY_DM, t: 'Chat', from: 'Alice', preview: 'hello' }) }, waitUntil: () => {} });
+  await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: MY_DM, t: 'Chat' }) }, waitUntil: () => {} });
   check('n6i A malformed pubkey is ignored (DM push still dropped, no crash)', sw.shown.length === 0);
 }
 
