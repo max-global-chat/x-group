@@ -9,8 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="X Group">
 <!-- Installable app (PWA): manifest + icons. The site lives at its
-     custom domain https://global-chat.is-a.dev/ (root), so the manifest's
+     custom domain https://x-group.is-a.dev/ (root), so the manifest's
      start_url and scope are root paths ("/...") — see README. -->
+<link rel="canonical" href="https://x-group.is-a.dev/">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
@@ -25,8 +26,8 @@
 <meta property="og:site_name" content="X Group">
 <meta property="og:title" content="X Group">
 <meta property="og:description" content="Group chats and direct messages. No account, no phone number.">
-<meta property="og:url" content="https://global-chat.is-a.dev/">
-<meta property="og:image" content="https://global-chat.is-a.dev/og-image.jpg">
+<meta property="og:url" content="https://x-group.is-a.dev/">
+<meta property="og:image" content="https://x-group.is-a.dev/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
@@ -34,7 +35,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="X Group">
 <meta name="twitter:description" content="Group chats and direct messages. No account, no phone number.">
-<meta name="twitter:image" content="https://global-chat.is-a.dev/og-image.jpg">
+<meta name="twitter:image" content="https://x-group.is-a.dev/og-image.jpg">
 <style>
   :root{
     /* X Group identity (12 Dec 2026): indigo/violet + amber.
@@ -3215,7 +3216,27 @@ function validGroupId(id){
 function isDM(id){ return typeof id==='string' && id.indexOf('dm-')===0; }
 function isDMFormat(id){ return typeof id==='string' && /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(id); }
 function validRoomId(id){ return validGroupId(id) || isDMFormat(id); }
-function newGroupId(){ return 'gc-' + uid().slice(0,10); }
+function newGroupId(){
+  /* Every group gets its OWN unguessable id — its invite link is
+     unique to that group (WhatsApp-style). Crypto-random 10 base-36
+     chars (~51 bits), never Math.random+timestamp (predictable, and
+     two groups created in the same millisecond could collide);
+     retry against this device's registry so two of my groups can
+     never share an id/link. */
+  var alpha='abcdefghijklmnopqrstuvwxyz0123456789';
+  for(var attempt=0; attempt<50; attempt++){
+    var s='';
+    try{
+      var buf=new Uint8Array(10); crypto.getRandomValues(buf);
+      for(var i=0;i<10;i++) s+=alpha[buf[i]%36];
+    }catch(e){ s=uid().slice(0,10); }
+    var id='gc-'+s;
+    var taken=false;
+    try{ taken=(typeof groups!=='undefined' && groups.some(function(g){return g && g.id===id;})); }catch(e){}
+    if(!taken) return id;
+  }
+  return 'gc-'+uid().slice(0,10);
+}
 /* Room-scoped storage key. The removed group keeps its historic
    un-suffixed keys (so the migration can delete them); every real
    room suffixes, exactly as before; no room bound ('') suffixes
@@ -3503,7 +3524,7 @@ welcomeTitle:'Welcome to X Group',welcomeLine:'Group chats and direct messages i
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
 createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No account. No phone number. Just start.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is full — about 5,000 known members. Create your own group instead.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
 lockedMessage:'Locked message — sent before this device had the key. It may unlock when the sender is online.',
-tryAgain:'Try again',clearSearch:'Clear search',pinnedSection:'Pinned',membersCount:'{n} members',
+tryAgain:'Try again',joinAnyway:'Join anyway',inviteNotFoundAnywayNote:'We could not load this group\'s details — it may be quiet or the connection is slow. The link itself is valid, so you can still join.',clearSearch:'Clear search',pinnedSection:'Pinned',membersCount:'{n} members',
 scanToJoin:'Scan to join {name}',scanToChat:'Scan to chat with me',sending:'Sending…',
 today:'Today',yesterday:'Yesterday',dateTbc:'Date to be confirmed',
 whoCanSeeVotes:'Who can see who voted',visEveryone:'Everyone',visOnlyMe:'Only me',visNobody:'Nobody (anonymous)',
@@ -3517,7 +3538,7 @@ backupNote:'Export the messages loaded on this device (up to the latest 200) to 
 exportChatFile:'Export this chat (file)',copyBackup:'Copy backup',chooseBackupFile:'Choose backup file…',
 importChatBackup:'Import chat backup',pasteBackup:'Or paste an exported chat backup here…',noChatOpen:'No chat open.',
 blockedNote:'Blocked people’s messages are hidden on this device only. They are not told, and they can still send. Unblocking lets their new messages through again — messages sent while they were blocked were never saved here, so they do not come back.',
-identityNeverShare:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset.',
+identityNeverShare:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',
 identityMoveNote:'To move to a new device: export the file here, open the app on the new device, and import the file there. The new device then becomes you — same name and code. Your chats stay on this device: back up each chat separately from its settings. The old device keeps working as you too until you stop using it, so only do this for a device you own.',
 pasteIdentity:'Or paste an exported identity here…',
 identityConfirm:'I understand this replaces the identity on this device — my current chats stay, but messages are sent as the imported identity from now on.',
@@ -3550,7 +3571,7 @@ newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person 
 safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. Turn this on to publish your name, ID code and country.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
 historyHonest:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.',historySettings:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.',ticksLegend:'Clock = sending · Double tick = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
-identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
+identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
 smartReplies:'Suggested replies',mentionEveryone:'Everyone in the group',photoCaption:'Add a caption (optional)',photoPreview:'Photo preview',sendPhotoTitle:'Send photo',attachFileHint:'Any file — photos, videos and other files',attachDocumentHint:'Documents such as PDF, Word or spreadsheets',replyHint:'Reply in this chat',threadHint:'Open a separate thread for replies',starHint:'Save for yourself in Starred messages',keepHint:'Keep past the disappearing timer on this device',newMessagesCount:'{n} new message{s} ↓',jumpLatestCount:'Jump to latest ({n} new)',
 toastInviteExpired:'This invite link has expired',toastGroupFull:'This group is full — about 5,000 known members. New members cannot join; existing members can still open it.',toastGroupNameFirst:'Give the group a name first.',toastGroupCreated:'Group “{name}” created — share its invite link to bring people in.',toastInviteSentOne:'Invite sent to {name}',toastInviteSentMany:'Invite sent to {n} people',toastNoInviteSent:'No invite sent — they may already be invited',toastPickPerson:'Pick at least one person first',toastUnblocked:'Unblocked — their new messages will show again.',toastMuted:'This chat is muted. Alert words in Settings can still notify you.',toastUnmuted:'This chat is unmuted.',toastChatDeleted:'Chat deleted',toastChatLinkSettingUp:'Your chat link is being set up — try again in a moment.',toastChatLinkCopied:'Your chat link copied',toastPhotoTooBig:'That photo is too big to use. Try a smaller one.',toastPhotoUnusable:'That photo could not be used. Try a smaller one.',toastGroupNameChanged:'The group name was changed by someone else just now.',toastGroupPictureChanged:'The group picture was changed by someone else just now.',toastChatStarting:'Starting your chat… please try again in a moment.',toastPdfInvalid:'That file is not a valid PDF, so it was not opened.',toastLockedKeys:'Still can’t open this message — its keys never arrived.',toastOutboxFull:'Too many unsent messages — the oldest unsent message was dropped.',toastHeldOtherChat:'Message held — it belongs to another chat and will send when you open it.',toastLocationUnavailable:'Could not read your location.',toastLocationDenied:'Could not get your location — permission was denied or is unavailable.',toastMicUnavailable:'Microphone is not available in this browser. You can still attach an audio file instead.',toastLinkCopied:'Link copied — paste it anywhere to share.',toastCopyLink:'Copy this link: {url}',toastLogoUnusable:'That image could not be used as a logo. Try a smaller photo.',toastForwarded:'Forwarded',toastOpening:'Opening…',toastVideoOpenFailed:'Could not open this video — your one view was not used.',toastNothingExport:'Nothing to export yet.',toastChatExported:'Chat exported — keep this file somewhere safe.',toastChatBackupCopied:'Chat backup copied.',toastImportedMessages:'Imported {n} message{s} into this chat.',toastCopyFailed:'Copy failed — try again.'
@@ -3681,7 +3702,7 @@ welcomeTitle:'X Group में आपका स्वागत है',welcomeL
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
 createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'कोई अकाउंट नहीं। कोई फ़ोन नंबर नहीं। बस शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। इसके बजाय अपना ग्रुप बनाएँ।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
 lockedMessage:'लॉक मैसेज — यह उस समय भेजा गया था जब इस डिवाइस के पास चाबी नहीं थी। भेजने वाला ऑनलाइन आए तो खुल सकता है।',
-tryAgain:'फिर कोशिश करें',clearSearch:'खोज साफ़ करें',pinnedSection:'पिन किए',membersCount:'{n} सदस्य',
+tryAgain:'फिर कोशिश करें',joinAnyway:'फिर भी जुड़ें',inviteNotFoundAnywayNote:'इस ग्रुप की जानकारी लोड नहीं हुई — ग्रुप शांत हो सकता है या कनेक्शन धीमा है। लिंक सही है, आप फिर भी जुड़ सकते हैं।',clearSearch:'खोज साफ़ करें',pinnedSection:'पिन किए',membersCount:'{n} सदस्य',
 scanToJoin:'{name} से जुड़ने के लिए स्कैन करें',scanToChat:'मुझसे चैट करने के लिए स्कैन करें',sending:'भेजा जा रहा है…',
 today:'आज',yesterday:'कल',dateTbc:'तारीख़ तय नहीं है',
 whoCanSeeVotes:'किसने वोट दिया, यह कौन देख सकता है',visEveryone:'सभी',visOnlyMe:'सिर्फ़ मैं',visNobody:'कोई नहीं (गुमनाम)',
@@ -3728,7 +3749,7 @@ newGroupDesc:'ग्रुप बनाएँ और लोगों को ब�
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका नाम, ID कोड और देश आपका कोड जानने वाला कोई भी खोज सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। नाम, ID कोड और देश प्रकाशित करने के लिए चालू करें।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
 historyHonest:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं।',historySettings:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं। 30 दिन के अंदर के पुराने मैसेज चैट खोलने पर फिर लोड हो सकते हैं, लेकिन यह पक्का नहीं है।',ticksLegend:'घड़ी = भेजा जा रहा है · दो टिक = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? आपका नाम, ID कोड और देश सूची में रहेगा। आप इसे सेटिंग में कभी भी बदल सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
-identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
+identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
 smartReplies:'सुझाए गए जवाब',mentionEveryone:'ग्रुप में सभी',photoCaption:'कैप्शन जोड़ें (वैकल्पिक)',photoPreview:'फ़ोटो झलक',sendPhotoTitle:'फ़ोटो भेजें',attachFileHint:'कोई भी फ़ाइल — फ़ोटो, वीडियो और अन्य फ़ाइलें',attachDocumentHint:'PDF, Word या स्प्रेडशीट जैसे दस्तावेज़',replyHint:'इसी चैट में जवाब दें',threadHint:'जवाबों के लिए अलग थ्रेड खोलें',starHint:'अपने लिए स्टार किए मैसेज में सेव करें',keepHint:'इस डिवाइस पर गायब होने वाले टाइमर के बाद भी रखें',newMessagesCount:'{n} नए मैसेज ↓',jumpLatestCount:'आख़िरी पर जाएँ ({n} नए)',
 toastInviteExpired:'यह न्योता लिंक खत्म हो गया है',toastGroupFull:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। नए सदस्य नहीं जुड़ सकते; मौजूदा सदस्य फिर भी खोल सकते हैं।',toastGroupNameFirst:'पहले ग्रुप का नाम लिखें।',toastGroupCreated:'ग्रुप “{name}” बन गया — लोगों को लाने के लिए न्योता लिंक शेयर करें।',toastInviteSentOne:'{name} को न्योता भेजा गया',toastInviteSentMany:'{n} लोगों को न्योता भेजा गया',toastNoInviteSent:'कोई न्योता नहीं भेजा गया — शायद पहले से बुलाए गए हैं',toastPickPerson:'पहले कम से कम एक व्यक्ति चुनें',toastUnblocked:'ब्लॉक हट गया — उनके नए मैसेज फिर दिखेंगे।',toastMuted:'यह चैट म्यूट है। सेटिंग के अलर्ट शब्द फिर भी सूचना दे सकते हैं।',toastUnmuted:'यह चैट अनम्यूट है।',toastChatDeleted:'चैट मिट गई',toastChatLinkSettingUp:'आपका चैट लिंक तैयार हो रहा है — थोड़ी देर में फिर कोशिश करें।',toastChatLinkCopied:'आपका चैट लिंक कॉपी हो गया',toastPhotoTooBig:'यह फ़ोटो इस्तेमाल के लिए बहुत बड़ी है। छोटी फ़ोटो आज़माएँ।',toastPhotoUnusable:'यह फ़ोटो इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastGroupNameChanged:'ग्रुप का नाम अभी किसी और ने बदल दिया।',toastGroupPictureChanged:'ग्रुप की तस्वीर अभी किसी और ने बदल दी।',toastChatStarting:'आपकी चैट शुरू हो रही है… थोड़ी देर में फिर कोशिश करें।',toastPdfInvalid:'यह फ़ाइल सही PDF नहीं है, इसलिए नहीं खोली गई।',toastLockedKeys:'यह मैसेज अभी नहीं खुल सका — उसकी चाबियाँ कभी नहीं आईं।',toastOutboxFull:'बहुत ज़्यादा बिना भेजे मैसेज — सबसे पुराना बिना भेजा मैसेज हटा दिया गया।',toastHeldOtherChat:'मैसेज रुका है — यह दूसरी चैट का है और वह चैट खोलने पर भेजा जाएगा।',toastLocationUnavailable:'आपकी जगह नहीं पढ़ी जा सकी।',toastLocationDenied:'आपकी जगह नहीं मिली — अनुमति नहीं है या उपलब्ध नहीं है।',toastMicUnavailable:'इस ब्राउज़र में माइक उपलब्ध नहीं है। आप ऑडियो फ़ाइल जोड़ सकते हैं।',toastLinkCopied:'लिंक कॉपी हो गया — शेयर करने के लिए कहीं भी चिपकाएँ।',toastCopyLink:'यह लिंक कॉपी करें: {url}',toastLogoUnusable:'यह तस्वीर लोगो के रूप में इस्तेमाल नहीं हो सकी। छोटी फ़ोटो आज़माएँ।',toastForwarded:'फ़ॉरवर्ड हो गया',toastOpening:'खुल रहा है…',toastVideoOpenFailed:'यह वीडियो नहीं खुल सका — आपका एक बार देखना इस्तेमाल नहीं हुआ।',toastNothingExport:'अभी एक्सपोर्ट करने को कुछ नहीं है।',toastChatExported:'चैट एक्सपोर्ट हो गई — फ़ाइल सुरक्षित जगह रखें।',toastChatBackupCopied:'चैट बैकअप कॉपी हो गया।',toastImportedMessages:'इस चैट में {n} मैसेज इंपोर्ट हुए।',toastCopyFailed:'कॉपी नहीं हुआ — फिर कोशिश करें।'
@@ -3923,7 +3944,7 @@ function applyStaticI18n(){
     'Create a group':'createAGroup','Join with an invite link':'joinInviteLink',
     'Export this chat’s messages on this device to a file, and import them back later. The file stays on your device — nothing is uploaded anywhere. Importing adds messages you do not already have; it never deletes anything.':'backupNote',
     'Blocked people’s messages are hidden on this device only. They are not told, and they can still send. Unblocking lets their new messages through again — messages sent while they were blocked were never saved here, so they do not come back.':'blockedNote',
-    'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset.':'identityWarning',
+    'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.':'identityWarning',
     'To move to a new device: export the file here, open the app on the new device, and import the file there. The new device then becomes you — same name and code. Your chats stay on this device: back up each chat separately from its settings. The old device keeps working as you too until you stop using it, so only do this for a device you own.':'identityMoveNote',
     'I understand this replaces the identity on this device — my current chats stay, but messages are sent as the imported identity from now on.':'identityConfirm',
     'Messages disappear 30 days after they are sent.':'msgsDisappear30','No chat open.':'noChatOpen'
@@ -5440,14 +5461,14 @@ function renderInviteLanding(){
   if(note) note.textContent=(st==='loading') ? L('inviteCheckingNote')
     : (st==='expired') ? L('inviteExpiredNote')
     : (st==='full') ? L('inviteFullNote')
-    : (st==='notfound') ? L('inviteNotFoundNote')
+    : (st==='notfound') ? L('inviteNotFoundAnywayNote')
     : (inviteLanding.approveJoin) ? L('inviteApprovalNote')
     : L('invitedToJoin');
   var join=$('inviteJoinBtn'), retry=$('inviteRetryBtn'), own=$('inviteCreateOwnBtn'), notNow=$('inviteNotNowBtn');
   if(join){
-    join.style.display=(st==='ready')?'':'none';
-    join.disabled=(st!=='ready');
-    join.textContent=L(inviteLanding.approveJoin?'requestToJoin':'joinNow');
+    join.style.display=(st==='ready'||st==='notfound')?'':'none';
+    join.disabled=!(st==='ready'||st==='notfound');
+    join.textContent=(st==='notfound') ? L('joinAnyway') : L(inviteLanding.approveJoin?'requestToJoin':'joinNow');
   }
   if(retry){ retry.style.display=(st==='notfound')?'':'none'; retry.textContent=L('tryAgain'); }
   if(own){ own.style.display=(st==='loading'||st==='expired'||st==='full'||st==='notfound')?'':'none'; own.textContent=L('createAGroup'); }
@@ -5541,7 +5562,7 @@ function doInviteJoin(){
   var inv={id:inviteLanding.id, exp:inviteLanding.exp};
   if(inviteExpiredFor(inv)){ inviteLanding.state='expired'; inviteLanding.step='main'; renderInviteLanding(); return false; }
   if(inviteLanding.known && inviteLanding.memberCount>=5000){ inviteLanding.state='full'; inviteLanding.step='main'; renderInviteLanding(); return false; }
-  if(inviteLanding.state!=='ready' || !inviteLanding.known){ renderInviteLanding(); return false; }
+  if(inviteLanding.state!=='ready' && inviteLanding.state!=='notfound'){ renderInviteLanding(); return false; }
   var id=inviteLanding.id;
   var seed={name:inviteLanding.name||'', logo:inviteLanding.logo||''};
   var ok=joinGroupById(id, seed);
@@ -5554,7 +5575,7 @@ function doInviteJoin(){
   return ok;
 }
 function confirmInviteJoin(){
-  if(!inviteLanding || inviteLanding.state!=='ready') return false;
+  if(!inviteLanding || (inviteLanding.state!=='ready' && inviteLanding.state!=='notfound')) return false;
   if(typeof hasAdoptedName==='function' && hasAdoptedName()) return doInviteJoin();
   /* Brand-new device: create the ID first (username + auto code
      + flag, no password), then join. */
@@ -5755,7 +5776,16 @@ $('phantomRemoveBtn').addEventListener('click', function(){
    is used. No group (or the removed group) shares as the plain
    site root — there is no default group to invite anyone to. */
 function inviteBaseUrl(){
-  try{ return location.origin + location.pathname; }catch(e){ return 'https://global-chat.is-a.dev/'; }
+  /* Canonical permanent address: every shared link is on
+     x-group.is-a.dev no matter which host/mirror served this copy
+     (old cached PWA, github.io) — a link shared from a dead or
+     mirror origin would strand the recipient. Localhost stays
+     local for development. */
+  try{
+    var h=String(location.hostname||'');
+    if(h==='localhost' || h==='127.0.0.1') return location.origin + location.pathname;
+  }catch(e){}
+  return 'https://x-group.is-a.dev/';
 }
 function appInviteLinkFor(id, expiresAt){
   var base=inviteBaseUrl();
@@ -6196,9 +6226,7 @@ function myNostrPub(){
   return null;
 }
 function dmLinkFor(peerPub){
-  var base='';
-  try{ base=location.origin + location.pathname; }catch(e){ base='https://global-chat.is-a.dev/'; }
-  return base + '#d=' + peerPub;
+  return inviteBaseUrl() + '#d=' + peerPub;
 }
 function dmPubFromHash(){
   try{
@@ -7638,7 +7666,7 @@ function renderHomeHeader(){
      logo itself stays the favicon/install icon/About mark. */
   var t=$('homeTitle');
   if(t) t.textContent='X Group';
-  var code=''; try{ code=UserCode.code(); }catch(e){}
+  var code=''; try{ code=(typeof identityPending!=='undefined' && identityPending)?'':UserCode.code(); }catch(e){}
   var name=(typeof myName==='string' && myName) ? myName : L('someone');
   var av=$('homeProfileAvatar');
   if(av) av.innerHTML=avatarHtml(myId, myName, myPhoto);
@@ -20199,7 +20227,7 @@ var NOTIF_TAG='gc-group';
 var PUSH_TTL=86400;                /* push time-to-live: 1 day */
 var PUSH_MAX_TARGETS=100;          /* fan-out cap per message (most recently seen first) */
 var PUSH_SUB_MAX=50;               /* known subscriptions kept per device */
-var VAPID_SUB='https://global-chat.is-a.dev/';
+var VAPID_SUB='https://x-group.is-a.dev/';
 function b64urlEncode(u8){
   var bin='';
   for(var i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]);
@@ -23483,7 +23511,7 @@ function renderSettings(){
   if(nm) nm.textContent=(typeof myName==='string' && myName) ? myName : L('someone');
   var cd=$('settingsProfileCode');
   if(cd){
-    var code=''; try{ code=UserCode.code(); }catch(e){}
+    var code=''; try{ code=(typeof identityPending!=='undefined' && identityPending)?'':UserCode.code(); }catch(e){}
     cd.innerHTML=(myCountry?flagHtml(myCountry):'')+esc((code?L('codeLabel',{code:code}):L('codeNotSet'))+(myCountry && COUNTRY_NAMES[myCountry] ? ' · '+COUNTRY_NAMES[myCountry] : ''));
   }
   var nb=$('settingsNotifBtn');
@@ -24302,7 +24330,7 @@ function renderInviteQr(url){
   }catch(e){ return !!qr; }
 }
 /* The boxed/copy link is always the OFFICIAL app link
-   (https://global-chat.is-a.dev/#g=...). The go.php preview
+   (https://x-group.is-a.dev/#g=...). The go.php preview
    address is used only by Share / share-text, labelled as such,
    so per-group previews keep working without looking official. */
 function inviteUrl(){ return validGroupId(currentGroupId) ? inviteSnapshotFor(currentGroupId).appUrl : appInviteLinkFor(currentGroupId); }
@@ -24319,7 +24347,7 @@ function refreshInviteUi(){
   var expNote=wrap && wrap.querySelector ? wrap.querySelector('.small') : null;
   if(expNote) expNote.textContent=L('inviteExpiryHonest');
   var fb=$('shareFallbackInput'); if(fb){ fb.style.display='none'; fb.value=''; }
-  var payload=shareChatPayload();
+  var payload=shareChatPayload()||{url:'',appUrl:'',text:'',preview:false};
   var official=payload.appUrl||payload.url;
   var hasPreview=!dm && !!payload.preview && payload.url!==official;
   var offLabel=$('inviteOfficialLabel'); if(offLabel) offLabel.textContent=dm?L('shareMyChatLink'):L('officialInviteLink');
@@ -24366,13 +24394,15 @@ function showLinkInSelectableInput(url){
 function shareChatPayload(){
   if(isDM(currentGroupId)){
     var pub=myNostrPub();
-    var url=pub ? dmLinkFor(pub) : inviteUrl();
+    if(!pub) return null;   /* never share the bare root as a chat link */
+    var url=dmLinkFor(pub);
     return {title:'X Group', text:L('dmShareText'), url:url, appUrl:url, exp:0, preview:false};
   }
   return groupInviteSharePayload(currentGroupId, groupName || 'Group');
 }
 async function shareChatLink(){
   var data = shareChatPayload();
+  if(!data){ showToast(L('toastChatLinkSettingUp')); return; }
   if(navigator.canShare && navigator.canShare(data)){
     try{ await navigator.share(data); return; }
     catch(err){ if(err && err.name === 'AbortError') return; }
@@ -26930,16 +26960,24 @@ function formatHtml(text){
     if(u.slice(-1)===')' && (u.split('(').length-1)<(u.split(')').length-1)){ trail=')'+trail; u=u.slice(0,-1); }
     if(u.slice(-1)===']' && (u.split('[').length-1)<(u.split(']').length-1)){ trail=']'+trail; u=u.slice(0,-1); }
     if(!u) return url;
-    var own=false;
+    var own=false, href=u;
     try{
-      var origin=(typeof location!=='undefined' && location.origin)||'';
-      var path=(typeof location!=='undefined' && location.pathname)||'/';
-      if(origin && u.indexOf(origin)===0){
-        var rest=u.slice(origin.length);
-        if(rest===path || rest.indexOf(path+'#g=')===0 || rest.indexOf(path+'#d=')===0) own=true;
+      /* Own invite links on the permanent domain OR the old
+         global-chat domain open in-app: rewrite to the fragment
+         so a dead-domain link tapped here still joins the group
+         instead of opening a dead tab. */
+      var mOwn=u.match(/^https:\/\/(?:x-group|global-chat)\.is-a\.dev\/(#[gd]=[^\s]+)$/);
+      if(mOwn){ own=true; href=mOwn[1]; }
+      else{
+        var origin=(typeof location!=='undefined' && location.origin)||'';
+        var path=(typeof location!=='undefined' && location.pathname)||'/';
+        if(origin && u.indexOf(origin)===0){
+          var rest=u.slice(origin.length);
+          if(rest===path || rest.indexOf(path+'#g=')===0 || rest.indexOf(path+'#d=')===0) own=true;
+        }
       }
     }catch(e){}
-    return '<a href="'+u+'"'+(own?'':' target="_blank" rel="noopener"')+'>'+u+'</a>'+trail;
+    return '<a href="'+href+'"'+(own?'':' target="_blank" rel="noopener"')+'>'+u+'</a>'+trail;
   });
   html=html.replace(/\u0001(\d+)\u0002/g, function(mm,i){ return saved[+i]; });
   return html;
