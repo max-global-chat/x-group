@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v12';
+var CACHE = 'x-group-v13';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -123,30 +123,17 @@ self.addEventListener('fetch', function (e) {
   );
 });
 
-/* Web Push (see the Notifications section in index.html): a push
-   event carries a payload the push service already decrypted for
-   this device (the sender encrypted it to this subscription's
-   p256dh key). Only a payload that validates for a room this device
-   belongs to (g is one of the room ids the page posted — see the
-   gc-rooms message below — string from/preview) shows a
-   notification; anything else — data-less, foreign room, malformed
-   — is ignored silently: no notification, no error. A first-contact
-   DM is the one exception to the room list (3 Dec 2026): the page
-   also posts this device's Nostr pubkey, and a push whose g is a DM
-   room id containing this device's key is accepted even before the
-   DM is in the list — the room id is derived from the two sorted
-   pubkeys, so the worker can check it without knowing the peer
-   (see isMyDmRoom). A forged push still needs the recipient's
-   endpoint and the shared VAPID key, exactly as for a known room,
-   and the worker only ever shows text. The tag collapses repeats
-   so a flood shows the latest with a count, same as the in-page
-   notifications. When the worker has never been told the room list
-   (a fresh worker, or an older page that never posts), no group
-   push is accepted — there is no default group any more (the
-   former default room was removed 12 Dec 2026, and its legacy
-   fallback went with it); only a first-contact DM addressed to
-   this device's key still shows. The page posts its room list on
-   boot, so a real group's pushes work from then on. */
+/* Web Push (single server VAPID — see serverEnsurePushSub in
+   index.html): one subscription per device for ALL rooms; the
+   server cron sends a GENERIC payload {v:2, g:<room>, t:<title>,
+   u:'/#g=<id>'|'/#d=<peer pubkey>'} — no sender name, no message
+   text, ever. Any from/preview fields an old client still sends
+   are ignored here, never shown. The worker gates on the room
+   list the page posted (gc-rooms below), with the first-contact
+   DM exception (isMyDmRoom), drops muted rooms and quiet-hours
+   pushes, and stores the validated exact-chat url in the
+   notification data so a tap opens that chat. Anything malformed
+   or for a foreign room is ignored silently. */
 /* The page posts its room list (every group + DM room this device
    belongs to) on boot and whenever rooms change. The list is kept in
    memory AND persisted in its own cache (PUSH_ROOMS_CACHE — exempt
@@ -163,7 +150,7 @@ var pushRooms = null;        /* null = no list known yet in this worker lifetime
 var pushRoomsReady = false;  /* the persisted list has been read at least once */
 var pushRoomsLoadPromise = null;
 var pushMyPub = '';          /* my Nostr pubkey (64 hex), posted by the page with the room list — see isMyDmRoom */
-var pushMutedRooms = [];     /* Stream 3: room ids muted on this device — pushes for them are dropped, unless a keyword alert breaks through */
+var pushMutedRooms = [];     /* room ids muted on this device — pushes for them are dropped */
 var pushAlerts = {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[]};
 function cleanPushAlerts(v){
   var out={words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[]};
@@ -184,23 +171,6 @@ function cleanPushAlerts(v){
   if(Array.isArray(v.blockedIds)) out.blockedIds=v.blockedIds.filter(function(x){return typeof x==='string'&&x;}).slice(0,200).map(function(x){return x.slice(0,128);});
   if(Array.isArray(v.blockedNames)) out.blockedNames=v.blockedNames.filter(function(x){return typeof x==='string'&&x;}).slice(0,200).map(function(x){return x.slice(0,60);});
   return out;
-}
-function pushAlertWord(preview){
-  if(!preview || preview==='Hidden by group filter') return '';
-  for(var i=0;i<pushAlerts.words.length;i++){
-    var w=String(pushAlerts.words[i]).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    if(w && new RegExp('(^|[^A-Za-z0-9_])'+w+'(?=$|[^A-Za-z0-9_])','i').test(preview)) return pushAlerts.words[i];
-  }
-  return '';
-}
-function pushMention(preview){
-  if(!preview || preview.indexOf('@')<0) return false;
-  var names=[]; if(pushAlerts.name) names.push(pushAlerts.name); names.push('all');
-  for(var i=0;i<names.length;i++){
-    var n=String(names[i]).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    if(new RegExp('(^|[^\\w@])@'+n+'(?![\\w-])','i').test(preview)) return true;
-  }
-  return false;
 }
 function pushQuietActive(now){
   if(!pushAlerts.quietEnabled) return false;
@@ -225,6 +195,27 @@ function isMyDmRoom(g){
   if (!t) return false;
   var m = /^dm-([0-9a-f]{24})-([0-9a-f]{24})$/.exec(String(g || ''));
   return !!m && (m[1] === t || m[2] === t);
+}
+/* Exact-chat url for a push: only our own deep-link shapes are
+   ever trusted — '/#g=<group id>' naming the payload's room, or
+   '/#d=<peer pubkey>' whose truncated key is one half of the DM
+   room (and, when my key is known, the other half is mine).
+   Anything else falls back to the group link derived from g, or
+   '/' for a DM with no usable peer key. No open redirects. */
+function pushUrlFor(g, u){
+  var m;
+  if (typeof u === 'string') {
+    m = /^\/#g=(gc-[a-z0-9]{10})$/.exec(u);
+    if (m && m[1] === g) return u;
+    m = /^\/#d=([0-9a-f]{64})$/.exec(u);
+    if (m) {
+      var dm = /^dm-([0-9a-f]{24})-([0-9a-f]{24})$/.exec(String(g || ''));
+      var peer = m[1].slice(0, 24), mine = pushMyPubTrunc();
+      if (dm && (dm[1] === peer || dm[2] === peer) && (!mine || dm[1] === mine || dm[2] === mine) && peer !== mine) return u;
+    }
+  }
+  if (/^gc-[a-z0-9]{10}$/.test(String(g || ''))) return '/#g=' + g;
+  return '/';
 }
 function pushRoomsSave(list){
   try{
@@ -294,40 +285,19 @@ function setSwBadge(n){
   }catch(e){}
 }
 var pushCount = 0;
-var pushGenericCount = 0;
+var pushRoomCounts = {};   /* per-room collapse counts (tag is per room, so each chat's tap stays exact) */
 self.addEventListener('push', function (e) {
   var data = null;
   try { if (e.data) data = e.data.json(); } catch (err) { data = null; }
-  if (!data || typeof data.from !== 'string' || typeof data.preview !== 'string') return;
-  /* The room gate is async (the list may need restoring from the
-     cache first), so the whole decision — gate, then visible-client
-     check, then notification — is one promise chain. */
+  /* Generic payload only: a valid room hint is required; sender /
+     preview fields are never read, let alone shown. */
+  if (!data || typeof data.g !== 'string' ||
+      !(/^gc-[a-z0-9]{10}$/.test(data.g) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(data.g))) return;
   var show = pushRoomsEnsure().then(function (rooms) {
-    /* Room-list gate, with the first-contact DM exception (see
-       isMyDmRoom): a DM addressed to me is accepted even before
-       the DM is in the list. With no room list known there is no
-       default group to fall back to — group pushes are dropped
-       until the page posts its rooms; a first-contact DM still
-       shows. */
     if (rooms && rooms.length) { if (rooms.indexOf(data.g) < 0 && !isMyDmRoom(data.g)) return; }
     else if (!isMyDmRoom(data.g)) return;
-    /* Smart alerts: judge the push preview on this device. A keyword
-       alert breaks a mute; quiet hours silence everything except
-       keyword alerts and mentions (unless that exception is off).
-       The preview is truncated and an encrypted server preview may
-       carry no text, so a word beyond the preview cannot match
-       closed-app — the in-app rules always see the full message. */
-    if (typeof data.fromId === 'string' && data.fromId && pushAlerts.blockedIds.indexOf(data.fromId) >= 0) return;
-    var keyword = pushAlertWord(data.preview);
-    var mention = pushMention(data.preview);
-    if (pushAlerts.blockedNames.indexOf(data.from) >= 0) { keyword = ''; mention = false; }
-    if (pushMutedRooms.indexOf(data.g) >= 0 && !keyword) return;
-    if (pushQuietActive() && !(pushAlerts.quietExceptions && (keyword || mention))) return;
-    /* If the user is looking at the chat in an open tab, the page
-       shows the message itself — the worker must not also pop a
-       notification (and must not double-count the badge). If every
-       open tab is hidden, the push still shows: the page may not
-       have received the message over MQTT/Nostr yet. */
+    if (pushMutedRooms.indexOf(data.g) >= 0) return;
+    if (pushQuietActive()) return;   /* generic payload: no keyword/mention exception can be judged */
     var clientsP = Promise.resolve([]);
     try{
       if (self.clients && typeof self.clients.matchAll === 'function') clientsP = self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -339,20 +309,15 @@ self.addEventListener('push', function (e) {
       }
       pushCount++;
       setSwBadge(pushCount);
-      var title = (typeof data.t === 'string' && data.t) ? data.t : 'X Group';
-      if (keyword) {
-        return self.registration.showNotification(title, {
-          body: 'Keyword alert: ' + data.from + ': ' + data.preview, tag: 'gc-keyword-alert',
-          icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png'
-        });
-      }
-      pushGenericCount++;
-      var body = pushGenericCount > 1
-        ? (pushGenericCount + ' new messages · ' + data.from + ': ' + data.preview)
-        : (data.from + ': ' + data.preview);
+      pushRoomCounts[data.g] = (pushRoomCounts[data.g] || 0) + 1;
+      var n = pushRoomCounts[data.g];
+      var title = (typeof data.t === 'string' && data.t.trim())
+        ? data.t.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60) : 'X Group';
       return self.registration.showNotification(title, {
-        body: body, tag: 'gc-group',
-        icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png'
+        body: n > 1 ? (n + ' new messages') : 'New message',
+        tag: 'gc-' + data.g,
+        icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+        data: { url: pushUrlFor(data.g, data.u), g: data.g }
       });
     });
   }).catch(function () {});
@@ -365,7 +330,7 @@ self.addEventListener('push', function (e) {
    also posts its room list here (see above): validated, capped at
    200 rooms, de-duplicated, kept in memory and persisted. */
 self.addEventListener('message', function (e) {
-  if (e && e.data && e.data.type === 'gc-badge-reset'){ pushCount = 0; pushGenericCount = 0; setSwBadge(0); }
+  if (e && e.data && e.data.type === 'gc-badge-reset'){ pushCount = 0; pushRoomCounts = {}; setSwBadge(0); }
   else if (e && e.data && e.data.type === 'gc-rooms' && Array.isArray(e.data.rooms)){
     var list=[];
     for (var i = 0; i < e.data.rooms.length && list.length < 200; i++){
@@ -387,22 +352,60 @@ self.addEventListener('message', function (e) {
   }
 });
 
-/* Tapping a notification focuses the app if it is open, or opens
-   it if it is not — same behaviour for Layer 1 (in-page) and
-   Layer 2 (push) notifications, since both use the same tag. */
+/* Tapping a notification opens the EXACT chat it came from
+   (data.url, validated by pushUrlFor — a group #g= or DM #d=
+   deep link): focus an existing app tab and navigate it there
+   (the hashchange handler opens the room), or open a new window
+   at that url. A notification with no usable url opens Home. */
 self.addEventListener('notificationclick', function (e) {
   if (e.notification && e.notification.close) e.notification.close();
-  pushCount = 0; pushGenericCount = 0;
-  setSwBadge(0);   /* opening the chat from a notification clears the icon badge too */
+  pushCount = 0; pushRoomCounts = {};
+  setSwBadge(0);
+  var d = (e.notification && e.notification.data) || {};
+  var url = pushUrlFor(d.g, d.url);
+  var target = self.location.origin + url;
   var open = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    list = list || [];
     for (var i = 0; i < list.length; i++) {
-      if (list[i].url && list[i].url.indexOf(self.location.origin) === 0) {
-        if (list[i].focus) return list[i].focus();
+      var c = list[i];
+      if (c && c.url && c.url.indexOf(self.location.origin) === 0) {
+        var nav = (c.url === target || !c.navigate)
+          ? Promise.resolve(c)
+          : c.navigate(target).catch(function () { return c; });
+        return nav.then(function (win) {
+          var w = win || c;
+          if (w && w.focus) return w.focus();
+          if (c.focus) return c.focus();
+        });
       }
     }
-    if (self.clients.openWindow) return self.clients.openWindow('/');
+    if (self.clients.openWindow) return self.clients.openWindow(url);
   });
   if (e.waitUntil) e.waitUntil(open);
+});
+
+/* The push service rotated/expired the subscription: re-subscribe
+   under the SAME (server) applicationServerKey and tell open
+   clients to re-register endpoint + room interest with the server.
+   With no client open, the next app open re-registers (the marker
+   endpoint will differ). */
+self.addEventListener('pushsubscriptionchange', function (e) {
+  var key = e && e.oldSubscription && e.oldSubscription.options
+    ? e.oldSubscription.options.applicationServerKey : null;
+  var work = Promise.resolve(null);
+  try {
+    if (key && self.registration && self.registration.pushManager) {
+      work = self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+        .catch(function () { return null; });
+    }
+  } catch (err) { work = Promise.resolve(null); }
+  var done = work.then(function () {
+    if (!self.clients || typeof self.clients.matchAll !== 'function') return;
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      (list || []).forEach(function (c) { try { c.postMessage({ type: 'gc-push-resubscribe' }); } catch (err) {} });
+    });
+  }).catch(function () {});
+  if (e && e.waitUntil) e.waitUntil(done);
 });
 
 /* Background Sync (round 4a): the page registers 'gc-outbox' when a
