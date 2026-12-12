@@ -230,7 +230,7 @@ async function main() {
     tag(/function serverLogin\(username, password\)/) &&
     tag(/function serverLogout\(\)/) &&
     tag(/function serverRenderAccount\(\)/) &&
-    tag(/function serverEnsurePushSub\(\)/) &&
+    tag(/function serverEnsurePushSub\(force\)/) && tag(/function serverPushRooms\(\)/) && tag(/function serverRemovePushSub\(endpoint\)/) &&
     tag(/function serverNoteLive\(\)/));
   check('sv0b the server leg is wired into both publish paths and the ingest latch',
     tag(/if\(serverOk && isNostrEligible\(m\)\) legs\.push\(serverPublishMessage\(m\)\)/) &&
@@ -731,6 +731,17 @@ async function main() {
     /'preview' => 'New message'/.test(API_PHP) && !/\$job\['preview'\]/.test(API_PHP) &&
     /GET_LOCK\('xg_cron'/.test(API_PHP) && /DELETE FROM push_subscriptions WHERE endpoint_hash/.test(API_PHP) &&
     /xg_push_endpoint_allowed\(\$endpoint\)/.test(WEBPUSH_PHP) && /CURLOPT_FOLLOWLOCATION, false/.test(WEBPUSH_PHP));
+  check('sv10k2 push rework: rooms[] authoritative interest + pubkey first-contact DM + oldEndpoint migration dedupe + unsubscribe + generic v2 url payload + endpoint dedupe in cron',
+    /\$body\['rooms'\]/.test(API_PHP) && /room NOT IN/.test(API_PHP) &&
+    /xg_table_has_column\('push_subscriptions', 'pubkey'\)/.test(API_PHP) &&
+    /LEFT\(ps\.pubkey, 24\) = \?/.test(API_PHP) && /oldEndpoint/.test(API_PHP) &&
+    /'push' && \$seg\(1\) === 'unsubscribe'/.test(API_PHP) &&
+    /'v' => 2/.test(API_PHP) && /'u' => \$url/.test(API_PHP) &&
+    /\/#d=' \. \$job\['sender_pubkey'\]/.test(API_PHP) && /\/#g=' \. \$room/.test(API_PHP) &&
+    /seenEp/.test(API_PHP) && /pubkey CHAR\(64\)/.test(SCHEMA) &&
+    (() => { try { const SP = readFileSync(new URL('../tools/server-api/schema-push.sql', import.meta.url), 'utf8');
+      return /ADD COLUMN pubkey CHAR\(64\)/.test(SP) && /idx_pubkey/.test(SP); } catch (e) { return false; } })() &&
+    !/vapidPriv/.test(HTML) && !/meta\.vapidPub/.test(HTML));
   check('sv10l unfurl endpoint: SSRF guards (scheme/port/userinfo/token/invite refusal, private-IP block, DNS pinning, redirect revalidation), caps, DOMDocument parse, re-hosted thumbnail, 7-day cache, 30/min/IP',
     /'unfurl'/.test(API_PHP) && /function xg_unfurl_url/.test(UNFURL_PHP) &&
     /CURLOPT_RESOLVE/.test(UNFURL_PHP) && /LIBXML_NONET/.test(UNFURL_PHP) &&
