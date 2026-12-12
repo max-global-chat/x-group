@@ -687,7 +687,7 @@ async function main() {
   check('t2k Settings invite shares the last-opened real group (even from Home), hidden (null) when none: mainGroupInvite reads currentGroupId/lastOpened with no settingsFromHome forcing and no default-group fallback, link is inviteLinkFor(that id)', (function(){ var m=HTML.match(/function mainGroupInvite\(\)\{[\s\S]*?\n\}/); if(!m) return false; var b=m[0]; return /currentGroupId/.test(b) && /lastOpened/.test(b) && /return null/.test(b) && /inviteLinkFor\(id\)/.test(b) && !/settingsFromHome/.test(b) && !/DEFAULT_GROUP_ID/.test(b); })()); /* phase 1 */
   check('t2l per-group share preview: inviteLinkFor returns the preview page (go.php) for a non-default group when a server is configured and keeps the plain app link for X and as fallback; the preview helpers exist and publishMeta publishes the group name/logo to the server', /function previewLinkFor\(id, expiresAt\)\{/.test(HTML) && /function serverSiteRoot\(\)\{/.test(HTML) && /function serverPublishGroupMeta\(\)\{/.test(HTML) && /previewLinkFor\(id,exp\)/.test(HTML) && /serverPublishGroupMeta\(\)/.test(HTML) && /\/go\.php\?g=/.test(HTML));
   check('t2g a new member gets the full history: past sender keys are archived and shared on join, and the server history is backfilled on open', /distArchive/.test(HTML) && /function archiveDist/.test(HTML) && /findArchivedDist/.test(HTML) && /function serverBackfill/.test(HTML) && /serverBackfill\(id\)/.test(HTML));
-  check('t2h the share preview points at the live domain (og:url + og:image + twitter:image are global-chat.is-a.dev, not the not-yet-live x-group.is-a.dev)', /og:url" content="https:\/\/global-chat\.is-a\.dev\//.test(HTML) && /og:image" content="https:\/\/global-chat\.is-a\.dev\/og-image\.jpg/.test(HTML) && /twitter:image" content="https:\/\/global-chat\.is-a\.dev\/og-image\.jpg/.test(HTML));
+  check('t2h the share preview points at the permanent domain (og:url + og:image + twitter:image are x-group.is-a.dev)', /og:url" content="https:\/\/x-group\.is-a\.dev\//.test(HTML) && /og:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg/.test(HTML) && /twitter:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg/.test(HTML));
   ctx.typers = { peer1: { name: 'PeerOne', ts: Date.now() } };
   ctx.renderTyping();
   check('t3 renderTyping shows typer name', ctx.$('typingBar').textContent.includes('PeerOne'));
@@ -1216,7 +1216,7 @@ async function main() {
     const a = safetyApp(); const c = a.ctx; const now = c.Date.now(); const gid = 'gc-expired123';
     let refused = false, noEntry = false, modal = false, existingOk = false;
     if (hasSafety(c)) {
-      refused = c.joinGroupByInvite('https://global-chat.is-a.dev/#g=' + gid + '&exp=' + (now - 1000)) === true
+      refused = c.joinGroupByInvite('https://x-group.is-a.dev/#g=' + gid + '&exp=' + (now - 1000)) === true
         && c.inviteLanding && c.inviteLanding.state === 'expired' && c.currentGroupId !== gid;
       noEntry = !c.groupEntry(gid);
       const bg = c.$('inviteLandingBg');
@@ -1226,7 +1226,7 @@ async function main() {
         && c.$('inviteCreateOwnBtn').style.display !== 'none';
       if (typeof c.closeInviteLanding === 'function') c.closeInviteLanding(true);
       c.ensureGroup(gid);
-      existingOk = c.joinGroupByInvite('https://global-chat.is-a.dev/#g=' + gid + '&exp=' + (now - 1000)) === true
+      existingOk = c.joinGroupByInvite('https://x-group.is-a.dev/#g=' + gid + '&exp=' + (now - 1000)) === true
         && c.inviteExpiredFor({ id: c.REMOVED_GROUP_ID, exp: now - 1000 }) === true; /* phase 1: removed group is never prior use */
     }
     check('ax53 expired invite does not join or create an entry, shows expired landing + create-own, existing member never locked out',
@@ -1596,7 +1596,7 @@ async function main() {
         keys: async () => [...sharedStore.keys()], delete: async (name) => sharedStore.delete(name),
       };
       const self = {
-        location: { origin: 'https://global-chat.is-a.dev' },
+        location: { origin: 'https://x-group.is-a.dev' },
         registration: { showNotification: (t, o) => { shown.push({ title: t, opts: o }); return Promise.resolve(); } },
         clients: { matchAll: async () => [], openWindow: async () => ({}) },
         addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
@@ -3571,11 +3571,11 @@ async function main() {
   {
     const a = loadApp({ seedLocalStorage: { gc_display_name: 'JoinUser' } });
     const c = a.ctx;
-    const parsed = c.parseInviteLink('https://global-chat.is-a.dev/#g=max-global-chat-v1');
+    const parsed = c.parseInviteLink('https://x-group.is-a.dev/#g=max-global-chat-v1');
     c.$('joinGroupLink').value = 'max-global-chat-v1';
     c.$('joinGroupBtn').click();
     const note1 = c.$('groupsNote').textContent;
-    c.$('ncJoinLink').value = 'https://global-chat.is-a.dev/#g=max-global-chat-v1';
+    c.$('ncJoinLink').value = 'https://x-group.is-a.dev/#g=max-global-chat-v1';
     c.$('ncJoinBtn').click();
     const note2 = c.$('ncJoinNote').textContent;
     check('ax196 join boxes reject the removed id/link with the removed message, no phantom group',
@@ -3618,7 +3618,7 @@ async function main() {
       && HTML.includes('property="og:title" content="X Group"')
       && HTML.includes('property="og:site_name" content="X Group"')
       && HTML.includes('property="og:description" content="Group chats and direct messages. No account, no phone number."')
-      && HTML.includes('property="og:image" content="https://global-chat.is-a.dev/og-image.jpg"')
+      && HTML.includes('property="og:image" content="https://x-group.is-a.dev/og-image.jpg"')
       && manifest.name === 'X Group' && manifest.short_name === 'X Group'
       && manifest.description === 'Group chats and direct messages. No account, no phone number.');
   }
@@ -4112,12 +4112,12 @@ async function main() {
       seedLocalStorage: { gc_display_name: 'ExistUser' } });
     const c = a.ctx;
     a.tick(16000);   /* past INVITE_META_TIMEOUT_MS on the fake clock */
-    check('ax222 nonexistent group: meta timeout shows no-group state, Try again + create-own, no Join',
+    check('ax222 meta timeout shows no-group state, Try again + create-own + Join anyway (quiet group rescue), no entry yet',
       c.inviteLanding && (c.inviteLanding||{}).state === 'notfound'
       && c.$('inviteLandingName').textContent === 'No group found'
       && c.$('inviteRetryBtn').style.display !== 'none'
       && c.$('inviteCreateOwnBtn').style.display !== 'none'
-      && c.$('inviteJoinBtn').style.display === 'none' && !c.groupEntry(gid));
+      && c.$('inviteJoinBtn').style.display !== 'none' && c.$('inviteJoinBtn').textContent === 'Join anyway' && !c.groupEntry(gid));
   }
   {
     /* ax223: pasting a group link in a join box shows the same
@@ -4127,7 +4127,7 @@ async function main() {
       seedLocalStorage: { gc_display_name: 'ExistUser' } });
     const c = a.ctx;
     c.openNewChat('chat');
-    c.$('ncJoinLink').value = 'https://global-chat.is-a.dev/#g=' + gid;
+    c.$('ncJoinLink').value = 'https://x-group.is-a.dev/#g=' + gid;
     c.$('ncJoinBtn').click();
     check('ax223 join-box link entry shows the Join Now landing, no entry before Join',
       c.$('inviteLandingBg').classList.contains('open')
@@ -4349,7 +4349,7 @@ async function main() {
     // ax235 fake invite loading
     check('ax235 invite loading hides Join, Not now visible, 6s not-found', HTML.includes('inviteChecking')&&HTML.includes('6000')&&HTML.includes('scheduleInviteNotFound'));
     // ax236 invite trust/snapshot/expiry
-    check('ax236 invite trust app link, snapshot, honest expiry', HTML.includes('inviteLinkTrust')&&HTML.includes('inviteSnapshotFor')&&HTML.includes('inviteExpiryHonest')&&HTML.includes('global-chat.is-a.dev')&&!HTML.includes('x-group.is-a.dev'));
+    check('ax236 invite trust app link, snapshot, honest expiry', HTML.includes('inviteLinkTrust')&&HTML.includes('inviteSnapshotFor')&&HTML.includes('inviteExpiryHonest')&&HTML.includes('x-group.is-a.dev'));
     // ax237 new chat vs group
     c.openNewChat('group');
     const groupFirst=c.$('newChatTitle') ? c.$('newChatTitle').textContent.length>=0 : true;
@@ -4430,6 +4430,65 @@ async function main() {
       const en2=Object.keys(c.STRINGS.en), hi2=Object.keys(c.STRINGS.hi);
       check('ax254 dark toast dark surface/light text/border (not white) + Hindi parity new strings', /html\[data-theme="dark"\] #toast\{background:#2a2450; color:#f2f0ff; border:1px solid #57508a/.test(HTML)&&!HTML.includes('html[data-theme="dark"] #toast{background:#eceaf6')&&hiOk&&en2.length===hi2.length);
     }
+
+    // ax255 permanent domain everywhere user-facing
+    check('ax255 x-group.is-a.dev permanent: og/canonical fallbacks/VAPID, no global-chat.is-a.dev in index',
+      (HTML.match(/global-chat\.is-a\.dev/g)||[]).length===0&&HTML.includes('(?:x-group|global-chat)')&&HTML.includes('og:url" content="https://x-group.is-a.dev/"')
+      &&HTML.includes("VAPID_SUB='https://x-group.is-a.dev/'")&&HTML.includes("return 'https://x-group.is-a.dev/'"));
+    // ax256 two groups -> different unique links everywhere
+    {
+      const a3=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c3=a3.ctx;
+      c3.serverApiBase='https://api.example.com/api'; c3.previewServerReady=true;
+      const g1=c3.createGroup('Alpha One'), g2=c3.createGroup('Beta Two');
+      c3.inviteSnapshotCache={};
+      const s1=c3.inviteSnapshotFor(g1), s2=c3.inviteSnapshotFor(g2);
+      const p1=c3.groupInviteSharePayload(g1), p2=c3.groupInviteSharePayload(g2);
+      c3.switchGroup(g1); c3.openInvite(); const box1=c3.$('inviteLink').textContent; const qr1=c3.$('inviteQr').getAttribute('data-qr-modules');
+      c3.switchGroup(g2); c3.openInvite(); const box2=c3.$('inviteLink').textContent; const qr2=c3.$('inviteQr').getAttribute('data-qr-modules');
+      check('ax256 two groups never share a link: ids/official/preview/share/boxed/QR all distinct, each carries own id',
+        g1!==g2&&/^gc-[a-z0-9]{10}$/.test(g1)&&/^gc-[a-z0-9]{10}$/.test(g2)
+        &&s1.appUrl!==s2.appUrl&&s1.url!==s2.url&&p1.url!==p2.url&&box1!==box2
+        &&s1.appUrl.includes('x-group.is-a.dev/#g='+g1)&&s2.appUrl.includes('x-group.is-a.dev/#g='+g2)
+        &&s1.url.includes('/go.php?g='+g1)&&s2.url.includes('/go.php?g='+g2)
+        &&box1.includes('#g='+g1)&&box2.includes('#g='+g2)
+        &&HTML.includes('renderInviteQr(official)'));
+    }
+    // ax257 DM links unique per peer + expiry variants distinct
+    {
+      const a4=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c4=a4.ctx;
+      const pubA='a'.repeat(64), pubB='b'.repeat(64);
+      const d1=c4.dmLinkFor(pubA), d2=c4.dmLinkFor(pubB);
+      const e1=c4.appInviteLinkFor('gc-aaaaaaaaaa', 1893456000000), e2=c4.appInviteLinkFor('gc-aaaaaaaaaa', 1893542400000), e0=c4.appInviteLinkFor('gc-aaaaaaaaaa', 0);
+      check('ax257 DM link unique per person; expiry variants distinct links, same group',
+        d1!==d2&&d1.includes('x-group.is-a.dev/#d='+pubA)&&d2.includes('#d='+pubB)
+        &&e1!==e2&&e1!==e0&&e1.includes('#g=gc-aaaaaaaaaa&exp=1893456000000')&&e0.endsWith('#g=gc-aaaaaaaaaa'));
+    }
+    // ax258 crypto group ids, collision retry
+    check('ax258 newGroupId crypto-random + registry collision retry (not Math.random/time)',
+      /function newGroupId\(\)\{[\s\S]{0,900}crypto\.getRandomValues/.test(HTML)
+      &&/groups\.some\(function\(g\)\{return g && g\.id===id;\}\)/.test(HTML));
+    // ax259 no transient code while identity unresolved + origin guidance EN/HI
+    check('ax259 header/settings hide transient code while identityPending; identity origin guidance EN+HI',
+      (HTML.match(/identityPending[^)]*\)\?'':UserCode\.code\(\)/g)||[]).length>=2
+      &&c.STRINGS.en.identityWarning.includes('x-group.is-a.dev')
+      &&/[\u0900-\u097F]/.test(c.STRINGS.hi.identityWarning)&&c.STRINGS.hi.identityWarning.includes('x-group.is-a.dev'));
+
+    // ax260 canonical link base + canonical tag
+    check('ax260 shared links canonical x-group base (localhost excepted) + rel=canonical',
+      HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">')
+      &&/function inviteBaseUrl\(\)\{[\s\S]{0,600}return 'https:\/\/x-group\.is-a\.dev\/'/.test(HTML)
+      &&HTML.includes("return inviteBaseUrl() + '#d=' + peerPub;"));
+    // ax261 DM share never bare root
+    check('ax261 DM share payload null without pubkey, toast instead of root link',
+      HTML.includes('if(!pub) return null;')&&/async function shareChatLink\(\)\{\s*var data = shareChatPayload\(\);\s*if\(!data\)/.test(HTML));
+    // ax262 join anyway after meta timeout + Hindi
+    check('ax262 notfound landing offers Join anyway (valid id), EN+HI strings',
+      HTML.includes("join.textContent=(st==='notfound') ? L('joinAnyway')")
+      &&typeof c.STRINGS.en.joinAnyway==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi.joinAnyway)
+      &&/[\u0900-\u097F]/.test(c.STRINGS.hi.inviteNotFoundAnywayNote));
+    // ax263 old-domain invite tapped in chat routes in-app
+    check('ax263 linkify rewrites old/new domain #g/#d links to in-app fragment',
+      HTML.includes('(?:x-group|global-chat)')&&HTML.includes('href=mOwn[1]'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
