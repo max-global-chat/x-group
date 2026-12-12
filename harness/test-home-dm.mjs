@@ -1575,7 +1575,7 @@ async function main() {
     const src = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     const handler = src.slice(src.indexOf("$('myPhotoInput').addEventListener('change'"));
     const block = handler.slice(0, handler.indexOf("this.value='';"));
-    return block.includes("showToast('That photo is too big") && block.includes("showToast('That photo could not be used") && !block.includes('alert(');
+    return block.includes("showToast(L('toastPhotoTooBig'))") && block.includes("showToast(L('toastPhotoUnusable'))") && !block.includes('alert(');
   })());
   // Cross-window sync: a group added in another window appears in
   // this window's home list via the storage event (no reload).
