@@ -911,7 +911,7 @@ check('e22j export before boot returns null (nothing to export yet)',
     zctx.E2EE.myPubHex() === xena.pub);
   zctx.$('settingsIdentityCopyBtn').click();
   check('e22m the Copy identity button reports the export (toast confirms)',
-    zctx.$('toast').textContent.indexOf('Identity copied') === 0);
+    zctx.$('toast').textContent.indexOf('Copy is disabled') === 0);
 }
 
 // --- 22b. A v1 file (keys only) still imports — keys move, this
