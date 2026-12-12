@@ -11,9 +11,9 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v10';
+var CACHE = 'x-group-v11';
 var SHARE_CACHE = 'gc-share-v1';
-var SHELL = [
+var SHELL_CRITICAL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
@@ -22,27 +22,24 @@ var SHELL = [
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon-180.png',
   '/icons/favicon-32.png',
-  /* Multi-group: the country-flag sprite (flags are SVG pictures,
-     never emoji — Windows Chrome renders flag emoji as letters). */
-  '/flags.svg',
-  /* E2EE: the Signal WASM module + its JS glue, so encryption works
-     offline too (the module script fetches them same-origin). */
-  '/signal_wasm.js',
-  '/signal_wasm_bg.wasm',
-  /* B-2: the vendored chat libraries, so the app still loads offline
-     after install even if the CDN is unreachable. */
   '/mqtt.min.js',
   '/nostr.bundle.js'
-  /* NOTE: /og-image.jpg is deliberately NOT precached (removed 2 Dec
-     2026): nothing in the app ever requests it — only the og meta
-     tags reference it, and crawlers do not run the service worker —
-     so precaching it was ~51 KB no client ever used. */
 ];
+var SHELL_OPTIONAL = [
+  '/flags.svg',
+  '/signal_wasm.js',
+  '/signal_wasm_bg.wasm'
+];
+var SHELL = SHELL_CRITICAL.concat(SHELL_OPTIONAL);
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+      /* Resilient precache: one missing optional file must not kill
+         the whole shell. Critical files are attempted individually
+         too; runtime fetch fills any gap on first use. */
+      return Promise.allSettled(SHELL.map(function (url) { return c.add(url); }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -114,7 +111,14 @@ self.addEventListener('fetch', function (e) {
   /* Versioned same-origin static assets (icons, manifest, flags, wasm): cache-first. */
   e.respondWith(
     caches.match(e.request).then(function (hit) {
-      return hit || fetch(e.request);
+      if (hit) return hit;
+      return fetch(e.request).then(function (r) {
+        if (r && r.ok) {
+          var copy = r.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        }
+        return r;
+      });
     })
   );
 });
