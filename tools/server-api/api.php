@@ -607,7 +607,7 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
     /* 2. Push. Nothing to do without the server VAPID key. */
     $vapidPub = isset($c['vapid_public']) ? (string)$c['vapid_public'] : '';
     $vapidPriv = isset($c['vapid_private']) ? (string)$c['vapid_private'] : '';
-    $vapidSub = isset($c['vapid_subject']) && $c['vapid_subject'] !== '' ? (string)$c['vapid_subject'] : 'https://global-chat.is-a.dev/';
+    $vapidSub = isset($c['vapid_subject']) && $c['vapid_subject'] !== '' ? (string)$c['vapid_subject'] : 'https://x-group.is-a.dev/';
     $sent = 0; $failed = 0; $dead = 0;
     if ($vapidPub !== '' && $vapidPriv !== '') {
         $deadline = time() + 50; /* stay well inside shared-hosting limits */
