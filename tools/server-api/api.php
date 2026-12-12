@@ -480,28 +480,35 @@ if ($method === 'GET' && $seg(0) === 'auth' && $seg(1) === 'me') {
 }
 
 /* ------------------------------------------------------------------ */
-/* POST /api/push/subscribe — store a Web Push subscription.
-   Body: {"endpoint": "...", "keys": {"p256dh": "...",
-          "auth": "..."}, "room": "...", "deviceId": "...?",
-          "token": "...?"}
-   The subscription is tied to the SERVER's VAPID key only
-   (GET /api/vapid) — the old group-meta VAPID keypair is
-   ignored server-side (audit #7: one VAPID identity).
-   Subscriptions are keyed (endpoint, room) once
-   schema-hardening.sql is imported, so one device can follow
-   many groups; before the import the legacy endpoint-only key
-   keeps the last room (old behaviour, no breakage).
+/* POST /api/push/subscribe — register ONE device subscription.
+   Body v2: {"v":2, "endpoint": "...", "keys": {"p256dh": "...",
+          "auth": "..."}, "rooms": ["gc-...", "dm-...", ...],
+          "pub": "<device Nostr pubkey hex>?", "deviceId": "...?",
+          "oldEndpoint": "...?", "token": "...?"}
+   Single server VAPID (GET /api/vapid): the browser holds one
+   subscription per registration, made under the server key for
+   ALL rooms — per-room group VAPID keys are ignored. `rooms` is
+   the device's authoritative interest list: rows for this
+   endpoint outside it are deleted (left/muted rooms stop waking
+   the device), each listed room is upserted — one row per
+   (endpoint, room), deduped by the unique key. An empty list
+   keeps one sentinel row (room='') carrying the pubkey, so a
+   first-contact DM can still reach a device in no room yet:
+   the cron matches DM jobs to subscriptions by pubkey.
+   `oldEndpoint` (a migrated legacy per-room subscription) has
+   every row deleted. Legacy body {room: "..."} still works as a
+   single-room upsert and never wipes other rooms.
    Endpoints are allowlisted to real push services and the keys
-   are shape-checked, so this endpoint + cron cannot be used as
-   an SSRF POST cannon. The token is optional and only links
-   the subscription to an account.                            */
+   shape-checked, so this endpoint + cron cannot be used as an
+   SSRF POST cannon. The pubkey column is feature-detected
+   (schema-push.sql); before that import, room interest works
+   and first-contact DM push simply does not.               */
 /* ------------------------------------------------------------------ */
 if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
     $body = xg_input();
     if (!xg_rate_limit('subscribe:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many subscriptions from this address');
     $endpoint = $body['endpoint'] ?? null;
     $keys = $body['keys'] ?? null;
-    $room = $body['room'] ?? null;
     if (!xg_push_endpoint_allowed($endpoint)) xg_error(400, 'bad_endpoint', 'endpoint is not a recognised push service');
     if (!xg_rate_limit('subscribe:endpoint:' . hash('sha256', $endpoint), 30, 60)) xg_error(429, 'rate_limited', 'too many subscriptions for this endpoint');
     if (!is_array($keys) || !is_string($keys['p256dh'] ?? null) || !is_string($keys['auth'] ?? null)) xg_error(400, 'bad_keys', 'keys.p256dh and keys.auth are required');
@@ -517,14 +524,70 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
     $auth = $b64url($keys['auth']);
     if ($p256 === null || strlen($p256) !== 65 || ord($p256[0]) !== 0x04) xg_error(400, 'bad_keys', 'keys.p256dh is not a P-256 public key');
     if ($auth === null || strlen($auth) < 16 || strlen($auth) > 64) xg_error(400, 'bad_keys', 'keys.auth is malformed');
-    if (!xg_valid_room($room)) xg_error(400, 'bad_room', 'room is missing or invalid');
+    $authoritative = isset($body['rooms']) && is_array($body['rooms']);
+    $rooms = array();
+    if ($authoritative) {
+        foreach ($body['rooms'] as $r) {
+            if (xg_valid_room($r) && $r !== 'max-global-chat-v1' && !in_array($r, $rooms, true)) $rooms[] = $r;
+            if (count($rooms) >= 100) break;
+        }
+    } else {
+        $room = $body['room'] ?? null;
+        if (!xg_valid_room($room) || $room === 'max-global-chat-v1') xg_error(400, 'bad_room', 'room is missing or invalid');
+        $rooms = array($room);
+    }
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId']) && preg_match('/^[A-Za-z0-9._-]{1,128}$/', $body['deviceId']) === 1) ? $body['deviceId'] : null;
+    $pub = (isset($body['pub']) && xg_valid_pubkey($body['pub'])) ? $body['pub'] : null;
     $acct = xg_token_account($body);
     $pdo = xg_db();
     $hash = hash('sha256', $endpoint);
-    $st = $pdo->prepare('INSERT INTO push_subscriptions (endpoint, endpoint_hash, p256dh, auth, room, device_id, account_id) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth), room = VALUES(room), device_id = VALUES(device_id), account_id = VALUES(account_id), last_used_at = NOW()');
-    $st->execute(array($endpoint, $hash, $keys['p256dh'], $keys['auth'], $room, $deviceId, $acct ? (int)$acct['id'] : null));
-    xg_json(array('ok' => true, 'room' => $room));
+    $hasPub = xg_table_has_column('push_subscriptions', 'pubkey');
+    /* Migration dedupe: a legacy subscription's rows all go. */
+    $oldEndpoint = $body['oldEndpoint'] ?? null;
+    if (is_string($oldEndpoint) && $oldEndpoint !== $endpoint && xg_push_endpoint_allowed($oldEndpoint)) {
+        $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
+        $del->execute(array(hash('sha256', $oldEndpoint)));
+    }
+    /* Muted rooms ride as '!room' marker rows: a muted DM must not
+       be woken via the pubkey first-contact match below. */
+    $mutedRooms = array();
+    if (isset($body['muted']) && is_array($body['muted'])) {
+        foreach ($body['muted'] as $r) {
+            if (xg_valid_room($r) && $r !== 'max-global-chat-v1' && !in_array($r, $rooms, true)) $mutedRooms[] = '!' . $r;
+            if (count($mutedRooms) >= 100) break;
+        }
+    }
+    $storeRooms = array_merge($rooms ? $rooms : array(''), $mutedRooms);   /* '' sentinel: pubkey-only device */
+    if ($authoritative) {
+        $ph = implode(',', array_fill(0, count($storeRooms), '?'));
+        $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ? AND room NOT IN (' . $ph . ')');
+        $del->execute(array_merge(array($hash), $storeRooms));
+    }
+    if ($hasPub) {
+        $st = $pdo->prepare('INSERT INTO push_subscriptions (endpoint, endpoint_hash, p256dh, auth, room, device_id, account_id, pubkey) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth), device_id = VALUES(device_id), account_id = VALUES(account_id), pubkey = VALUES(pubkey), last_used_at = NOW()');
+        foreach ($storeRooms as $r) $st->execute(array($endpoint, $hash, $keys['p256dh'], $keys['auth'], $r, $deviceId, $acct ? (int)$acct['id'] : null, $pub));
+    } else {
+        $st = $pdo->prepare('INSERT INTO push_subscriptions (endpoint, endpoint_hash, p256dh, auth, room, device_id, account_id) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth), room = VALUES(room), device_id = VALUES(device_id), account_id = VALUES(account_id), last_used_at = NOW()');
+        foreach ($storeRooms as $r) $st->execute(array($endpoint, $hash, $keys['p256dh'], $keys['auth'], $r, $deviceId, $acct ? (int)$acct['id'] : null));
+    }
+    xg_json(array('ok' => true, 'rooms' => count($rooms)));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/push/unsubscribe — notifications off on this device.
+   Body: {"endpoint": "..."}. Deletes every room row for the
+   endpoint (the endpoint itself is the capability, as with
+   subscribe). Rate-limited like subscribe.                    */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'unsubscribe') {
+    $body = xg_input();
+    if (!xg_rate_limit('unsubscribe:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $endpoint = $body['endpoint'] ?? null;
+    if (!xg_push_endpoint_allowed($endpoint)) xg_error(400, 'bad_endpoint', 'endpoint is not a recognised push service');
+    $pdo = xg_db();
+    $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
+    $del->execute(array(hash('sha256', $endpoint)));
+    xg_json(array('ok' => true, 'removed' => (int)$del->rowCount()));
 }
 
 /* ------------------------------------------------------------------ */
@@ -635,16 +698,56 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                 }
                 $nameCache[$room] = $title;
             }
-            $payload = json_encode(array('from' => 'X Group', 'preview' => 'New message', 'g' => $room, 't' => $nameCache[$room]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            $st2 = $pdo->prepare('SELECT id, endpoint, endpoint_hash, p256dh, auth, device_id FROM push_subscriptions WHERE room = ?');
-            $st2->execute(array($room));
-            $subs = $st2->fetchAll();
+            /* Generic payload v2: room hint + exact-chat url only.
+               from/preview stay generic for older workers; no
+               sender name or message text ever leaves via push.
+               DM url names the sender's pubkey (#d=) so the tap
+               opens that exact DM, first contact included. */
+            $url = '/';
+            if (xg_is_dm_room($room)) {
+                if (xg_valid_pubkey($job['sender_pubkey'] ?? null)) $url = '/#d=' . $job['sender_pubkey'];
+            } elseif (preg_match('/^gc-[a-z0-9]{10}$/', $room) === 1) {
+                $url = '/#g=' . $room;
+            }
+            $payload = json_encode(array('v' => 2, 'from' => 'X Group', 'preview' => 'New message', 'g' => $room, 't' => $nameCache[$room], 'u' => $url), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            /* Recipients: subscriptions registered for this room,
+               plus — for a DM — the recipient device matched by
+               pubkey (first contact: the DM is not in their room
+               list yet). The DM room id is dm-<24hex>-<24hex> of
+               the two sorted pubkeys, so the recipient half is
+               the one that is not the sender's. */
+            $hasPub = xg_table_has_column('push_subscriptions', 'pubkey');
+            $subs = array();
+            if ($hasPub && xg_is_dm_room($room) && xg_valid_pubkey($job['sender_pubkey'] ?? null)) {
+                $halves = explode('-', substr($room, 3));
+                $senderHalf = substr($job['sender_pubkey'], 0, 24);
+                $rcptHalf = ($halves[0] === $senderHalf) ? $halves[1] : (($halves[1] === $senderHalf) ? $halves[0] : null);
+                if ($rcptHalf !== null) {
+                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+                    $st2->execute(array($room, $rcptHalf, '!' . $room));
+                    $subs = $st2->fetchAll();
+                }
+            }
+            if (!$subs) {
+                $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+                $st2->execute(array($room, '!' . $room));
+                $subs = $st2->fetchAll();
+            }
+            /* Dedupe: one device = one endpoint, however many of
+               its room/pubkey rows matched this job. */
+            $seenEp = array(); $deduped = array();
+            foreach ($subs as $sub) {
+                if (isset($seenEp[$sub['endpoint_hash']])) continue;
+                $seenEp[$sub['endpoint_hash']] = true; $deduped[] = $sub;
+            }
+            $subs = $deduped;
             $jobOk = true;
             $budgetHit = false;
             foreach ($subs as $sub) {
                 /* Never push a message back to the device that
                    sent it — the sender already sees it. */
                 if ($job['sender_device_id'] !== null && $job['sender_device_id'] !== '' && $sub['device_id'] !== null && $sub['device_id'] === $job['sender_device_id']) continue;
+                if (!empty($sub['pubkey']) && !empty($job['sender_pubkey']) && $sub['pubkey'] === $job['sender_pubkey']) continue;
                 if ($sendBudget <= 0 || time() >= $deadline) { $budgetHit = true; break; }
                 $sendBudget--;
                 $code = wp_send($sub['endpoint'], $sub['p256dh'], $sub['auth'], $payload, $vapidPriv, $vapidSub);
