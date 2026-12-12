@@ -153,10 +153,10 @@ async function main() {
   const flagApp = loadApp();
   const flctx = flagApp.ctx;
   flctx.myCountry = ''; flctx.countryManual = false; flctx.countrySource = '';
-  flctx.fetch = jsonFetch({ 'ipwho.is': { country_code: 'IN' }, 'ipapi.co': { country_code: 'DE' } });
+  flctx.Intl = { DateTimeFormat: function () { return { resolvedOptions: function () { return { timeZone: 'Asia/Kolkata' }; } }; } };
   await flctx.detectCountry();
   await flagApp.flush();
-  check('g1 ipwho.is success detects the country (in)', flctx.myCountry === 'in' && flctx.countrySource === 'ip');
+  check('g1 timezone-only country detection, no IP lookup (in)', flctx.myCountry === 'in' && flctx.countrySource === 'tz');
 
   const flagApp2 = loadApp();
   const fl2 = flagApp2.ctx;
@@ -164,7 +164,7 @@ async function main() {
   fl2.fetch = jsonFetch({ 'ipwho.is': new Error('down'), 'ipapi.co': { country_code: 'DE' } });
   await fl2.detectCountry();
   await flagApp2.flush();
-  check('g2 ipwho.is failing falls back to ipapi.co (de)', fl2.myCountry === 'de' && fl2.countrySource === 'ip');
+  check('g2 no IP lookup fallback; timezone country only', fl2.countrySource !== 'ip');
 
   const flagApp3 = loadApp();
   const fl3 = flagApp3.ctx;
