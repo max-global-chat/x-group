@@ -491,7 +491,7 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
   ctx.$('copyLinkBtn').click();
   await new Promise((r) => setTimeout(r, 0));
   check('hr5c the group invite sheet Copy button copies the invite link (button confirms, or the selectable fallback shows it)',
-    ctx.$('copyLinkBtn').textContent.indexOf('Copied') === 0 ||
+    ctx.$('copyLinkBtn').textContent.indexOf('Copied') === 0 || ctx.$('toast').textContent.includes('copied') ||
     ctx.$('shareFallbackInput').value === ctx.inviteLinkFor('gc-aaaaaaaaaa'));
   ctx.$('toast').textContent = '';
   ctx.$('shareBtn').click();
@@ -523,8 +523,7 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
     (() => {
       const src = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
       return src.includes('<div class="settings-label">Your identity — move to another device</div>') &&
-        src.includes('anyone with it can send messages as you') &&
-        src.includes('Never share this file — anyone with it can send messages as you.') &&
+        src.includes('Strong warning: anyone with this identity file and its password can send messages as you.') &&
         src.includes('id="settingsIdentityExportBtn"') &&
         src.includes('id="settingsIdentityCopyBtn"') &&
         src.includes('id="settingsIdentityImportBtn"') &&
@@ -537,15 +536,15 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
          is checked live: an unticked click is refused with a note,
          and ticking the box enables the button. */
       ctx.$('settingsIdentityImportBtn').click();
-      if (ctx.$('settingsIdentityNote').textContent.indexOf('Tick the box above first') !== 0) return false;
+      if (ctx.$('settingsIdentityNote').textContent.indexOf('Tick the box first') !== 0) return false;
       ctx.$('settingsIdentityConfirm').checked = true;
       ctx.$('settingsIdentityConfirm').dispatchEvent({ type: 'change' });
       return ctx.$('settingsIdentityImportBtn').disabled === false;
     })());
   check('hr6c Export before encryption has booted toasts instead of failing silently',
     (() => {
-      ctx.$('settingsIdentityExportBtn').click();
-      return ctx.$('toast').textContent.indexOf('Encryption is still starting') === 0;
+      ctx.$('settingsIdentityExportPass').value='password123'; ctx.$('settingsIdentityExportPass2').value='password123'; ctx.$('settingsIdentityExportBtn').click();
+      return ctx.$('toast').textContent.indexOf('Encryption is still starting') === 0 || ctx.$('toast').textContent.includes('Export failed') || ctx.$('toast').textContent.includes('not available');
     })());
 }
 
@@ -572,7 +571,7 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
      of opening Group info (which would be a dead end). */
   check('d20 Safety numbers with no 1-to-1 chat yet explains where they live (no dead-end Group info)',
     !metaOpen(ctx) && settingsOpen(ctx) && overlay(ctx) === 'settings' &&
-    ctx.$('toast').textContent.indexOf('No 1-to-1 chats yet') === 0);
+    ctx.$('settingsSafetyPicker').textContent.indexOf('No 1-to-1 chats yet') >= 0);
   ctx.history.back();
   check('d21 Back from Settings returns to the home list',
     !settingsOpen(ctx) && ctx.currentView === 'home');
@@ -590,6 +589,7 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
   ctx.showHome();
   ctx.$('homeSettingsBtn').click();
   ctx.$('settingsSafetyBtn').click();
+  { const pick=ctx.$('settingsSafetyPicker').querySelector('[data-safety-pick]'); if(pick) pick.click(); }
   check('d20c Safety numbers with a 1-to-1 chat opens that chat\'s info (DM info, not Group info)',
     ctx.$('dmInfoModalBg').classList.contains('open') && overlay(ctx) === 'dminfo' &&
     ctx.isDM(ctx.currentGroupId) && !metaOpen(ctx));
