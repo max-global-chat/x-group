@@ -3808,7 +3808,7 @@ async function main() {
     const refused = await c.inviteMembersToGroup([{ peerId: '', peerPub: 'ab'.repeat(32) }], gid);
     check('ax208 Group info Add people: admin gets ID picker + member picker, non-admin invite link only, invite refused',
       adminHtml.includes('apFindById') && adminHtml.includes('apMemberList') && adminHtml.includes('#g=' + gid)
-      && memberHtml.includes('#g=' + gid) && memberHtml.includes('Copy invite link')
+      && memberHtml.includes('#g=' + gid) && memberHtml.includes('Copy official link')
       && !memberHtml.includes('apFindById') && !memberHtml.includes('apMemberList')
       && !memberHtml.includes('data-pick-pub') && refused === 0);
   }
@@ -4396,6 +4396,40 @@ async function main() {
     const off=c.directoryEnabled()===false&&c.directoryChoiceMade()===true;
     c.chooseDirectoryListing(true);
     check('ax248 directory first-run choice records opt-out/opt-in', off&&c.directoryEnabled()===true);
+    // ax249 FAB docked in flow, never over chat time
+    check('ax249 FAB docked in-flow at Home foot, list padding shrunk, time nowrap', /#homeFab\{position:relative;[^}]*align-self:flex-end[^}]*margin:8px 16px/.test(HTML)&&/#homeList\{padding-bottom:12px/.test(HTML)&&/\.chat-row \.chat-time,[^}]*white-space:nowrap/.test(HTML));
+    // ax250 official boxed link, preview secondary, copy official, share preview
+    {
+      const a2=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c2=a2.ctx; c2.ensureGroup('gc-aaaaaaaaaa','Alpha'); c2.switchGroup('gc-aaaaaaaaaa');
+      c2.serverApiBase='https://api.example.com/api'; c2.previewServerReady=true; c2.inviteSnapshotCache={};
+      c2.openInvite();
+      const boxed=c2.$('inviteLink').textContent, pv=c2.$('invitePreviewLink').textContent;
+      const payload=c2.groupInviteSharePayload(c2.currentGroupId, c2.groupName);
+      c2.renderAddPeople();
+      const ap=c2.$('addPeopleSection').innerHTML;
+      check('ax250 boxed official #g= link prominent, go.php preview secondary/explained, copy official, Share (with preview), share-text preview, QR official',
+        boxed.includes('#g=')&&!boxed.includes('go.php')&&c2.$('inviteOfficialLabel').textContent==='Official invite link'
+        &&pv.includes('/go.php?g=')&&c2.$('invitePreviewNote').textContent.includes('Preview link for sharing')
+        &&c2.$('invitePreviewWrap').style.display!=='none'
+        &&c2.$('copyLinkBtn').textContent==='Copy official link'&&c2.inviteUrl()===boxed
+        &&c2.$('shareBtn').textContent==='Share (with preview)'&&payload.url.includes('/go.php?g=')&&payload.appUrl===boxed
+        &&c2.$('shareText').textContent.includes('/go.php?g=')
+        &&HTML.includes('renderInviteQr(official)')
+        &&ap.includes('Official invite link')&&ap.includes(boxed)&&ap.includes('/go.php?g=')&&ap.includes('Copy official link')&&ap.includes('Share (with preview)'));
+    }
+    // ax251 Find button cannot crush
+    check('ax251 Find-by-ID row input shrinks, Find/Cancel flex 0 0 auto min-width nowrap', c.findByIdHtml('nc').includes('class="find-id-row"')&&/\.find-id-row input\{flex:1 1 auto; min-width:0/.test(HTML)&&/\.find-id-row \.btn\{flex:0 0 auto; min-width:76px; white-space:nowrap; overflow-wrap:normal/.test(HTML));
+    // ax252 switch label nowrap (mute O/ff)
+    check('ax252 switch + label nowrap, no anywhere-wrap', /\.switch-btn\{flex:0 0 auto !important;[^}]*white-space:nowrap; overflow-wrap:normal/.test(HTML)&&/\.switch-label\{white-space:nowrap; overflow-wrap:normal/.test(HTML));
+    // ax253 settings switch hugs content
+    check('ax253 settings switch constrained to content, no flex:1 stretch', /\.settings-row \.switch-btn,\.settings-toggle-btn\{flex:0 0 auto; min-width:0; width:auto;\}/.test(HTML));
+    // ax254 dark toast themed + Hindi parity for new invite strings
+    {
+      const keys=['officialInviteLink','copyOfficialLink','shareWithPreview','previewLinkNote','shareTextPreviewNote','shareTextNote'];
+      const hiOk=keys.every(k=>typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]));
+      const en2=Object.keys(c.STRINGS.en), hi2=Object.keys(c.STRINGS.hi);
+      check('ax254 dark toast dark surface/light text/border (not white) + Hindi parity new strings', /html\[data-theme="dark"\] #toast\{background:#2a2450; color:#f2f0ff; border:1px solid #57508a/.test(HTML)&&!HTML.includes('html[data-theme="dark"] #toast{background:#eceaf6')&&hiOk&&en2.length===hi2.length);
+    }
   }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
