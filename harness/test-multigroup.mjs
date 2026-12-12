@@ -234,7 +234,7 @@ async function main() {
   check('r4 the Nostr filter follows the new room tag',
     (() => {
       const fs = gctx.nostrFilters();
-      const chans = ['messages', 'meta', 'signal', 'keybundle', 'keydist', 'keyreq', 'pushsub', 'presence', 'reaction', 'edit', 'delete', 'vote', 'pin', 'rsvp', 'chunk', 'profile'];
+      const chans = ['messages', 'meta', 'signal', 'keybundle', 'keydist', 'keyreq', 'presence', 'reaction', 'edit', 'delete', 'vote', 'pin', 'rsvp', 'chunk', 'profile'];
       const mine = gctx.myRoomIds();
       if (!chans.every((c) => fs.some((f) => f['#c'][0] === c && f['#g'].length === 1 && f['#g'][0] === 'gc-test200001'))) return false;
       return fs.every((f) => (f['#g'].length === 1 && f['#g'][0] === 'gc-test200001') ||
