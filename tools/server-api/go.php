@@ -23,7 +23,7 @@
  * lands in the app at https://<app-domain>/#g=<roomId>.
  *
  * The app domain is FINAL (owner decision 12 Dec 2026):
- * global-chat.is-a.dev, permanently. Do not change it.
+ * x-group.is-a.dev, permanently. Do not change it.
  *
  * Hardening (audit #8, 12 Dec 2026):
  *  - DM rooms never get a preview page.
@@ -40,7 +40,7 @@
  * links may still be floating around, so they must not preview
  * as a live group: go.php?g=max-global-chat-v1 serves og tags
  * naming only the app ("X Group", no group image) and redirects
- * to https://global-chat.is-a.dev/#g=max-global-chat-v1 — the
+ * to https://x-group.is-a.dev/#g=max-global-chat-v1 — the
  * hash form, NOT the bare app root, so the app itself can show
  * its "this group was removed" screen for that room instead of
  * silently landing the visitor on the home list. Every other
@@ -48,8 +48,8 @@
  */
 require_once __DIR__ . '/api/lib.php';
 
-define('XG_APP_DOMAIN', 'https://global-chat.is-a.dev');
-define('XG_DEFAULT_OG_IMAGE', 'https://global-chat.is-a.dev/og-image.jpg');
+define('XG_APP_DOMAIN', 'https://x-group.is-a.dev');
+define('XG_DEFAULT_OG_IMAGE', 'https://x-group.is-a.dev/og-image.jpg');
 
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
