@@ -1572,17 +1572,14 @@ async function main() {
   }
   {
     const a = r3App(); const c = a.ctx;
-    const store = {};
-    let ingress = false;
+    let dropped = false;
     if (hasR3(c)) {
-      ingress = c.ingressSubInto(store, {
-        id: 'peer9', ts: c.Date.now(), muted: true, alertWake: true,
-        sub: { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } },
-      }) === true && store.peer9.muted === true && store.peer9.alertWake === true;
+      c.Push.ingressSub({ id: 'peer9', ts: c.Date.now(), muted: true, alertWake: true,
+        sub: { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } } });
+      dropped = Object.keys(c.pushSubs).length === 0 && typeof c.ingressSubInto === 'undefined';
     }
-    check('ax74 muted alert-wake subscriptions are kept; fan-out wakes them and payload carries sender id for blocked checks',
-      hasR3(c) && ingress && HTML.includes('alertWakeNow') && HTML.includes('s.muted && !s.alertWake')
-      && HTML.includes("fromId:(m && m.fromId)||''") && HTML.includes('alerts:alerts'));
+    check('ax74 legacy peer subscriptions are dropped (single server subscription); alert rules still post to own SW',
+      hasR3(c) && dropped && HTML.includes('alerts:alerts') && !HTML.includes('alertWakeNow'));
   }
   {
     const makeR3SW = (sharedStore) => {
@@ -1610,40 +1607,28 @@ async function main() {
       for (const fn of (sw.listeners[type] || [])) fn(ev);
       await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
     };
-    const pushEv = (over) => ({ data: { json: () => ({ g: 'max-global-chat-v1', t: 'X', from: 'Peer', fromId: 'peer1', preview: 'hello', ...over }) }, waitUntil: () => {} });
+    const pushEv = (over) => ({ data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa', ...over }) }, waitUntil: () => {} });
     const fmtHM = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     const shared = new Map();
     const sw = makeR3SW(shared);
-    await fireR3SW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['max-global-chat-v1'], muted: ['max-global-chat-v1'],
+    await fireR3SW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], muted: ['gc-aaaaaaaaaa'],
       alerts: { words: ['urgent'], quietEnabled: false, quietStart: '22:00', quietEnd: '07:00', quietExceptions: true, name: 'TestUser', blockedIds: ['bad1'], blockedNames: ['Bad'] } } });
-    await fireR3SW(sw, 'push', pushEv({ preview: 'hello' }));
-    const mutedPlainDropped = sw.shown.length === 0;
-    await fireR3SW(sw, 'push', pushEv({ preview: 'urgent now' }));
-    const mutedKeywordShown = sw.shown.length === 1 && sw.shown[0].opts.body.startsWith('Keyword alert:')
-      && sw.shown[0].opts.tag === 'gc-keyword-alert';
-    await fireR3SW(sw, 'push', pushEv({ from: 'Bad', fromId: 'bad1', preview: 'urgent now' }));
-    await fireR3SW(sw, 'push', pushEv({ from: 'Bad', fromId: 'peer2', preview: 'urgent now' }));
-    await fireR3SW(sw, 'push', pushEv({ preview: 'Hidden by group filter' }));
-    check('ax75 service worker: muted keyword push alerts labelled; plain muted, blocked and hidden pushes do not',
-      mutedPlainDropped && mutedKeywordShown && sw.shown.length === 1);
+    await fireR3SW(sw, 'push', pushEv({ preview: 'urgent secret' }));
+    check('ax75 service worker: muted room push dropped; generic payload preview never shown',
+      sw.shown.length === 0);
     const nowReal = new Date();
     const quietAlerts = { words: ['urgent'], quietEnabled: true,
       quietStart: fmtHM(new Date(nowReal.getTime() - 60 * 60000)), quietEnd: fmtHM(new Date(nowReal.getTime() + 60 * 60000)),
       quietExceptions: true, name: 'TestUser', blockedIds: [], blockedNames: [] };
     const shared2 = new Map();
     const swq = makeR3SW(shared2);
-    await fireR3SW(swq, 'message', { data: { type: 'gc-rooms', rooms: ['max-global-chat-v1'], muted: [], alerts: quietAlerts } });
-    await fireR3SW(swq, 'push', pushEv({ preview: 'hello' }));
-    await fireR3SW(swq, 'push', pushEv({ preview: '@TestUser hi' }));
-    await fireR3SW(swq, 'push', pushEv({ preview: 'urgent now' }));
-    const quietOk = swq.shown.length === 2 && swq.shown[1].opts.body.startsWith('Keyword alert:');
-    await fireR3SW(swq, 'message', { data: { type: 'gc-rooms', rooms: ['max-global-chat-v1'], muted: [], alerts: { ...quietAlerts, quietExceptions: false } } });
-    await fireR3SW(swq, 'push', pushEv({ preview: 'urgent now' }));
-    const exceptionsOff = swq.shown.length === 2;
+    await fireR3SW(swq, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], muted: [], alerts: quietAlerts } });
+    await fireR3SW(swq, 'push', pushEv({ preview: 'urgent secret' }));
+    const quietDropped = swq.shown.length === 0;
     const swRestart = makeR3SW(shared2);
-    await fireR3SW(swRestart, 'push', pushEv({ preview: 'urgent after restart' }));
-    check('ax76 service worker quiet hours allow keyword/mention exceptions, honour exceptions-off, and persist across restart',
-      quietOk && exceptionsOff && swRestart.shown.length === 0);
+    await fireR3SW(swRestart, 'push', pushEv({}));
+    check('ax76 service worker quiet hours drop generic pushes (no keyword exception possible) and persist across restart',
+      quietDropped && swRestart.shown.length === 0);
   }
   {
     const a = r3App(); const c = a.ctx;
@@ -3214,7 +3199,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v12, share cache preserved on activate',
-    SW_SRC.includes("x-group-v12") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v13") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4379,7 +4364,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v12', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v12')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v13', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v13')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -4432,9 +4417,9 @@ async function main() {
     }
 
     // ax255 permanent domain everywhere user-facing
-    check('ax255 x-group.is-a.dev permanent: og/canonical fallbacks/VAPID, no global-chat.is-a.dev in index',
+    check('ax255 x-group.is-a.dev permanent: og/canonical fallbacks, server VAPID only, no global-chat.is-a.dev in index',
       (HTML.match(/global-chat\.is-a\.dev/g)||[]).length===0&&HTML.includes('(?:x-group|global-chat)')&&HTML.includes('og:url" content="https://x-group.is-a.dev/"')
-      &&HTML.includes("VAPID_SUB='https://x-group.is-a.dev/'")&&HTML.includes("return 'https://x-group.is-a.dev/'"));
+      &&HTML.includes("serverFetch('/vapid'")&&HTML.includes("return 'https://x-group.is-a.dev/'"));
     // ax256 two groups -> different unique links everywhere
     {
       const a3=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c3=a3.ctx;
@@ -5318,6 +5303,641 @@ async function main() {
         && HTML.includes('@media (max-width:380px){ .attach-preview-media{max-height:44dvh;}');
       check('ax299 Hindi parity + Hindi preview/upload render; dark/mobile theme-var CSS for preview/broken surfaces',
         parity && hindiPreview && hindiUpload && css);
+    }
+
+    /* ---- group topics / sub-rooms (ax300-ax305) ---- */
+    // ax300 create via modal (name+icon): own gc- id/link, parent registry
+    // meta, topic meta parent pointer + inherited admins, parent+back bar,
+    // separate messages, info section lists it with share/archive/delete
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const out=[]; c.publish=(topic,obj)=>{ out.push({topic,obj}); return true; };
+      c.nostrPublish=()=>Promise.resolve(true);
+      const gid=c.createGroup('Family','');
+      c.admins=[{id:c.myId,name:'Me'},{id:'admin2',name:'AdminTwo'}];
+      c.messages.push(textMsg(c,'parent1','parent hello')); c.saveHistory();
+      c.openCreateTopicModal();
+      const modalOpen=c.$('topicModalBg').classList.contains('open')
+        && c.$('topicIconPicker').querySelectorAll('[data-topic-icon]').length===12;
+      c.$('topicIconPicker').dispatch('click',{target:c.$('topicIconPicker').querySelector('[data-topic-icon="📚"]')});
+      c.$('topicNameInput').value='Photos';
+      c.$('topicCreateBtn').click();
+      const tid=c.currentGroupId;
+      const created=modalOpen && tid!==gid && c.validGroupId(tid) && c.groupName==='Photos'
+        && c.topicParent && c.topicParent.id===gid && c.topicParent.icon==='📚'
+        && c.admins.some(x=>x.id===c.myId) && c.admins.some(x=>x.id==='admin2')
+        && c.e2eeOn===true && !c.$('topicModalBg').classList.contains('open');
+      const parentMeta=out.map(x=>x.obj).filter(o=>o && Array.isArray(o.topics) && o.topics.length).pop();
+      const topicMeta=out.map(x=>x.obj).filter(o=>o && o.parent && o.parent.id===gid).pop();
+      const metas=!!parentMeta && parentMeta.topics[0].id===tid && parentMeta.topics[0].icon==='📚'
+        && parentMeta.topicsBy===c.myId && !!topicMeta && topicMeta.name==='Photos'
+        && topicMeta.admins.some(x=>x.id==='admin2');
+      const link=c.appInviteLinkFor(tid,0);
+      const ownLink=link.includes('#g='+tid) && link!==c.appInviteLinkFor(gid,0);
+      const shared=await c.shareTopicLink(tid);
+      const shareOk=shared===true && a.clipboardCalls.some(x=>x.includes('#g='+tid));
+      const bar=c.$('topicBar');
+      const barOk=bar.classList.contains('open') && bar.textContent.includes('Topic in Family')
+        && !!bar.querySelector('[data-topic-parent]') && bar.textContent.includes('General')
+        && bar.textContent.includes('Photos');
+      const separate=!c.messages.some(m=>m.id==='parent1')
+        && (a.ls('gc_msgs_v1:'+gid)||'').includes('parent1');
+      bar.dispatch('click',{target:bar.querySelector('[data-topic-parent]')});
+      const back=c.currentGroupId===gid && c.groupTopics.length===1 && c.groupTopics[0].id===tid
+        && c.$('topicBar').textContent.includes('Photos');
+      c.openMeta();
+      const info=c.$('topicsSection');
+      const infoOk=info.textContent.includes('Photos') && info.textContent.includes('1 of 20 topics')
+        && !!info.querySelector('[data-topic-open="'+tid+'"]')
+        && !!info.querySelector('[data-topic-share="'+tid+'"]')
+        && !!info.querySelector('[data-topic-archive="'+tid+'"]')
+        && !!info.querySelector('[data-topic-delete="'+tid+'"]');
+      check('ax300 create topic via modal (name+icon): own id/link, parent registry + topic parent meta, inherited admins, parent/back bar, separate messages, info list',
+        created && metas && ownLink && shareOk && barOk && separate && back && infoOk);
+    }
+    // ax301 registry sync gates: member additions-only, admin archive,
+    // no-proof/stale/missing-field rejected, sanitize+cap, background merge
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const gid='gc-aaaaaaaaaa'; c.ensureGroup(gid,'Family'); c.switchGroup(gid);
+      const now=c.Date.now();
+      c.admins=[{id:'admin1',name:'Admin'}]; c.lastAdminsTs=now; c.lastAdminsBy='admin1';
+      const proof300=(actor,room,clocks)=>({ _actorEv:{ pubkey:'00'.repeat(32), sig:'00'.repeat(64),
+        content:JSON.stringify({type:'meta-actor',room,deviceId:actor,...clocks}) } });
+      const base={name:'Family',logo:'',ts:now,nameTs:now,logoTs:now,admins:c.admins,adminsTs:now,adminsBy:'admin1'};
+      const t1={id:'gc-topic00001',name:'Photos',icon:'📚',createdBy:'peer1',createdAt:now,archived:false,archivedAt:0};
+      c.applyMeta({...base,ts:now+1000,topics:[t1],topicsTs:now+1000,topicsBy:'peer1',
+        ...proof300('peer1',gid,{topicsTs:now+1000})});
+      const memberAdd=c.groupTopics.length===1 && c.groupEntry(t1.id)
+        && c.groupEntry(t1.id).parentId===gid;
+      c.applyMeta({...base,ts:now+2000,topics:[{...t1,archived:true,archivedAt:now+2000}],topicsTs:now+2000,topicsBy:'peer1',
+        ...proof300('peer1',gid,{topicsTs:now+2000})});
+      const memberArchiveRejected=c.groupTopics[0].archived===false;
+      c.applyMeta({...base,ts:now+3000,topics:[],topicsTs:now+3000,topicsBy:'peer1',
+        ...proof300('peer1',gid,{topicsTs:now+3000})});
+      const memberDeleteRejected=c.groupTopics.length===1;
+      c.applyMeta({...base,ts:now+4000,topics:[{...t1,archived:true,archivedAt:now+4000}],topicsTs:now+4000,topicsBy:'admin1'});
+      const noProofRejected=c.groupTopics[0].archived===false;
+      c.applyMeta({...base,ts:now+5000,topics:[{...t1,archived:true,archivedAt:now+5000}],topicsTs:now+5000,topicsBy:'admin1',
+        ...proof300('admin1',gid,{topicsTs:now+5000})});
+      const adminArchive=c.groupTopics[0].archived===true;
+      c.applyMeta({...base,ts:now+6000,topics:[t1],topicsTs:now+4500,topicsBy:'admin1',
+        ...proof300('admin1',gid,{topicsTs:now+4500})});
+      const staleRejected=c.groupTopics[0].archived===true;
+      c.applyMeta({...base,ts:now+7000});
+      const missingFieldKept=c.groupTopics.length===1 && c.groupTopics[0].archived===true;
+      const many=Array.from({length:25},(_,i)=>({id:'gc-top'+String(i).padStart(7,'0'),name:'T'+i,icon:'<x>',createdBy:'peer1',createdAt:now+i}));
+      many.push({...t1}); many.push({id:gid,name:'Self',createdBy:'peer1',createdAt:now});
+      const cleaned=c.cleanTopicList(many,gid);
+      const sanitize=cleaned.length===20 && cleaned.every(t=>c.TOPIC_ICONS.includes(t.icon));
+      const bg='gc-bbbbbbbbbb'; c.ensureGroup(bg,'Bg');
+      const t2={id:'gc-topic00002',name:'Docs',icon:'📌',createdBy:'peer2',createdAt:now,archived:false,archivedAt:0};
+      c.mergeSavedMeta(bg,{name:'Bg',logo:'',ts:now,admins:[{id:'admin1',name:'Admin'}],adminsTs:now,adminsBy:'admin1',
+        topics:[t2],topicsTs:now,topicsBy:'peer2',...proof300('peer2',bg,{adminsTs:now,topicsTs:now})});
+      const bgMerged=c.topicsForRoom(bg).length===1 && c.groupEntry(t2.id)
+        && c.groupEntry(t2.id).parentId===bg;
+      c.mergeSavedMeta(bg,{name:'Bg',logo:'',ts:now+1000,admins:[{id:'admin1',name:'Admin'}],adminsTs:now,adminsBy:'admin1',
+        topics:[],topicsTs:now+1000,topicsBy:'peer2',...proof300('peer2',bg,{adminsTs:now,topicsTs:now+1000})});
+      const bgDeleteRejected=c.topicsForRoom(bg).length===1;
+      check('ax301 topic registry LWW gates: member add ok, member archive/delete + no-proof + stale rejected, missing field kept, cap/sanitize, background merge',
+        memberAdd && memberArchiveRejected && memberDeleteRejected && noProofRejected
+        && adminArchive && staleRejected && missingFieldKept && sanitize && bgMerged && bgDeleteRejected);
+    }
+    // ax302 unread per topic: bar badge, parent home aggregate, topic hidden
+    // from home list but findable by search, opening clears, messages separate
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const gid=c.createGroup('Family','');
+      const tid=c.createTopic('Photos','📚');
+      c.openParentGroup();
+      c.storeMessageInRoom(tid,{type:'text',v:1,id:'tu1',fromId:'peer1',name:'PeerOne',ts:c.Date.now()+1000,text:'topic hello'});
+      const badge=c.topicUnread(tid)===1
+        && !!c.$('topicBar').querySelector('.topic-unread')
+        && c.$('topicBar').querySelector('.topic-unread').textContent==='1';
+      const chats=c.homeChats();
+      const parentRow=chats.find(x=>x.id===gid), topicRow=chats.find(x=>x.id===tid);
+      const homeOk=!!parentRow && parentRow.unread>=1 && !!topicRow && topicRow.hideHome===true;
+      c.renderHomeList();
+      const hiddenHome=!c.$('homeList').textContent.includes('Photos')
+        && c.$('homeList').textContent.includes('Family');
+      c.$('homeSearchInput').value='Photos'; c.renderHomeList();
+      const searchFinds=c.$('homeList').textContent.includes('Photos')
+        && c.$('homeList').textContent.includes('Topic in Family');
+      c.$('homeSearchInput').value='';
+      const opened=c.openTopic(tid) && c.currentGroupId===tid && c.topicUnread(tid)===0
+        && c.messages.some(m=>m.id==='tu1');
+      c.openParentGroup();
+      const separate=!c.messages.some(m=>m.id==='tu1');
+      check('ax302 unread per topic: bar badge, parent home aggregate, hidden home row + search finds it, open clears, messages separate',
+        badge && homeOk && hiddenHome && searchFinds && opened && separate);
+    }
+    // ax303 archive/delete admin-only; member may create; archived topic
+    // read-only + quiet (no background room); unarchive; delete via confirm
+    // removes registry/entry/storage; cap blocks creation
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const gid=c.createGroup('Family','');
+      const t1=c.createTopic('Photos','📚'); c.openParentGroup();
+      const t2=c.createTopic('Docs','📌'); c.openParentGroup();
+      c.admins=[{id:'admin1',name:'Admin'}];
+      const memberRefused=c.setTopicArchived(t1,true)===false && c.deleteTopic(t1)===false
+        && c.groupTopics.length===2;
+      const memberCreate=c.createTopic('MemberTopic','💡');
+      const memberCreated=!!memberCreate && c.currentGroupId===memberCreate;
+      c.openParentGroup();
+      c.admins=[{id:c.myId,name:'Me'},{id:'admin1',name:'Admin'}];
+      const archived=c.setTopicArchived(t1,true)===true
+        && !c.$('topicBar').textContent.includes('Photos')
+        && !c.myRoomIds().includes(t1);
+      const openedArchived=c.openTopic(t1) && c.$('topicBar').textContent.includes('Archived topic');
+      const before=c.messages.length;
+      const sendBlocked=c.safetySendBlock(t1,{type:'text',text:'x'})===c.STRINGS.en.topicArchivedNote
+        && (await c.sendMessage({type:'text',text:'hi'}))===false && c.messages.length===before;
+      c.openParentGroup(); c.openMeta();
+      c.$('topicsSection').dispatch('click',{target:c.$('topicsSection').querySelector('[data-topic-unarchive="'+t1+'"]')});
+      const unarchived=c.groupTopics.find(t=>t.id===t1).archived===false;
+      c.$('topicsSection').dispatch('click',{target:c.$('topicsSection').querySelector('[data-topic-delete="'+t2+'"]')});
+      const confirmShown=!!c.$('confirmSheetBg');
+      if(confirmShown) c.$('confirmSheetBg').querySelector('[data-confirm-yes]').click();
+      const deleted=!c.groupTopics.some(t=>t.id===t2) && !c.groupEntry(t2)
+        && !a.ls('gc_meta_v1:'+t2) && !c.$('topicsSection').textContent.includes('Docs');
+      c.groupTopics=c.cleanTopicList(Array.from({length:20},(_,i)=>(
+        {id:'gc-cap'+String(i).padStart(7,'0'),name:'Cap'+i,icon:'💬',createdBy:c.myId,createdAt:c.Date.now()+i})),gid);
+      const capBlocked=c.createTopic('Overflow','💬')===null && c.currentGroupId===gid;
+      c.openCreateTopicModal();
+      const capModalBlocked=!c.$('topicModalBg').classList.contains('open');
+      check('ax303 archive/delete admin-only (member create ok); archived read-only+quiet, unarchive, delete confirm removes all, 20 cap',
+        memberRefused && memberCreated && archived && openedArchived && sendBlocked
+        && unarchived && confirmShown && deleted && capBlocked && capModalBlocked);
+    }
+    // ax304 topic link for a non-member: Join Now landing names the parent,
+    // joining seeds parent info; back to an unjoined parent is its invite
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const tid='gc-topiclink1', pid='gc-parent0001';
+      const landed=c.openInviteLanding({id:tid,exp:0})===true && !!c.inviteLanding;
+      c.applyInvitePreviewMeta(tid,{name:'Photos',logo:'',memberCount:3,
+        parent:{id:pid,name:'Family',icon:'📚'}});
+      const landingOk=landed && c.$('inviteLandingName').textContent==='Photos'
+        && c.$('inviteLandingNote').textContent.includes('Topic in Family')
+        && c.$('inviteJoinBtn').textContent.includes('Join');
+      c.confirmInviteJoin();
+      /* Topic meta arrives (admin + parent pointer): join check clears,
+         bar shows the parent. */
+      const now304=c.Date.now();
+      c.applyMeta({name:'Photos',logo:'',ts:now304,nameTs:now304,logoTs:now304,
+        admins:[{id:'admin1',name:'Admin'}],adminsTs:now304,adminsBy:'admin1',
+        parent:{id:pid,name:'Family',icon:'📚'},parentTs:now304,parentBy:'admin1',
+        _actorEv:{pubkey:'00'.repeat(32),sig:'00'.repeat(64),
+          content:JSON.stringify({type:'meta-actor',room:tid,deviceId:'admin1',adminsTs:now304,parentTs:now304})}});
+      c.renderTopicBar(true);
+      const joined=c.currentGroupId===tid && c.groupEntry(tid)
+        && c.groupEntry(tid).parentId===pid
+        && c.$('topicBar').textContent.includes('Topic in Family');
+      c.$('topicBar').dispatch('click',{target:c.$('topicBar').querySelector('[data-topic-parent]')});
+      const parentInvite=!!c.inviteLanding && c.inviteLanding.id===pid
+        && c.currentGroupId===tid && !c.groupEntry(pid);
+      check('ax304 topic link Join Now for non-member (parent named), join seeds parent, unjoined parent back = its invite landing',
+        landingOk && joined && parentInvite);
+    }
+    // ax305 Hindi parity + Hindi bar/info/modal, dark/mobile CSS, ax213 sibling
+    {
+      const keys=['topics','newTopic','createTopic','topicName','topicNamePlaceholder','topicIcon','topicCreated','topicNameNeeded','topicLimit','topicArchivedLabel','topicArchivedNote','topicDelete','topicDeleteTitle','topicDeleteBody','topicDeleted','topicAdminOnly','topicInGroup','backToGroup','topicsNote','noTopicsYet','topicGeneral','topicShareLink','topicCount','topicOpen','topicParentGroup','topicManageNote','topicNestedNote'];
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      const gid=c.createGroup('Family','');
+      const tid=c.createTopic('Photos','📚');
+      c.setLanguage('hi');
+      const hindiBar=c.$('topicBar').textContent.includes('Family')
+        && c.$('topicBar').textContent.includes(c.STRINGS.hi.topicGeneral)
+        && /[\u0900-\u097F]/.test(c.$('topicBar').textContent)
+        && c.$('topicBar').textContent.includes('Photos');
+      c.openParentGroup(); c.openMeta();
+      const hindiInfo=c.$('topicsLabel').textContent===c.STRINGS.hi.topics
+        && c.$('topicsSection').textContent.includes(c.STRINGS.hi.topicOpen)
+        && c.$('topicsSection').textContent.includes('Photos');
+      c.openCreateTopicModal();
+      const hindiModal=c.$('topicModalTitle').textContent===c.STRINGS.hi.newTopic
+        && c.$('topicCreateBtn').textContent===c.STRINGS.hi.createTopic;
+      c.closeCreateTopicModal(); c.setLanguage('en');
+      const css=/#topicBar\{[^}]*background:var\(--surface\)/.test(HTML)
+        && /\.topic-chip\{[^}]*min-height:44px/.test(HTML)
+        && /\.topic-chip\.active\{[^}]*var\(--only-bg\)/.test(HTML)
+        && HTML.includes('@media (max-width:380px){ .topic-chip{max-width:160px;');
+      const sibling=HTML.includes('<div class="modal-bg" id="topicModalBg">')
+        && HTML.indexOf('id="metaModalBg"')<HTML.indexOf('id="topicModalBg"')
+        && HTML.indexOf('id="topicModalBg"')<HTML.indexOf('id="groupsModalBg"');
+      check('ax305 Hindi parity + Hindi topic bar/info/modal (names untranslated); dark/mobile theme-var CSS; topic sheet sibling (ax213)',
+        parity && hindiBar && hindiInfo && hindiModal && css && sibling);
+    }
+
+    /* ---- shared group note (ax306-ax311) ---- */
+    const noteApp=()=>{ const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); return a; };
+    const peerNote=(c,id,ts,text,extra={})=>({type:'group-note',v:1,id,fromId:'peer1',name:'PeerOne',ts,text,...extra});
+
+    // ax306 note travels as an encrypted message type, never meta/plaintext/bubble
+    {
+      const a=noteApp(); const c=a.ctx;
+      const san=c.sanitizeMessage(peerNote(c,'n306a',c.Date.now(),'line one\nline two',
+        {notePrevText:'old\nnote',notePrevById:'peer1',notePrevByName:'PeerOne',notePrevTs:c.Date.now()-1000,thumb:'data:image/png;base64,AAAA'}));
+      const sanOk=san&&san.type==='group-note'&&san.text==='line one\nline two'
+        &&san.notePrevText==='old\nnote'&&!san.thumb;
+      const capped=c.cleanGroupNoteText('x'.repeat(3000)).length===2000&&c.GROUP_NOTE_MAX===2000;
+      c.e2eeOn=true;
+      c.openGroupNote(); c.$('groupNoteEditBtn').click();
+      c.$('groupNoteInput').value='Secret plan\nsecond line';
+      const before=c.messages.length;
+      c.$('groupNoteSaveBtn').click();
+      a.tick(1500); await a.flush(4);
+      const applied=c.groupNote&&c.groupNote.text==='Secret plan\nsecond line'&&c.groupNote.byId===c.myId;
+      const noBubble=c.messages.length===before&&!c.$('messages').textContent.includes('Secret plan');
+      const queued=(a.ls('gc_outbox_v1')||'').includes('group-note');
+      const metaClean=!(a.ls('gc_meta_v1:gc-aaaaaaaaaa')||'').includes('Secret plan')
+        &&!HTML.includes('data.note')&&!HTML.includes('note:groupNote');
+      const previewClean=!c.notifPreview({type:'group-note',text:'Secret plan'}).includes('Secret');
+      /* plaintext note in an encrypted room is rejected; a decrypted one lands */
+      c.addMessage(peerNote(c,'n306b',c.Date.now()+60000,'plaintext overwrite',{_plain:true,_ingress:true}));
+      const plainRejected=c.groupNote.text==='Secret plan\nsecond line';
+      c.messages.push({type:'text',v:1,id:'n306c',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),text:'',_undecryptable:true});
+      c.addMessage(peerNote(c,'n306c',c.Date.now()+61000,'encrypted update',{_e2ee:true,_authorPub:'a'.repeat(64)}));
+      const encLanded=c.groupNote.text==='encrypted update'&&c.groupNote.byName==='PeerOne'
+        &&!c.messages.some((m)=>m.id==='n306c');   /* healed note removes its placeholder bubble */
+      check('ax306 shared note: sanitized+line breaks+2000 cap, E2EE message path (outbox, no plaintext), never meta/bubble/push-preview, plaintext rejected in encrypted room',
+        sanOk&&capped&&applied&&noBubble&&queued&&metaClean&&previewClean&&plainRejected&&encLanded);
+    }
+
+    // ax307 LWW + author/time + previous version + stale/tie + clear tombstone
+    {
+      const a=noteApp(); const c=a.ctx; const now=c.Date.now();
+      c.addMessage(peerNote(c,'n307a',now-30000,'first version'));
+      c.addMessage(peerNote(c,'n307b',now-20000,'second version',
+        {notePrevText:'first version',notePrevById:'peer1',notePrevByName:'PeerOne',notePrevTs:now-30000}));
+      c.addMessage(peerNote(c,'n307a2',now-25000,'stale replay'));
+      const lww=c.groupNote.text==='second version'&&c.groupNote.prev.text==='first version';
+      const badge=c.$('groupNoteBadge').classList.contains('on');
+      c.openGroupNote();
+      const view=c.$('groupNoteText').textContent==='second version'
+        &&c.$('groupNoteMeta').textContent.includes('PeerOne')
+        &&!c.$('groupNoteBadge').classList.contains('on');
+      c.$('groupNotePrevBtn').click();
+      const prev=c.$('groupNotePrevWrap').style.display!=='none'
+        &&c.$('groupNotePrevText').textContent==='first version'
+        &&c.$('groupNotePrevMeta').textContent.includes('PeerOne');
+      /* same-ms tie converges by id; then a clear tombstone cannot be resurrected */
+      c.addMessage(peerNote(c,'n307a9',now-20000,'tie loser'));
+      const tieKept=c.groupNote.text==='second version';
+      c.addMessage(peerNote(c,'n307d',now-10000,'',
+        {notePrevText:'second version',notePrevById:'peer1',notePrevByName:'PeerOne',notePrevTs:now-20000}));
+      c.addMessage(peerNote(c,'n307e',now-15000,'resurrect attempt'));
+      const cleared=c.groupNote.text===''&&c.groupNote.prev.text==='second version';
+      c.closeGroupNote(); c.openGroupNote();
+      const clearedView=c.$('groupNoteText').textContent===c.STRINGS.en.groupNoteEmpty
+        &&c.$('groupNoteMeta').textContent.includes('PeerOne');
+      check('ax307 note LWW (stale+same-ms tie lose), author/time shown, previous version viewable, badge until opened, clear tombstone holds',
+        lww&&badge&&view&&prev&&tieKept&&cleared&&clearedView);
+    }
+
+    // ax308 edit flow: conflict while editing warns, never overwrites, second save wins
+    {
+      const a=noteApp(); const c=a.ctx; const now=c.Date.now();
+      c.addMessage(peerNote(c,'n308a',now-30000,'original note'));
+      c.openGroupNote(); c.$('groupNoteEditBtn').click();
+      c.$('groupNoteInput').value='my careful edit';
+      c.addMessage(peerNote(c,'n308b',now-1000,'peer changed it',
+        {notePrevText:'original note',notePrevById:'peer1',notePrevByName:'PeerOne',notePrevTs:now-30000}));
+      const warned=c.$('groupNoteInput').value==='my careful edit'
+        &&c.$('groupNoteConflict').style.display!=='none'
+        &&c.$('groupNoteConflict').textContent.includes('PeerOne')
+        &&c.$('groupNoteLoadLatestBtn').style.display!=='none';
+      c.$('groupNoteSaveBtn').click();   /* first tap: warning only */
+      const held=c.groupNote.text==='peer changed it'
+        &&c.$('groupNoteModalBg').classList.contains('open');
+      c.$('groupNoteSaveBtn').click();   /* second tap: deliberate, last write wins */
+      a.tick(1500); await a.flush(4);
+      const saved=c.groupNote.text==='my careful edit'&&c.groupNote.byId===c.myId
+        &&c.groupNote.prev.text==='peer changed it';
+      /* load-latest path + length cap */
+      c.openGroupNote(); c.$('groupNoteEditBtn').click();
+      c.addMessage(peerNote(c,'n308c',c.Date.now()+5000,'even newer'));
+      c.$('groupNoteLoadLatestBtn').click();
+      const loaded=c.$('groupNoteInput').value==='even newer'
+        &&c.$('groupNoteConflict').style.display==='none';
+      c.$('groupNoteInput').value='y'.repeat(2001);
+      c.$('groupNoteSaveBtn').click();
+      const capped=c.$('groupNoteError').style.display!=='none'
+        &&c.groupNote.text==='even newer';
+      check('ax308 note editing: remote change warns + preserves draft, first save held, second save wins with prev kept, load-latest works, over-cap rejected',
+        warned&&held&&saved&&loaded&&capped);
+    }
+
+    // ax309 access points, copy, local cache, background room, DM hidden
+    {
+      const a=noteApp(); const c=a.ctx; const now=c.Date.now();
+      c.addMessage(peerNote(c,'n309a',now-5000,'copy me\nplease'));
+      const headerOk=c.$('groupNoteBtn').style.display!=='none'&&!!c.$('metaNoteBtn');
+      c.openGroupNote(); c.$('groupNoteCopyBtn').click(); await a.flush(3);
+      const copied=a.clipboardCalls.some((t)=>t==='copy me\nplease');
+      const cached=(a.ls('gc_group_note_v1:gc-aaaaaaaaaa')||'').includes('copy me');
+      c.groupNote=null; c.loadGroupNote();
+      const restored=c.groupNote&&c.groupNote.text==='copy me\nplease';
+      c.ensureGroup('gc-bbbbbbbbbb','Beta');
+      const bgStored=c.storeMessageInRoom('gc-bbbbbbbbbb',peerNote(c,'n309b',now-4000,'beta note'));
+      const bgCached=(a.ls('gc_group_note_v1:gc-bbbbbbbbbb')||'').includes('beta note')
+        &&!(a.ls('gc_msgs_v1:gc-bbbbbbbbbb')||'').includes('beta note');
+      c.switchGroup('gc-bbbbbbbbbb');
+      const bgBadge=c.groupNote&&c.groupNote.text==='beta note'
+        &&c.$('groupNoteBadge').classList.contains('on');
+      const keepRoom=c.currentGroupId; c.currentGroupId='dm-peer'; c.renderGroupNoteBtn();
+      const dmHidden=c.$('groupNoteBtn').style.display==='none';
+      c.currentGroupId=keepRoom; c.renderGroupNoteBtn();
+      check('ax309 note access: header+group-info buttons, copy, per-room cache survives reload, background-room note cached not stored as message + badge on open, hidden in DM',
+        headerOk&&copied&&cached&&restored&&bgStored===false&&bgCached&&bgBadge&&dmHidden);
+    }
+
+    // ax310 Hindi parity + Hindi sheet, note text untranslated
+    {
+      const keys=['groupNote','groupNoteUpdated','groupNoteHint','groupNoteEmpty','groupNoteAdd','groupNoteEdit','groupNoteSave','groupNoteCopy','groupNotePrev','groupNotePrevHide','groupNoteBy','groupNoteClearedBy','groupNotePrevBy','groupNotePlaceholder','groupNoteTooLong','groupNoteSaved','groupNoteSavedOffline','groupNoteConflict','groupNoteLoadLatest','groupNoteClear','groupNoteUnchanged','groupNoteChars','groupNoteGroupsOnly'];
+      const a=noteApp(); const c=a.ctx;
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.addMessage(peerNote(c,'n310a',c.Date.now()-5000,'Keep this note text'));
+      c.setLanguage('hi'); c.openGroupNote();
+      const hindi=c.$('groupNoteTitle').textContent===c.STRINGS.hi.groupNote
+        &&/[\u0900-\u097F]/.test(c.$('groupNoteHint').textContent)
+        &&c.$('groupNoteEditBtn').textContent===c.STRINGS.hi.groupNoteEdit
+        &&c.$('groupNoteText').textContent==='Keep this note text';
+      c.$('groupNoteEditBtn').click();
+      const hindiEdit=c.$('groupNoteSaveBtn').textContent===c.STRINGS.hi.groupNoteSave
+        &&c.$('groupNoteInput').placeholder===c.STRINGS.hi.groupNotePlaceholder;
+      c.setLanguage('en');
+      check('ax310 note Hindi parity (EN=HI counts) + Hindi sheet/editor render, note content untranslated',
+        parity&&hindi&&hindiEdit);
+    }
+
+    // ax311 ax213 nesting, dark/mobile CSS, nav overlay
+    {
+      const headerSeg=HTML.slice(HTML.indexOf('<header>'),HTML.indexOf('</header>'));
+      const metaSeg=HTML.slice(HTML.indexOf('id="metaModalBg"'),HTML.indexOf('id="metaPageMembers"'));
+      const noteSeg=HTML.slice(HTML.indexOf('id="groupNoteModalBg"'),HTML.indexOf('id="expenseModalBg"'));
+      const access=headerSeg.includes('id="groupNoteBtn"')&&headerSeg.includes('id="groupNoteBadge"')
+        &&metaSeg.includes('id="metaNoteBtn"');
+      const sibling=noteSeg.includes('id="groupNoteInput"')&&!noteSeg.includes('modal-bg" id="checklist')
+        &&HTML.indexOf('id="groupNoteModalBg"')>HTML.indexOf('id="checklistModalBg"');
+      const css=/\.group-note-text\{[^}]*white-space:pre-wrap[^}]*background:var\(--surface-2\)[^}]*color:var\(--wa-text\)/.test(HTML)
+        &&/\.group-note-conflict\{[^}]*background:var\(--danger-bg\)/.test(HTML)
+        &&/#groupNoteInput\{[^}]*background:var\(--input-bg\)/.test(HTML)
+        &&HTML.includes('@media (max-width:380px){ .group-note-text{max-height:40dvh;')
+        &&/\.note-badge\.on\{display:block;\}/.test(HTML);
+      const nav=HTML.includes("if(o==='note') openGroupNote(); else closeGroupNote();")
+        &&HTML.includes('groupNoteModalBg: closeGroupNote');
+      check('ax311 note sheet ax213 sibling (not nested), header+info access, dark theme-var + mobile CSS, nav overlay + backdrop close wired',
+        access&&sibling&&css&&nav);
+    }
+
+    // ax312 Scam Shield scoring: strong signals flag alone, weak singles never do
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const flagged=[
+        'Please share the OTP you just received',
+        'Send ₹5,000 via UPI immediately',
+        'You won a lottery prize, claim it at bit.ly/win-now',
+        'I am from the bank, your account will be blocked, verify at secure-login.example.com/verify',
+        'Update the app from x-gr0up.is-a.dev to keep chatting',
+        'Your KYC is pending, open sbi-verify.example.com now',
+        'Install AnyDesk and share your screen urgently',
+      ].every(t=>c.scamAnalyze(t,'Peer').flagged);
+      const weakSingles=[
+        'Please pay ₹500 for dinner when you can',
+        'Here is the video bit.ly/funny-clip',
+        'I won a prize at school today',
+        'Urgent, please call me when free',
+        'I am the admin of our housing society group',
+        'Do not tell anyone about the surprise party',
+      ].every(t=>!c.scamAnalyze(t,'Peer').flagged);
+      const sig=c.scamAnalyze('I am a police officer, send money by UPI right now or legal action','Peer');
+      check('ax312 scam scoring threshold 4: OTP/lookalike flag alone, combos flag, single weak signals (money/link/prize/urgency/admin/secrecy) do not',
+        flagged&&weakSingles&&c.SCAM_THRESHOLD===4&&sig.flagged
+        &&['impersonation','money','urgency','threat'].every(x=>sig.signals.includes(x)));
+    }
+    // ax313 Scam Shield Hindi: roman + Devanagari patterns
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const flagged=[
+        'OTP bhejo, turant chahiye',
+        'ओटीपी भेजो, तुरंत चाहिए',
+        'Paise turant bhejo UPI par',
+        'पैसे तुरंत भेजो',
+        'Main bank se hoon, aapka account band ho jayega, abhi OTP batao',
+        'मैं बैंक से हूँ, आपका खाता बंद हो जाएगा',
+        'Aapne inaam jeeta hai, bit.ly/inaam par claim karo',
+        'आपने इनाम जीता है, तुरंत दावा करें bit.ly/inaam',
+      ].every(t=>c.scamAnalyze(t,'Peer').flagged);
+      const normal=[
+        'Kal paise de dunga, chinta mat karo',
+        'कल पैसे दे दूँगा, चिंता मत करो',
+        'OTP nahi aa raha, kya karu?',
+        'ओटीपी नहीं आ रहा, क्या करूँ?',
+      ].every(t=>!c.scamAnalyze(t,'Peer').flagged);
+      check('ax313 scam Hindi roman+Devanagari (OTP bhejo/paise turant/bank impersonation/inaam) flag; normal Hindi chat does not',
+        flagged&&normal);
+    }
+    // ax314 Scam Shield false positives: discussion, safety advice, legit UPI, expense cards, own, official link
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const safeTexts=[
+        'Never share your OTP with anyone, the bank will never ask for it',
+        'OTP mat bhejo kisi ko bhi',
+        'ओटीपी मत भेजो किसी को भी',
+        'Why does the OTP take so long to arrive?',
+        'Dinner was ₹500, I paid via UPI, split please',
+        'Join us at https://x-group.is-a.dev for the group chat',
+        'Admin please check this urgently when you get time',
+        'The bank statement shows a UPI payment of ₹200 yesterday',
+      ].every(t=>!c.scamAnalyze(t,'Peer').flagged);
+      const own=show(c,textMsg(c,'scam314own','Share the OTP and send ₹9,999 urgently bit.ly/x',c.myId));
+      const exp=show(c,{id:'scam314exp',type:'expense',v:1,fromId:'peer1',name:'Ram',ts:c.Date.now(),title:'Urgent UPI dinner',
+        expense:{amountPaise:20000,paidById:'peer1',paidByName:'Ram',paidByUpi:'ram@okbank',
+          shares:[{id:'peer1',name:'Ram',paise:10000},{id:c.myId,name:'Me',paise:10000}]}});
+      check('ax314 scam false positives: OTP discussion/safety advice, legit UPI split, official link, own message and expense card never flagged',
+        safeTexts&&!own.querySelector('[data-scam-banner]')&&!exp.querySelector('[data-scam-banner]')
+        &&c.scamCheckMessage(textMsg(c,'scam314b','share OTP now',c.myId))===null);
+    }
+    // ax315 Scam Shield banner: why modal (ax213), dismiss per-message, block shortcut
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const w1=show(c,textMsg(c,'scam315a','I am from the bank. Share the OTP immediately or your account will be blocked.'));
+      const w2=show(c,textMsg(c,'scam315b','You won a lottery prize, claim at bit.ly/win'));
+      const banner=w1.querySelector('[data-scam-banner]');
+      const bannerOk=!!banner&&banner.textContent.includes('Possible scam')
+        &&!!banner.querySelector('[data-scam-why]')&&!!banner.querySelector('[data-scam-block]')
+        &&!!banner.querySelector('[data-scam-dismiss]')&&!!w2.querySelector('[data-scam-banner]');
+      banner.querySelector('[data-scam-why]').click();
+      const modal=c.$('scamShieldBg');
+      const modalOk=!!modal&&modal.parentNode===a.doc.body&&!modal.parentNode.closest('.modal-bg')
+        &&modal.textContent.includes('asks you to share an OTP')
+        &&modal.textContent.includes('claims to be an admin, bank, police')
+        &&modal.textContent.includes('Do not share OTPs');
+      c.navOnEscape({key:'Escape'});
+      const escOk=!modal.parentNode;
+      bubble(c,'scam315a').querySelector('[data-scam-dismiss]').click();
+      const dismissOk=!bubble(c,'scam315a').querySelector('[data-scam-banner]')
+        &&!!bubble(c,'scam315b').querySelector('[data-scam-banner]')
+        &&(a.ls('gc_scam_dismissed_v1')||'').includes('scam315a');
+      bubble(c,'scam315b').querySelector('[data-scam-block]').click();
+      const confirm=c.$('confirmSheetBg');
+      const confirmOk=!!confirm&&confirm.textContent.includes('Block PeerOne');
+      confirm.querySelector('[data-confirm-yes]').click();
+      const blockOk=c.isBlockedSender('peer1')&&!bubble(c,'scam315b');
+      check('ax315 scam banner Why/Block/Dismiss; explain modal lists signals+advice as body sibling (ax213), Escape closes, dismiss is per-message+persisted, block shortcut blocks sender',
+        bannerOk&&modalOk&&escOk&&dismissOk&&confirmOk&&blockOk);
+    }
+    // ax316 Scam Shield settings: default ON, toggle persists, Hindi parity + Hindi UI
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const defOn=c.scamShieldOn===true;
+      show(c,textMsg(c,'scam316a','Share the OTP now please'));
+      const shown=!!bubble(c,'scam316a').querySelector('[data-scam-banner]');
+      c.renderSettings();
+      const btn=c.$('scamShieldBtn');
+      const btnOn=btn.getAttribute('aria-checked')==='true'&&btn.textContent==='On';
+      btn.click();
+      const offOk=c.scamShieldOn===false&&a.ls('gc_scam_shield_v1')==='0'
+        &&!bubble(c,'scam316a').querySelector('[data-scam-banner]');
+      c.$('scamShieldBtn').click();
+      const backOn=c.scamShieldOn===true&&a.ls('gc_scam_shield_v1')==='1'
+        &&!!bubble(c,'scam316a').querySelector('[data-scam-banner]');
+      const seeded=loadApp({seedLocalStorage:{gc_display_name:'TestUser',gc_scam_shield_v1:'0'}});
+      const seededOff=seeded.ctx.scamShieldOn===false;
+      const keys=['scamShield','scamShieldNote','scamWarning','scamWhy','scamDismiss','scamExplainTitle','scamExplainBody','scamAdvice','scamSigOtp','scamSigMoney','scamSigUrgency','scamSigImpersonation','scamSigPrize','scamSigShortLink','scamSigLookalike','scamSigThreat','scamSigSecrecy','scamSigRemote','scamSigLink'];
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.setLanguage('hi'); c.renderAll(); c.renderSettings();
+      const hindiUi=bubble(c,'scam316a').textContent.includes(c.STRINGS.hi.scamWarning)
+        &&c.$('scamShieldLabel').textContent.includes(c.STRINGS.hi.scamShield)
+        &&c.$('scamShieldNote').textContent.includes('सिर्फ़ इस डिवाइस पर');
+      c.setLanguage('en');
+      check('ax316 scam settings default ON, toggle off/on persists + hides/restores banner, seeded-off honoured; Hindi parity + Hindi banner/settings',
+        defOn&&shown&&btnOn&&offOk&&backOn&&seededOff&&parity&&hindiUi);
+    }
+    // ax317 Scam Shield caption coverage, dark/mobile CSS, zero data leaves device
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const img=show(c,{type:'image',v:1,id:'scam317a',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),
+        data:'data:image/png;base64,AAAA',text:'Scan this QR and send ₹2,000 by UPI immediately'});
+      const captionOk=!!img.querySelector('[data-scam-banner]');
+      const css=/\.scam-banner\{[^}]*flex-wrap:wrap[^}]*background:var\(--note-bg\)[^}]*color:var\(--note-text\)/.test(HTML)
+        &&/@media \(max-width:480px\)\{ \.scam-banner\{max-width:100%;\}/.test(HTML)
+        &&HTML.includes('html[data-theme="dark"]');
+      const src=String(c.scamAnalyze)+String(c.scamCheckMessage);
+      const localOnly=!/(fetch|XMLHttpRequest|WebSocket|queuePublish|sendMessage)/.test(src)
+        &&HTML.includes('nothing about the message')&&HTML.includes('leaves this device');
+      check('ax317 scam flags media captions too; banner theme-var + mobile wrap CSS; analysis is pure local (no fetch/socket/publish)',
+        captionOk&&css&&localOnly);
+    }
+
+    /* ---- push rework: single server VAPID (ax318-ax323) ---- */
+    // ax318 one subscription under server key registers ALL unmuted rooms + pub; dedupe
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const srvKey=new Uint8Array(65); srvKey[0]=4; for(let i=1;i<65;i++) srvKey[i]=i;
+      const srvPub=c.b64urlEncode(srvKey);
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.ensureGroup('gc-bbbbbbbbbb','Beta');
+      const peer='a'.repeat(64); c.ensureDM(peer);
+      const dmId=c.dmRoomId(c.myNostrPub(),peer);
+      c.Notification={permission:'granted',requestPermission:async()=>'granted'};
+      c.notifPrefs.enabled=true;
+      let sub=null, subscribeCalls=0; const posts=[];
+      const reg={pushManager:{getSubscription:async()=>sub,subscribe:async(o)=>{subscribeCalls++;sub={endpoint:'https://fcm.googleapis.com/fcm/send/ep1',options:{applicationServerKey:o.applicationServerKey},keys:{p256dh:'BP_x',auth:'auth_x'},unsubscribe:async()=>true,toJSON(){return{endpoint:this.endpoint,keys:this.keys};}};return sub;}},showNotification:async()=>{},getNotifications:async()=>[]};
+      c.navigator.serviceWorker={ready:Promise.resolve(reg),controller:{postMessage:()=>{}}};
+      c.serverApiBase='https://api.example/api';
+      c.fetch=async(url,o)=>{posts.push({url:String(url),opts:o});return{ok:true,status:200,json:async()=>String(url).endsWith('/vapid')?{vapidPublicKey:srvPub}:{ok:true}};};
+      c.setRoomMuted('gc-bbbbbbbbbb',true); await a.flush(3);
+      await c.Push.ensureSubscription(true); await a.flush(3);
+      const subs=posts.filter(x=>x.url.endsWith('/push/subscribe'));
+      const body=JSON.parse(subs[subs.length-1].opts.body);
+      const before=subs.length;
+      await Promise.all([c.Push.ensureSubscription(true),c.Push.ensureSubscription(true)]);
+      check('ax318 one server-VAPID subscription for all unmuted rooms + pubkey, deduped repeats',
+        subscribeCalls===1 && body.v===2 && body.rooms.includes('gc-aaaaaaaaaa') && body.rooms.includes(dmId) &&
+        !body.rooms.includes('gc-bbbbbbbbbb') && body.pub===c.myNostrPub() &&
+        posts.filter(x=>x.url.endsWith('/push/subscribe')).length===before);
+    }
+    // ax319 legacy per-room subscription migrated + legacy storage deleted; no key = keep old
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser','gc_vapid_v1:gc-aaaaaaaaaa':'{"pub":"x","priv":"y"}','gc_pushsubs_v1:gc-aaaaaaaaaa':'{}'}}); const c=a.ctx;
+      const srvKey=new Uint8Array(65); srvKey[0]=4; for(let i=1;i<65;i++) srvKey[i]=200-i;
+      const oldKey=new Uint8Array(65); oldKey[0]=4; for(let i=1;i<65;i++) oldKey[i]=i;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.Notification={permission:'granted',requestPermission:async()=>'granted'}; c.notifPrefs.enabled=true;
+      let oldUnsub=false;
+      let sub={endpoint:'https://fcm.googleapis.com/fcm/send/ep-legacy',options:{applicationServerKey:oldKey},keys:{p256dh:'BP_old',auth:'a'},unsubscribe:async()=>{oldUnsub=true;return true;},toJSON(){return{endpoint:this.endpoint,keys:this.keys};}};
+      const reg={pushManager:{getSubscription:async()=>sub,subscribe:async(o)=>{sub={endpoint:'https://fcm.googleapis.com/fcm/send/ep-new',options:{applicationServerKey:o.applicationServerKey},keys:{p256dh:'BP_new',auth:'b'},unsubscribe:async()=>true,toJSON(){return{endpoint:this.endpoint,keys:this.keys};}};return sub;}},showNotification:async()=>{},getNotifications:async()=>[]};
+      c.navigator.serviceWorker={ready:Promise.resolve(reg),controller:{postMessage:()=>{}}};
+      c.serverApiBase='https://api.example/api'; const posts=[];
+      c.fetch=async(url,o)=>{posts.push({url:String(url),opts:o});return{ok:true,status:200,json:async()=>String(url).endsWith('/vapid')?{vapidPublicKey:c.b64urlEncode(srvKey)}:{ok:true}};};
+      await c.Push.ensureSubscription(true);
+      const body=JSON.parse(posts.filter(x=>x.url.endsWith('/push/subscribe')).pop().opts.body);
+      check('ax319 legacy subscription unsubscribed+replaced, oldEndpoint dedupe, legacy keys deleted',
+        oldUnsub && sub.endpoint.endsWith('ep-new') && body.oldEndpoint.endsWith('ep-legacy') &&
+        !a.ls('gc_vapid_v1:gc-aaaaaaaaaa') && !a.ls('gc_pushsubs_v1:gc-aaaaaaaaaa') &&
+        HTML.includes('oldEndpoint') && !HTML.includes('vapidPriv'));
+    }
+    // ax320 SW generic payload (preview ignored), per-room tag, exact tap navigate/open, evil url rejected
+    {
+      const listeners={}, shown=[]; let opened=null, navigated=null, focused=false;
+      const clients={_list:[],matchAll:async()=>clients._list,openWindow:async(u)=>{opened=u;return{};}};
+      const self={location:{origin:'https://x-group.is-a.dev'},registration:{showNotification:async(t,o)=>shown.push({t,o})},clients,addEventListener:(t,f)=>{(listeners[t]=listeners[t]||[]).push(f);}};
+      const swctx=vm.createContext({self,console});
+      vm.runInContext(SW_SRC,swctx);
+      const fire=async(t,ev)=>{for(const f of listeners[t]||[])f(ev);await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));};
+      await fire('message',{data:{type:'gc-rooms',rooms:['gc-aaaaaaaaaa'],pub:'c'.repeat(64)}});
+      await fire('push',{data:{json:()=>({v:2,g:'gc-aaaaaaaaaa',t:'Alpha',u:'/#g=gc-aaaaaaaaaa',from:'Alice',preview:'secret text'})},waitUntil:()=>{}});
+      const generic=shown.length===1&&shown[0].o.body==='New message'&&shown[0].o.tag==='gc-gc-aaaaaaaaaa'&&shown[0].o.data.url==='/#g=gc-aaaaaaaaaa';
+      clients._list=[{url:'https://x-group.is-a.dev/',visibilityState:'hidden',focus:async()=>{focused=true;},navigate:async(u)=>{navigated=u;return clients._list[0];}}];
+      await fire('notificationclick',{notification:{close:()=>{},data:shown[0].o.data},waitUntil:()=>{}});
+      clients._list=[]; const peer='d'.repeat(64);
+      await fire('notificationclick',{notification:{close:()=>{},data:{g:'dm-'+'c'.repeat(24)+'-'+'d'.repeat(24),url:'/#d='+peer}},waitUntil:()=>{}});
+      const dmOpen=opened==='/#d='+peer; opened=null;
+      await fire('notificationclick',{notification:{close:()=>{},data:{g:'gc-aaaaaaaaaa',url:'https://evil.example/x'}},waitUntil:()=>{}});
+      check('ax320 SW generic-only payload + exact group/DM tap, foreign url rejected',
+        generic && focused && navigated==='https://x-group.is-a.dev/#g=gc-aaaaaaaaaa' && dmOpen && opened==='/#g=gc-aaaaaaaaaa');
+    }
+    // ax321 server contract: rooms[] interest, pubkey DM match, dedupe, dead cleanup, generic v2
+    {
+      const api=readFileSync(new URL('../tools/server-api/api.php',import.meta.url),'utf8');
+      const schema=readFileSync(new URL('../tools/server-api/schema.sql',import.meta.url),'utf8');
+      const mig=readFileSync(new URL('../tools/server-api/schema-push.sql',import.meta.url),'utf8');
+      check('ax321 server rooms[]/pubkey/oldEndpoint/unsubscribe/dedupe/dead-404-410/generic-v2 contract',
+        api.includes("$body['rooms']") && api.includes('room NOT IN') && api.includes('LEFT(ps.pubkey, 24) = ?') &&
+        api.includes('oldEndpoint') && api.includes("'unsubscribe'") && api.includes("'!' . $r") && api.includes('NOT EXISTS (SELECT 1 FROM push_subscriptions m') && api.includes('seenEp') &&
+        api.includes('$code === 404 || $code === 410') && api.includes("'v' => 2") && api.includes("'u' => $url") &&
+        !api.includes("$job['preview']") && schema.includes('pubkey CHAR(64)') && mig.includes('ADD COLUMN pubkey'));
+    }
+    // ax322 Hindi parity for push status strings + Hindi render
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const parity=['pushOnChats','pushRetryNote'].every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]&&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        && Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.setLanguage('hi'); c.Push._debug.registeredAt=Date.now(); c.Push._debug.rooms=3; c.renderNotifSection();
+      const hindi=/[\u0900-\u097F]/.test(c.$('pushDebugNote').textContent)&&c.$('pushDebugNote').textContent.includes('3');
+      check('ax322 push status strings EN+HI parity; Hindi status renders with room count', parity&&hindi);
+    }
+    // ax323 ax213 nesting preserved, SW v13, no per-room push machinery subscribed/published
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      check('ax323 SW cache v13 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
+        SW_SRC.includes("'x-group-v13'") && SW_SRC.includes('pushsubscriptionchange') &&
+        !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
+        !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
+        !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
+        !!c.$('notifPrompt') && !c.$('notifPrompt').closest('.modal-bg'));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
