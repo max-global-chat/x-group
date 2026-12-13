@@ -1917,16 +1917,16 @@ async function main() {
     'target=' + (r6bLinks[0] ? r6bLinks[0].getAttribute('target') : 'NONE'));
   const r6bExt = r6bCtx.formatHtml('see https://example.com/page?a=1&b=2 ok');
   check('r6b2 an external URL renders as a link opening in a new tab',
-    r6bExt.includes('<a href="https://example.com/page?a=1&amp;b=2" target="_blank" rel="noopener">'),
+    r6bExt.includes('<a href="https://example.com/page?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">'),
     r6bExt.slice(0, 200));
   check('r6b3 a URL inside a code span is not linkified',
     !r6bCtx.formatHtml('run `https://example.com/x` first').includes('<a href'),
     r6bCtx.formatHtml('run `https://example.com/x` first').slice(0, 200));
   check('r6b4 trailing punctuation stays outside the link',
-    r6bCtx.formatHtml('see https://example.com/x.').includes('<a href="https://example.com/x" target="_blank" rel="noopener">https://example.com/x</a>.'),
+    r6bCtx.formatHtml('see https://example.com/x.').includes('<a href="https://example.com/x" target="_blank" rel="noopener noreferrer">https://example.com/x</a>.'),
     r6bCtx.formatHtml('see https://example.com/x.').slice(0, 200));
   check('r6b5 bold markers around a link still format, and the link survives',
-    r6bCtx.formatHtml('*see https://example.com/x*').includes('<b>see <a href="https://example.com/x" target="_blank" rel="noopener">https://example.com/x</a></b>'),
+    r6bCtx.formatHtml('*see https://example.com/x*').includes('<b>see <a href="https://example.com/x" target="_blank" rel="noopener noreferrer">https://example.com/x</a></b>'),
     r6bCtx.formatHtml('*see https://example.com/x*').slice(0, 200));
 
   // (g) Round 6 (r6c): a peer's real code is never overwritten by a
