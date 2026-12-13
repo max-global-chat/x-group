@@ -74,7 +74,10 @@ $name = $removed ? 'X Group' : 'X';
 $logoUrl = XG_DEFAULT_OG_IMAGE;
 $hasLogo = false;
 if (!$removed) try {
-    $pdo = xg_db();
+    /* xg_db_try (not xg_db): a DB/config outage must still
+       redirect with default tags, never a JSON 500. */
+    $pdo = xg_db_try();
+    if ($pdo === null) throw new Exception('db unavailable');
     $st = $pdo->prepare('SELECT name, logo FROM group_meta WHERE room = ? LIMIT 1');
     $st->execute(array($room));
     $row = $st->fetch();
