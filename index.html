@@ -25935,13 +25935,13 @@ $('installAppBtn').addEventListener('click', runInstallFlow);
    A slim notification, not a prompt that takes over the screen. It
    slides in about a second after load, only when the app is not
    already installed. Dismissal rule: tapping × remembers the choice
-   on this device for 7 days (localStorage gc_install_banner_dismissed
+   on this device for 7 days (localStorage gc_install_banner_dismissed_v2
    = the dismissal time); after 7 days the banner may show again, and
    dismissing it again hides it for another 7 days. Tapping Install
    only hides it for the rest of this visit (it may not have finished
    the install — e.g. the instructions sheet was closed); the Group
    info Install button stays available regardless. */
-var INSTALL_BANNER_KEY = 'gc_install_banner_dismissed';
+var INSTALL_BANNER_KEY = 'gc_install_banner_dismissed_v2';
 var INSTALL_BANNER_DAYS = 7;
 var installBannerReady = false;          /* the 1s boot delay has passed */
 var installBannerSessionHidden = false;  /* tapped Install on this visit */
@@ -26041,7 +26041,7 @@ $('installSheetCopyBtn').addEventListener('click', async function(){
   else showToast(L('toastCopyLink',{url:inviteUrl()}));
 });
 /* P-5: the iOS hint dismissal lasts 7 days, exactly like the
-   install banner (gc_install_banner_dismissed) — it used to be
+   install banner (gc_install_banner_dismissed_v2) — it used to be
    forever ('1'), so the two dismissals behaved differently. A
    legacy '1' is migrated to "dismissed now" once, so nobody who
    dismissed it is nagged again the day this ships. */
