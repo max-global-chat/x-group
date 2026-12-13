@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#4338ca" id="themeColorMeta">
+<meta name="theme-color" content="#21152e" id="themeColorMeta">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -38,21 +38,35 @@
 <meta name="twitter:image" content="https://x-group.is-a.dev/og-image.jpg">
 <style>
   :root{
-    /* X Group identity (12 Dec 2026): indigo/violet + amber.
-       Deliberately NOT WhatsApp green/teal. Variable NAMES keep
-       their historic --wa-* spelling so every surface follows. */
-    --wa-green:#4338ca; --wa-green-light:#5b4bc4; --wa-teal:#f2a93b;
-    --wa-bg:#eae8f4; --wa-bubble-out:#ddd6fe; --wa-bubble-in:#ffffff;
-    --wa-header:#4338ca; --wa-text:#1c1a2e; --wa-muted:#6f6a8a;
-    --header-bg:linear-gradient(120deg,#3730a3 0%,#5b4bc4 55%,#7c3aed 100%);
-    --wa-input:#efedf7; --danger:#d93025; --mention:#6d28d9;
+    /* X Group identity (13 Dec 2026): "Marigold Adda" — vermilion/
+       marigold on warm cream with deep plum-ink, around the client's
+       unchanged green logo. Deliberately NOT WhatsApp green, Telegram
+       blue or the old indigo. Variable NAMES keep their historic
+       --wa-* spelling so every surface follows. Contrast (WCAG):
+       ink on cream 16.8:1, ink on pale-marigold bubble 14.2:1,
+       brand-deep on cream 5.7:1 / on bubble 4.9:1, white on
+       brand-deep 5.9:1, muted on bubble 5.1:1 — all AA. Bright
+       --brand is for graphics/large marks only (white on it is
+       3.1:1); text-bearing vermilion is --brand-deep/--brand-mid. */
+    --brand:#ff5a1f; --brand-deep:#b93308; --brand-mid:#c93a0a;
+    --amber:#ffb020; --ink:#21152e; --cream:#fffbf2;
+    --bubble-out:#ffe3d3; --bubble-in:#ffffff; --bubble-border:#f1e2d3;
+    --header-sub:#ffd9c4; --sender:#b93308; --receipt:#b93308;
+    --focus:#b93308; --on-amber:#21152e; --toast-bg:#21152e;
+    --primary-bg:linear-gradient(120deg,#b93308 0%,#c93a0a 100%);
+    --font-display:ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari","Mangal",sans-serif;
+    --wa-green:#b93308; --wa-green-light:#c93a0a; --wa-teal:#ffb020;
+    --wa-bg:#fffbf2; --wa-bubble-out:#ffe3d3; --wa-bubble-in:#ffffff;
+    --wa-header:#21152e; --wa-text:#21152e; --wa-muted:#6b5a75;
+    --header-bg:linear-gradient(120deg,#21152e 0%,#2e1a3e 55%,#3a2348 100%);
+    --wa-input:#f7ead9; --danger:#b3261e; --mention:#b93308;
     /* theme surfaces (light defaults) */
-    --page-bg:#cfc9e8; --surface:#ffffff; --surface-2:#efedf7;
-    --composer-bg:#efedf7; --input-bg:#ffffff; --modal-bg:#ffffff;
-    --border:#ddd9ee; --text-dim:#55506e; --chip-bg:#ffffff;
-    --sys-bg:#fdf3c6; --sys-text:#5b4a00; --file-bg:rgba(0,0,0,.05);
-    --note-bg:#fff8e1; --note-text:#5b4a00; --danger-bg:#fce8e6;
-    --invite-bg:#efedf7; --only-bg:#ede9fe; --only-text:#3730a3;
+    --page-bg:#f3e3cf; --surface:#ffffff; --surface-2:#fff3e2;
+    --composer-bg:#fff3e2; --input-bg:#ffffff; --modal-bg:#fffdf8;
+    --border:#ecd9c3; --text-dim:#4e3f5c; --chip-bg:#ffffff;
+    --sys-bg:#ffe9c9; --sys-text:#5b3a00; --file-bg:rgba(33,21,46,.05);
+    --note-bg:#fff3d6; --note-text:#5b3a00; --danger-bg:#fdecea;
+    --invite-bg:#fff3e2; --only-bg:#ffe3d3; --only-text:#8a2a06;
     --shadow:0 1px 1px rgba(0,0,0,.15); --uname-ok:#137333; --uname-bad:#b3261e; --uname-warn:#8a5a00;
     /* Accessibility (round 3b): one root scale for chat + UI text.
        Settings → Text size sets data-text-size on <html>; the key
@@ -82,23 +96,35 @@
      theme accent, only for keyboard-style focus so taps stay clean. */
   button:focus-visible, a:focus-visible, input:focus-visible,
   select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
-    outline:2px solid var(--wa-green-light); outline-offset:2px;
+    outline:2px solid var(--focus); outline-offset:2px;
   }
-  /* "Dark mode" — dark theme. Same green accent, all surfaces dark,
+  /* "Dark mode" — dark theme. Plum-black surfaces, marigold accent,
      text stays high-contrast. Applied by JS (html[data-theme="dark"]),
      default follows the device's prefers-color-scheme. */
   html[data-theme="dark"]{
-    --wa-green:#a5b4fc; --wa-green-light:#7c6cf0; --wa-teal:#f2a93b;
-    --wa-bg:#12101f; --wa-bubble-out:#4338ca; --wa-bubble-in:#232338;
-    --wa-header:#1e1b33; --wa-text:#eceaf6; --wa-muted:#9d97bd;
-    --header-bg:linear-gradient(120deg,#17142b 0%,#241f45 60%,#2e1065 100%);
-    --wa-input:#2a2745; --danger:#f15c6d; --mention:#c4b5fd;
-    --page-bg:#07060f; --surface:#232338; --surface-2:#2a2745;
-    --composer-bg:#1e1b33; --input-bg:#2a2745; --modal-bg:#17142b;
-    --border:#38335c; --text-dim:#b6b1d4; --chip-bg:#232338;
-    --sys-bg:#182229; --sys-text:#ffd279; --file-bg:rgba(255,255,255,.06);
-    --note-bg:#2a3942; --note-text:#ffd279; --danger-bg:#3a1d20;
-    --invite-bg:#2a2745; --only-bg:#241f45; --only-text:#c4b5fd;
+    /* Plum-black + marigold glow, never neutral grey/blue-black.
+       Cream ink on plum-black 17.1:1, on card 15.5:1, on plum
+       outgoing bubble 12.8:1; vermilion text on plum-black 7.2:1;
+       amber receipt ring on plum bubble 7.6:1 — all AA. White text
+       never sits on dark vermilion (2.6:1): those surfaces take
+       plum text instead (see Marigold layer at end of stylesheet). */
+    --brand:#ff7a3d; --brand-deep:#ffb37a; --brand-mid:#ff7a3d;
+    --amber:#ffb020; --ink:#fff4e6; --cream:#17101f;
+    --bubble-out:#3a2348; --bubble-in:#24182f; --bubble-border:#4a3358;
+    --header-sub:#ffd9c4; --sender:#ffb37a; --receipt:#ffb020;
+    --focus:#ffb020; --on-amber:#21152e; --toast-bg:#3a2348;
+    --primary-bg:linear-gradient(120deg,#b93308 0%,#c93a0a 100%);
+    --wa-green:#ffb37a; --wa-green-light:#ff7a3d; --wa-teal:#ffb020;
+    --wa-bg:#17101f; --wa-bubble-out:#3a2348; --wa-bubble-in:#24182f;
+    --wa-header:#17101f; --wa-text:#fff4e6; --wa-muted:#d8c6e0;
+    --header-bg:linear-gradient(120deg,#120a1a 0%,#21152e 55%,#3a2348 100%);
+    --wa-input:#24182f; --danger:#ff9aa5; --mention:#ffb37a;
+    --page-bg:#0d0714; --surface:#24182f; --surface-2:#2c1e3a;
+    --composer-bg:#1d1228; --input-bg:#24182f; --modal-bg:#1d1228;
+    --border:#4a3358; --text-dim:#e3d3ee; --chip-bg:#24182f;
+    --sys-bg:#3a2a12; --sys-text:#ffd279; --file-bg:rgba(255,244,230,.06);
+    --note-bg:#3a2a12; --note-text:#ffd279; --danger-bg:#3d1a20;
+    --invite-bg:#2c1e3a; --only-bg:#3a2348; --only-text:#ffd9c4;
     --shadow:0 1px 1px rgba(0,0,0,.4); --uname-ok:#7ee2a0; --uname-bad:#ff9aa5; --uname-warn:#ffd279;
   }
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
@@ -168,9 +194,9 @@
   #groupLogoImg{width:44px; height:44px; border-radius:32%; object-fit:cover; display:none; border:2px solid rgba(255,255,255,.35);}
   #groupInfo{flex:1 1 auto; min-width:0; cursor:pointer; text-align:left; background:none; border:none; color:#fff; padding:2px 0;}
   #groupName{font-size:calc(17px * var(--font-scale)); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25;}
-  #groupSub{font-size:calc(12.5px * var(--font-scale)); color:#d9d4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;}
-  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:#ffb020; vertical-align:middle; margin-right:4px;}
-  .dot.live{background:#f2a93b;}
+  #groupSub{font-size:calc(12.5px * var(--font-scale)); color:var(--header-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--amber); vertical-align:middle; margin-right:4px;}
+  .dot.live{background:var(--amber);}
   .hdr-btn{
     background:rgba(255,255,255,.12); color:#fff; border:none; border-radius:20px;
     padding:8px 12px; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap;
@@ -181,11 +207,11 @@
   .hdr-btn.primary svg{width:20px; height:20px; margin-right:6px;}
   .hdr-btn.active{background:rgba(255,255,255,.28);}
   .hdr-btn:hover{background:rgba(255,255,255,.22);}
-  .hdr-btn.primary{background:var(--wa-teal); color:#2a1a00;}
+  .hdr-btn.primary{background:var(--amber); color:var(--on-amber);}
   /* Shared group note: header icon + updated badge, note sheet */
   #groupNoteBtn{position:relative;}
   .note-badge{position:absolute; top:5px; right:5px; width:11px; height:11px; border-radius:50%;
-    background:#ffb020; border:2px solid rgba(255,255,255,.85); display:none; pointer-events:none;}
+    background:var(--amber); border:2px solid rgba(255,255,255,.85); display:none; pointer-events:none;}
   .note-badge.on{display:block;}
   .group-note-text{white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface-2);
     border:1px solid var(--border); border-radius:10px; padding:12px; font-size:calc(15px * var(--font-scale));
@@ -261,12 +287,12 @@
   }
   .home-profile-text{display:flex; flex-direction:column; min-width:0; line-height:1.2;}
   #homeProfileName{font-size:calc(14.5px * var(--font-scale)); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  #homeProfileCode{font-size:12px; color:#d9d4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:5px;}
+  #homeProfileCode{font-size:12px; color:var(--header-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:5px;}
   #homeProfileCode .flag{margin-left:0; width:16px; height:12px;}
   @media (max-width:380px){ #homeProfileBtn{max-width:48vw;} #homeTitle{font-size:calc(17px * var(--font-scale));} }
   #homeTitleWrap{flex:1 1 auto; min-width:0;}
   #homeTitle{font-size:calc(20px * var(--font-scale)); font-weight:800; letter-spacing:.2px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  #homeSub{font-size:12.5px; color:#d9d4ff; line-height:1.3;}
+  #homeSub{font-size:12.5px; color:var(--header-sub); line-height:1.3;}
   #homeSub .flag{margin-left:0; margin-right:5px; vertical-align:-2px;}
   /* Profile sheet: big own-logo preview at the top. */
   .my-profile-hero{display:flex; flex-direction:column; align-items:center; gap:10px; margin:6px 0 2px; text-align:center;}
@@ -305,7 +331,7 @@
     display:flex; align-items:center; justify-content:center;
   }
   #settingsTitle{font-size:20px; font-weight:700; line-height:1.2;}
-  #settingsTop .settings-sub{font-size:12.5px; color:#d9d4ff; line-height:1.3;}
+  #settingsTop .settings-sub{font-size:12.5px; color:var(--header-sub); line-height:1.3;}
   #settingsBody{flex:1 1 auto; overflow-y:auto; padding:6px 12px calc(20px + env(safe-area-inset-bottom));}
   .settings-sec{
     background:var(--modal-bg); border:1px solid var(--border); border-radius:12px;
@@ -327,7 +353,7 @@
   .switch-btn[aria-checked="true"] .switch-track{background:var(--wa-green-light);}
   .switch-btn[aria-checked="true"] .switch-knob{transform:translateX(18px);}
   .switch-label{font-weight:600;}
-  .switch-btn:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:2px;}
+  .switch-btn:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
   .settings-profile{display:flex; align-items:center; gap:12px; width:100%; background:none; border:none; color:var(--wa-text); text-align:left; cursor:pointer; padding:0;}
   #settingsAvatar{flex:0 0 auto; display:flex;}
   #settingsAvatar .avatar, #settingsAvatar .avatar-img{width:56px; height:56px; font-size:22px;}
@@ -398,7 +424,7 @@
   .chat-row .chat-preview .chat-flag{width:16px; height:12px; flex:0 0 auto;}
   .chat-row .chat-unread{
     flex:0 0 auto; min-width:22px; height:22px; border-radius:11px; padding:0 6px;
-    background:#f2a93b; color:#2a1a00; font-size:12.5px; font-weight:700;
+    background:var(--amber); color:var(--on-amber); font-size:12.5px; font-weight:700;
     display:flex; align-items:center; justify-content:center;
   }
   .chat-row .chat-code{font-size:12px; color:var(--text-dim); font-weight:600;}
@@ -406,7 +432,7 @@
   .chat-row .chat-mute svg{width:16px; height:16px; display:block;}
   .search-msg-row{display:flex; align-items:center; gap:12px; width:calc(100% - 16px); min-height:66px; border:1px solid var(--border); background:var(--surface); color:var(--wa-text); text-align:left; cursor:pointer; padding:9px 12px; margin:5px 8px; border-radius:16px; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;}
   .search-msg-row:hover{background:var(--surface-2);}
-  .search-msg-row .chat-avatar{width:48px; height:48px; min-width:48px; border-radius:50%; object-fit:cover; background:var(--wa-green-light); color:#fff; font-size:19px; font-weight:700; display:flex; align-items:center; justify-content:center;}
+  .search-msg-row .chat-avatar{width:48px; height:48px; min-width:48px; border-radius:32%; object-fit:cover; background:var(--wa-green-light); color:#fff; font-size:19px; font-weight:700; display:flex; align-items:center; justify-content:center;}
   .search-msg-row .chat-main{flex:1 1 auto; min-width:0;}
   .search-msg-row .chat-top{display:flex; align-items:baseline; gap:8px;}
   .search-msg-row .chat-name{font-size:calc(16px * var(--font-scale)); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -420,13 +446,13 @@
   #homeFilters{display:flex; gap:8px; padding:10px 12px 2px; flex:0 0 auto; overflow-x:auto;}
   .home-filter{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; border:1px solid var(--border); background:var(--surface); color:var(--wa-text); border-radius:10px; padding:7px 14px; font-size:calc(13.5px * var(--font-scale)); font-weight:600; cursor:pointer; min-height:36px; white-space:nowrap; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;}
   .home-filter.active{background:var(--wa-green-light); color:#fff; border-color:var(--wa-green-light);}
-  .folder-unread{min-width:20px; height:20px; border-radius:10px; padding:0 5px; background:#f2a93b; color:#2a1a00; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center;}
+  .folder-unread{min-width:20px; height:20px; border-radius:10px; padding:0 5px; background:var(--amber); color:var(--on-amber); font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center;}
   .folder-check-row{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; box-sizing:border-box; margin-top:8px; padding:8px 12px; border-radius:12px; background:var(--surface-2); color:var(--wa-text); font-size:15px; font-weight:600; cursor:pointer;}
   .folder-check-row input{width:20px; height:20px; flex:0 0 auto; accent-color:var(--wa-green-light);}
   .folder-check-name{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
   .chat-row.marked-unread .chat-name{font-weight:800;}
   .chat-row.marked-unread .chat-preview{color:var(--wa-text); font-weight:600;}
-  .chat-unread-dot{flex:0 0 auto; width:10px; height:10px; border-radius:4px; background:#f2a93b;}
+  .chat-unread-dot{flex:0 0 auto; width:10px; height:10px; border-radius:4px; background:var(--amber);}
   .chat-pin{flex:0 0 auto; width:18px; height:18px; color:var(--text-dim); display:inline-flex; align-items:center; transform:rotate(45deg);}
   .chat-pin svg{width:16px; height:16px; display:block;}
   .chat-archived-tag{font-size:11px; font-weight:700; color:var(--text-dim); border:1px solid var(--border); border-radius:8px; padding:1px 6px; flex:0 0 auto;}
@@ -482,13 +508,13 @@
      storage manager and data saver. Theme variables only, so every
      surface follows dark mode. */
   .voice-player{display:flex; align-items:center; gap:8px; min-width:min(280px,72vw); max-width:340px; padding:6px 2px 2px; box-sizing:border-box;}
-  .voice-play{flex:0 0 auto; width:44px; height:44px; border:none; border-radius:50%; background:var(--wa-green-light); color:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
+  .voice-play{flex:0 0 auto; width:44px; height:44px; border:none; border-radius:32%; background:var(--wa-green-light); color:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
   .voice-play svg{width:20px; height:20px; display:block;}
   .voice-main{flex:1 1 auto; min-width:0;}
   .voice-seek{width:100%; min-height:32px; margin:0; accent-color:var(--wa-green-light); cursor:pointer;}
   .voice-times{display:flex; justify-content:space-between; gap:8px; color:var(--text-dim); font-size:12px; font-variant-numeric:tabular-nums;}
   .voice-rate{flex:0 0 auto; min-width:48px; min-height:40px; border:1px solid var(--border); border-radius:16px; background:var(--chip-bg); color:var(--wa-text); font-size:13px; font-weight:700; cursor:pointer; padding:6px 8px;}
-  .voice-player button:focus-visible,.voice-seek:focus-visible,.media-load:focus-visible,.welcome-dismiss:focus-visible,.storage-clear:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:2px;}
+  .voice-player button:focus-visible,.voice-seek:focus-visible,.media-load:focus-visible,.welcome-dismiss:focus-visible,.storage-clear:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
   .media-load{display:flex; align-items:center; justify-content:center; gap:8px; width:min(280px,72vw); min-height:76px; border:1px dashed var(--border); border-radius:12px; background:var(--surface-2); color:var(--wa-text); font-size:14px; font-weight:600; cursor:pointer; padding:14px; box-sizing:border-box; text-align:center;}
   .media-load svg{width:22px; height:22px; flex:0 0 auto;}
   .welcome-card{max-width:420px; margin:14px auto; padding:14px 16px; background:var(--surface-2); border:1px solid var(--border); border-radius:16px; box-sizing:border-box; position:relative; color:var(--wa-text);}
@@ -516,11 +542,11 @@
   #homeFab{
     position:absolute; right:16px; bottom:calc(16px + env(safe-area-inset-bottom));
     width:58px; height:58px; border-radius:19px; border:none; cursor:pointer;
-    background:linear-gradient(135deg,#5b4bc4,#7c3aed); color:#fff; font-size:30px; line-height:1;
+    background:var(--primary-bg); color:#fff; font-size:30px; line-height:1;
     display:flex; align-items:center; justify-content:center;
     box-shadow:0 4px 14px rgba(0,0,0,.35);
   }
-  #homeFab:hover{background:#6d5df6;}
+  #homeFab:hover{filter:brightness(1.1);}
   /* FAB menu (home): the two actions that used to be big buttons at
      the top of the home page — "New group" and "New chat" — live
      here now, in a small WhatsApp-style sheet above the + button. */
@@ -557,8 +583,8 @@
   #libLoadError{background:#7f1d1d; color:#fff; padding:10px 14px; font-size:14px; text-align:center;}
   #libLoadError button{margin-left:8px; background:#fff; color:#7f1d1d; border:none; border-radius:6px; padding:4px 12px; font-weight:700; cursor:pointer;}
   #offlineBanner{background:#92400e; color:#fff; padding:8px 14px; font-size:13px; text-align:center;}
-  #phantomBanner{background:#1e3a5f; color:#fff; padding:8px 14px; font-size:13px; text-align:center;}
-  #phantomBanner button{margin-left:8px; background:#fff; color:#1e3a5f; border:none; border-radius:6px; padding:4px 12px; font-weight:700; cursor:pointer;}
+  #phantomBanner{background:#21152e; color:#fff; padding:8px 14px; font-size:13px; text-align:center;}
+  #phantomBanner button{margin-left:8px; background:#fff4e6; color:#21152e; border:none; border-radius:6px; padding:4px 12px; font-weight:700; cursor:pointer;}
   .side-failed-note{font-size:12px; font-style:italic; color:var(--wa-muted); margin-top:4px;}
   /* Scam Shield: on-device warning banner inside an incoming bubble.
      Theme vars only (note amber in both themes), wraps on mobile. */
@@ -566,7 +592,7 @@
   .scam-banner svg{width:16px; height:16px; flex:0 0 auto;}
   .scam-banner-text{font-weight:700; flex:1 1 120px; min-width:0;}
   .scam-banner button{border:1px solid var(--border); background:var(--surface); color:var(--wa-text); border-radius:999px; padding:6px 10px; font-size:12.5px; font-weight:600; cursor:pointer; min-height:36px;}
-  .scam-banner button:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:1px;}
+  .scam-banner button:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
   .scam-reasons{margin:8px 0 8px 18px; padding:0; line-height:1.5;}
   @media (max-width:480px){ .scam-banner{max-width:100%;} .scam-banner button{min-height:40px;} }
   #installBannerWrap{
@@ -589,7 +615,7 @@
   #app.install-banner-shown[data-view="home"] #homeSearchWrap{margin-top:78px;}
   #homeSearchWrap{transition:margin-top .25s ease;}
   html.kb-open #installBanner{opacity:0; visibility:hidden; transform:translateY(-10px);}
-  .ib-icon{width:40px; height:40px; min-height:40px; border-radius:50%; background:var(--wa-green-light); color:#fff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+  .ib-icon{width:40px; height:40px; min-height:40px; border-radius:32%; background:var(--wa-green-light); color:#fff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
   img.ib-icon{background:none; object-fit:cover;}
   .ib-text{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.3;}
   .ib-text b{font-size:14.5px;}
@@ -626,7 +652,7 @@
   .uname-suggestions.show{display:flex;}
   .uname-suggestions .uname-sugg-label{flex:1 1 100%; color:var(--text-dim); font-size:13px;}
   .uname-chip{border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:999px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; min-height:40px; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
-  .uname-chip:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:1px;}
+  .uname-chip:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
   .uname-note{margin-top:6px;}
   #usernameClaimCard{margin:10px 12px 0; padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--wa-text);}
   #usernameClaimCard .uname-card-title{font-weight:700; font-size:16px;}
@@ -640,7 +666,11 @@
      install banner — never a modal, never blocking the chat) ---------- */
   #notifPromptWrap{
     position:absolute; left:0; right:0; top:var(--banner-top, calc(68px + env(safe-area-inset-top, 0px)));
-    z-index:15; display:flex; justify-content:center; pointer-events:none; padding:0 8px;
+    /* z 17: above the home view (15, later in the DOM — at 15 the
+       home overlay covered the prompt, same bug installBanner had),
+       below Settings (18) and modals (20). One slim banner at a
+       time is enforced in JS, so sharing 17 with install is safe. */
+    z-index:17; display:flex; justify-content:center; pointer-events:none; padding:0 8px;
   }
   #notifPrompt{
     pointer-events:auto; display:flex; align-items:center; gap:10px; width:100%; max-width:520px;
@@ -652,7 +682,7 @@
   #notifPrompt.show{opacity:1; visibility:visible; transform:none;}
   html.kb-open #notifPrompt{opacity:0; visibility:hidden; transform:translateY(-10px);}
   #notifPrompt .ib-icon svg{width:20px; height:20px;}
-  #notifLaterBtn{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:13px; cursor:pointer; padding:6px 4px; white-space:nowrap;}
+  #notifLaterBtn{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:13px; cursor:pointer; padding:6px 8px; white-space:nowrap; min-height:44px; min-width:44px;}
   #notifLaterBtn:hover{color:var(--wa-text);}
   /* ---------- Messages ---------- */
   #messages{
@@ -681,11 +711,11 @@
      applyChatTheme() and persist in localStorage (personal) / the
      group meta (shared). Non-default wallpapers drop the dotted
      pattern so it does not clash with the solid colour. */
-  #groupStatus{font-size:12px; color:#d9d4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3; font-style:italic;}
-  #groupDesc{font-size:12px; color:#d9d4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;}
+  #groupStatus{font-size:12px; color:var(--header-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3; font-style:italic;}
+  #groupDesc{font-size:12px; color:var(--header-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;}
   /* Stream 3: invite QR + blocked-member rows. */
   #inviteQrWrap{text-align:center; margin:12px 0 4px;}
-  #inviteQrCanvas{background:#fff; border-radius:8px; padding:8px;}
+  #inviteQrCanvas{background:#fff; border-radius:18px; padding:8px; border:3px solid var(--amber); box-shadow:0 0 0 2px var(--brand);}
   .member-blocked{color:var(--danger); font-size:12px; font-weight:600;}
   .member-block-btn,.member-unblock-btn{margin-left:auto; border:1px solid var(--border); background:none; color:var(--text-dim); font-size:12.5px; cursor:pointer; padding:4px 8px; border-radius:12px; white-space:nowrap;}
   .member-unblock-btn{color:var(--wa-green-light);}
@@ -699,8 +729,8 @@
   html[data-theme="dark"][data-wallpaper="rose"] #messages{background-color:#2e1c22; background-image:none;}
   html[data-wallpaper="slate"] #messages{background-color:#dfe3e6; background-image:none;}
   html[data-theme="dark"][data-wallpaper="slate"] #messages{background-color:#11181d; background-image:none;}
-  html[data-accent="green"]{--wa-bubble-out:#ddd6fe;}
-  html[data-theme="dark"][data-accent="green"]{--wa-bubble-out:#4338ca;}
+  html[data-accent="green"]{--wa-bubble-out:#ffe3d3;}
+  html[data-theme="dark"][data-accent="green"]{--wa-bubble-out:#3a2348;}
   html[data-accent="teal"]{--wa-bubble-out:#c9f2e7; --wa-teal:#128c7e;}
   html[data-theme="dark"][data-accent="teal"]{--wa-bubble-out:#075e54; --wa-teal:#128c7e;}
   html[data-accent="blue"]{--wa-bubble-out:#d5e9ff; --wa-teal:#1e88e5;}
@@ -755,16 +785,16 @@
   .msg.out{align-self:flex-end; align-items:flex-end;}
   .msg.in{align-self:flex-start; align-items:flex-start;}
   .bubble{
-    padding:8px 30px 6px 11px; border-radius:18px; box-shadow:var(--shadow);
+    padding:8px 48px 6px 11px; border-radius:18px; box-shadow:var(--shadow);
     font-size:calc(15px * var(--font-scale)); line-height:1.45; word-break:break-word; overflow-wrap:anywhere; position:relative;
     max-width:100%;
   }
   .msg-menu-btn{position:absolute; top:2px; right:2px; width:28px; height:28px; min-width:28px; border:none; border-radius:50%; background:var(--surface-2); color:var(--text-dim); opacity:.85; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; z-index:2;}
   .msg-menu-btn svg{width:18px; height:18px; display:block;}
-  .msg-menu-btn:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:1px; opacity:1;}
+  .msg-menu-btn:focus-visible{outline:2px solid var(--focus); outline-offset:1px; opacity:1;}
   .msg.in .bubble{background:var(--wa-bubble-in); border-bottom-left-radius:6px;}
   .msg.out .bubble{background:var(--wa-bubble-out); border-bottom-right-radius:6px;}
-  .sender{font-size:calc(13px * var(--font-scale)); font-weight:700; color:#e67e22; margin-bottom:2px;}
+  .sender{font-size:calc(13px * var(--font-scale)); font-weight:700; color:var(--sender); margin-bottom:2px;}
   /* WhatsApp-style profiles: the sender's name in a group bubble is
      a button that opens their profile. Reset the button chrome so
      it looks exactly like the old name text. */
@@ -794,8 +824,8 @@
   /* Home search: the results are grouped under small "Chats" /
      "People" headers so the two kinds stop looking like one list. */
   .search-sec{font-size:12px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px; padding:10px 12px 2px;}
-  .admin-badge{display:inline-block; font-size:10px; font-weight:700; color:#3730a3; background:#ede9fe; border:1px solid #c4b5fd; border-radius:8px; padding:1px 6px; margin-left:6px; vertical-align:1px;}
-  [data-theme="dark"] .admin-badge{color:#c4b5fd; background:#241f45; border-color:#4c3fa3;}
+  .admin-badge{display:inline-block; font-size:10px; font-weight:700; color:var(--only-text); background:var(--only-bg); border:1px solid var(--border); border-radius:8px; padding:1px 6px; margin-left:6px; vertical-align:1px;}
+  [data-theme="dark"] .admin-badge{color:var(--only-text); background:var(--only-bg); border-color:var(--border);}
   /* Country flags (SVG sprite, never emoji — Windows Chrome renders
      flag emoji as plain letters) and member avatars (initials on a
      deterministic colour, or the member's own photo). */
@@ -824,7 +854,7 @@
   .admin-row .admin-you{color:var(--text-dim); font-weight:400; font-size:13px;}
   .meta{font-size:calc(11px * var(--font-scale)); color:var(--wa-muted); text-align:right; margin-top:3px; float:right; margin-left:8px;}
   .meta svg{width:14px; height:14px; vertical-align:-2px;}
-  .meta .tick{color:#8696a0;}
+  .meta .tick{color:var(--receipt);} .meta .tick.pending{color:var(--wa-muted);} .meta .tick.failed{color:var(--danger);}
   .msg img.chat-img{width:100%; max-width:100%; height:auto; max-height:60vh; object-fit:contain; border-radius:8px; display:block; cursor:pointer;}
   .msg img.chat-img.offer-thumb{cursor:pointer;}
   .msg video.chat-video{width:100%; max-width:100%; height:auto; max-height:60vh; border-radius:8px; display:block; background:#000;}
@@ -845,7 +875,7 @@
     background:var(--wa-green-light); color:#fff; border:none; border-radius:16px;
     padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; flex:0 0 auto;
   }
-  .dl-btn:disabled{background:#9db3ad; cursor:default;}
+  .dl-btn:disabled{background:var(--border); color:var(--text-dim); cursor:default;}
   .progress{height:6px; background:rgba(0,0,0,.12); border-radius:3px; overflow:hidden; margin-top:6px;}
   .progress > div{height:100%; background:var(--wa-teal); width:0%;}
   .p2p-note{font-size:12px; color:var(--note-text); background:var(--note-bg); border-radius:6px; padding:5px 8px; margin-top:6px;}
@@ -884,7 +914,7 @@
   .up-ring-wrap{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:64px; height:64px;}
   .up-ring{transform:rotate(-90deg); display:block;}
   .up-ring-bg{fill:rgba(0,0,0,.45); stroke:rgba(255,255,255,.35); stroke-width:5;}
-  .up-ring-fg{fill:none; stroke:#7c3aed; stroke-width:5; stroke-linecap:round; stroke-dasharray:163.36; stroke-dashoffset:163.36;}
+  .up-ring-fg{fill:none; stroke:var(--brand-mid); stroke-width:5; stroke-linecap:round; stroke-dasharray:163.36; stroke-dashoffset:163.36;}
   .up-clock{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:#fff;}
   .up-clock svg{width:24px; height:24px; display:block;}
   .up-label{position:absolute; left:0; right:0; bottom:8px; text-align:center; color:#fff; font-size:12.5px; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.7);}
@@ -903,7 +933,7 @@
   .media-broken svg{width:22px; height:22px;}
   .media-decrypting{position:absolute; left:8px; right:8px; bottom:8px; background:rgba(0,0,0,.72); color:#fff; border-radius:8px; padding:8px 10px; font-size:12.5px; font-weight:600;}
   .media-decrypting .progress{background:rgba(255,255,255,.28);}
-  .media-decrypting .progress > div{background:#a78bfa;}
+  .media-decrypting .progress > div{background:var(--amber);}
   @media (max-width:380px){ .attach-preview-media{max-height:44dvh;} .attach-preview-file{padding:11px;} }
   /* Draw & photo markup editor. Theme variables only (dark-safe);
      the canvas paper itself stays white so the exported picture
@@ -979,7 +1009,7 @@
   }
   .thread-marker{color:var(--text-dim); font-weight:500;}
   .thread-chip svg,.thread-marker svg{width:14px; height:14px; flex:0 0 auto;}
-  .thread-chip:focus-visible,.thread-marker:focus-visible,.translate-toggle:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:2px;}
+  .thread-chip:focus-visible,.thread-marker:focus-visible,.translate-toggle:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
   #threadPanel{
     position:absolute; inset:0; z-index:25; display:none; flex-direction:column;
     background:var(--surface); color:var(--wa-text);
@@ -1015,7 +1045,7 @@
     cursor:pointer; padding:4px 2px; min-height:28px;
   }
   .transcript-toggle{min-height:36px;}
-  .transcript-toggle:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:2px;}
+  .transcript-toggle:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
   .anon-badge{font-size:11px; color:var(--text-dim); font-weight:600;}
   #rxnPicker{
     max-height:min(50vh,320px); overflow-y:auto; flex-wrap:wrap; max-width:92vw;
@@ -1064,7 +1094,7 @@
     flex:0 0 auto; border:1px solid var(--border); background:var(--chip-bg); color:var(--wa-text);
     border-radius:12px; padding:4px 10px; font-size:13px; cursor:pointer; min-height:32px;
   }
-  .rxn-quick.mine{background:var(--only-bg); outline:2px solid var(--wa-green-light);}
+  .rxn-quick.mine{background:var(--only-bg); outline:2px solid var(--focus);}
   .rxn-quick.rxn-plus{font-size:24px; color:var(--text-dim); font-weight:700;}
   .rxn-tabs{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0;}
   .rxn-tab{border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:16px; padding:7px 12px; font-size:14px; cursor:pointer; min-height:36px;}
@@ -1092,11 +1122,11 @@
      composer; shown for ~2.6 s by showToast(). */
   #toast{
     position:absolute; left:50%; bottom:84px; transform:translateX(-50%);
-    max-width:calc(100% - 32px); background:#241f45; color:#fff; font-size:14px;
+    max-width:calc(100% - 32px); background:var(--toast-bg); color:#fff4e6; font-size:14px; border:1.5px solid var(--amber);
     padding:10px 16px; border-radius:22px; box-shadow:0 2px 10px rgba(0,0,0,.35);
     display:none; z-index:40; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-  html[data-theme="dark"] #toast{background:#2a2450; color:#f2f0ff; border:1px solid #57508a;}
+  html[data-theme="dark"] #toast{background:var(--toast-bg); color:#fff4e6; border:1.5px solid var(--amber);}
   /* Steps of the install instructions sheet (plain list, roomy). */
   #installSheetSteps{margin:10px 0 10px 20px; line-height:1.55;}
   #installSheetSteps li{margin-bottom:8px;}
@@ -1119,10 +1149,10 @@
   }
   #msgInput::placeholder{color:var(--wa-muted);}
   #sendBtn,#threadSendBtn{
-    width:48px; height:48px; min-width:48px; border-radius:16px; border:none; background:linear-gradient(135deg,#5b4bc4,#7c3aed);
+    width:48px; height:48px; min-width:48px; border-radius:16px; border:none; background:var(--primary-bg);
     color:#fff; font-size:20px; cursor:pointer; flex:0 0 auto; box-shadow:0 1px 3px rgba(0,0,0,.25);
   }
-  #sendBtn:disabled{background:#b9b3d9; cursor:default;}
+  #sendBtn:disabled{background:var(--border); color:var(--text-dim); cursor:default;}
   #sendBtn svg,#threadSendBtn svg{width:22px; height:22px; display:block;}
   /* ---------- Emoji panel ---------- */
   #emojiPanel{
@@ -1173,7 +1203,7 @@
   .file-card{flex-wrap:wrap; box-sizing:border-box;}
   .file-card-main{display:flex; align-items:center; gap:10px; flex:1 1 170px; min-width:0; min-height:48px;
     border:none; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; padding:2px; border-radius:8px;}
-  .file-card-main:focus-visible,.preview-btn:focus-visible,.file-thumb-btn:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:2px;}
+  .file-card-main:focus-visible,.preview-btn:focus-visible,.file-thumb-btn:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
   .file-card-actions{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto;}
   .file-card-actions .dl-btn{min-height:40px; white-space:nowrap;}
   .file-thumb-btn{display:block; width:100%; border:none; background:none; padding:0; cursor:pointer; border-radius:8px;}
@@ -1272,7 +1302,7 @@
   .exp-member .exp-mname{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
   .exp-member input[type=text]{flex:0 0 110px; min-width:0;}
   .exp-qr-wrap{text-align:center; margin:12px 0 4px;}
-  #settleQrCanvas{background:#fff; border-radius:8px; padding:8px; max-width:100%;}
+  #settleQrCanvas{background:#fff; border-radius:18px; padding:8px; max-width:100%; border:3px solid var(--amber); box-shadow:0 0 0 2px var(--brand);}
   .exp-upi{overflow-wrap:anywhere; font-weight:700;}
   /* ---------- Events (WhatsApp parity) ---------- */
   .ev-card{margin:2px 0;}
@@ -1291,7 +1321,7 @@
   .ev-foot{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:12.5px; color:var(--text-dim); margin-top:4px;}
   .ev-view-btn,.ev-edit-btn,.ev-cancel-btn{
     border:none; background:none; color:var(--wa-green-light); font-size:13px; font-weight:700;
-    cursor:pointer; padding:8px 4px; min-height:36px;
+    cursor:pointer; padding:8px 4px; min-height:44px;
   }
   .ev-cancel-btn{color:var(--danger);}
   /* Event creator modal: date + time side by side (native pickers
@@ -1334,14 +1364,14 @@
   .fx-chip{min-height:40px; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); font-weight:600; cursor:pointer;}
   .fx-chip[aria-pressed="true"]{background:var(--wa-green-light); border-color:var(--wa-green-light); color:#fff;}
   .fx-note{font-size:12px; color:var(--text-dim); margin-top:4px;}
-  #fxBtn{width:40px; height:40px; min-width:40px;}
+  #fxBtn{width:44px; height:44px; min-width:44px; min-height:44px;}
   #fxBtn[aria-pressed="true"]{color:var(--wa-green-light);}
   .bubble{overflow:visible;}
   .fx-overlay{position:absolute; inset:-14px -8px; pointer-events:none; overflow:visible; z-index:3;}
   .fx-particle{position:absolute; top:0; width:7px; height:11px; border-radius:2px; opacity:0; animation:fxFall 1.5s ease-out forwards; animation-delay:calc(var(--i) * 45ms);}
   .fx-confetti .fx-particle{background:hsl(calc(var(--i) * 47),85%,55%);}
   .fx-hearts .fx-particle{background:none; width:auto; height:auto; color:#e0245e; font-size:15px; animation-name:fxRise;}
-  .fx-celebration .fx-particle{background:none; width:auto; height:auto; color:#f2a93b; font-size:16px; animation-name:fxBurst;}
+  .fx-celebration .fx-particle{background:none; width:auto; height:auto; color:var(--amber); font-size:16px; animation-name:fxBurst;}
   @keyframes fxFall{0%{transform:translateY(-8px) rotate(0deg); opacity:0;}15%{opacity:1;}100%{transform:translateY(64px) rotate(320deg); opacity:0;}}
   @keyframes fxRise{0%{transform:translateY(34px) scale(.7); opacity:0;}20%{opacity:1;}100%{transform:translateY(-30px) scale(1.15); opacity:0;}}
   @keyframes fxBurst{0%{transform:translateY(18px) scale(.5) rotate(0deg); opacity:0;}20%{opacity:1;}100%{transform:translateY(-26px) scale(1.25) rotate(160deg); opacity:0;}}
@@ -1403,21 +1433,21 @@
   .modal input[type=text]:focus, .modal input[type=password]:focus{border-color:var(--wa-green-light);}
   .modal .row{display:flex; gap:8px; margin-top:18px;}
   .btn{
-    flex:1; border:none; border-radius:12px; padding:12px; font-size:calc(15px * var(--font-scale)); font-weight:600; cursor:pointer;
+    flex:1; border:none; border-radius:12px; padding:12px; font-size:calc(15px * var(--font-scale)); font-weight:600; cursor:pointer; min-height:44px;
   }
-  .btn.primary{background:linear-gradient(120deg,#5b4bc4,#7c3aed); color:#fff;}
+  .btn.primary{background:var(--primary-bg); color:#fff;}
   .btn.ghost{background:var(--surface-2); color:var(--wa-text);}
   .btn.danger{background:var(--danger-bg); color:var(--danger);}
   .btn:disabled{opacity:.45; cursor:not-allowed;}
   .btn svg{width:16px; height:16px; vertical-align:-3px; margin-right:5px;}
   .logo-preview{
-    width:96px; height:96px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 8px;
-    background:var(--wa-green-light); border:3px solid #e0e0e0;
+    width:96px; height:96px; border-radius:32%; object-fit:cover; display:block; margin:0 auto 8px;
+    background:var(--wa-green-light); border:3px solid var(--amber);
   }
   .logo-fallback{
-    width:96px; height:96px; border-radius:50%; background:var(--wa-green-light); color:#fff;
+    width:96px; height:96px; border-radius:32%; background:var(--wa-green-light); color:#fff;
     font-size:38px; font-weight:700; display:flex; align-items:center; justify-content:center;
-    margin:0 auto 8px; border:3px solid #e0e0e0;
+    margin:0 auto 8px; border:3px solid var(--amber);
   }
   .center{text-align:center;}
   .small{font-size:calc(12.5px * var(--font-scale)); color:var(--wa-muted);}
@@ -1532,7 +1562,7 @@
 
   /* Round 4a: smart replies, link preview, waveform, user stickers, AI */
   #smartReplyBar{display:none; gap:8px; padding:6px 10px; overflow-x:auto;}
-  .smart-chip{flex:0 0 auto; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:16px; padding:6px 12px; font-size:14px; cursor:pointer;}
+  .smart-chip{flex:0 0 auto; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:16px; padding:6px 12px; font-size:14px; cursor:pointer; min-height:44px;}
   .link-preview{display:flex; gap:10px; margin-top:6px; padding:8px; border-radius:10px; background:rgba(0,0,0,.06); text-decoration:none; color:inherit; max-width:340px;}
   html[data-theme="dark"] .link-preview{background:rgba(255,255,255,.08);}
   .link-preview-img{width:56px; height:56px; object-fit:cover; border-radius:8px; flex:0 0 auto;}
@@ -1575,15 +1605,15 @@
   #settingsView textarea:focus,.settings-textarea:focus{border-color:var(--wa-green-light);}
   .switch-btn{min-height:44px;}
   .switch-track{width:42px !important; min-width:42px; max-width:42px; border:1px solid var(--border); box-sizing:border-box;}
-  html[data-theme="dark"] .switch-track{background:#38335c; border-color:#57508a;}
-  html[data-theme="dark"] .switch-btn[aria-checked="true"] .switch-track{background:#7c6cf0; border-color:#a5b4fc;}
+  html[data-theme="dark"] .switch-track{background:var(--surface-2); border-color:var(--border);}
+  html[data-theme="dark"] .switch-btn[aria-checked="true"] .switch-track{background:var(--wa-green-light); border-color:var(--amber);}
   .switch-btn:disabled,.btn:disabled{opacity:.72; color:var(--text-dim); cursor:not-allowed;}
   .btn.primary:disabled{background:var(--surface-2); color:var(--text-dim);}
-  html[data-theme="dark"] #sendBtn:disabled,html[data-theme="dark"] #threadSendBtn:disabled{background:#38335c; color:#b6b1d4;}
+  html[data-theme="dark"] #sendBtn:disabled,html[data-theme="dark"] #threadSendBtn:disabled{background:var(--surface-2); color:var(--text-dim);}
   html[data-theme="dark"] .dl-btn:disabled{background:#38335c; color:#b6b1d4;}
   .cbtn:disabled{opacity:.38; cursor:not-allowed;}
   html[data-theme="dark"] .link-preview{background:rgba(255,255,255,.12); color:#fff;}
-  html[data-theme="dark"] .admin-badge{color:#ddd6fe; background:#2e1065; border-color:#7c6cf0;}
+  html[data-theme="dark"] .admin-badge{color:var(--only-text); background:var(--only-bg); border-color:var(--wa-green-light);}
   .admin-badge{font-size:calc(10px * var(--font-scale));}
   .settings-label,.settings-label2{font-size:calc(13px * var(--font-scale));}
   #settingsTitle{font-size:calc(20px * var(--font-scale));}
@@ -1641,7 +1671,7 @@
   .settings-row .switch-btn,.settings-toggle-btn{flex:0 0 auto; min-width:0; width:auto;}
   .safety-row .switch-btn{flex:0 0 auto;}
   /* (6) Dark toast: dark surface + light text + border, not white. */
-  html[data-theme="dark"] #toast{background:#2a2450; color:#f2f0ff; border:1px solid #57508a; box-shadow:0 4px 18px rgba(0,0,0,.55);}
+  html[data-theme="dark"] #toast{background:var(--toast-bg); color:#fff4e6; border:1.5px solid var(--amber); box-shadow:0 4px 18px rgba(0,0,0,.55);}
   /* (2) Official invite link boxed/prominent; preview secondary. */
   .invite-official-label{font-size:13px; font-weight:700; color:var(--wa-text); margin:12px 0 0;}
   .invite-link.official{font-size:14.5px; font-weight:650; border:1.5px solid var(--wa-green-light); padding:12px; margin:6px 0 8px;}
@@ -1671,8 +1701,93 @@
   .topic-row-actions .btn{flex:0 0 auto; min-height:44px; padding:8px 12px;}
   .topic-icon-picker{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;}
   .topic-icon-btn{width:48px; height:48px; border-radius:14px; border:1px solid var(--border); background:var(--chip-bg); font-size:24px; cursor:pointer; display:flex; align-items:center; justify-content:center;}
-  .topic-icon-btn.active{border-color:var(--wa-green-light); background:var(--only-bg); outline:2px solid var(--wa-green-light);}
+  .topic-icon-btn.active{border-color:var(--wa-green-light); background:var(--only-bg); outline:2px solid var(--focus);}
   @media (max-width:380px){ .topic-chip{max-width:160px; padding:8px 10px;} .topic-row{flex-wrap:wrap;} .topic-row-actions{width:100%; justify-content:flex-start;} }
+
+  /* ---------- Marigold Adda signature layer (13 Dec 2026) ----------
+     Vermilion + amber ring stripes on plum headers, squircle cards,
+     dotted adda-ring empty/welcome/install/share surfaces. System
+     font stack only (no external requests: privacy + offline);
+     distinctiveness comes from weight/tracking via --font-display.
+     Motion here is opacity-only and the global prefers-reduced-
+     motion rule above disables it. */
+  header,#homeTop,#settingsTop,.thread-head{
+    box-shadow:inset 0 -3px 0 var(--brand), inset 0 -6px 0 var(--amber);}
+  #groupLogo{box-shadow:0 0 0 2px var(--amber);}
+  .home-empty-title,.home-welcome-title,.welcome-card h3,
+  .empty-room-card h3,.invite-landing h2,#homeTitle{
+    font-family:var(--font-display); font-weight:800; letter-spacing:-.01em;}
+  .msg.in .bubble{border:1px solid var(--bubble-border);}
+  .msg.out .bubble{border:1px solid var(--bubble-border);}
+  .bubble{border-radius:20px;}
+  .msg.in .bubble{border-bottom-left-radius:8px;}
+  .msg.out .bubble{border-bottom-right-radius:8px;}
+  .meta .tick svg{width:15px; height:15px; vertical-align:-3px;}
+  .chat-row{border-radius:18px;}
+  .chat-row .chat-unread,.folder-unread,.topic-unread{border-radius:8px;}
+  .rxn-chip{border-radius:14px;}
+  .sys-chip{border-radius:999px; border:1px solid var(--border);}
+  .home-empty-state,.empty-room-card,.welcome-card,.home-welcome{
+    background:linear-gradient(160deg,var(--surface) 0%,var(--surface-2) 100%);
+    border:1.5px solid var(--border); border-radius:20px;
+    box-shadow:inset 0 3px 0 var(--brand), inset 0 6px 0 var(--amber), var(--shadow);}
+  .home-empty-state img{border-radius:32%;
+    box-shadow:0 0 0 3px var(--amber), 0 0 0 6px var(--brand);}
+  #installBanner{border:1.5px solid var(--brand); border-radius:20px;
+    box-shadow:inset 0 3px 0 var(--amber), 0 6px 24px rgba(33,21,46,.3);}
+  .invite-landing .logo-preview,.invite-landing .logo-fallback{
+    box-shadow:0 0 0 3px var(--amber), 0 0 0 6px var(--brand);}
+  .invite-link.official{border:1.5px solid var(--brand);
+    background:var(--invite-bg); border-radius:14px;}
+  #sendBtn,#threadSendBtn,#homeFab{border:2px solid var(--amber);}
+  .btn.primary{border:2px solid var(--amber);}
+  #typingBar{color:var(--brand-deep); font-weight:600; font-style:normal;}
+  #typingBar:not(:empty)::before{content:"● ● ● "; color:var(--amber);
+    letter-spacing:1px; animation:marigoldPulse 1.2s ease-in-out infinite;}
+  @keyframes marigoldPulse{0%,100%{opacity:.35;} 50%{opacity:1;}}
+  ::selection{background:var(--amber); color:#21152e;}
+  .msg a{color:var(--brand-deep); text-decoration:underline;
+    text-underline-offset:2px;}
+  /* Dark vermilion surfaces take plum text (white would be 2.6:1). */
+  html[data-theme="dark"] .home-filter.active,
+  html[data-theme="dark"] .dl-btn,
+  html[data-theme="dark"] .voice-play,
+  html[data-theme="dark"] .topic-unread,
+  html[data-theme="dark"] .rxn-tab.active,
+  html[data-theme="dark"] .fx-chip[aria-pressed="true"],
+  html[data-theme="dark"] #groupLogo,
+  html[data-theme="dark"] .ib-icon{color:#21152e;}
+  /* Shortcomings sweep (13 Dec 2026): narrow-screen composer/header,
+     long-name wrapping, dark form controls. Late block so it wins
+     over the earlier 480/380 rules it supersedes. */
+  html{color-scheme:light;}
+  html[data-theme="dark"]{color-scheme:dark;}
+  #profileName,.meta-name-display,#infoNameText,#profileCodeLine{overflow-wrap:anywhere; word-break:break-word;}
+  /* Camera + fx live in the attach menu on narrow screens (the
+     .attach-narrow items); scheduling is long-press Send. */
+  #attachMenu .attach-narrow{display:none;}
+  @media (max-width:480px){
+    /* Composer: emoji + attach + mic + send only. At 360px the
+       textarea gets 360-16(padding)-12(gaps)-44-44-48-60(inputWrap
+       padding+attach) = 136px; at 320px it shrinks to 96px with
+       min-width:0, so nothing overflows. */
+    #cameraBtn,#fxBtn,#schedBtn{display:none;}
+    #composer{gap:4px; padding:8px 8px calc(8px + env(safe-area-inset-bottom));}
+    html.kb-open #composer{padding-bottom:8px;}
+    #inputWrap{padding:4px 4px 4px 12px;}
+    #emojiBtn,#micBtn,#attachBtn{width:44px; height:44px; min-width:44px; min-height:44px;}
+    #attachMenu .attach-narrow{display:flex;}
+    /* Chat header: icon-only Share, shared note moves into the
+       header menu (#hdrMenuNote). Name space at 360px:
+       360-12(padding)-24(gaps)-44(back)-40(logo)-44(share)-44(menu)
+       = 152px for the group name/sub. */
+    header{gap:6px; padding-left:6px; padding-right:6px;}
+    #groupLogo,#groupLogoImg{width:40px; height:40px;}
+    #groupNoteBtn{display:none !important;}
+    .lbl-share{display:none;}
+    #shareHeaderBtn{width:44px; min-width:44px; min-height:44px; padding:0; border-radius:50%;}
+    #shareHeaderBtn svg{margin-right:0;}
+  }
 </style>
 </head>
 <body>
@@ -1696,6 +1811,7 @@
     <button class="hdr-btn icon-btn" id="hdrMenuBtn" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
     <div id="hdrMenu" role="menu" aria-label="Chat menu">
       <button id="hdrMenuInfo" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg> Group info</button>
+      <button id="hdrMenuNote" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Shared note</button>
       <button id="hdrMenuInvite" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg> Invite people</button>
       <button id="hdrMenuGroups" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> All chats</button>
       <button id="hdrMenuSearch" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search</button>
@@ -1798,6 +1914,8 @@
 
   <!-- ===== Attach menu (file / poll) ===== -->
   <div id="attachMenu" role="menu">
+    <button id="attachCameraBtn" class="attach-narrow" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Send a photo</button>
+    <button id="attachFxBtn" class="attach-narrow" type="button" role="menuitem" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Message effect and self-destruct</button>
     <button id="attachFileBtn" type="button" role="menuitem" title="Any file — photos, videos and other files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> Attach a file</button>
     <button id="attachDocBtn" type="button" role="menuitem" title="Documents such as PDF, Word or spreadsheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Send a document</button>
     <button id="attachP2pBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> Send directly (no upload)</button>
@@ -1894,14 +2012,14 @@
               <option value="0">Off</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option>
             </select></div>
           <div class="safety-row"><span class="small">Only admins can send</span>
-            <button class="btn ghost switch-btn safety-toggle" id="safetyAnnouncementBtn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button></div>
+            <button class="btn ghost switch-btn safety-toggle" id="safetyAnnouncementBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Only admins can send">Off</button></div>
           <div class="safety-row"><span class="small">New members: text only for 24 hours</span>
-            <button class="btn ghost switch-btn safety-toggle" id="safetyNewMemberBtn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button></div>
+            <button class="btn ghost switch-btn safety-toggle" id="safetyNewMemberBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="New members: text only for 24 hours">Off</button></div>
           <div class="safety-row"><span class="small">Anonymous questions</span>
-            <button class="btn ghost switch-btn safety-toggle" id="safetyAnonBtn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button></div>
+            <button class="btn ghost switch-btn safety-toggle" id="safetyAnonBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Anonymous questions">Off</button></div>
           <p class="small">Anonymous to members. Not hidden from the network.</p>
           <div class="safety-row"><span class="small">Approve new members</span>
-            <button class="btn ghost switch-btn safety-toggle" id="safetyApproveJoinBtn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button></div>
+            <button class="btn ghost switch-btn safety-toggle" id="safetyApproveJoinBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Approve new members">Off</button></div>
           <p class="small" id="safetyApproveNote">New members can't read messages until approved. They can still see the group name and picture.</p>
           <div id="joinRequestList"></div>
           <label for="safetyKeywordsInput">Hidden words</label>
@@ -1930,14 +2048,14 @@
       <label>Notifications — only on this device</label>
       <div class="row" style="align-items:center; justify-content:space-between;">
         <span class="small" style="margin:0; flex:1 1 auto;">Get notified when someone writes in the group</span>
-        <button class="btn ghost switch-btn" id="notifToggleBtn" type="button" aria-pressed="true" role="switch" aria-checked="true">On</button>
+        <button class="btn ghost switch-btn" id="notifToggleBtn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Get notified when someone writes in the group">On</button>
       </div>
       <div class="small" id="notifSettingsNote" style="display:none"></div>
       <div class="small" id="pushDebugNote" style="display:none"></div>
       <label>Mute this chat — only on this device</label>
       <div class="row" style="align-items:center; justify-content:space-between;">
         <span class="small" style="margin:0; flex:1 1 auto;">Muted chats stay quiet, except your alert words in Settings</span>
-        <button class="btn ghost switch-btn" id="muteToggleBtn" type="button" aria-pressed="false" role="switch" aria-checked="false">Unmuted</button>
+        <button class="btn ghost switch-btn" id="muteToggleBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Mute this chat — only on this device">Unmuted</button>
       </div>
       <div class="row">
         <button class="btn ghost" id="myNameBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Change my display name</button>
@@ -2326,7 +2444,7 @@
       <label>Mute this chat — only on this device</label>
       <div class="row" style="align-items:center; justify-content:space-between;">
         <span class="small" style="margin:0; flex:1 1 auto;">Muted chats stay quiet, except your alert words in Settings</span>
-        <button class="btn ghost switch-btn" id="dmMuteBtn" type="button" aria-pressed="false" role="switch" aria-checked="false">Unmuted</button>
+        <button class="btn ghost switch-btn" id="dmMuteBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Mute this chat — only on this device">Unmuted</button>
       </div>
       <label>Block — only on this device</label>
       <div class="row" style="align-items:center; justify-content:space-between;">
@@ -2351,7 +2469,7 @@
   <div class="modal-bg" id="profileModalBg">
     <div class="modal">
       <div class="center">
-        <span id="profileAvatar"></span>
+        <span id="profileAvatar" role="button" tabindex="0" aria-label="View profile picture"></span>
       </div>
       <h2 id="profileName"></h2>
       <p class="small" id="profileCodeLine"></p>
@@ -2763,17 +2881,17 @@
     </div>
     <div id="homeSearchHint">Try from:"Ram" has:photo</div>
     <div id="homeFilters" role="tablist" aria-label="Filter chats">
-      <button type="button" class="home-filter active" data-home-filter="all" role="tab" aria-selected="true">All</button>
-      <button type="button" class="home-filter" data-home-filter="unread" role="tab" aria-selected="false">Unread</button>
-      <button type="button" class="home-filter" data-home-filter="groups" role="tab" aria-selected="false">Groups</button>
-      <button type="button" class="home-filter" data-home-filter="mentions" role="tab" aria-selected="false">Mentions</button>
+      <button type="button" class="home-filter active" data-home-filter="all" role="tab" aria-selected="true" tabindex="0">All</button>
+      <button type="button" class="home-filter" data-home-filter="unread" role="tab" aria-selected="false" tabindex="-1">Unread</button>
+      <button type="button" class="home-filter" data-home-filter="groups" role="tab" aria-selected="false" tabindex="-1">Groups</button>
+      <button type="button" class="home-filter" data-home-filter="mentions" role="tab" aria-selected="false" tabindex="-1">Mentions</button>
       <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
     <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Group chats and direct messages in your browser. No account, no phone number, no install.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
     <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
     <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">No account. No phone number. Just start.</p><p class="home-empty-line" id="homeEmptyHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
-    <div id="homeList" role="list" aria-label="Chats"></div>
+    <div id="homeList" role="group" aria-label="Chats"></div>
     <div id="homeRowMenu" role="menu" aria-label="Chat options">
       <button id="homeRowPinBtn" type="button"><span class="menu-label">Pin to top</span></button>
       <button id="homeRowArchiveBtn" type="button"><span class="menu-label">Archive</span></button>
@@ -2817,7 +2935,7 @@
         <div class="settings-label">Notifications</div>
         <div class="settings-row">
           <span class="settings-row-text">Message notifications<small id="settingsNotifNote"></small></span>
-          <button id="settingsNotifBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true">On</button>
+          <button id="settingsNotifBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Message notifications">On</button>
         </div>
         <div class="settings-label2">Alert words</div>
         <input class="settings-input" type="text" id="alertWordsInput" maxlength="430" placeholder="urgent, invoice" autocomplete="off" aria-label="Alert words, separated by commas">
@@ -2825,7 +2943,7 @@
         <p class="small" id="alertWordsNote" role="status" aria-live="polite">Up to 10 words. They stay on this device, and muted chats still alert for them.</p>
         <div class="settings-row">
           <span class="settings-row-text">Quiet hours<small>Silence message notifications for part of every day</small></span>
-          <button id="quietHoursBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="quietHoursBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Quiet hours">Off</button>
         </div>
         <div class="quiet-times">
           <label class="small" for="quietStartInput">From <input type="time" id="quietStartInput" value="22:00"></label>
@@ -2834,7 +2952,7 @@
         <p class="small">Keyword alerts and mentions still notify during quiet hours.</p>
         <div class="settings-row">
           <span class="settings-row-text">Allow keyword alerts and mentions<small>Turn off for complete quiet</small></span>
-          <button id="quietExceptionsBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true">On</button>
+          <button id="quietExceptionsBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Allow keyword alerts and mentions">On</button>
         </div>
       </div>
       <div class="settings-sec">
@@ -2848,20 +2966,20 @@
         <div class="settings-label">Chats</div>
         <div class="settings-row">
           <span class="settings-row-text">Dark mode<small>Dark background, easier on the eyes at night</small></span>
-          <button id="settingsDarkBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="settingsDarkBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Dark mode">Off</button>
         </div>
         <div class="settings-row">
           <span class="settings-row-text">Transcribe my voice notes<small id="voiceTranscriptNote">Your browser may send the audio to its speech service to make the text.</small></span>
-          <button id="voiceTranscriptBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="voiceTranscriptBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Transcribe my voice notes">Off</button>
         </div>
         <div class="settings-row">
           <span class="settings-row-text">Link previews<small>When you send a link, a title and picture are added for everyone.</small></span>
-          <button id="linkPreviewBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true">On</button>
+          <button id="linkPreviewBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Link previews">On</button>
         </div>
-        <p class="small" id="settingsTicksNote">Clock = sending · Double tick = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.</p>
+        <p class="small" id="settingsTicksNote">Hollow dot = sending · Ring with a dot = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.</p>
         <div class="settings-row" id="aiSettingsRow" style="display:none">
           <span class="settings-row-text">On-device AI<small>Runs on this device only. Summaries are English only and need Chrome.</small></span>
-          <button id="onDeviceAiBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="onDeviceAiBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="On-device AI">Off</button>
         </div>
         <div class="settings-label2">My wallpaper — only on this device</div>
         <div class="swatches" id="settingsWallSwatches"></div>
@@ -2889,7 +3007,7 @@
         </div>
         <div class="settings-row">
           <span class="settings-row-text">Reduce motion<small>Stops animations and smooth scrolling</small></span>
-          <button id="reduceMotionBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="reduceMotionBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Reduce motion">Off</button>
         </div>
       </div>
       <div class="settings-sec">
@@ -2925,16 +3043,16 @@
         <div id="settingsSafetyPicker" style="display:none"></div>
         <div class="settings-row">
           <span class="settings-row-text">Let people find me by my ID</span>
-          <button id="settingsDirectoryBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true">On</button>
+          <button id="settingsDirectoryBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Let people find me by my ID">On</button>
         </div>
         <p class="small" id="settingsDirectoryNote">Your name, ID code and country are listed so people can find you by your ID. Turn this off to remove your listing.</p>
         <div class="settings-row">
           <span class="settings-row-text">Hide my online status<small>People can still see you when you send a message.</small></span>
-          <button id="settingsPresenceBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="settingsPresenceBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Hide my online status">Off</button>
         </div>
         <div class="settings-row">
           <span class="settings-row-text" id="scamShieldLabel">Scam Shield<small id="scamShieldNote">Warns about likely scams in incoming messages. Checked only on this device — nothing is sent anywhere.</small></span>
-          <button id="scamShieldBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true">On</button>
+          <button id="scamShieldBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Scam Shield">On</button>
         </div>
         <p class="small" id="settingsPrivacyNote">Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.</p>
       </div>
@@ -2983,7 +3101,7 @@
         <div class="settings-label">Storage</div>
         <div class="settings-row">
           <span class="settings-row-text">Data saver<small>Photos and videos load only when tapped. Photos you send are smaller.</small></span>
-          <button id="dataSaverBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false">Off</button>
+          <button id="dataSaverBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Data saver">Off</button>
         </div>
         <p class="small" id="settingsStorageInfo"></p>
         <div id="settingsStorageList"></div>
@@ -3089,7 +3207,8 @@ var IC = {
   pause:'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
-  tickDouble:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l5 5L22 7"/><path d="M2 12l5 5L17 7"/></svg>',
+  receiptSending:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/></svg>',
+  receiptSent:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
   alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
   checkCircle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
@@ -3968,7 +4087,7 @@ statusPlaceholder:'e.g. Weekend hike on Sunday',descPlaceholder:'e.g. Rules, lin
 welcomePlaceholder:'Shown once when someone first opens this group',keywordsPlaceholder:'word, another word',
 iosHint:'On iPhone: tap Share → Add to Home Screen to save this chat on your home screen.',
 wallDefault:'Default',wallSand:'Sand',wallSage:'Sage',wallSky:'Sky',wallRose:'Rose',wallSlate:'Slate',
-accGreen:'X indigo',accTeal:'Teal',accBlue:'Blue',accPurple:'Purple',accOrange:'Orange',accPink:'Pink',
+accGreen:'Marigold',accTeal:'Teal',accBlue:'Blue',accPurple:'Purple',accOrange:'Orange',accPink:'Pink',
 anyoneCreateGroup:'Anyone can create a group — no setup, no permission needed. You become its first admin.',
 groupNamePlaceholder:'Group name',joinGroup:'Join a group',joinPlaceholder:'Paste an invite link or group id',
 joinGroupBtn:'Join group',startDm:'Start a 1-to-1 chat',searchNameCode:'Search by name or code',
@@ -3980,12 +4099,12 @@ deleteChat:'Delete chat',myGroups:'My groups',
 myGroupsNote:'Every group is its own room, with its own messages. Tap a group to open it. Share a group’s invite link and anyone can join — no login.',
 joinInviteLink:'Join with an invite link',waitingGroupInfo:'Waiting for group info…',
 noGroupFound:'No group found after 30 seconds — this invite may be for a group that does not exist.',
-removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesNote:'Only on this device. Notes and forwarded messages stay here.',shareToChat:'Share to chat',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
+removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesNote:'Only on this device. Notes and forwarded messages stay here.',shareToChat:'Share to chat',votesTitle:'Votes',whosComing:"Who's coming",forwardTo:'Forward to',pickerNoChats:'No chats yet — create a group or start a 1-to-1 chat first.',viewProfilePicture:'View profile picture',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
 findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
 safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. Turn this on to publish your name, ID code and country.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
-historyHonest:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.',historySettings:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.',ticksLegend:'Clock = sending · Double tick = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
+historyHonest:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.',historySettings:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.',ticksLegend:'Hollow dot = sending · Ring with a dot = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
@@ -4206,7 +4325,7 @@ statusPlaceholder:'जैसे रविवार को पहाड़ी स
 welcomePlaceholder:'जब कोई पहली बार यह ग्रुप खोले, एक बार दिखेगा',keywordsPlaceholder:'शब्द, दूसरा शब्द',
 iosHint:'iPhone पर: Share दबाएँ → Add to Home Screen, ताकि यह चैट होम स्क्रीन पर सेव हो जाए।',
 wallDefault:'डिफ़ॉल्ट',wallSand:'रेत',wallSage:'हरा',wallSky:'आसमानी',wallRose:'गुलाबी',wallSlate:'स्लेटी',
-accGreen:'X इंडिगो',accTeal:'टील',accBlue:'नीला',accPurple:'बैंगनी',accOrange:'नारंगी',accPink:'गुलाबी',
+accGreen:'गेंदा',accTeal:'टील',accBlue:'नीला',accPurple:'बैंगनी',accOrange:'नारंगी',accPink:'गुलाबी',
 anyoneCreateGroup:'कोई भी ग्रुप बना सकता है — कोई सेटअप नहीं, अनुमति नहीं चाहिए। आप इसके पहले एडमिन बनेंगे।',
 groupNamePlaceholder:'ग्रुप का नाम',joinGroup:'ग्रुप से जुड़ें',joinPlaceholder:'इनवाइट लिंक या ग्रुप id चिपकाएँ',
 joinGroupBtn:'ग्रुप से जुड़ें',startDm:'1-to-1 चैट शुरू करें',searchNameCode:'नाम या कोड से खोजें',
@@ -4218,12 +4337,12 @@ deleteChat:'चैट मिटाएँ',myGroups:'मेरे ग्रुप
 myGroupsNote:'हर ग्रुप अपना अलग कमरा है, अपने मैसेज के साथ। ग्रुप खोलने के लिए दबाएँ। ग्रुप का इनवाइट लिंक शेयर करें, कोई भी जुड़ सकता है — लॉगिन नहीं चाहिए।',
 joinInviteLink:'इनवाइट लिंक से जुड़ें',waitingGroupInfo:'ग्रुप जानकारी का इंतज़ार…',
 noGroupFound:'30 सेकंड बाद भी ग्रुप नहीं मिला — यह इनवाइट किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं।',
-removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesNote:'सिर्फ़ इस डिवाइस पर। नोट्स और फ़ॉरवर्ड किए संदेश यहीं रहते हैं।',shareToChat:'चैट में शेयर करें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
+removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesNote:'सिर्फ़ इस डिवाइस पर। नोट्स और फ़ॉरवर्ड किए संदेश यहीं रहते हैं।',shareToChat:'चैट में शेयर करें',votesTitle:'वोट',whosComing:'कौन आ रहा है',forwardTo:'किसे आगे भेजें',pickerNoChats:'अभी कोई चैट नहीं है — पहले एक ग्रुप बनाएँ या 1-to-1 चैट शुरू करें।',viewProfilePicture:'प्रोफ़ाइल फ़ोटो देखें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
 findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12 — या @यूज़रनेम लिखें, जैसे @ram.kumar।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका नाम, ID कोड और देश आपका कोड जानने वाला कोई भी खोज सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। नाम, ID कोड और देश प्रकाशित करने के लिए चालू करें।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
-historyHonest:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं।',historySettings:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं। 30 दिन के अंदर के पुराने मैसेज चैट खोलने पर फिर लोड हो सकते हैं, लेकिन यह पक्का नहीं है।',ticksLegend:'घड़ी = भेजा जा रहा है · दो टिक = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
+historyHonest:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं।',historySettings:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं। 30 दिन के अंदर के पुराने मैसेज चैट खोलने पर फिर लोड हो सकते हैं, लेकिन यह पक्का नहीं है।',ticksLegend:'खाली बिंदु = भेजा जा रहा है · बिंदु वाला घेरा = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? आपका नाम, ID कोड और देश सूची में रहेगा। आप इसे सेटिंग में कभी भी बदल सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
@@ -4358,8 +4477,8 @@ function applyStaticI18n(){
     homeSub:'chats',homeSearchHint:'searchHint',settingsTitle:'settings',languageLabel:'language',languageNote:'languageNote',
     loadOlderBtn:'loadOlder',jumpLatestBtn:'jumpLatest',offlineBanner:'offlineBanner',
     hdrMenuInfo:(typeof isDM==='function' && typeof currentGroupId!=='undefined' && isDM(currentGroupId))?'chatInfo':'groupInfo',
-    hdrMenuInvite:'invitePeople',hdrMenuGroups:'allChats',hdrMenuSearch:'search',hdrMenuNight:'darkMode',hdrMenuName:'myDisplayName',hdrMenuInstall:'installApp',
-    attachFileBtn:'attachFile',attachDocBtn:'sendDocument',attachViewOnceBtn:'viewOncePhotoVideo',attachPollBtn:'createPoll',
+    hdrMenuInvite:'invitePeople',hdrMenuNote:'groupNote',hdrMenuGroups:'allChats',hdrMenuSearch:'search',hdrMenuNight:'darkMode',hdrMenuName:'myDisplayName',hdrMenuInstall:'installApp',
+    attachCameraBtn:'sendPhoto',attachFxBtn:'fxButton',attachFileBtn:'attachFile',attachDocBtn:'sendDocument',attachViewOnceBtn:'viewOncePhotoVideo',attachPollBtn:'createPoll',
     attachChecklistBtn:'checklist',attachExpenseBtn:'splitExpense',attachEventBtn:'createEvent',attachLocBtn:'sendCurrentLocation',attachLive15Btn:'liveLoc15',attachLive60Btn:'liveLoc60',attachAnonBtn:'askAnonymously',attachP2pBtn:'p2pSendDirect',attachDrawBtn:'drawMarkup',
     msgMenuReply:'reply',msgMenuReact:'react',msgMenuForward:'forward',msgMenuEdit:'edit',msgMenuDelete:'delete',msgMenuThread:'thread',msgMenuTranslate:'translate',
     homeFabNewGroupBtn:'newGroup',homeFabNewChatBtn:'newChat',metaEditBtn:'editNameLogo',metaInviteBtn:'invitePeople',
@@ -4370,7 +4489,7 @@ function applyStaticI18n(){
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
-    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
+    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',permLocBtn:'allowLocation',permLocState:'locationUsed',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
     checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
@@ -4403,7 +4522,12 @@ function applyStaticI18n(){
   var arias={chatBackBtn:'backAllChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',homeSearchInput:'searchPlaceholder',emojiBtn:'emoji',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',homeSearchClear:'clearSearch',
     searchInput:'searchMessages',schedBtn:'scheduleMessage',sendBtn:'sendLongPress',searchPrevBtn:'previousMatch',searchNextBtn:'nextMatch',
     searchCloseBtn:'closeSearch',replyCancelBtn:'cancelReply',editCancelBtn:'cancelEditing',languageSelect:'language',textSizeSelect:'textSize',
-    homeFab:'newChat',homeList:'chats',homeFilters:'search',homeFolderAddBtn:'newFolder',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint',fxBtn:'fxButton',fxPanel:'fxButton'};
+    homeFab:'newChat',homeList:'chats',homeFilters:'search',homeFolderAddBtn:'newFolder',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint',fxBtn:'fxButton',fxPanel:'fxButton',profileAvatar:'viewProfilePicture',
+    safetyAnnouncementBtn:'onlyAdminsSend',safetyNewMemberBtn:'newMembersTextOnly',safetyAnonBtn:'anonQuestions',safetyApproveJoinBtn:'approveNewMembers',
+    notifToggleBtn:'getNotified',muteToggleBtn:'muteChatDevice',dmMuteBtn:'muteChatDevice',settingsNotifBtn:'messageNotifications',
+    quietHoursBtn:'quietHours',quietExceptionsBtn:'quietExceptions',settingsDarkBtn:'darkMode',voiceTranscriptBtn:'voiceTranscript',
+    linkPreviewBtn:'linkPreviews',onDeviceAiBtn:'onDeviceAi',reduceMotionBtn:'reduceMotion',settingsDirectoryBtn:'directoryFindable',
+    settingsPresenceBtn:'hideOnline',scamShieldBtn:'scamShield',dataSaverBtn:'dataSaver'};
   Object.keys(arias).forEach(function(id){ var el=$(id); if(el && el.setAttribute) el.setAttribute('aria-label',L(arias[id])); });
   try{
     var chips=document.querySelectorAll ? document.querySelectorAll('[data-home-filter]') : [];
@@ -4446,7 +4570,7 @@ function applyStaticI18n(){
     'Tap to change your photo, name or country.':'profileTap','Only on this device':'onlyDevice','Group info':'groupInfo','Members':'members',
     'Group status':'groupStatus','Group description':'groupDescription','Welcome message':'welcomeMessage','Group admins':'groupAdmins',
     'Group safety':'groupSafety','Slow mode':'slowMode','Only admins can send':'onlyAdminsSend','New members: text only for 24 hours':'newMembersTextOnly','Anonymous questions':'anonQuestions','Anonymous to members. Not hidden from the network.':'anonNote','Approve new members':'approveNewMembers',"New members can't read messages until approved. They can still see the group name and picture.":'approveJoinNote','Waiting to join':'waitingToJoin',
-    'Hidden words':'hiddenWords','Add people':'addPeople','Admins can add people by ID. Anyone can share the invite link.':'addPeopleNote','Let people find me by my ID':'directoryFindable',
+    'Hidden words':'hiddenWords','Add people':'addPeople','Admins can add people by ID. Anyone can share the invite link.':'addPeopleNote','Let people find me by my ID':'directoryFindable','Hide my online status':'hideOnline','People can still see you when you send a message.':'hideOnlineNote',
     'Disappearing messages':'disappearingMessages','End-to-end encryption':'e2ee','Notifications — only on this device':'notificationsDevice',
     'Get notified when someone writes in the group':'getNotified','Mute this chat — only on this device':'muteChatDevice',
     'Muted chats stay quiet, except your alert words in Settings':'mutedNote','Edit group':'editGroup','Group name':'groupName',
@@ -4481,7 +4605,7 @@ function applyStaticI18n(){
     'Messages disappear 30 days after they are sent.':'msgsDisappear30','No chat open.':'noChatOpen'
   };
   try{
-    var labelled=document.querySelectorAll ? document.querySelectorAll('.settings-label,.settings-label2,.settings-row-text,#metaModalBg label,#metaModalBg h2,#settingsView .settings-sub,#settingsView .small,#settingsView label.small,#metaModalBg .small,#schedModalBg h2,#schedModalBg .small,#schedModalBg button,#remindModalBg h2,#remindModalBg .small,#remindModalBg button,#delModalBg h2,#delModalBg button,#savedModalBg h2,#savedModalBg .small,#savedModalBg button,.reply-bar-name,#themeModalBg h2,#themeModalBg p,#themeModalBg label,#themeModalBg button,#inviteModalBg h2,#inviteModalBg p,#inviteModalBg label,#inviteModalBg button,#newChatModalBg h2,#newChatModalBg p,#newChatModalBg label,#newChatModalBg button,#dmInfoModalBg label,#dmInfoModalBg p.small,#dmInfoModalBg button,#pollModalBg h2,#pollModalBg label,#pollModalBg button,#groupsModalBg h2,#groupsModalBg p,#groupsModalBg label,#groupsModalBg button,#addPeopleModalBg h2,#addPeopleModalBg label') : [];
+    var labelled=document.querySelectorAll ? document.querySelectorAll('.settings-label,.settings-label2,.settings-row-text,#metaModalBg label,#metaModalBg h2,#settingsView .settings-sub,#settingsView .small,#settingsView label.small,#metaModalBg .small,#schedModalBg h2,#schedModalBg .small,#schedModalBg button,#remindModalBg h2,#remindModalBg .small,#remindModalBg button,#delModalBg h2,#delModalBg button,#savedModalBg h2,#savedModalBg .small,#savedModalBg button,.reply-bar-name,#themeModalBg h2,#themeModalBg p,#themeModalBg label,#themeModalBg button,#inviteModalBg h2,#inviteModalBg p,#inviteModalBg label,#inviteModalBg button,#newChatModalBg h2,#newChatModalBg p,#newChatModalBg label,#newChatModalBg button,#dmInfoModalBg label,#dmInfoModalBg p.small,#dmInfoModalBg button,#pollModalBg h2,#pollModalBg label,#pollModalBg button,#groupsModalBg h2,#groupsModalBg p,#groupsModalBg label,#groupsModalBg button,#addPeopleModalBg h2,#addPeopleModalBg label,#voteModalBg h2,#voteModalBg button,#rsvpModalBg h2,#rsvpModalBg button,#dmInfoModalBg h2') : [];
     for(var li=0;li<labelled.length;li++){
       var el2=labelled[li], key2=el2.getAttribute && el2.getAttribute('data-i18n-key');
       if(!key2){
@@ -6974,7 +7098,24 @@ function extractGroupId(raw){
    of its history (public relays cannot be made to forget), and
    anyone with the invite link can still rejoin. */
 var _modalReturnFocus=null;
+/* Menus float at z30, above modals (20) and Settings (18): any
+   modal/settings opening must close them or they hover over the
+   sheet. Called from enhanceModalA11y (dynamic sheets), navRender
+   (routed overlays), openSettings and the non-routed static
+   confirm/schedule sheets. */
+function closeAllMenus(){
+  ['hdrMenu','msgMenu','attachMenu','homeRowMenu','homeFabMenu','rxnPicker','emojiPanel','mentionPicker'].forEach(function(id){
+    var m=$(id); if(m) m.classList.remove('open');
+  });
+  ['hdrMenuBtn','attachBtn','homeFab'].forEach(function(id){
+    var b=$(id); if(b) b.setAttribute('aria-expanded','false');
+  });
+  try{ msgMenuMsg=null; }catch(e){}
+  try{ homeRowMenuTarget=null; }catch(e){}
+  try{ rxnTarget=null; }catch(e){}
+}
 function enhanceModalA11y(bg){
+  try{ closeAllMenus(); }catch(e){}
   if(!bg||!bg.querySelector) return bg;
   var modal=bg.querySelector('.modal')||bg;
   modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true');
@@ -6994,7 +7135,12 @@ function enhanceModalA11y(bg){
   try{ if(document.activeElement&&document.activeElement!==document.body) _modalReturnFocus=document.activeElement; }catch(e){}
   setTimeout(function(){
     try{
-      var target=modal.querySelector('input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),button:not([disabled])');
+      /* Destructive sheets focus Cancel first: Enter/Space must
+         never be the delete. Other sheets keep first-field focus. */
+      var target=modal.querySelector('[data-confirm-no]')
+        || modal.querySelector('#delCancelBtn') || modal.querySelector('#pinCapCancelBtn')
+        || modal.querySelector('input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),button:not([disabled])');
+      if(target && target.disabled) target=null;
       if(target&&bg.classList.contains('open')) target.focus();
     }catch(e){}
   },0);
@@ -7332,7 +7478,7 @@ function renderMemberList(){
        used to live on the row; it now lives only in the profile
        modal, so the row stays clean. Tapping anywhere but the
        buttons opens the member's profile. */
-    html+='<div class="member-row" data-profile="'+esc(m.id)+'">'+avatarHtml(m.id, m.name, m.photo)+
+    html+='<div class="member-row" data-profile="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+'">'+avatarHtml(m.id, m.name, m.photo)+
       '<span class="member-main"><span class="member-name">'+esc(m.name)+(m.id===myId?' <span class="member-you">(you)</span>':'')+'</span>'+
       '<span class="member-sub">'+(m.username?esc('@'+m.username)+(m.code?' · ':''):'')+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span></span>'+
       makeAdmin+
@@ -7367,6 +7513,15 @@ $('memberList').addEventListener('click', function(e){
   var pr=e.target && e.target.closest ? e.target.closest('[data-profile]') : null;
   if(pr){ openProfileModal(pr.getAttribute('data-profile')); return; }
 });
+$('memberList').addEventListener('keydown', function(e){
+  if(!e || (e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar')) return;
+  var t=e.target;
+  if(t && t.closest && t.closest('button,input,select,textarea,a')) return;
+  var pr=t && t.closest ? t.closest('[data-profile]') : null;
+  if(!pr) return;
+  if(e.preventDefault) e.preventDefault();
+  openProfileModal(pr.getAttribute('data-profile'));
+});
 /* ---- Groups screen ---- */
 function renderGroupsList(){
   var list=$('groupsList'); if(!list) return;
@@ -7378,7 +7533,7 @@ function renderGroupsList(){
     var logoHtml=g.logo?'<img src="'+esc(g.logo)+'" alt="">':esc(initial);
     var ph=phantomGroupState(g.id);
     var phNote= (typeof isJoinWaiting==='function' && isJoinWaiting(g.id)) ? joinWaitingLabel(g.id) : (ph==='waiting' ? L('waitingGroupInfo') : (ph==='timed-out' ? L('noGroupFound') : ''));
-    html+='<div class="group-row'+(g.id===currentGroupId?' current':'')+'" data-group="'+esc(g.id)+'">'+
+    html+='<div class="group-row'+(g.id===currentGroupId?' current':'')+'" data-group="'+esc(g.id)+'" role="button" tabindex="0" aria-label="'+esc(g.name)+'">'+
       '<span class="group-logo">'+logoHtml+'</span>'+
       '<span class="group-main"><span class="group-name">'+esc((g.parentId&&g.topicIcon?g.topicIcon+' ':'')+g.name)+'</span>'+
       '<span class="group-last">'+(phNote?esc(phNote):(last?esc(last.name+': '+last.text):'No messages yet'))+'</span></span>'+
@@ -7444,6 +7599,21 @@ $('groupsList').addEventListener('click', function(e){
       if(same) closeGroups();
       else navReplace({v:'chat', r:id});   /* the groups entry becomes the chat */
     }
+  }
+});
+$('groupsList').addEventListener('keydown', function(e){
+  if(!e || (e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar')) return;
+  var t=e.target;
+  if(t && t.closest && t.closest('button,input,select,textarea,a')) return;
+  var row=t && t.closest ? t.closest('.group-row') : null;
+  if(!row) return;
+  if(e.preventDefault) e.preventDefault();
+  var id=row.getAttribute('data-group');
+  if(id){
+    var same=(id===currentGroupId);
+    if(!same) switchGroup(id);
+    if(same) closeGroups();
+    else navReplace({v:'chat', r:id});
   }
 });
 $('memberSearchInput').addEventListener('input', function(){
@@ -8263,6 +8433,7 @@ function navRender(route){
     }
     /* --- overlays: exactly the route's one is visible --- */
     var o=route.o||null;
+    if(o) try{ closeAllMenus(); }catch(e){}
     if(o==='groupinfo'||o==='members'||o==='edit') openMeta(o); else closeMeta();
     if(o==='dminfo') openDmInfo(); else closeDmInfo();
     if(o==='theme') openThemeModal(); else closeThemeModal();
@@ -8791,6 +8962,7 @@ function renderFolderChips(chats){
     chip.setAttribute('data-home-folder', folder.id);
     chip.setAttribute('role','tab');
     chip.setAttribute('aria-selected', homeFilter==='folder:'+folder.id?'true':'false');
+    chip.setAttribute('tabindex', homeFilter==='folder:'+folder.id?'0':'-1');
     chip.setAttribute('aria-label', folder.name);
     chip.setAttribute('title', L('folderChipHint'));
     chip.innerHTML=esc(folder.name)+(counts[fi]>0
@@ -8921,7 +9093,7 @@ function homeChatRowHtml(c){
   var flag = (c.kind==='dm' && c.country) ? flagHtml(c.country) : '';
   var code = (c.kind==='dm' && c.code) ? ' <span class="chat-code">'+esc(c.code)+'</span>' : '';
   var archTag = c.archived ? ' <span class="chat-archived-tag">'+esc(L('archived'))+'</span>' : '';
-  return '<button type="button" class="chat-row'+(c.markedUnread?' marked-unread':'')+'" data-kind="'+c.kind+'" data-id="'+esc(c.id)+'" data-pub="'+esc(c.peerPub||'')+'" role="listitem" aria-haspopup="menu">'
+  return '<button type="button" class="chat-row'+(c.markedUnread?' marked-unread':'')+'" data-kind="'+c.kind+'" data-id="'+esc(c.id)+'" data-pub="'+esc(c.peerPub||'')+'" aria-haspopup="menu">'
     + av
     + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc((c.parentId&&c.topicIcon?c.topicIcon+' ':'')+c.name)+code+'</span>'+archTag+'<span class="chat-time">'+esc(tm)+'</span></span>'
     + '<span class="chat-preview">'+flag+esc(pv)+'</span></span>'
@@ -9143,7 +9315,7 @@ function homeSearchMessageRowHtml(r){
     : '<span class="chat-avatar" style="background:'+avatarColorFor(r.roomId)+'">'+esc(initialsFor(r.chatName))+'</span>';
   var date=r.ts ? new Date(r.ts).toLocaleDateString(userLocale(), {day:'numeric', month:'short', year:'numeric'}) : '';
   return '<button type="button" class="search-msg-row" data-kind="message" data-id="'+esc(r.roomId)
-    +'" data-msg="'+esc(r.msgId)+'" data-pub="'+esc(r.peerPub||'')+'" role="listitem">'
+    +'" data-msg="'+esc(r.msgId)+'" data-pub="'+esc(r.peerPub||'')+'">'
     + av
     + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc(r.chatName)+'</span>'
     + '<span class="chat-time">'+esc(date)+'</span></span>'
@@ -9269,13 +9441,21 @@ function renderHomeList(){
       chips[ci].setAttribute('aria-selected', on?'true':'false');
     }
     renderFolderChips(all);
+    /* Tabs basics: only the selected tab is in the tab order. */
+    try{
+      var tabs=wrapTabs();
+      var anySel=false;
+      for(var ti2=0;ti2<tabs.length;ti2++) if(tabs[ti2].getAttribute('aria-selected')==='true') anySel=true;
+      for(var ti3=0;ti3<tabs.length;ti3++)
+        tabs[ti3].setAttribute('tabindex', (anySel ? tabs[ti3].getAttribute('aria-selected')==='true' : ti3===0) ? '0' : '-1');
+    }catch(e){}
   }catch(e){}
   var html='';
   if(homeShowArchived && !q){
     html+='<button type="button" class="archived-back" data-archived-back="1" aria-label="'+esc(L('backAllChats'))+'">\u2039 '+esc(L('archived'))+'</button>';
   }else if(!q && homeFilter==='all' && archivedChats.length){
     var archUnread=0; archivedChats.forEach(function(c){ archUnread+=c.unread||0; });
-    html+='<button type="button" class="chat-row archived-row" data-kind="archived" data-id="" data-pub="" role="listitem">'
+    html+='<button type="button" class="chat-row archived-row" data-kind="archived" data-id="" data-pub="">'
       + '<span class="chat-avatar" aria-hidden="true">\u25a4</span>'
       + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc(L('archived'))+'</span></span>'
       + '<span class="chat-preview">'+esc(L(archivedChats.length===1?'archivedCountOne':'archivedCountMany',{n:archivedChats.length}))+'</span></span>'
@@ -9298,7 +9478,7 @@ function renderHomeList(){
       : '<span class="chat-avatar" style="background:'+avatarColorFor(p.id)+'">'+esc(initialsFor(p.name))+'</span>';
     var flag = p.country ? flagHtml(p.country) : '';
     var code = (p.username ? ' <span class="chat-code">@'+esc(p.username)+'</span>' : '') + (p.code ? ' <span class="chat-code">'+esc(p.code)+'</span>' : '');
-    html += '<button type="button" class="chat-row chat-row-person" data-kind="person" data-id="'+esc(p.id)+'" data-pub="'+esc(p.peerPub||'')+'" role="listitem">'
+    html += '<button type="button" class="chat-row chat-row-person" data-kind="person" data-id="'+esc(p.id)+'" data-pub="'+esc(p.peerPub||'')+'">'
       + av
       + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc(p.name)+code+'</span></span>'
       + '<span class="chat-preview">'+flag+esc(p.peerPub ? L('tapStartChat') : L('chatLinkUnknown'))+'</span></span>'
@@ -10271,6 +10451,12 @@ function openDpViewer(){
 }
 function closeDpViewer(){ var v=$('dpViewer'); if(v) v.style.display='none'; }
 $('profileAvatar').addEventListener('click', openDpViewer);
+$('profileAvatar').addEventListener('keydown', function(e){
+  if(e && (e.key==='Enter' || e.key===' ' || e.key==='Spacebar')){
+    if(e.preventDefault) e.preventDefault();
+    openDpViewer();
+  }
+});
 $('dpViewer').addEventListener('click', closeDpViewer);
 $('dpViewerClose').addEventListener('click', function(e){ e.stopPropagation(); closeDpViewer(); });
 $('profileMsgBtn').addEventListener('click', function(){
@@ -10476,7 +10662,33 @@ $('homeSearchClear').addEventListener('click', function(){
   var inp=$('homeSearchInput'); if(inp){ inp.value=''; try{ inp.focus(); }catch(e){} }
   updateHomeSearchChrome(); renderHomeList();
 });
+function wrapTabs(){
+  var wrap=$('homeFilters');
+  if(!wrap || !wrap.querySelectorAll) return [];
+  return Array.prototype.slice.call(wrap.querySelectorAll('[role="tab"]'));
+}
 (function(){
+  var wrap=$('homeFilters');
+  if(wrap) wrap.addEventListener('keydown', function(e){
+    if(!e || ['ArrowRight','ArrowLeft','Home','End'].indexOf(e.key)<0) return;
+    var tabs=wrapTabs();
+    if(!tabs.length) return;
+    var cur=-1;
+    for(var i=0;i<tabs.length;i++) if(tabs[i]===e.target || tabs[i]===document.activeElement) cur=i;
+    if(cur<0) return;
+    if(e.preventDefault) e.preventDefault();
+    var next=e.key==='Home' ? 0 : e.key==='End' ? tabs.length-1
+      : (cur + (e.key==='ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    var chip=tabs[next];
+    var key=chip.getAttribute('data-home-filter') || ('folder:'+chip.getAttribute('data-home-folder'));
+    chip.click();   /* automatic activation, like the click path */
+    /* Folder chips are rebuilt by the render; restore focus. */
+    var tabs2=wrapTabs();
+    for(var j=0;j<tabs2.length;j++){
+      var k2=tabs2[j].getAttribute('data-home-filter') || ('folder:'+tabs2[j].getAttribute('data-home-folder'));
+      if(k2===key && tabs2[j].focus) tabs2[j].focus();
+    }
+  });
   var chips=document.querySelectorAll ? document.querySelectorAll('[data-home-filter]') : [];
   for(var i=0;i<chips.length;i++)(function(chip){
     chip.addEventListener('click', function(){
@@ -12226,7 +12438,7 @@ function flagHtml(cc){
 function avatarColorFor(id){
   var h=0, s=String(id||'');
   for(var i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))>>>0; }
-  return 'hsl('+(h%360)+', 55%, 45%)';
+  var pal=['#b93308','#8a2a06','#9a3412','#7c2d12','#5b21b6','#6d28a8','#4a2348','#a16207','#854d0e','#9d174d']; return pal[h%pal.length];
 }
 function initialsFor(name){
   var parts=String(name||'').trim().split(/[\s_-]+/).filter(Boolean);
@@ -12957,7 +13169,7 @@ var INVITE_EXPIRY_OPTIONS=[0,3600000,86400000,604800000];
    (same lesson as the admin list: a var declared after the restore
    would reset the restored value). */
 var WALLPAPERS={
-  'default':{name:'Default', light:'#eae8f4', dark:'#12101f'},
+  'default':{name:'Default', light:'#fffbf2', dark:'#17101f'},
   'sand':{name:'Sand', light:'#e9e0cd', dark:'#2a251c'},
   'sage':{name:'Sage', light:'#dfe8d8', dark:'#1e2a22'},
   'sky':{name:'Sky', light:'#dcebf5', dark:'#16242e'},
@@ -12965,7 +13177,7 @@ var WALLPAPERS={
   'slate':{name:'Slate', light:'#dfe3e6', dark:'#11181d'}
 };
 var ACCENTS={
-  'green':{name:'X indigo', light:'#ddd6fe', dark:'#4338ca'},
+  'green':{name:'Marigold', light:'#ffe3d3', dark:'#3a2348'},
   'teal':{name:'Teal', light:'#c9f2e7', dark:'#075e54'},
   'blue':{name:'Blue', light:'#d5e9ff', dark:'#0b4a6f'},
   'purple':{name:'Purple', light:'#e9dcf9', dark:'#4a2d6e'},
@@ -15048,7 +15260,7 @@ function applyTheme(theme, persist){
   if(theme!=='light' && theme!=='dark') theme='light';
   document.documentElement.setAttribute('data-theme', theme);
   var meta=$('themeColorMeta');
-  if(meta) meta.setAttribute('content', theme==='dark' ? '#17142b' : '#4338ca');
+  if(meta) meta.setAttribute('content', theme==='dark' ? '#17101f' : '#21152e');
   /* The header ⋮ menu shows the current state on its Dark mode
      item (On/Off), so the toggle is visible without opening the menu
      — the old header icon is gone. */
@@ -15159,7 +15371,7 @@ function renderThemeModal(){
     return {id:id, name:wallLabel(id), bg:w.light};
   });
   swatchRow('sharedWallSwatches', wallChoices, sharedWallpaper, setSharedWallpaper, 'sharedWall');
-  var myChoices=[{id:'group', name:L('groupWallpaperName'), bg:'linear-gradient(135deg, '+WALLPAPERS[sharedWallpaper].light+' 50%, #7c3aed 50%)'}].concat(wallChoices);
+  var myChoices=[{id:'group', name:L('groupWallpaperName'), bg:'linear-gradient(135deg, '+WALLPAPERS[sharedWallpaper].light+' 50%, #ff5a1f 50%)'}].concat(wallChoices);
   swatchRow('myWallSwatches', myChoices, chatTheme.wallpaper, setMyWallpaper, 'myWall');
   var accentChoices=Object.keys(ACCENTS).map(function(id){
     return {id:id, name:accentLabel(id), bg:ACCENTS[id].light};
@@ -15935,7 +16147,7 @@ function buildMessageWrap(m, prevDay){
   } /* end of the decrypted content (the undecryptable branch above skips it) */
   } /* end of non-deleted content */
   /* The time (and ticks) stay on a deleted placeholder, like WhatsApp; an edited text message says so next to its time. */
-  html+='<span class="meta">'+fmtTime(m.ts||Date.now())+(m._e2ee?' <span title="'+esc(L('e2eeLock'))+'" aria-label="'+esc(L('e2eeLock'))+'">'+IC.lock+'</span>':'')+(m.edited?' <span class="edited-label">'+esc(L('editedLabel'))+'</span>':'')+(m._plain?' <span class="edited-label">'+esc(L('notEncrypted'))+'</span>':'')+(m._unverified?' <span class="edited-label">'+esc(L('unverified'))+'</span>':'')+(mine?(m.sendFailed?' <span class="tick" title="'+esc(L('tickFailed'))+'" aria-label="'+esc(L('tickFailed'))+'">'+IC.alert+'</span>':(m.pending?' <span class="tick pending" title="'+esc(L('tickSending'))+'" aria-label="'+esc(L('tickSending'))+'">'+IC.clock+'</span>':' <span class="tick" title="'+esc(L('tickSent'))+'" aria-label="'+esc(L('tickSent'))+'">'+IC.tickDouble+'</span>')):'')+'</span></div>';
+  html+='<span class="meta">'+fmtTime(m.ts||Date.now())+(m._e2ee?' <span title="'+esc(L('e2eeLock'))+'" aria-label="'+esc(L('e2eeLock'))+'">'+IC.lock+'</span>':'')+(m.edited?' <span class="edited-label">'+esc(L('editedLabel'))+'</span>':'')+(m._plain?' <span class="edited-label">'+esc(L('notEncrypted'))+'</span>':'')+(m._unverified?' <span class="edited-label">'+esc(L('unverified'))+'</span>':'')+(mine?(m.sendFailed?' <span class="tick failed" title="'+esc(L('tickFailed'))+'" aria-label="'+esc(L('tickFailed'))+'">'+IC.alert+'</span>':(m.pending?' <span class="tick pending" title="'+esc(L('tickSending'))+'" aria-label="'+esc(L('tickSending'))+'">'+IC.receiptSending+'</span>':' <span class="tick sent" title="'+esc(L('tickSent'))+'" aria-label="'+esc(L('tickSent'))+'">'+IC.receiptSent+'</span>')):'')+'</span></div>';
   /* Reaction chips live under the bubble (not inside it), rendered
      from the reactions map — never from DOM state alone — so a
      re-render can never lose them. A deleted message keeps none. */
@@ -23015,8 +23227,18 @@ var Notif={
     if(Date.now()-(notifPrefs.dismissedAt||0)<24*60*60*1000) return;   /* "Not now" = quiet for a day */
     if($('installBanner') && $('installBanner').classList.contains('show')) return;   /* one slim banner at a time */
     p.classList.add('show');
+    /* Ignored prompts auto-hide (without the 24h "Not now" snooze)
+       so the install banner is never suppressed for the whole
+       visit: hidePrompt re-offers it immediately. */
+    if(Notif._promptTimer) clearTimeout(Notif._promptTimer);
+    Notif._promptTimer=setTimeout(function(){ Notif.hidePrompt(); }, 30000);
   },
-  hidePrompt: function(){ var p=$('notifPrompt'); if(p) p.classList.remove('show'); try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){} },
+  hidePrompt: function(){ var p=$('notifPrompt'); if(p) p.classList.remove('show');
+    if(Notif._promptTimer){ clearTimeout(Notif._promptTimer); Notif._promptTimer=null; }
+    /* The install retry budget may have run out while this prompt
+       was up; reset it so the banner still gets its chance. */
+    try{ installBannerRetryTries=0; }catch(e){}
+    try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){} },
   requestPermission: function(){
     try{
       if(typeof Notification==='undefined' || !Notification.requestPermission) return Promise.resolve('unsupported');
@@ -23426,6 +23648,8 @@ function renderFxPanel(){
   })(btns[i]);
   var fb=$('fxBtn');
   if(fb) fb.setAttribute('aria-pressed', fxActive()?'true':'false');
+  var afb=$('attachFxBtn');
+  if(afb) afb.setAttribute('aria-pressed', fxActive()?'true':'false');
 }
 function closeFxPanel(){
   var panel=$('fxPanel'); if(panel) panel.classList.remove('open');
@@ -23904,6 +24128,7 @@ function startTimedChecks(){
 }
 /* ---- Schedule picker ---- */
 function openSchedModal(){
+  try{ closeAllMenus(); }catch(e){}
   if(editTarget){ showToast(L('finishEditing')); return; }
   var _ss=safetyForRoom(currentGroupId);
   if(_ss.announcement && !isAdminById(myId)){ showToast(L('onlyAdminsSendHere')); return; }
@@ -23940,6 +24165,7 @@ function confirmSchedule(dueAt){
 /* ---- Remind picker ---- */
 var remindTargetMsg=null;
 function openRemindModal(m){
+  try{ closeAllMenus(); }catch(e){}
   if(!m || !m.id) return;
   remindTargetMsg=m;
   var existing=reminderFor(currentGroupId, m.id);
@@ -27101,7 +27327,7 @@ function renderSettingsSwatches(){
   var wallChoices=Object.keys(WALLPAPERS).map(function(id){
     return {id:id, name:wallLabel(id), bg:WALLPAPERS[id].light};
   });
-  var myChoices=[{id:'group', name:L('groupWallpaperName'), bg:'linear-gradient(135deg, '+WALLPAPERS[sharedWallpaper].light+' 50%, #7c3aed 50%)'}].concat(wallChoices);
+  var myChoices=[{id:'group', name:L('groupWallpaperName'), bg:'linear-gradient(135deg, '+WALLPAPERS[sharedWallpaper].light+' 50%, #ff5a1f 50%)'}].concat(wallChoices);
   row('settingsWallSwatches', myChoices, chatTheme.wallpaper, setMyWallpaper, 'setWall');
   var dark=document.documentElement.getAttribute('data-theme')==='dark';
   var accentChoices=Object.keys(ACCENTS).map(function(id){
@@ -27270,6 +27496,7 @@ function renderSettings(){
   try{ renderIdentityCard(); }catch(e){}   /* first-chat setup: username + ID + password state + lock toggle */
 }
 function openSettings(){
+  try{ closeAllMenus(); }catch(e){}
   settingsFromHome=(typeof currentView!=='undefined' && currentView==='home');
   if(!navRendering) navGo(navRouteFor('settings'));
   renderSettings();
@@ -27720,6 +27947,15 @@ $('hdrMenuInstall').addEventListener('click', function(){ closeHdrMenu(); runIns
 var _toastTimer = null;
 function showToast(msg){
   var t = $('toast'); if(!t) return;
+  /* Dynamic sheets are appended to <body> at z20, but #app has a
+     transform, so the toast's z40 inside #app still painted UNDER
+     them. Reparent to body (fixed) so z40 really is on top. */
+  try{
+    if(t.parentNode!==document.body){
+      document.body.appendChild(t);
+      t.style.position='fixed';
+    }
+  }catch(e){}
   var sb=$('schedBar'), composer=$('composer'), fab=$('homeFab');
   var bottom=96;
   try{
@@ -28555,8 +28791,9 @@ function openForwardPicker(m){
   var old=$('forwardPickerBg'); if(old&&old.parentNode)old.parentNode.removeChild(old);
   var bg=document.createElement('div'); bg.id='forwardPickerBg'; bg.className='modal-bg open';
   var chats=[]; try{chats=homeChats();}catch(e){}
-  var rows=chats.map(function(c){return '<button type="button" class="btn ghost" data-fwd-dest="'+esc(c.id)+'" style="display:block;width:100%;text-align:left;margin-top:8px;">'+esc(c.name||'Chat')+(c.id===currentGroupId?' (this chat)':'')+'</button>';}).join('');
-  bg.innerHTML='<div class="modal"><h3>Forward to</h3>'+rows+'<div class="row" style="margin-top:12px;"><button type="button" class="btn ghost" data-fwd-cancel="1">Cancel</button></div></div>';
+  var rows=chats.map(function(c){return '<button type="button" class="btn ghost" data-fwd-dest="'+esc(c.id)+'" style="display:block;width:100%;text-align:left;margin-top:8px;">'+esc(c.name||'Chat')+(c.id===currentGroupId?' ('+esc(L('thisChat'))+')':'')+'</button>';}).join('');
+  if(!rows) rows='<p class="small">'+esc(L('pickerNoChats'))+'</p>';
+  bg.innerHTML='<div class="modal"><h3>'+esc(L('forwardTo'))+'</h3>'+rows+'<div class="row" style="margin-top:12px;"><button type="button" class="btn ghost" data-fwd-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
   document.body.appendChild(bg); try{ enhanceModalA11y(bg); }catch(e){}
   bg.addEventListener('click',function(e){ if(e.target===bg&&bg.parentNode)bg.parentNode.removeChild(bg); });
   var fbtns=bg.querySelectorAll('[data-fwd-dest],[data-fwd-cancel]');
@@ -28884,6 +29121,7 @@ function flushPendingEditsOut(){
 /* ---- delete ---- */
 var delTarget=null;
 function openDeleteModal(m){
+  try{ closeAllMenus(); }catch(e){}
   if(!canDeleteMessage(m)) return;
   delTarget=m;
   var within=canDeleteForEveryone(m);
@@ -28899,6 +29137,7 @@ function openDeleteModal(m){
     note.style.display='none';
   }
   $('delModalBg').classList.add('open');
+  try{ $('delCancelBtn').focus(); }catch(e){}
 }
 function closeDeleteModal(){ $('delModalBg').classList.remove('open'); delTarget=null; }
 $('delEveryoneBtn').addEventListener('click', function(){
@@ -31473,8 +31712,10 @@ function flushPendingPinsOut(){
 /* ---- pin cap modal: unpin the oldest pin to pin this one ---- */
 var pinCapTarget=null;
 function openPinCapModal(m){
+  try{ closeAllMenus(); }catch(e){}
   pinCapTarget=m;
   $('pinCapModalBg').classList.add('open');
+  try{ $('pinCapCancelBtn').focus(); }catch(e){}
 }
 function closePinCapModal(){ $('pinCapModalBg').classList.remove('open'); pinCapTarget=null; }
 $('pinCapReplaceBtn').addEventListener('click', function(){
@@ -31706,6 +31947,10 @@ function renderGroupNoteBtn(){
   if(badge) badge.classList[unseen?'add':'remove']('on');
   var label=L('groupNote')+(unseen?' — '+L('groupNoteUpdated'):'');
   btn.title=label; btn.setAttribute('aria-label',label);
+  /* Narrow screens hide the header note button; the menu item is
+     its home there, so it mirrors visibility + unseen label. */
+  var mn=$('hdrMenuNote');
+  if(mn){ mn.style.display=show?'':'none'; mn.setAttribute('aria-label',label); }
 }
 function groupNoteWhen(ts){
   return todayLabel(ts)+' · '+fmtTime(ts);
@@ -31833,6 +32078,7 @@ function saveGroupNote(clearIt){
   }).catch(function(){});
 }
 $('groupNoteBtn').addEventListener('click', openGroupNote);
+$('hdrMenuNote').addEventListener('click', function(){ closeHdrMenu(); openGroupNote(); });
 $('metaNoteBtn').addEventListener('click', openGroupNote);
 $('groupNoteEditBtn').addEventListener('click', startGroupNoteEdit);
 $('groupNoteCloseBtn').addEventListener('click', closeGroupNote);
@@ -32934,6 +33180,8 @@ $('fileInput').addEventListener('change', function(){
   this.value='';
 });
 $('cameraBtn').addEventListener('click', function(){ $('cameraInput').click(); });
+$('attachCameraBtn').addEventListener('click', function(){ closeAttachMenu(); $('cameraInput').click(); });
+$('attachFxBtn').addEventListener('click', function(){ closeAttachMenu(); $('fxBtn').click(); });
 $('cameraInput').addEventListener('change', function(){
   var f=this.files && this.files[0]; if(f) handleFile(f); this.value='';
 });
@@ -33787,6 +34035,7 @@ function openSharePicker(payload){
     return '<button type="button" class="btn ghost" data-share-dest="'+esc(c.id)+'" style="display:block;width:100%;text-align:left;margin-top:8px;">'+esc(c.name||'Chat')+'</button>';
   }).join('');
   var preview=payload && payload.text ? '<p class="small">'+esc(String(payload.text).slice(0,200))+'</p>' : '';
+  if(!rows) rows='<p class="small">'+esc(L('pickerNoChats'))+'</p>';
   bg.innerHTML='<div class="modal"><h3>'+esc(L('shareToChat'))+'</h3>'+preview+rows
     +'<div class="row" style="margin-top:12px;"><button type="button" class="btn ghost" data-share-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
   document.body.appendChild(bg);
