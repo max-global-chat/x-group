@@ -3199,7 +3199,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v14, share cache preserved on activate',
-    SW_SRC.includes("x-group-v14") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v15") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4365,7 +4365,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v14', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v14')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v15', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v15')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5929,12 +5929,12 @@ async function main() {
       const hindi=/[\u0900-\u097F]/.test(c.$('pushDebugNote').textContent)&&c.$('pushDebugNote').textContent.includes('3');
       check('ax322 push status strings EN+HI parity; Hindi status renders with room count', parity&&hindi);
     }
-    // ax323 ax213 nesting preserved, SW v13, no per-room push machinery subscribed/published
+    // ax323 ax213 nesting preserved, SW v15, no per-room push machinery subscribed/published
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
-      check('ax323 SW cache v14 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v14'") && SW_SRC.includes('pushsubscriptionchange') &&
+      check('ax323 SW cache v15 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
+        SW_SRC.includes("'x-group-v15'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -7107,10 +7107,10 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v14'") && !SW_SRC.includes('x-group-v13')
+        && SW_SRC.includes("'x-group-v15'") && !SW_SRC.includes('x-group-v14')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
-      check('ax376 manifest theme marigold/background cream, SW cache v14, name/domain/logo identity kept', ok);
+      check('ax376 manifest theme marigold/background cream, SW cache v15, name/domain/logo identity kept', ok);
     }
 
     // ax377 install banner is Home-only: entering chat hides without snoozing, return re-shows
@@ -7149,6 +7149,265 @@ async function main() {
         snoozed && !c.$('installBanner').classList.contains('show') && cssBelt);
     }
 
+
+    /* ---- secA security audit: XSS/CSP pen tests (ax380-ax389) ---- */
+    // ax380 stored-XSS payloads in message/name/file/poll/checklist render inert
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      const payload='<img src=x onerror=alert(1)><script>alert(2)</'+'script>';
+      const m=c.sanitizeMessage({type:'text',id:'sec380a',fromId:'peer1',name:payload,ts:c.Date.now(),text:payload});
+      c.messages.push(m); c.renderAll();
+      const w=c.$('messages').querySelector('.msg[data-mid="sec380a"]');
+      const inert=w && !w.querySelector('img[onerror]') && !w.querySelector('script')
+        && w.textContent.includes('<img src=x onerror=alert(1)>');
+      const poll=c.sanitizeMessage({type:'poll',id:'sec380b',fromId:'peer1',name:'P',ts:c.Date.now(),question:payload,options:[payload,'ok']});
+      const pollHtml=c.pollHtml(poll);
+      const pollInert=!pollHtml.includes('<img src=x') && pollHtml.includes('&lt;img');
+      const file=c.sanitizeMessage({type:'file',id:'sec380c',fromId:'peer1',name:'P',ts:c.Date.now(),fileName:payload+'.pdf',fileSize:10,fileType:'application/pdf',data:'data:application/pdf;base64,AAAA'});
+      c.messages.push(file); c.renderAll();
+      const fw=c.$('messages').querySelector('.msg[data-mid="sec380c"]');
+      check('ax380 XSS payloads in text/name/poll/fileName render as inert text, no img[onerror]/script nodes',
+        inert && pollInert && fw && !fw.querySelector('img[onerror]') && !fw.querySelector('script'));
+    }
+    // ax381 dangerous URL schemes never linkify; https links get noopener noreferrer; stash forgery inert
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      const out=c.formatHtml('a javascript:alert(1) b data:text/html;base64,PHNjcmlwdD4= c vbscript:msgbox d https://example.com/x?y=1&z=2 e');
+      const noBad=!out.includes('href="javascript:') && !out.includes('href="data:') && !out.includes('href="vbscript:');
+      const good=out.includes('href="https://example.com/x?y=1&amp;z=2"') && out.includes('rel="noopener noreferrer"');
+      const forged=c.formatHtml('`code` \u00010\u0002 <svg onload=alert(1)>');
+      const stashOk=(forged.match(/<code>/g)||[]).length===1 && !forged.includes('<svg');
+      check('ax381 javascript:/data:/vbscript: never become links; https link escaped+rel; code-stash forgery inert',
+        noBad && good && stashOk);
+    }
+    // ax382 avatar/logo/photo: svg+xml and remote https rejected, raster data URL kept
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      const svg='data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+';
+      const raster='data:image/png;base64,AAAA';
+      const avSvg=c.avatarHtml('peer1','Eve',svg), avOk=c.avatarHtml('peer1','Eve',raster);
+      const g=c.ensureGroup('gc-bbbbbbbbbb','<b>Beta</b>','https://evil.example/track.png');
+      const photoRejected=c.setMyPhoto(svg)===false && c.setMyPhoto('https://evil.example/x.png')===false;
+      check('ax382 svg+xml/https avatar+logo+photo rejected (no scriptable/tracking picture), raster kept',
+        !avSvg.includes('<img') && avOk.includes('<img') && g.logo==='' && photoRejected
+        && c.safeImgData('javascript:alert(1)')==='' && c.safeImgData(raster)===raster);
+    }
+    // ax383 link-preview unfurl fields: javascript url/image dropped, title/desc escaped
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      const bad=c.cleanLinkPreview({url:'javascript:alert(1)',title:'x',image:'data:image/svg+xml;base64,AAAA'});
+      const okP=c.cleanLinkPreview({url:'https://example.com/',title:'<img onerror=alert(1)>',description:'<b>d</b>',image:'javascript:alert(1)'});
+      const html=c.linkPreviewHtml({type:'text',linkPreview:okP});
+      check('ax383 link preview: non-https url/image dropped, unfurl title/description escaped',
+        bad===null && okP && !okP.image && !html.includes('<img onerror') && html.includes('&lt;img')
+        && html.includes('rel="noopener noreferrer"'));
+    }
+    // ax384 prototype pollution via peer ids (reaction/message/vote/pin) blocked
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      c.applyReaction({targetId:'__proto__',byId:'polluted380',emoji:'x',byName:'Eve',ts:1});
+      c.applyReaction({targetId:'m1',byId:'__proto__',emoji:'x',byName:'Eve',ts:1});
+      const msg=c.sanitizeMessage({type:'text',id:'__proto__',fromId:'peer1',name:'E',ts:1,text:'hi'});
+      const msg2=c.sanitizeMessage({type:'text',id:'ok1',fromId:'constructor',name:'E',ts:1,text:'hi'});
+      c.applyVote({pollId:'__proto__',byId:'polluted380',optionIdx:0});
+      c.applyPinEvent({targetId:'__proto__',byId:'polluted380',kind:'pin',ts:1});
+      check('ax384 __proto__/constructor ids rejected at ingress; Object.prototype unpolluted',
+        msg===null && msg2===null && ({}).polluted380===undefined && Object.prototype.polluted380===undefined);
+    }
+    // ax385 CSP meta + referrer + frame-bust present and strict (meta-achievable subset)
+    {
+      const m=HTML.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+      const csp=m?m[1]:'';
+      const ok=!!m && csp.includes("default-src 'self'") && csp.includes("base-uri 'none'")
+        && csp.includes("object-src blob:") && csp.includes("form-action 'self'")
+        && csp.includes("'wasm-unsafe-eval'") && !/(^|[^-\w])'unsafe-eval'/.test(csp)
+        && !csp.includes('http:') && !/(^|[^s\w])ws:/.test(csp)
+        && HTML.includes('<meta name="referrer" content="no-referrer">')
+        && HTML.includes('window.top!==window.self')
+        && HTML.indexOf('Content-Security-Policy') < HTML.indexOf('<style>');
+      check('ax385 meta CSP (self/wasm-unsafe-eval/no unsafe-eval/base+object+form locked) + no-referrer + frame-bust before style', ok);
+    }
+    // ax386 SW cache-poisoning guard: only shell paths, clean 200, no query/range/opaque caching
+    {
+      const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
+        && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
+        && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v15'");
+      check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
+    }
+    // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
+    {
+      const sri=(f)=>'sha384-'+crypto.createHash('sha384').update(readFileSync(new URL('../'+f,import.meta.url))).digest('base64');
+      const mqtt=readFileSync(new URL('../mqtt.min.js',import.meta.url),'utf8');
+      const nostr=readFileSync(new URL('../nostr.bundle.js',import.meta.url),'utf8');
+      const signal=readFileSync(new URL('../signal_wasm.js',import.meta.url),'utf8');
+      const clean=(src)=>!/\beval\s*\(/.test(src) && !/new Function\s*\(/.test(src) && !/document\.write/.test(src);
+      check('ax387 mqtt/nostr SRI in index.html matches vendored files; no eval/Function/document.write in deps',
+        HTML.includes('integrity="'+sri('mqtt.min.js')+'"') && HTML.includes('integrity="'+sri('nostr.bundle.js')+'"')
+        && clean(mqtt) && clean(nostr) && clean(signal));
+    }
+    // ax388 P2P download note + toast + group name: peer strings escaped/textContent
+    {
+      const ok=HTML.includes("esc(st.meta.name||'the sender')")
+        && !HTML.includes("+' Downloaded directly from '+(st.meta.name")
+        && HTML.includes('t.textContent=msg');
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      c.showToast('<img onerror=alert(1)>');
+      check('ax388 P2P sender name escaped in download note; toast is textContent-only',
+        ok && c.$('toast').textContent==='<img onerror=alert(1)>' && !c.$('toast').querySelector('img'));
+    }
+    // ax389 ReDoS smoke: adversarial peer text through format/scam/mention paths stays fast + inert
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SecUser'}}); const c=a.ctx;
+      const evil=('a'.repeat(60)+'.').repeat(60)+' '+'*'.repeat(500)+' '+'https://'+'a-'.repeat(400);
+      const t0=Date.now();
+      const out=c.formatHtml(evil.slice(0,4000));
+      if(c.scamCheckMessage) c.scamCheckMessage({type:'text',id:'sec389',fromId:'peer1',name:'E',text:evil.slice(0,4000)});
+      const dt=Date.now()-t0;
+      check('ax389 adversarial 4k peer text formats/scans without ReDoS blowup (<2s) and stays escaped',
+        dt<2000 && !out.includes('<script'));
+    }
+
+
+
+    // ---- security audit C pen-tests (ax395-ax404) ----
+    // ax395 meta actor proof replay: proof binds VALUES, not just clocks
+    {
+      const a=safetyApp(); const c=a.ctx;
+      c.NostrTools=Object.assign({},c.NostrTools,{
+        verifyEvent:()=>true,
+        getEventHash:(ev)=>sha256hex(Buffer.from(JSON.stringify([0,ev.pubkey,ev.created_at,ev.kind,ev.tags,ev.content]))),
+      });
+      const now=c.Date.now();
+      const legit={name:'X',ts:now,admins:[{id:'admin1',name:'Admin'}],adminsTs:now,adminsBy:'admin1'};
+      const proofContent={type:'meta-actor',room:c.currentGroupId,deviceId:'admin1',adminsTs:now,
+        vals:{adminsTs:c.metaValueDigest(legit,'adminsTs')}};
+      const ev={pubkey:'aa'.repeat(32),sig:'00'.repeat(64),content:JSON.stringify(proofContent)};
+      const legitOk=c.verifyMetaActor({...legit,_actorEv:ev},'admin1','adminsTs',c.currentGroupId,false);
+      const forged={...legit,admins:[{id:'attacker',name:'Attacker'}],_actorEv:ev};
+      const replayRejected=!c.verifyMetaActor(forged,'admin1','adminsTs',c.currentGroupId,false);
+      const legacyEv={...ev,content:JSON.stringify({type:'meta-actor',room:c.currentGroupId,deviceId:'admin1',adminsTs:now})};
+      const legacyRejected=!c.verifyMetaActor({...legit,_actorEv:legacyEv},'admin1','adminsTs',c.currentGroupId,false);
+      check('ax395 meta proof replay rejected: value-bound digest (forged admin list at same clock + legacy clock-only proof both fail, legit passes)',
+        legitOk && replayRejected && legacyRejected);
+    }
+    // ax396 forged delete/edit/reaction impersonating a known member
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const peerPub='11'.repeat(32), atkPub='22'.repeat(32);
+      c.E2EE.noteMemberPub('peer1',peerPub);
+      const m={id:'ax396m',type:'text',fromId:'peer1',name:'Peer',ts:c.Date.now(),text:'original',_authorPub:peerPub};
+      c.messages.push(m);
+      c.applyDelete({kind:'delete',targetId:'ax396m',byId:'peer1',byName:'Peer',ts:c.Date.now(),_actorPub:atkPub,_ingress:true});
+      const delRejected=!m.deleted;
+      c.applyEdit({kind:'edit',targetId:'ax396m',byId:'peer1',text:'forged',ts:c.Date.now(),_actorPub:atkPub,_ingress:true});
+      const editRejected=m.text==='original';
+      c.applyReaction({kind:'reaction',targetId:'ax396m',byId:'peer1',emoji:'x',ts:c.Date.now(),_actorPub:atkPub,_ingress:true});
+      const rxnRejected=!c.reactions['ax396m'];
+      check('ax396 forged delete/edit/reaction claiming a known member id from another key all rejected',
+        delRejected && editRejected && rxnRejected);
+    }
+    // ax397 join-approval identity binding: id->pub never remaps, approval carries pub
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const pubA='33'.repeat(32), pubB='44'.repeat(32);
+      c.E2EE.noteMemberPub('victim1',pubA);
+      c.E2EE.noteMemberPub('victim1',pubB);
+      const noRemap=c.E2EE.pubForId('victim1')===pubA;
+      const cleaned=c.cleanDecisionList([['victim1',1000,pubA],['bad',2000,'nothex']],5000);
+      const pubKept=cleaned[0][2]===pubA && cleaned[1].length===2;
+      const dec=c.safetyDecisionAt({approved:[['victim1',1000,pubA]],declined:[]},'victim1');
+      check('ax397 known device id cannot be remapped to another key; approval decision preserves + reports the approved pubkey',
+        noRemap && pubKept && dec.pub===pubA && HTML.includes('_dec.pub!==peerPub'));
+    }
+    // ax398 weak randomness absent from security paths
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const ids=new Set(); let fmt=true;
+      for(let i=0;i<200;i++){ const u=c.uid(); ids.add(u); if(!/^[a-z0-9]{12}[a-z0-9]{4}$/.test(u)) fmt=false; }
+      const mrLines=HTML.split('\n').filter((l)=>l.includes('Math.random'));
+      const onlyBenign=mrLines.every((l)=>/NAME_|jitter|Retry|return base|a\+b\+|never Math\.random/.test(l));
+      check('ax398 uid crypto-random (200 unique, format) + Math.random only in name/jitter/backoff, never ids/keys/tokens',
+        fmt && ids.size===200 && onlyBenign && HTML.includes('crypto.getRandomValues(buf)'));
+    }
+    // ax399 identity export KDF strength + tamper/wrong-password rejection
+    {
+      const a=safetyApp(); const c=a.ctx;
+      c.crypto=crypto.webcrypto;
+      let roundtrip=false, wrongRejected=false, tamperRejected=false;
+      try{
+        const enc=await c.encryptIdentityText('{"secret":1}','correct horse battery');
+        const env=JSON.parse(enc);
+        roundtrip=env.kdf.iterations>=600000 && env.kdf.name==='PBKDF2' && env.kdf.hash==='SHA-256'
+          && Buffer.from(env.kdf.salt,'base64').length===16 && Buffer.from(env.cipher.iv,'base64').length===12
+          && env.cipher.name==='AES-GCM'
+          && (await c.decryptIdentityText(enc,'correct horse battery'))==='{"secret":1}';
+        try{ await c.decryptIdentityText(enc,'wrong password'); }catch(e){ wrongRejected=true; }
+        env.ct=Buffer.from('tampered-ciphertext-bytes!!').toString('base64');
+        try{ await c.decryptIdentityText(JSON.stringify(env),'correct horse battery'); }catch(e){ tamperRejected=true; }
+      }catch(e){}
+      check('ax399 export envelope PBKDF2-SHA256 >=600k, 16B salt, AES-256-GCM 12B IV; roundtrip ok, wrong password + tampered ct rejected',
+        roundtrip && wrongRejected && tamperRejected);
+    }
+    // ax400 chat-backup import cannot forge trust flags / view-once media / side events
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const now=c.Date.now();
+      const backup=JSON.stringify({app:'X Group',kind:'chat-backup',v:1,messages:[
+        {id:'ax400a',type:'text',fromId:'peer1',name:'Peer',ts:now,text:'hi',_e2ee:true,_authorPub:'55'.repeat(32),deleted:true,deletedByAdmin:true,deletedBy:'Admin'},
+        {id:'ax400b',type:'image',fromId:'peer1',name:'Peer',ts:now,viewOnce:true,data:'data:image/jpeg;base64,AAAA',mediaKey:'k'},
+        {id:'ax400c',type:'p2p-signal',fromId:'peer1',name:'Peer',ts:now,p2pKind:'offer',p2pSid:'abcdefgh'},
+        {id:'ax400d',type:'text',fromId:'peer1',name:'Peer',ts:now,text:'x'.repeat(9000)},
+      ]});
+      const res=c.importChatBackupText(backup);
+      const ma=c.messages.find((m)=>m.id==='ax400a');
+      const mb=c.messages.find((m)=>m.id==='ax400b');
+      const md=c.messages.find((m)=>m.id==='ax400d');
+      check('ax400 backup import sanitizes: no forged E2EE/author/admin-delete, view-once media stripped, p2p-signal skipped, text capped',
+        res.imported===3 && !!ma && !ma._e2ee && !ma._authorPub && ma.deletedByAdmin===false
+        && !!mb && !mb.data && !mb.mediaKey && !c.messages.find((m)=>m.id==='ax400c')
+        && !!md && md.text.length<=4000);
+    }
+    // ax401 anonymous-poll vote cannot be removed/moved by another key
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const poll={id:'ax401p',type:'poll',fromId:'peer1',name:'Peer',ts:c.Date.now(),question:'q?',options:['a','b'],anonymous:true,allowMultiple:false};
+      c.messages.push(poll);
+      c.pollVotes['ax401p']={tok1:{options:[0],name:'Anonymous',ts:c.Date.now(),_voterPub:'66'.repeat(32)}};
+      c.applyVote({kind:'vote',pollId:'ax401p',byId:'tok1',anonToken:true,optionIdx:0,remove:true,ts:c.Date.now(),_actorPub:'77'.repeat(32),_ingress:true});
+      const removeRejected=!!(c.pollVotes['ax401p'].tok1 && c.pollVotes['ax401p'].tok1.options[0]===0);
+      c.applyVote({kind:'vote',pollId:'ax401p',byId:'tok1',anonToken:true,optionIdx:1,ts:c.Date.now(),_actorPub:'77'.repeat(32),_ingress:true});
+      const moveRejected=c.pollVotes['ax401p'].tok1.options[0]===0;
+      check('ax401 forged anonymous-poll un-vote/move by another key rejected (vote bound to voter key)',
+        removeRejected && moveRejected);
+    }
+    // ax402 P2P signalling impersonation of a known member rejected
+    {
+      const a=safetyApp(); const c=a.ctx;
+      c.E2EE.noteMemberPub('peer1','88'.repeat(32));
+      const forged=c.p2pHandleSignal({id:'ax402s',type:'p2p-signal',p2pKind:'offer',p2pSid:'ax402sid1',
+        fromId:'peer1',name:'Peer',ts:c.Date.now(),fileName:'f.bin',fileSize:10,_authorPub:'99'.repeat(32),_room:c.currentGroupId},c.currentGroupId);
+      check('ax402 P2P offer claiming a known member id from another key rejected',
+        forged===false && HTML.includes('same bound-identity check as live location'));
+    }
+    // ax403 stale bundle replay + identity-import validation present
+    {
+      check('ax403 stale key-bundle replay rejected by signed-event clock; identity import photo restricted to raster data URLs',
+        HTML.includes("'stale-bundle'") && HTML.includes("validDataUrl(pf.photo,['image/jpeg','image/png','image/gif','image/webp'],30000)"));
+    }
+    // ax404 no plaintext downgrade: e2ee flag one-way + plain side event in encrypted room rejected
+    {
+      const a=safetyApp(); const c=a.ctx;
+      c.e2eeOn=true;
+      c.applyMeta({name:'X',ts:c.Date.now(),e2ee:false,e2eeTs:c.Date.now()+1000});
+      const flagKept=c.e2eeOn===true;
+      const m={id:'ax404m',type:'text',fromId:'peer1',name:'Peer',ts:c.Date.now(),text:'keep'};
+      c.messages.push(m);
+      c.applyDelete({kind:'delete',targetId:'ax404m',byId:'peer1',ts:c.Date.now(),_ingress:true});
+      check('ax404 e2ee:false meta cannot downgrade room; plaintext delete event in encrypted room rejected',
+        flagKept && !m.deleted);
+    }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
