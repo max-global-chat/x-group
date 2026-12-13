@@ -48,6 +48,7 @@ const SCHEMA_HARD = readFileSync(new URL('../tools/server-api/schema-hardening.s
 const SCHEMA_UNFURL = readFileSync(new URL('../tools/server-api/schema-unfurl.sql', import.meta.url), 'utf8');
 const GO_PHP = readFileSync(new URL('../tools/server-api/go.php', import.meta.url), 'utf8');
 const SCHEMA_DIRECTORY = readFileSync(new URL('../tools/server-api/schema-directory.sql', import.meta.url), 'utf8');
+const SCHEMA_USERNAMES = readFileSync(new URL('../tools/server-api/schema-usernames.sql', import.meta.url), 'utf8');
 const PROBE = readFileSync(new URL('../tools/probe-transports/probe.mjs', import.meta.url), 'utf8');
 /* No default group (phase 1): boot lands on Home with no room
    bound, so members explicitly join/open this real shared group —
@@ -766,7 +767,7 @@ async function main() {
   // group as the app only and redirects to its #g= hash so the app
   // shows the removed-group screen. Static PHP checks (no PHP on
   // the build machine) plus one real signed proof shape.
-  const DIR_BLOCK = API_PHP.slice(API_PHP.indexOf('Directory — resolve'), API_PHP.indexOf('POST /api/unfurl'));
+  const DIR_BLOCK = API_PHP.slice(API_PHP.indexOf('Directory — resolve'), API_PHP.indexOf('Usernames — one unique'));
   const DIR_GET = DIR_BLOCK.slice(DIR_BLOCK.indexOf("if ($method === 'GET' && $seg(0) === 'directory'"), DIR_BLOCK.indexOf("if ($method === 'DELETE' && $seg(0) === 'directory'"));
   check('sv11a directory routes exist for POST, GET and DELETE on the exact /directory path',
     DIR_BLOCK.length > 0 &&
@@ -863,6 +864,235 @@ async function main() {
         content.type === 'directory' && content.code === 'AB12' && content.pubkey === pub && content.name === 'DirUser' &&
         /^[0-9A-Z]{4}$/.test(content.code) && verifyEvent(JSON.parse(JSON.stringify(proof))) === true;
     })());
+
+  // ---- sv12: unique usernames (13 Dec 2026) ----
+  // One @name per pubkey: signed-proof claim/change/release,
+  // 7-day hold on released/changed-away names, public check
+  // (single + batch), lookup and mine. Static PHP checks (no
+  // PHP on the build machine) plus the validation/reserved/
+  // verdict rules EXECUTED in JS against the reserved list and
+  // constants extracted from api.php itself, a small state
+  // model of the documented claim/change/release semantics,
+  // and real signed proof shapes for all three actions.
+  const UN_BLOCK = API_PHP.slice(API_PHP.indexOf('Usernames — one unique'), API_PHP.indexOf('POST /api/unfurl'));
+  const unQuoted = (s) => [...s.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
+  const UN_RESERVED = unQuoted((UN_BLOCK.match(/function xg_username_reserved_list\(\) \{([\s\S]*?)\n\}/) || [])[1] || '');
+  const UN_STRONG = unQuoted((UN_BLOCK.match(/\$strong = array_flip\(array\(([\s\S]*?)\)\);/) || [])[1] || '');
+  const unReservedSet = new Set(UN_RESERVED);
+  const unStrongSet = new Set(UN_STRONG);
+  // JS mirror of xg_username_normalize/format_ok/is_reserved/verdict.
+  const unNormalize = (v) => (typeof v === 'string' ? v.trim().toLowerCase() : null);
+  const unFormatOk = (u) => typeof u === 'string' && u.length >= 3 && u.length <= 20 &&
+    /^[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(u) && /[a-z0-9]/.test(u);
+  const unIsReserved = (u) => unReservedSet.has(u) ||
+    unReservedSet.has(u.replace(/[._]/g, '')) || u.includes('xgroup') ||
+    u.split(/[._]/).some((seg) => seg !== '' && unStrongSet.has(seg));
+  const unVerdict = (raw, row, now) => {
+    const u = unNormalize(raw) ?? '';
+    if (!unFormatOk(u)) return [false, 'invalid'];
+    if (unIsReserved(u)) return [false, 'reserved'];
+    if (!row) return [true, null];
+    if (row.held_until === null) return [false, 'taken'];
+    if (row.held_until > now) return [false, 'held'];
+    return [true, null];
+  };
+  check('sv12a username routes exist for check (GET+POST), claim, change, release, lookup and mine on exact paths',
+    UN_BLOCK.length > 0 &&
+    /\$method === 'GET' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'check' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /\$method === 'POST' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'check' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /\$method === 'POST' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'claim' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /\$method === 'POST' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'change' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /\$method === 'POST' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'release' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /\$method === 'GET' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'lookup' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /\$method === 'GET' && \$seg\(0\) === 'usernames' && \$seg\(1\) === 'mine' && \$seg\(2\) === null/.test(UN_BLOCK) &&
+    /define\('XG_USERNAME_HOLD_SECONDS', 7 \* 86400\)/.test(API_PHP) &&
+    /define\('XG_USERNAME_PROOF_FRESH_SECONDS', 600\)/.test(API_PHP) &&
+    /define\('XG_USERNAME_BATCH_MAX', 20\)/.test(API_PHP));
+  check('sv12b validation rules (executed mirror): 3-20 chars, [a-z0-9._], no leading/trailing/consecutive dots, at least one alnum, trim+lowercase normalisation',
+    ['alice', 'a.b_c9', '123', 'a__b', '_alice', 'alice_', 'a.b.c', 'x'.repeat(20)].every((u) => unVerdict(u, null, 0)[0] === true) &&
+    unVerdict(' Alice ', null, 0)[0] === true && unNormalize(' Alice ') === 'alice' &&
+    ['', 'ab', 'x'.repeat(21), '.alice', 'alice.', 'a..b', 'alice!', 'alice-smith', '___', '_._', 'a b', 'éclair', null, 42]
+      .every((u) => unVerdict(u, null, 0)[1] === 'invalid') &&
+    /preg_match\('\/\^\[a-z0-9_\]\+\(\\\.\[a-z0-9_\]\+\)\*\$\/'/.test(UN_BLOCK) &&
+    /strtolower\(trim\(\$v\)\)/.test(UN_BLOCK));
+  check('sv12c reserved list (extracted from api.php) covers the contract names, excludes place names, and the stripped/segment/xgroup rules bite without substring overreach',
+    ['admin', 'administrator', 'xgroup', 'support', 'help', 'official', 'system', 'root', 'mod', 'moderator', 'staff', 'team', 'security', 'abuse', 'postmaster', 'webmaster', 'info', 'contact', 'api', 'www', 'app', 'login', 'signup', 'settings', 'profile', 'group', 'groups', 'chat', 'dm', 'saved', 'everyone', 'all', 'null', 'undefined', 'anonymous', 'guest', 'user', 'owner', 'founder', 'ceo']
+      .every((u) => unReservedSet.has(u)) &&
+    !unReservedSet.has('india') &&
+    ['admin', 'xgroup', 'x.group', 'x_group', 'a_dmin', '_admin', 'admin_', 'official.team', 'xgroup_support', 'the.admin', 'officialxgroup', 'everyone', 'api', 'a.p.i']
+      .every((u) => unVerdict(u, null, 0)[1] === 'reserved') &&
+    ['india', 'admin123', 'supportive', 'rootbeer', 'alice', 'dream.team', 'hello.world', 'help.me']
+      .every((u) => unVerdict(u, null, 0)[0] === true) &&
+    /strpos\(\$u, 'xgroup'\)/.test(UN_BLOCK) &&
+    /str_replace\(array\('\.', '_'\), '', \$u\)/.test(UN_BLOCK));
+  check('sv12d check verdicts (executed mirror): free/taken/held/expired-hold, invalid and reserved decided before the table',
+    (() => {
+      const now = 1700000000;
+      const active = { held_until: null };
+      const held = { held_until: now + 86400 };
+      const expired = { held_until: now - 1 };
+      return unVerdict('alice', null, now).join() === 'true,' &&
+        unVerdict('alice', active, now)[1] === 'taken' &&
+        unVerdict('alice', held, now)[1] === 'held' &&
+        unVerdict('alice', expired, now)[0] === true &&
+        unVerdict('admin', active, now)[1] === 'reserved' &&
+        unVerdict('a..b', active, now)[1] === 'invalid' &&
+        unVerdict('dm', null, now)[1] === 'invalid';
+    })() &&
+    /function xg_username_verdict/.test(UN_BLOCK) &&
+    /'available' => \$available/.test(UN_BLOCK) && /'reason' => \$reason/.test(UN_BLOCK));
+  check('sv12e batch check: <=20 strings, one IN query, results keyed exactly as sent and always a JSON object',
+    /count\(\$names\) > XG_USERNAME_BATCH_MAX\) xg_error\(400, 'too_many_usernames'/.test(UN_BLOCK) &&
+    /!is_array\(\$names\)\) xg_error\(400, 'bad_request'/.test(UN_BLOCK) &&
+    /WHERE username IN \('/.test(UN_BLOCK) && /array_fill\(0, count\(\$keys\), '\?'\)/.test(UN_BLOCK) &&
+    /\$results\[\$n\] = array\('available' => \$available, 'reason' => \$reason\)/.test(UN_BLOCK) &&
+    /'results' => \(object\)\$results/.test(UN_BLOCK));
+  check('sv12f proof auth: kind-1 shape, action binding, ts freshness +-10min (ms tolerated), signer rate limit, signature fails closed',
+    /function xg_username_proof\(\$proof, \$action\)/.test(UN_BLOCK) &&
+    /!is_array\(\$proof\)\) xg_error\(403, 'proof_required'/.test(UN_BLOCK) &&
+    /\(\$proof\['kind'\] \?\? null\) !== 1/.test(UN_BLOCK) &&
+    /xg_valid_hex128\(\$proof\['sig'\]/.test(UN_BLOCK) &&
+    /\(\$proofContent\['action'\] \?\? null\) !== \$action/.test(UN_BLOCK) &&
+    /abs\(time\(\) - \$ts\) > XG_USERNAME_PROOF_FRESH_SECONDS\)/.test(UN_BLOCK) &&
+    /stale_proof/.test(UN_BLOCK) && /intdiv\(\$ts, 1000\)/.test(UN_BLOCK) &&
+    /xg_rate_limit\('usernames:write:pub:' \. \$signer, 10, 60\)/.test(UN_BLOCK) &&
+    /!function_exists\('xg_verify_nostr_event'\)\) xg_error\(503, 'proof_unverifiable'/.test(UN_BLOCK) &&
+    /\$verified === null\) xg_error\(503, 'proof_unverifiable'/.test(UN_BLOCK) &&
+    /\$verified !== true\) xg_error\(403, 'bad_proof'/.test(UN_BLOCK) &&
+    /xg_username_proof\(\$body\['proof'\] \?\? null, 'username-claim'\)/.test(UN_BLOCK) &&
+    /xg_username_proof\(\$body\['proof'\] \?\? null, 'username-change'\)/.test(UN_BLOCK) &&
+    /xg_username_proof\(\$body\['proof'\] \?\? null, 'username-release'\)/.test(UN_BLOCK) &&
+    /xg_username_normalize\(\$proofContent\['username'\] \?\? null\) !== \$u/.test(UN_BLOCK) &&
+    /xg_username_normalize\(\$proofContent\['newUsername'\] \?\? null\) !== \$new/.test(UN_BLOCK));
+  check('sv12g claim semantics: locked target+own rows, idempotent own name, already_have_username with currentUsername, taken/held 409s, insert or reuse held row, 201',
+    /WHERE username = \? OR pubkey = \? FOR UPDATE/.test(UN_BLOCK) &&
+    /already_have_username/.test(UN_BLOCK) && /'currentUsername' =>/.test(UN_BLOCK) &&
+    /xg_error\(409, 'taken'/.test(UN_BLOCK) && /xg_username_error\(409, 'held'/.test(UN_BLOCK) &&
+    /INSERT INTO usernames \(username, pubkey, prev_pubkey, claimed_at, held_until\) VALUES \(\?, \?, NULL, \?, NULL\)/.test(UN_BLOCK) &&
+    /UPDATE usernames SET pubkey = \?, prev_pubkey = NULL, claimed_at = \?, held_until = NULL WHERE username = \?/.test(UN_BLOCK) &&
+    /\$target\['prev_pubkey'\] !== \$signer/.test(UN_BLOCK) &&
+    /'pubkey' => \$signer\), 201\)/.test(UN_BLOCK) &&
+    /400, 'invalid_username'/.test(UN_BLOCK) && /400, 'reserved_username'/.test(UN_BLOCK));
+  check('sv12h race/atomic semantics as testable: unique-key/deadlock losers classified to 409 (never 500), change holds old + activates new in one transaction',
+    /function xg_username_race_response/.test(UN_BLOCK) &&
+    (UN_BLOCK.match(/\(string\)\$e->getCode\(\) === '23000' \|\| \(string\)\$e->getCode\(\) === '40001'/g) || []).length === 2 &&
+    /xg_username_race_response\(\$pdo, \$u, \$signer, true\)/.test(UN_BLOCK) &&
+    /xg_username_race_response\(\$pdo, \$new, \$signer, false\)/.test(UN_BLOCK) &&
+    /WHERE username IN \(\?, \?\) OR pubkey = \? FOR UPDATE/.test(UN_BLOCK) &&
+    (UN_BLOCK.match(/beginTransaction\(\)/g) || []).length === 3 &&
+    /UPDATE usernames SET pubkey = NULL, prev_pubkey = \?, held_until = \? WHERE username = \?/.test(UN_BLOCK) &&
+    /never left nameless/.test(UN_BLOCK));
+  check('sv12i change/release hold: owner-only, 7-day heldUntil, previous owner may reclaim, repeat release idempotent without extending, same-name change idempotent',
+    (UN_BLOCK.match(/\$heldUntil = \$now \+ XG_USERNAME_HOLD_SECONDS/g) || []).length === 2 &&
+    /403, 'not_owner'/.test(UN_BLOCK) && /'previousUsername' => \$old/.test(UN_BLOCK) &&
+    /if \(\$new === \$old\)/.test(UN_BLOCK) &&
+    /existingHeldUntil/.test(UN_BLOCK) && /does NOT extend/.test(UN_BLOCK) &&
+    /404, 'not_found', 'no such username'/.test(UN_BLOCK) &&
+    /for everyone except its previous/.test(UN_BLOCK));
+  check('sv12j lookup returns username/pubkey plus directory code/name or nulls, held/unknown/malformed are the same 404; mine returns the active name or null',
+    /SELECT code, name FROM directory WHERE pubkey = \?/.test(UN_BLOCK) &&
+    /xg_table_exists\('directory'\)/.test(UN_BLOCK) &&
+    /\$row\['held_until'\] !== null/.test(UN_BLOCK) &&
+    /'code' => \$code/.test(UN_BLOCK) && /'name' => \$name/.test(UN_BLOCK) &&
+    /SELECT username FROM usernames WHERE pubkey = \?/.test(UN_BLOCK) &&
+    /'username' => \$row !== null \? \(string\)\$row\['username'\] : null/.test(UN_BLOCK) &&
+    /400, 'bad_pubkey'/.test(UN_BLOCK));
+  check('sv12k rate limits are per-endpoint keys with the documented budgets (writes share the IP key, signer key inside the proof check)',
+    /xg_rate_limit\('usernames:check:ip:' \. xg_client_ip\(\), 300, 60\)/.test(UN_BLOCK) &&
+    /xg_rate_limit\('usernames:checkbatch:ip:' \. xg_client_ip\(\), 60, 60\)/.test(UN_BLOCK) &&
+    (UN_BLOCK.match(/xg_rate_limit\('usernames:write:ip:' \. xg_client_ip\(\), 10, 60\)/g) || []).length === 3 &&
+    /xg_rate_limit\('usernames:lookup:ip:' \. xg_client_ip\(\), 120, 60\)/.test(UN_BLOCK) &&
+    /xg_rate_limit\('usernames:mine:ip:' \. xg_client_ip\(\), 120, 60\)/.test(UN_BLOCK) &&
+    /429, 'rate_limited'/.test(UN_BLOCK));
+  check('sv12l graceful before schema-usernames.sql: all 7 endpoints 503 usernames_unavailable, health flag usernames is DB-safe',
+    (UN_BLOCK.match(/xg_usernames_ready_or_503\(\);/g) || []).length === 7 &&
+    /xg_error\(503, 'usernames_unavailable'/.test(UN_BLOCK) &&
+    /'usernames' => xg_usernames_health_flag\(\)/.test(API_PHP) &&
+    /function xg_usernames_health_flag/.test(UN_BLOCK) &&
+    /if \(!is_file\(\$file\)\) return false;/.test(UN_BLOCK) &&
+    /catch \(Throwable \$e\) \{\s*return false;/.test(UN_BLOCK) &&
+    /never a false green/.test(UN_BLOCK));
+  check('sv12m schema-usernames.sql is idempotent: username VARCHAR(20) PK, nullable pubkey with UNIQUE (one active name per key), prev_pubkey, claimed_at/held_until, exact collation',
+    /CREATE TABLE IF NOT EXISTS usernames/.test(SCHEMA_USERNAMES) &&
+    /username VARCHAR\(20\) NOT NULL/.test(SCHEMA_USERNAMES) &&
+    /pubkey CHAR\(64\) NULL/.test(SCHEMA_USERNAMES) &&
+    /prev_pubkey CHAR\(64\) NULL/.test(SCHEMA_USERNAMES) &&
+    /claimed_at BIGINT NOT NULL/.test(SCHEMA_USERNAMES) &&
+    /held_until BIGINT NULL/.test(SCHEMA_USERNAMES) &&
+    /PRIMARY KEY \(username\)/.test(SCHEMA_USERNAMES) &&
+    /UNIQUE KEY uq_usernames_pubkey \(pubkey\)/.test(SCHEMA_USERNAMES) &&
+    /KEY idx_usernames_prev_pubkey \(prev_pubkey\)/.test(SCHEMA_USERNAMES) &&
+    /COLLATE=utf8mb4_bin/.test(SCHEMA_USERNAMES));
+  check('sv12n contract state model: claim race loser taken, same pubkey second name already_have, change holds old name, owner reclaims during hold, stranger held, expiry frees',
+    (() => {
+      const HOLD = 7 * 86400;
+      const rows = new Map(); // username -> {pubkey, prev, held_until}
+      const ownOf = (pk) => [...rows.entries()].find(([, r]) => r.pubkey === pk)?.[0] ?? null;
+      const claim = (u, pk, now) => {
+        const own = ownOf(pk);
+        if (own === u) return 'idempotent';
+        if (own) return 'already_have_username';
+        const row = rows.get(u);
+        if (row && row.held_until === null) return 'taken';
+        if (row && row.held_until > now && row.prev !== pk) return 'held';
+        rows.set(u, { pubkey: pk, prev: null, held_until: null });
+        return 'claimed';
+      };
+      const change = (oldU, newU, pk, now) => {
+        if (ownOf(pk) !== oldU) return 'not_owner';
+        const row = rows.get(newU);
+        if (row && row.held_until === null) return 'taken'; // rollback: old stays active
+        if (row && row.held_until > now && row.prev !== pk) return 'held';
+        rows.set(oldU, { pubkey: null, prev: pk, held_until: now + HOLD });
+        rows.set(newU, { pubkey: pk, prev: null, held_until: null });
+        return 'changed';
+      };
+      const t0 = 1700000000;
+      return claim('alice', 'pkA', t0) === 'claimed' &&
+        claim('alice', 'pkB', t0) === 'taken' &&
+        claim('alice', 'pkA', t0) === 'idempotent' &&
+        claim('alice2', 'pkA', t0) === 'already_have_username' &&
+        change('alice', 'bob', 'pkB', t0) === 'not_owner' &&
+        claim('bob', 'pkB', t0) === 'claimed' &&
+        change('alice', 'bob', 'pkA', t0) === 'taken' && ownOf('pkA') === 'alice' &&
+        change('alice', 'alice_new', 'pkA', t0) === 'changed' &&
+        unVerdict('alice', rows.get('alice'), t0 + 60)[1] === 'held' &&
+        claim('alice', 'pkC', t0 + 60) === 'held' &&
+        change('alice_new', 'alice', 'pkA', t0 + 120) === 'changed' &&
+        claim('alice_new', 'pkC', t0 + HOLD + 121) === 'claimed';
+    })());
+  check('sv12o real signed username proofs have the exact contract shapes (claim/change/release) and a tampered proof fails verification',
+    (() => {
+      const sk = generateSecretKey();
+      const pub = getPublicKey(sk);
+      const ts = Math.floor(Date.now() / 1000);
+      const mk = (content) => finalizeEvent(
+        { kind: 1, created_at: ts, tags: [], content: JSON.stringify(content) }, sk);
+      const claim = mk({ action: 'username-claim', username: 'alice', ts });
+      const change = mk({ action: 'username-change', username: 'alice', newUsername: 'alice_new', ts });
+      const release = mk({ action: 'username-release', username: 'alice_new', ts });
+      const tampered = { ...claim, content: JSON.stringify({ action: 'username-claim', username: 'bob', ts }) };
+      const stale = mk({ action: 'username-claim', username: 'carol', ts: ts - 601 });
+      const shape = (ev, action) => {
+        const c = JSON.parse(ev.content);
+        return ev.kind === 1 && ev.pubkey === pub && c.action === action &&
+          Math.abs(Math.floor(Date.now() / 1000) - c.ts) <= 600 &&
+          verifyEvent(JSON.parse(JSON.stringify(ev))) === true;
+      };
+      return shape(claim, 'username-claim') && shape(change, 'username-change') &&
+        shape(release, 'username-release') &&
+        JSON.parse(change.content).newUsername === 'alice_new' &&
+        verifyEvent(JSON.parse(JSON.stringify(tampered))) === false &&
+        Math.abs(ts - JSON.parse(stale.content).ts) > 600;
+    })());
+  check('sv12p README documents the usernames contract, deploy steps, rate limits and honest limits',
+    /### Usernames contract/.test(API_README) && /schema-usernames\.sql/.test(API_README) &&
+    /usernames_unavailable/.test(API_README) && /already_have_username/.test(API_README) &&
+    /GET \/api\/usernames\/check\?u=<name>/.test(API_README) &&
+    /username-change/.test(API_README) && /heldUntil/.test(API_README) &&
+    /GET \/usernames\/check \| 300\/min\/IP/.test(API_README) &&
+    /POST \/usernames\/claim, \/change, \/release \| 10\/min\/IP \+ 10\/min\/signer pubkey/.test(API_README) &&
+    /"usernames":true/.test(API_README));
 
   console.log(`\nserver-api: ${pass} passed, ${fail} failed${fail ? ' — ' + failures.join(' | ') : ''}`);
   process.exit(fail ? 1 : 0);
