@@ -123,13 +123,13 @@ function xg_unfurl_url($url)
             array('text/html', 'application/xhtml+xml')
         );
         if ($page === null) {
-            xg_unfurl_cache_negative($pdo, $hash, $normalized, $oldThumb);
+            xg_unfurl_cache_negative($pdo, $hash, xg_unfurl_redacted_url($info), $oldThumb);
             return xg_unfurl_fail();
         }
 
         $parsed = xg_unfurl_parse_html($page['body'], $page['charset']);
         if ($parsed === null) {
-            xg_unfurl_cache_negative($pdo, $hash, $normalized, $oldThumb);
+            xg_unfurl_cache_negative($pdo, $hash, xg_unfurl_redacted_url($info), $oldThumb);
             return xg_unfurl_fail();
         }
 
@@ -155,7 +155,7 @@ function xg_unfurl_url($url)
 
         if ($pdo !== null) {
             $stored = xg_unfurl_cache_store(
-                $pdo, $hash, $normalized, 1, $title, $description, $image, 7 * 24 * 3600
+                $pdo, $hash, xg_unfurl_redacted_url($info), 1, $title, $description, $image, 7 * 24 * 3600
             );
             if ($stored && $oldThumb !== null && $oldThumb !== $image) {
                 xg_unfurl_unlink_thumb($oldThumb);
@@ -268,6 +268,16 @@ function xg_unfurl_thumb_dir()
             if (!is_file($htaccess)) {
                 // Fail closed: never serve thumbnails from a directory
                 // we could not protect.
+                return null;
+            }
+        } else {
+            // A pre-existing .htaccess we did not write must
+            // actually deny script execution; otherwise fail
+            // closed (image=null) rather than serve from an
+            // unprotected directory.
+            $existing = @file_get_contents($htaccess);
+            if (!is_string($existing)
+                || strpos($existing, 'Require all denied') === false) {
                 return null;
             }
         }
@@ -389,7 +399,11 @@ function xg_unfurl_validate_url($url)
             $banned = array(
                 'token' => true, 'access_token' => true, 'api_key' => true,
                 'apikey' => true, 'password' => true, 'secret' => true,
-                'auth' => true, 'session' => true,
+                'auth' => true, 'session' => true, 'key' => true,
+                'sig' => true, 'signature' => true, 'jwt' => true,
+                'code' => true, 'otp' => true, 'sessionid' => true,
+                'session_id' => true, 'access-token' => true,
+                'auth_token' => true, 'credential' => true,
             );
             foreach (explode('&', $query) as $pair) {
                 if ($pair === '') {
@@ -398,7 +412,9 @@ function xg_unfurl_validate_url($url)
                 $eq = strpos($pair, '=');
                 $key = ($eq === false) ? $pair : substr($pair, 0, $eq);
                 $key = strtolower(urldecode($key));
-                if (isset($banned[$key])) {
+                if (isset($banned[$key])
+                    || strpos($key, 'x-amz-') === 0
+                    || strpos($key, 'x-goog-') === 0) {
                     return null;
                 }
             }
@@ -465,10 +481,24 @@ function xg_unfurl_validate_url($url)
                     return null;
                 }
             }
-            // Never unfurl ourselves (loop / invite-preview recursion).
-            foreach (array('global-chat.is-a.dev', 'x-group.is-a.dev') as $own) {
+            // Never unfurl ourselves (loop / invite-preview
+            // recursion) — including this API site itself: its
+            // GET endpoints have side effects a fetch must not
+            // trigger (e.g. a poll URL consuming a view-once
+            // delivery), and other tenants on the shared
+            // *.hostingersite.com domain are not link previews.
+            foreach (array('global-chat.is-a.dev', 'x-group.is-a.dev', 'hostingersite.com') as $own) {
                 if ($host === $own || substr($host, -strlen($own) - 1) === '.' . $own) {
                     return null;
+                }
+            }
+            if (function_exists('xg_site_base')) {
+                $ownBase = xg_site_base();
+                if ($ownBase !== '') {
+                    $ownHost = parse_url($ownBase, PHP_URL_HOST);
+                    if (is_string($ownHost) && strtolower($ownHost) === $host) {
+                        return null;
+                    }
                 }
             }
         }
@@ -539,7 +569,10 @@ function xg_unfurl_ip_is_public($ip)
                 array('::1', 128),             // loopback
                 array('::', 96),               // IPv4-compatible (deprecated)
                 array('::ffff:0.0.0.0', 96),   // IPv4-mapped
+                array('::ffff:0:0', 96),       // IPv4-translated
                 array('64:ff9b::', 96),        // NAT64 well-known prefix
+                array('64:ff9b:1::', 48),      // NAT64 local-use
+                array('2001::', 23),           // IETF special registry
                 array('100::', 64),            // discard-only
                 array('2001::', 32),           // Teredo
                 array('2001:2::', 48),         // benchmarking
@@ -778,6 +811,7 @@ function xg_unfurl_fetch($url, $accept, $maxBytes, $allowedTypes)
             return null; // Fail closed without cURL: no fallback fetcher.
         }
         $current = $url;
+        $initialScheme = null;
         $deadline = microtime(true) + 5.0;
 
         // Initial request plus at most 3 redirects.
@@ -785,6 +819,11 @@ function xg_unfurl_fetch($url, $accept, $maxBytes, $allowedTypes)
             $info = xg_unfurl_validate_url($current);
             if ($info === null) {
                 return null;
+            }
+            if ($initialScheme === null) {
+                $initialScheme = $info['scheme'];
+            } elseif ($initialScheme === 'https' && $info['scheme'] !== 'https') {
+                return null; // no https -> http downgrade on redirect
             }
             $ips = xg_unfurl_resolve_public_ips($info);
             if ($ips === null || count($ips) === 0) {
@@ -1339,6 +1378,18 @@ function xg_unfurl_random_hex32()
         // No secure source available.
     }
     return null;
+}
+
+/* The URL as stored in the cache: scheme + host + path only.
+   The query string (which may carry private parameters the
+   banned-key list did not catch) is never persisted; the
+   cache key is the hash of the full URL. */
+function xg_unfurl_redacted_url($info)
+{
+    if (!is_array($info)) {
+        return '';
+    }
+    return $info['scheme'] . '://' . $info['authority'] . $info['path'];
 }
 
 /* ------------------------------------------------------------------ */
