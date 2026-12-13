@@ -116,7 +116,7 @@ if ($method === 'POST' && $seg(0) === 'codes' && $seg(1) === null) {
     if (!xg_rate_limit('codes:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many code requests from this address');
     $pdo = xg_db();
     $got = xg_alloc_code_seq($pdo);
-    if ($got === null) xg_error(500, 'counter_unavailable', 'the code counter is not seeded (import schema-codes.sql)');
+    if ($got === null) xg_error(500, 'counter_unavailable', 'the code counter is not available');
     if (isset($got['exhausted'])) xg_error(409, 'exhausted', 'the 4-character code namespace is exhausted');
     xg_json(array('ok' => true, 'seq' => (int)$got['seq']));
 }
@@ -130,10 +130,13 @@ if ($method === 'POST' && $seg(0) === 'codes' && $seg(1) === null) {
 
    Hardening (audit #5/#7/#14, 12 Dec 2026):
    - The event signature AND recomputed id are verified
-     (schnorr.php). A forged or tampered event is a 400. Only
-     when no bigint extension exists at all does verification
-     degrade to shape-only, logged, and reported by /health as
-     sigVerify:false — enable GMP or bcmath in hPanel.
+     (schnorr.php). A forged or tampered event is a 400, and
+     verification FAILS CLOSED (503) when schnorr.php or a
+     bigint extension is missing (audit track B: shape-only
+     acceptance let anyone forge any sender, fill the member
+     cap and resurrect deleted messages). The client treats
+     a non-2xx as "not confirmed" and the relay transports
+     still carry the message, so this degrades, not breaks.
    - The body's room must equal the event's signed g tag (and
      the v2 envelope's room field when present): no cross-room
      replay/injection.
@@ -174,13 +177,19 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
     if (!xg_rate_limit('publish:pub:' . $sender, 120, 60)) xg_error(429, 'rate_limited', 'too many messages from this device');
     if (!xg_rate_limit('publish:room:' . $room, 3000, 60)) xg_error(429, 'rate_limited', 'this group is sending too fast');
     /* Signature + id verification (before any state is touched,
-       so a squatted message id cannot block the real message). */
-    if (function_exists('xg_verify_nostr_event')) {
-        $verified = xg_verify_nostr_event($event);
-        if ($verified === false) xg_error(400, 'bad_signature', 'event signature does not verify');
-        if ($verified === null) error_log('x-group api: signature verification unavailable (no GMP/bcmath) — publish accepted on shape only');
-    } else {
-        error_log('x-group api: schnorr.php missing — publish accepted on shape only');
+       so a squatted message id cannot block the real message).
+       Fail closed: no verifier, no server-routed publish. */
+    if (!function_exists('xg_verify_nostr_event')) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
+    $verified = xg_verify_nostr_event($event);
+    if ($verified === null) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
+    if ($verified !== true) xg_error(400, 'bad_signature', 'event signature does not verify');
+    /* An already-expired envelope is never stored and never
+       queues a push: replaying a disappearing message after
+       its timer (it is public on the relays) must not wake
+       every phone again. */
+    $expiresMsEarly = xg_event_expires_at_ms($event);
+    if ($expiresMsEarly !== null && $expiresMsEarly <= time() * 1000) {
+        xg_error(400, 'expired_event', 'this message has already expired');
     }
     $pdo = xg_db();
     /* Idempotent duplicate / message-id conflict. */
@@ -195,6 +204,16 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
         }
         xg_error(409, 'message_id_conflict', 'a different message already uses this id in this group');
     }
+    /* Delete-for-everyone tombstone (schema-security.sql,
+       feature-detected): an admin-deleted (or legacy view-once
+       consumed) message id can never be resurrected by
+       replaying its public signed envelope. Without the table
+       this degrades to the old behaviour. */
+    if (xg_table_exists('message_tombstones')) {
+        $st = $pdo->prepare('SELECT 1 FROM message_tombstones WHERE room = ? AND message_id = ? LIMIT 1');
+        $st->execute(array($room, $mid));
+        if ($st->fetch()) xg_error(410, 'deleted_message', 'this message was deleted');
+    }
     /* The 5,000-member cap: a sender new to this room is refused
        once 5,000 distinct senders have already posted here.
        Existing members are never locked out. (Now that publishes
@@ -207,6 +226,8 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
         if (xg_room_sender_count($room) >= 5000) xg_error(403, 'room_full', 'This group is full');
     }
     $expiresMs = xg_event_expires_at_ms($event);
+    /* Clamp absurd expiries to the 30-day retention window. */
+    if ($expiresMs !== null) $expiresMs = min($expiresMs, (time() + 31 * 86400) * 1000);
     $expiresAt = ($expiresMs !== null) ? gmdate('Y-m-d H:i:s', (int)($expiresMs / 1000)) : null;
     /* View-once from the signed v1 content only (see header). */
     $viewOnce = ((($content['v'] ?? null) !== 2) && !empty($content['viewOnce'])) ? 1 : 0;
@@ -218,12 +239,35 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
         $st = $pdo->prepare('INSERT INTO messages (room, message_id, event, sender_pubkey, event_created_at, expires_at, view_once, preview) VALUES (?, ?, ?, ?, ?, ?, ?, NULL) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)');
         $st->execute(array($room, $mid, $eventJson, $sender, (int)$event['created_at'], $expiresAt, $viewOnce));
         $rowId = (int)$pdo->lastInsertId();
-        /* Creator-admin: the first publisher of a room that has no
-           admins yet becomes its first admin. */
+        /* Race re-check inside the transaction: a concurrent
+           publish of a DIFFERENT event under the same message
+           id may have won the unique key between the duplicate
+           check above and this insert (ON DUPLICATE KEY then
+           silently returned the winner's row). Verify the
+           stored row really is this event; otherwise 409 and
+           no push job is queued for the loser. */
+        $st = $pdo->prepare('SELECT id, event, sender_pubkey FROM messages WHERE room = ? AND message_id = ? LIMIT 1 FOR UPDATE');
+        $st->execute(array($room, $mid));
+        $stored = $st->fetch();
+        $storedEvent = $stored ? json_decode((string)$stored['event'], true) : null;
+        if (!$stored || !is_array($storedEvent) || ($storedEvent['id'] ?? null) !== $event['id'] || $stored['sender_pubkey'] !== $sender) {
+            $pdo->rollBack();
+            xg_error(409, 'message_id_conflict', 'a different message already uses this id in this group');
+        }
+        $rowId = (int)$stored['id'];
+        /* Creator-admin: only the room's FIRST-EVER publisher
+           (this insert is its first server message) with a
+           signed-in account becomes its first admin. Before
+           this, ANY later publisher became admin of a room
+           whose creator had no account (or whose admins were
+           all removed) — a delete-for-everyone hijack. */
+        $st = $pdo->prepare('SELECT COUNT(*) AS c FROM messages WHERE room = ?');
+        $st->execute(array($room));
+        $mc = $st->fetch();
         $st = $pdo->prepare('SELECT COUNT(*) AS c FROM room_admins WHERE room = ?');
         $st->execute(array($room));
         $ac = $st->fetch();
-        if ($ac && (int)$ac['c'] === 0) {
+        if ($mc && (int)$mc['c'] === 1 && $ac && (int)$ac['c'] === 0) {
             $acct = xg_token_account($body);
             if ($acct) {
                 $st = $pdo->prepare('INSERT IGNORE INTO room_admins (room, account_id, added_by) VALUES (?, ?, ?)');
@@ -359,6 +403,14 @@ if ($method === 'GET' && $seg(0) === 'messages' && $seg(1) === null) {
         $out[] = $ev;
     }
     if ($consumeIds) {
+        /* Tombstone legacy-consumed view-once ids first (when
+           the table exists) so a replay cannot resurrect them. */
+        if (xg_table_exists('message_tombstones')) {
+            try {
+                $ins = $pdo->prepare('INSERT IGNORE INTO message_tombstones (room, message_id, deleted_at) SELECT room, message_id, ? FROM messages WHERE id IN (' . implode(',', array_fill(0, count($consumeIds), '?')) . ')');
+                $ins->execute(array_merge(array(time()), $consumeIds));
+            } catch (PDOException $e) { /* best-effort */ }
+        }
         $placeholders = implode(',', array_fill(0, count($consumeIds), '?'));
         $st = $pdo->prepare('DELETE FROM messages WHERE id IN (' . $placeholders . ')');
         $st->execute($consumeIds);
@@ -378,6 +430,7 @@ if ($method === 'GET' && $seg(0) === 'messages' && $seg(1) === null) {
 /* ------------------------------------------------------------------ */
 if ($method === 'DELETE' && $seg(0) === 'messages' && $seg(1) === null) {
     $body = xg_input();
+    if (!xg_rate_limit('delete:ip:' . xg_client_ip(), 60, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
     $acct = xg_token_account($body);
     if (!$acct) xg_error(401, 'auth_required', 'a signed-in server account is required');
     $room = $body['room'] ?? null;
@@ -386,6 +439,12 @@ if ($method === 'DELETE' && $seg(0) === 'messages' && $seg(1) === null) {
     if (!is_string($mid) || $mid === '' || strlen($mid) > 128) xg_error(400, 'bad_message', 'messageId is missing or invalid');
     if (!xg_is_room_admin((int)$acct['id'], $room)) xg_error(403, 'not_admin', 'only a room admin can delete for everyone');
     $pdo = xg_db();
+    /* Tombstone even when no row exists yet, so the envelope
+       cannot be (re)published after the delete. */
+    if (xg_table_exists('message_tombstones')) {
+        $st = $pdo->prepare('INSERT IGNORE INTO message_tombstones (room, message_id, deleted_at) VALUES (?, ?, ?)');
+        $st->execute(array($room, $mid, time()));
+    }
     $st = $pdo->prepare('DELETE FROM messages WHERE room = ? AND message_id = ?');
     $st->execute(array($room, $mid));
     $deleted = (int)$st->rowCount();
@@ -402,6 +461,7 @@ if ($method === 'DELETE' && $seg(0) === 'messages' && $seg(1) === null) {
 /* ------------------------------------------------------------------ */
 if ($method === 'POST' && $seg(0) === 'rooms' && $seg(1) === 'admins') {
     $body = xg_input();
+    if (!xg_rate_limit('admins:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
     $acct = xg_token_account($body);
     if (!$acct) xg_error(401, 'auth_required', 'a signed-in server account is required');
     $room = $body['room'] ?? null;
@@ -420,6 +480,12 @@ if ($method === 'POST' && $seg(0) === 'rooms' && $seg(1) === 'admins') {
         $st = $pdo->prepare('INSERT IGNORE INTO room_admins (room, account_id, added_by) VALUES (?, ?, ?)');
         $st->execute(array($room, (int)$target['id'], (int)$acct['id']));
     } else {
+        /* Never remove the last admin: an admin-less room was
+           claimable by its next publisher. */
+        $st = $pdo->prepare('SELECT COUNT(*) AS c FROM room_admins WHERE room = ?');
+        $st->execute(array($room));
+        $ac = $st->fetch();
+        if ($ac && (int)$ac['c'] <= 1) xg_error(409, 'last_admin', 'a group must keep at least one admin');
         $st = $pdo->prepare('DELETE FROM room_admins WHERE room = ? AND account_id = ?');
         $st->execute(array($room, (int)$target['id']));
     }
@@ -443,7 +509,8 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'register') {
     $username = $body['username'] ?? null;
     $password = $body['password'] ?? null;
     if (!is_string($username) || !preg_match('/^[A-Za-z0-9._-]{3,32}$/', $username)) xg_error(400, 'bad_username', 'username must be 3–32 letters, digits, . _ or -');
-    if (!is_string($password) || strlen($password) < 4 || strlen($password) > 128) xg_error(400, 'bad_password', 'password must be 4–128 characters');
+    /* bcrypt silently ignores bytes past 72, so longer passwords would collide with their own prefix. */
+    if (!is_string($password) || strlen($password) < 4 || strlen($password) > 72) xg_error(400, 'bad_password', 'password must be 4-72 characters');
     $pdo = xg_db();
     $st = $pdo->prepare('SELECT id FROM accounts WHERE username = ? LIMIT 1');
     $st->execute(array($username));
@@ -451,7 +518,13 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'register') {
     $hash = password_hash($password, PASSWORD_BCRYPT);
     if ($hash === false) xg_error(500, 'hash_failed', 'could not hash the password');
     $st = $pdo->prepare('INSERT INTO accounts (username, password_hash) VALUES (?, ?)');
-    $st->execute(array($username, $hash));
+    try {
+        $st->execute(array($username, $hash));
+    } catch (PDOException $e) {
+        /* Concurrent register of the same name: 409, not a 500. */
+        if ((string)$e->getCode() === '23000') xg_error(409, 'username_taken', 'that username is already taken');
+        throw $e;
+    }
     $accountId = (int)$pdo->lastInsertId();
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId'])) ? substr($body['deviceId'], 0, 128) : null;
     $pubkey = (isset($body['pubkey']) && xg_valid_pubkey($body['pubkey'])) ? $body['pubkey'] : null;
@@ -469,15 +542,20 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'login') {
     if (!xg_rate_limit('auth:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many attempts from this address');
     $username = $body['username'] ?? null;
     $password = $body['password'] ?? null;
-    if (!is_string($username) || !is_string($password)) xg_error(400, 'bad_credentials', 'username and password are required');
+    if (!is_string($username) || !is_string($password) || strlen($password) > 128) xg_error(400, 'bad_credentials', 'username and password are required');
+    /* Per-account budget as well as per-IP, so a distributed
+       guessing run against one account is still bounded. */
+    if (!xg_rate_limit('auth:user:' . hash('sha256', strtolower($username)), 30, 600)) xg_error(429, 'rate_limited', 'too many attempts for this account');
     $pdo = xg_db();
     $st = $pdo->prepare('SELECT id, username, password_hash FROM accounts WHERE username = ? LIMIT 1');
     $st->execute(array($username));
     $acct = $st->fetch();
-    if (!$acct || !password_verify($password, $acct['password_hash'])) {
-        /* Same error either way: never reveal whether the username
-           exists. A small sleep blunts online guessing. */
-        usleep(200000);
+    /* Always run a bcrypt verify — against a dummy hash when
+       the account does not exist — so response timing does
+       not reveal whether the username is registered. */
+    $hashToCheck = $acct ? $acct['password_hash'] : '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+    $passwordOk = password_verify($password, $hashToCheck);
+    if (!$acct || !$passwordOk) {
         xg_error(401, 'bad_credentials', 'wrong username or password');
     }
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId'])) ? substr($body['deviceId'], 0, 128) : null;
@@ -488,10 +566,11 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'login') {
 }
 
 /* ------------------------------------------------------------------ */
-/* GET /api/auth/me — who is this token? (token via Authorization
-   header or ?token=).                                              */
+/* GET /api/auth/me — who is this token? (Authorization header
+   only; tokens are never accepted in a URL).                       */
 /* ------------------------------------------------------------------ */
 if ($method === 'GET' && $seg(0) === 'auth' && $seg(1) === 'me') {
+    if (!xg_rate_limit('authme:ip:' . xg_client_ip(), 120, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
     $acct = xg_token_account(null);
     if (!$acct) xg_error(401, 'auth_required', 'invalid or expired token');
     xg_json(array('ok' => true, 'username' => $acct['username']));
@@ -634,7 +713,10 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
     $c = xg_config();
     $secret = isset($c['cron_secret']) ? (string)$c['cron_secret'] : '';
     $given = isset($_SERVER['HTTP_X_CRON_SECRET']) ? (string)$_SERVER['HTTP_X_CRON_SECRET'] : (isset($body['secret']) ? (string)$body['secret'] : '');
-    if ($secret === '' || $given === '' || !hash_equals($secret, $given)) xg_error(403, 'forbidden', 'bad cron secret');
+    /* Reject the example placeholder and short secrets: a
+       config copied without editing must not leave a publicly
+       known cron secret live. hash_equals for the compare. */
+    if (strlen($secret) < 16 || $secret === 'REPLACE-WITH-A-LONG-RANDOM-STRING' || $given === '' || !hash_equals($secret, $given)) xg_error(403, 'forbidden', 'bad cron secret');
     $pdo = xg_db();
     /* Cron lock: one runner at a time (audit #7). */
     $lockSt = $pdo->query("SELECT GET_LOCK('xg_cron', 0) AS got");
@@ -653,6 +735,20 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
     $st->execute();
     $st = $pdo->prepare('DELETE FROM account_tokens WHERE expires_at <= NOW()');
     $st->execute();
+    /* Stale unprocessed push jobs are dropped, never sent
+       late: a backlog must not wake phones about old
+       messages. Rate-limit windows and tombstones older
+       than the replay window are pruned globally here. */
+    try {
+        $st = $pdo->prepare('DELETE FROM push_jobs WHERE processed_at IS NULL AND created_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+        $st->execute();
+        $st = $pdo->prepare('DELETE FROM rate_limits WHERE window_start < ?');
+        $st->execute(array(time() - 86400));
+        if (xg_table_exists('message_tombstones')) {
+            $st = $pdo->prepare('DELETE FROM message_tombstones WHERE deleted_at < ?');
+            $st->execute(array(time() - 40 * 86400));
+        }
+    } catch (PDOException $e) { /* housekeeping is best-effort */ }
     if (xg_table_exists('view_once_deliveries')) {
         try {
             $st = $pdo->prepare('DELETE d FROM view_once_deliveries d LEFT JOIN messages m ON m.id = d.message_row_id WHERE m.id IS NULL');
@@ -1060,7 +1156,7 @@ if ($method === 'POST' && $seg(0) === 'directory' && $seg(1) === null) {
     $body = xg_input();
     if (!xg_rate_limit('directory:write:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many directory writes from this address');
     $code = $body['code'] ?? null;
-    if (!is_string($code) || preg_match('/^[0-9A-Z]{4}$/', $code) !== 1) xg_error(400, 'bad_code', 'code must be 4 uppercase letters/digits');
+    if (!is_string($code) || preg_match('/^[0-9A-Z]{4}$/', $code) !== 1 || xg_code_is_rude($code)) xg_error(400, 'bad_code', 'code must be 4 uppercase letters/digits');
     $pubkey = $body['pubkey'] ?? null;
     if (!xg_valid_pubkey($pubkey)) xg_error(400, 'bad_pubkey', 'pubkey must be 64 hex characters');
     $rawName = $body['name'] ?? null;
@@ -1364,6 +1460,22 @@ function xg_usernames_ready_or_503() {
    must never break /health's liveness answer: no config, bad
    config, DB down and table absent all simply report false. */
 function xg_usernames_health_flag() {
+    /* Cache the probe for 60s when APCu is available: /health
+       is unauthenticated and should not open a fresh DB
+       connection on every hit. (No temp-file cache: shared
+       /tmp + predictable name is a symlink hazard.) */
+    if (function_exists('apcu_fetch') && function_exists('apcu_store')) {
+        $hit = false;
+        $cached = apcu_fetch('xg_health_usernames', $hit);
+        if ($hit) return (bool)$cached;
+        $result = xg_usernames_health_probe();
+        apcu_store('xg_health_usernames', $result ? 1 : 0, 60);
+        return $result;
+    }
+    return xg_usernames_health_probe();
+}
+
+function xg_usernames_health_probe() {
     try {
         $file = __DIR__ . '/config.php';
         if (!is_file($file)) return false;
@@ -1410,6 +1522,18 @@ function xg_username_proof($proof, $action) {
         || !is_int($proof['created_at'] ?? null) || !is_array($proof['tags'] ?? null)) {
         xg_error(403, 'bad_proof', 'proof event is malformed');
     }
+    /* The signed event itself must be fresh and channel-bound
+       (the client signs tags [["c","username"]] with a current
+       created_at), not only the ts inside its content — so a
+       proof cannot be lifted from another context. */
+    if (abs(time() - $proof['created_at']) > XG_USERNAME_PROOF_FRESH_SECONDS) {
+        xg_error(403, 'stale_proof', 'proof is not fresh');
+    }
+    $proofChanOk = false;
+    foreach ($proof['tags'] as $t) {
+        if (is_array($t) && ($t[0] ?? '') === 'c' && ($t[1] ?? '') === 'username') $proofChanOk = true;
+    }
+    if (!$proofChanOk) xg_error(403, 'bad_proof', 'proof tags do not bind this write');
     $signer = $proof['pubkey'];
     if (!xg_rate_limit('usernames:write:pub:' . $signer, 10, 60)) {
         xg_error(429, 'rate_limited', 'too many username changes from this device');
