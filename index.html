@@ -571,7 +571,10 @@
   @media (max-width:480px){ .scam-banner{max-width:100%;} .scam-banner button{min-height:40px;} }
   #installBannerWrap{
     position:absolute; left:0; right:0; top:var(--banner-top, calc(68px + env(safe-area-inset-top, 0px)));
-    z-index:15; display:flex; justify-content:center; pointer-events:none; padding:0 8px;
+    /* z 17: above the home view (15, later in the DOM — at 15 the
+       home overlay covered the banner, so a homepage visitor could
+       never see it), below Settings (18) and modals (20). */
+    z-index:17; display:flex; justify-content:center; pointer-events:none; padding:0 8px;
   }
   #installBanner{
     pointer-events:auto; display:flex; align-items:center; gap:10px; width:100%; max-width:520px;
@@ -587,7 +590,22 @@
   .ib-text{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.3;}
   .ib-text b{font-size:14.5px;}
   .ib-text span{font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .ib-install{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--wa-green-light);}
+  .ib-install{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--wa-green-light); background:none; border:none; cursor:pointer; padding:10px 6px; min-height:44px; font-family:inherit;}
+  /* Profile editor: the sheet is long (photo/code/link/UPI/country),
+     so Save must never sit below the fold. The modal is a flex
+     column — content scrolls in .my-name-scroll, the save bar is a
+     sticky footer that is always visible; an inline Save also sits
+     right next to the name field. */
+  #myNameModalBg .modal{display:flex; flex-direction:column; overflow:hidden; padding:0;}
+  #myNameModalBg .modal::after{display:none;}
+  .my-name-scroll{overflow-y:auto; overscroll-behavior:contain; padding:20px 20px 10px; scrollbar-width:thin;}
+  #myNameSaveBar{position:sticky; bottom:0; flex:0 0 auto; display:flex; gap:8px; padding:12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); background:var(--modal-bg); border-top:1px solid var(--border);}
+  .my-name-row{display:flex; gap:8px; align-items:stretch;}
+  .my-name-row input[type=text]{flex:1 1 auto; min-width:0; width:auto;}
+  #myNameInlineSaveBtn{flex:0 0 auto; min-width:76px; padding:12px 14px;}
+  .my-name-rule{margin:6px 0 0;}
+  .my-name-error{color:var(--danger); font-weight:600; margin:6px 0 0;}
+  @media (max-width:480px){ .my-name-scroll{padding:16px 16px 8px;} #myNameSaveBar{padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));} }
   #installBannerClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; width:32px; height:32px; min-width:32px; border-radius:50%; line-height:1; padding:0;}
   #installBannerClose:hover{background:var(--surface-2);}
   /* ---------- Notification permission prompt (slim banner, like the
@@ -859,6 +877,24 @@
   .media-decrypting .progress{background:rgba(255,255,255,.28);}
   .media-decrypting .progress > div{background:#a78bfa;}
   @media (max-width:380px){ .attach-preview-media{max-height:44dvh;} .attach-preview-file{padding:11px;} }
+  /* Draw & photo markup editor. Theme variables only (dark-safe);
+     the canvas paper itself stays white so the exported picture
+     looks the same in both themes. */
+  #markupBg .modal{max-width:min(680px,100%);}
+  .markup-hint{margin-bottom:4px;}
+  .markup-tools,.markup-colors{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;}
+  .markup-tool{border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:999px; padding:8px 13px; min-height:40px; font-size:14px; cursor:pointer;}
+  .markup-tool.active{background:var(--wa-green); border-color:var(--wa-green); color:var(--modal-bg); font-weight:700;}
+  .markup-tool:disabled{opacity:.45; cursor:default;}
+  .markup-swatch{width:34px; height:34px; min-width:34px; border-radius:50%; border:2px solid var(--border); padding:0; cursor:pointer;}
+  .markup-swatch.active{border-color:var(--wa-text); box-shadow:0 0 0 2px var(--modal-bg),0 0 0 4px var(--wa-text);}
+  .markup-size-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 10px;}
+  .markup-size-row label{margin:0;}
+  .markup-size-row input[type=range]{flex:1 1 110px; min-width:110px; accent-color:var(--wa-green-light);}
+  .markup-wrap{position:relative; width:100%; margin:0 auto; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#fff; line-height:0;}
+  .markup-base{display:block; width:100%; height:auto;}
+  .markup-overlay{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair;}
+  @media (max-width:480px){ .markup-tool{padding:8px 10px; font-size:13.5px;} .markup-swatch{width:32px; height:32px; min-width:32px;} .markup-size-row .btn{flex:1 1 auto;} }
   /* ---------- Replies & reactions (WhatsApp parity) ---------- */
   .quote{
     background:rgba(0,0,0,.06); border-left:3px solid var(--wa-green-light);
@@ -1252,6 +1288,36 @@
     padding:8px 12px; border-radius:8px;
   }
   #attachMenu button:hover{background:var(--surface-2);}
+  /* Live location card + message effects + self-destruct (round 23c).
+     Theme vars only, so dark mode follows; chips wrap on mobile. */
+  .loc-card{min-width:min(240px,72vw);}
+  .loc-map-link{display:block; color:inherit; text-decoration:none;}
+  .loc-title{font-weight:700;}
+  .loc-live-dot{display:inline-block; width:9px; height:9px; border-radius:50%; background:#e0245e; margin-right:6px; animation:livePulse 1.6s ease-in-out infinite;}
+  @keyframes livePulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .loc-status{font-size:13px; color:var(--text-dim); margin-top:2px;}
+  .loc-open{color:var(--wa-green-light); font-weight:600; font-size:14px;}
+  .loc-stop-btn{margin-top:8px; min-height:40px; padding:8px 14px; border-radius:10px; border:1px solid var(--danger); background:transparent; color:var(--danger); font-weight:700; cursor:pointer;}
+  .destruct-label{font-size:12px; color:var(--danger); font-weight:600; margin-top:4px;}
+  #fxPanel{display:none; flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding:10px 12px; max-height:46dvh; overflow-y:auto;}
+  #fxPanel.open{display:block;}
+  .fx-row{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:4px 0;}
+  .fx-row-label{font-size:13px; font-weight:700; color:var(--text-dim); min-width:86px;}
+  .fx-chip{min-height:40px; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); font-weight:600; cursor:pointer;}
+  .fx-chip[aria-pressed="true"]{background:var(--wa-green-light); border-color:var(--wa-green-light); color:#fff;}
+  .fx-note{font-size:12px; color:var(--text-dim); margin-top:4px;}
+  #fxBtn{width:40px; height:40px; min-width:40px;}
+  #fxBtn[aria-pressed="true"]{color:var(--wa-green-light);}
+  .bubble{overflow:visible;}
+  .fx-overlay{position:absolute; inset:-14px -8px; pointer-events:none; overflow:visible; z-index:3;}
+  .fx-particle{position:absolute; top:0; width:7px; height:11px; border-radius:2px; opacity:0; animation:fxFall 1.5s ease-out forwards; animation-delay:calc(var(--i) * 45ms);}
+  .fx-confetti .fx-particle{background:hsl(calc(var(--i) * 47),85%,55%);}
+  .fx-hearts .fx-particle{background:none; width:auto; height:auto; color:#e0245e; font-size:15px; animation-name:fxRise;}
+  .fx-celebration .fx-particle{background:none; width:auto; height:auto; color:#f2a93b; font-size:16px; animation-name:fxBurst;}
+  @keyframes fxFall{0%{transform:translateY(-8px) rotate(0deg); opacity:0;}15%{opacity:1;}100%{transform:translateY(64px) rotate(320deg); opacity:0;}}
+  @keyframes fxRise{0%{transform:translateY(34px) scale(.7); opacity:0;}20%{opacity:1;}100%{transform:translateY(-30px) scale(1.15); opacity:0;}}
+  @keyframes fxBurst{0%{transform:translateY(18px) scale(.5) rotate(0deg); opacity:0;}20%{opacity:1;}100%{transform:translateY(-26px) scale(1.25) rotate(160deg); opacity:0;}}
+  @media (max-width:480px){ .loc-card{min-width:min(220px,74vw);} .fx-row-label{min-width:100%;} .fx-chip{min-height:44px;} }
   #attachMenu button svg{width:20px; height:20px; color:var(--text-dim);}
   /* Poll creator modal rows. */
   .poll-opt-row2{display:flex; gap:8px; align-items:center; margin-bottom:8px;}
@@ -1625,10 +1691,10 @@
 
   <!-- ===== Install banner (notification-style, not a modal) ===== -->
   <div id="installBannerWrap">
-    <div id="installBanner" role="button" tabindex="0" aria-label="Install X Group">
+    <div id="installBanner" role="region" aria-label="Install X Group">
       <img class="ib-icon" src="/icons/icon-192.png" alt="">
-      <span class="ib-text"><b>Install X Group</b><span>Add it to your home screen for quick access</span></span>
-      <span class="ib-install">Install</span>
+      <span class="ib-text"><b id="installBannerTitle">Install X Group</b><span id="installBannerNote">Add it to your home screen for quick access</span></span>
+      <button class="ib-install" id="installBannerBtn" type="button">Install</button>
       <button id="installBannerClose" type="button" aria-label="Dismiss">×</button>
     </div>
   </div>
@@ -1708,24 +1774,30 @@
     <button id="attachDocBtn" type="button" role="menuitem" title="Documents such as PDF, Word or spreadsheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Send a document</button>
     <button id="attachP2pBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> Send directly (no upload)</button>
     <button id="attachViewOnceBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> View once photo/video</button>
+    <button id="attachDrawBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg> Draw / markup</button>
     <button id="attachPollBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Create a poll</button>
     <button id="attachChecklistBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 4-4"/><path d="m3 14 2 2 4-4"/><path d="M13 6h8"/><path d="M13 14h8"/><path d="M13 22h8"/></svg> Checklist</button>
     <button id="attachExpenseBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 7h8M8 7c4 0 5 1.6 5 3.2S12 13.4 8 13.4h7M9.5 13.4 14 20"/></svg> Split expense</button>
     <button id="attachEventBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Create an event</button>
     <button id="attachAnonBtn" type="button" role="menuitem" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Ask anonymously</button>
-    <button id="attachLocBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Share location</button>
+    <button id="attachLocBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Send current location</button>
+    <button id="attachLive15Btn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg> Share live location · 15 minutes</button>
+    <button id="attachLive60Btn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg> Share live location · 1 hour</button>
   </div>
 
   <!-- ===== Scheduled messages for this chat ===== -->
   <div id="smartReplyBar" aria-label="Suggested replies"></div>
   <div id="schedBar" aria-label="Scheduled messages"></div>
   <div id="safetyBar" role="status" aria-live="polite"></div>
+  <!-- ===== Message effect + self-destruct for the NEXT text message ===== -->
+  <div id="fxPanel" role="group" aria-label="Message effect and self-destruct"></div>
 
   <!-- ===== Composer ===== -->
   <div id="composer">
     <button class="cbtn" id="emojiBtn" title="Emoji" aria-label="Emoji">😊</button>
     <div id="inputWrap">
       <textarea id="msgInput" rows="1" placeholder="Message" autocomplete="off" aria-label="Message" aria-describedby="charCount"></textarea><span id="charCount" class="small" style="display:none"></span>
+      <button class="cbtn" id="fxBtn" type="button" title="Message effect and self-destruct" aria-label="Message effect and self-destruct" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
       <button class="cbtn" id="attachBtn" title="Attach a file" aria-label="Attach a file" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
       <button class="cbtn" id="cameraBtn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
     </div>
@@ -1958,6 +2030,7 @@
   <!-- ===== My display name (never blocks chatting) ===== -->
   <div class="modal-bg" id="myNameModalBg">
     <div class="modal">
+     <div class="my-name-scroll" id="myNameScroll">
       <h2 id="myProfileTitle">Your profile</h2>
       <p id="myNameNote">Pick a username — no login, no sign-up.</p>
       <div class="my-profile-hero">
@@ -1973,7 +2046,12 @@
       </div>
       <input type="file" id="myPhotoInput" accept="image/*" hidden>
       <label for="myNameInput" id="myNameLabel">Display name</label>
-      <input type="text" id="myNameInput" maxlength="30" placeholder="e.g. HappyFox-4821" autocomplete="off">
+      <div class="my-name-row">
+        <input type="text" id="myNameInput" maxlength="30" placeholder="e.g. HappyFox-4821" autocomplete="off" aria-describedby="myNameRule">
+        <button class="btn primary" id="myNameInlineSaveBtn" type="button" disabled>Save</button>
+      </div>
+      <p class="small my-name-rule" id="myNameRule">1–30 characters. Tap Save (or press Enter) — it changes everywhere at once.</p>
+      <p class="small my-name-error" id="myNameError" role="alert" style="display:none"></p>
       <div class="row">
         <button class="btn ghost" id="myNameRandomBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg> Random name</button>
       </div>
@@ -1991,11 +2069,12 @@
       <label for="myCountrySelect">Your country</label>
       <select id="myCountrySelect"></select>
       <p class="small">Your country flag is detected from your connection (IP lookup) — we never store your address. Pick your country by hand if the flag is wrong.</p>
-      <div class="row">
-        <button class="btn ghost" id="myNameCancelBtn">Cancel</button>
-        <button class="btn primary" id="myNameSaveBtn">Save name</button>
-      </div>
       <p class="small" style="margin-top:12px;">Names are unique in this room. If the name you pick is already taken by someone online, a number is added so you stay unique — and we will tell you the name you ended up with. Your name is saved only on this device.</p>
+     </div>
+     <div id="myNameSaveBar">
+        <button class="btn ghost" id="myNameCancelBtn" type="button">Cancel</button>
+        <button class="btn primary" id="myNameSaveBtn" type="button" disabled>Save name</button>
+     </div>
     </div>
   </div>
 
@@ -2039,7 +2118,8 @@
         <p class="invite-note" id="inviteIdNote">Pick a username. Your ID is shown with it, so others can identify you.</p>
         <form id="inviteIdForm" action="#" method="post">
           <label for="inviteIdName" id="inviteIdNameLabel">Username</label>
-          <input type="text" id="inviteIdName" name="username" autocomplete="username" maxlength="5" required>
+          <input type="text" id="inviteIdName" name="username" autocomplete="username" maxlength="5" required aria-describedby="inviteIdRule">
+          <p class="small" id="inviteIdRule">Short username — up to 5 characters (4–5 works best). Later you can set a longer display name (up to 30) in your profile.</p>
           <p class="small invite-id-line"><span id="inviteIdCodeLine"></span><span id="inviteIdFlag"></span></p>
           <p class="small" id="inviteIdError" style="display:none"></p>
           <div class="invite-actions">
@@ -2130,12 +2210,13 @@
       <h2>Choose your username</h2>
       <p class="small">Pick a username. Your ID is shown with it, so others can identify you.</p>
       <form id="setupForm" action="#" method="post">
-        <label for="setupName">Username</label>
-        <input type="text" id="setupName" name="username" autocomplete="username" maxlength="5" required>
+        <label for="setupName" id="setupNameLabel">Username</label>
+        <input type="text" id="setupName" name="username" autocomplete="username" maxlength="5" required aria-describedby="setupRule">
+        <p class="small" id="setupRule">Short username — up to 5 characters (4–5 works best). Later you can set a longer display name (up to 30) in your profile.</p>
         <p class="small">Your ID: <b id="setupIdCode"></b></p>
         <p class="small" id="setupError" style="display:none"></p>
         <div class="row">
-          <button class="btn primary" type="submit">Save &amp; send</button>
+          <button class="btn primary" type="submit" id="setupSaveBtn">Save &amp; send</button>
           <button class="btn ghost" type="button" id="setupCancelBtn">Not now</button>
         </div>
       </form>
@@ -3696,7 +3777,12 @@ tapStartChat:'Tap to start a 1-to-1 chat',chatLinkUnknown:'Chat link not known y
 noMessagesYet:'No messages yet',muted:'Muted',pinned:'Pinned',markedUnread:'Marked unread',pinTop:'Pin to top',unpin:'Unpin',
 archive:'Archive',unarchive:'Unarchive',markUnread:'Mark as unread',markRead:'Mark as read',share:'Share',groupInfo:'Group info',
 chatInfo:'Chat info',invitePeople:'Invite people',allChats:'All chats',search:'Search',darkMode:'Dark mode',myDisplayName:'My display name',
-installApp:'Install app',on:'On',off:'Off',menu:'Menu',backAllChats:'Back to all chats',shareChat:'Share this chat',
+installApp:'Install app',installXGroup:'Install X Group',installXGroupNote:'Add it to your home screen for quick access',installBtn:'Install',
+saveBtn:'Save',saveName:'Save name',saveAndSend:'Save & send',nameRule:'1–30 characters. Tap Save (or press Enter) — it changes everywhere at once.',
+nameNeeded:'Type a name first — 1 to 30 characters. Your name was not changed.',nameSaved:'Name saved — you are now “{name}”.',profileSaved:'Profile saved.',
+myNameCurrent:'Your current name is “{name}”. Pick a new one below if you like.',myNameNone:'You don’t have a username yet — pick one below. You’ll also be asked when you send your first message.',
+usernameRule:'Short username — up to 5 characters (4–5 works best). Later you can set a longer display name (up to 30) in your profile.',
+on:'On',off:'Off',menu:'Menu',backAllChats:'Back to all chats',shareChat:'Share this chat',
 changeGroupNameLogo:'Change group name & logo',groupLogoTap:'Group logo — tap to edit name and logo',offlineBanner:'You’re offline — messages will send when you reconnect.',
 loadOlder:'↑ Load older messages',jumpLatest:'↓ Jump to latest',searchMessages:'Search messages',previousMatch:'Previous match',nextMatch:'Next match',
 closeSearch:'Close search',editing:'Editing',cancelReply:'Cancel reply',cancelEditing:'Cancel editing',attachFile:'Attach a file',
@@ -3889,7 +3975,18 @@ scamSigUrgency:'It pressures you to act immediately.',scamSigImpersonation:'The 
 scamSigPrize:'It mentions a prize, lottery or winnings.',scamSigShortLink:'It contains a shortened link that hides where it really goes.',
 scamSigLookalike:'It contains a lookalike address that imitates a known service.',scamSigThreat:'It threatens that your account will be blocked or you will face legal action.',
 scamSigSecrecy:'It asks you to keep this secret from others.',scamSigRemote:'It asks you to install a remote-access app or share your screen.',
-scamSigLink:'It contains a link asking you to verify, log in or update account details.'
+scamSigLink:'It contains a link asking you to verify, log in or update account details.',
+drawMarkup:'Draw / markup',markup:'Markup',markupTitle:'Draw / markup',markupPen:'Pen',markupArrow:'Arrow',markupText:'Text',markupBlur:'Blur',markupEraser:'Eraser',markupUndo:'Undo',markupClear:'Clear all',markupColor:'Colour',markupSize:'Brush size',markupTextPlaceholder:'Type a label, then tap the picture',markupTextFirst:'Type the label first, then tap where it should go.',markupBlurHint:'Paint over faces or number plates with Blur to hide them before sending.',markupDrawHint:'Draw on the blank canvas, then send it as a picture.',markupCanvasLabel:'Drawing canvas',markupFailed:'That picture could not be opened for markup.',markupExportFailed:'The picture could not be prepared — try again.',markupSending:'Preparing…',
+sendCurrentLocation:'Send current location',liveLoc15:'Share live location · 15 minutes',liveLoc60:'Share live location · 1 hour',
+liveLocation:'Live location',liveLocSharing:'Sharing live',liveLocEndsIn:'Ends in {time}',liveLocEnded:'Live location ended',
+liveLocLastUpdate:'Last updated {time}',liveLocUpdated:'Updated {time}',liveLocStop:'Stop sharing',
+liveLocStoppedToast:'Live location sharing stopped.',liveLocStartedToast:'Sharing your live location for {mins} minutes. It stops when time ends, you stop it, or you leave this chat.',
+liveLocDeniedToast:'Could not share live location — permission was denied or is unavailable. Nothing was sent.',
+openInMaps:'Open in OpenStreetMap',fxButton:'Message effect and self-destruct',fxEffect:'Effect',fxNone:'None',
+fxConfetti:'Confetti',fxHearts:'Hearts',fxCelebration:'Celebration',fxDestruct:'Self-destruct',fxDestructOff:'Off',
+fxDestruct10s:'10 seconds',fxDestruct1m:'1 minute',fxDestruct1h:'1 hour',
+fxNextNote:'Applies to your next text message only. A self-destruct message is deleted on honest clients when its timer ends — someone could still copy or screenshot it before then.',
+destructIn:'Self-destructs in {time}'
 
 },
 hi:{
@@ -3906,7 +4003,12 @@ tapStartChat:'1-to-1 चैट शुरू करने के लिए दब
 noMessagesYet:'अभी कोई मैसेज नहीं',muted:'म्यूट',pinned:'पिन किया',markedUnread:'बिना पढ़ा दिखाया',pinTop:'ऊपर पिन करें',unpin:'पिन हटाएँ',
 archive:'आर्काइव करें',unarchive:'आर्काइव से निकालें',markUnread:'बिना पढ़ा दिखाएँ',markRead:'पढ़ा हुआ दिखाएँ',share:'शेयर',groupInfo:'ग्रुप जानकारी',
 chatInfo:'चैट जानकारी',invitePeople:'लोगों को बुलाएँ',allChats:'सभी चैट',search:'खोजें',darkMode:'डार्क मोड',myDisplayName:'मेरा दिखने वाला नाम',
-installApp:'ऐप इंस्टॉल करें',on:'चालू',off:'बंद',menu:'मेनू',backAllChats:'सभी चैट पर वापस',shareChat:'यह चैट शेयर करें',
+installApp:'ऐप इंस्टॉल करें',installXGroup:'X Group इंस्टॉल करें',installXGroupNote:'जल्दी खोलने के लिए इसे होम स्क्रीन पर जोड़ें',installBtn:'इंस्टॉल करें',
+saveBtn:'सेव करें',saveName:'नाम सेव करें',saveAndSend:'सेव करें और भेजें',nameRule:'1–30 अक्षर। सेव दबाएँ (या Enter दबाएँ) — नाम हर जगह एक साथ बदल जाएगा।',
+nameNeeded:'पहले नाम लिखें — 1 से 30 अक्षर। आपका नाम नहीं बदला गया।',nameSaved:'नाम सेव हो गया — अब आप “{name}” हैं।',profileSaved:'प्रोफ़ाइल सेव हो गई।',
+myNameCurrent:'आपका मौजूदा नाम “{name}” है। चाहें तो नीचे नया नाम चुनें।',myNameNone:'आपका अभी कोई यूज़रनेम नहीं है — नीचे एक चुनें। पहला मैसेज भेजते समय भी पूछा जाएगा।',
+usernameRule:'छोटा यूज़रनेम — ज़्यादा से ज़्यादा 5 अक्षर (4–5 सबसे अच्छा)। बाद में प्रोफ़ाइल में लंबा दिखने वाला नाम (30 तक) रख सकते हैं।',
+on:'चालू',off:'बंद',menu:'मेनू',backAllChats:'सभी चैट पर वापस',shareChat:'यह चैट शेयर करें',
 changeGroupNameLogo:'ग्रुप का नाम और लोगो बदलें',groupLogoTap:'ग्रुप लोगो — नाम और लोगो बदलने के लिए दबाएँ',offlineBanner:'आप ऑफ़लाइन हैं — कनेक्ट होते ही मैसेज भेज दिए जाएँगे।',
 loadOlder:'↑ पुराने मैसेज देखें',jumpLatest:'↓ सबसे नए पर जाएँ',searchMessages:'मैसेज खोजें',previousMatch:'पिछला मिला मैसेज',nextMatch:'अगला मिला मैसेज',
 closeSearch:'खोज बंद करें',editing:'बदल रहे हैं',cancelReply:'जवाब रद्द करें',cancelEditing:'बदलना रद्द करें',attachFile:'फ़ाइल जोड़ें',
@@ -4099,8 +4201,18 @@ scamSigUrgency:'इसमें तुरंत कार्रवाई का 
 scamSigPrize:'इसमें इनाम, लॉटरी या जीत का ज़िक्र है।',scamSigShortLink:'इसमें छोटा किया हुआ लिंक है जो असली पता छिपाता है।',
 scamSigLookalike:'इसमें किसी जानी-पहचानी सेवा जैसा दिखने वाला नकली पता है।',scamSigThreat:'इसमें खाता बंद होने या कानूनी कार्रवाई की धमकी दी गई है।',
 scamSigSecrecy:'इसमें इसे दूसरों से गुप्त रखने को कहा गया है।',scamSigRemote:'इसमें रिमोट-एक्सेस ऐप लगाने या स्क्रीन साझा करने को कहा गया है।',
-scamSigLink:'इसमें सत्यापन, लॉगिन या खाता जानकारी अपडेट करने वाला लिंक है।'
-
+scamSigLink:'इसमें सत्यापन, लॉगिन या खाता जानकारी अपडेट करने वाला लिंक है।',
+drawMarkup:'ड्रॉ / मार्कअप',markup:'मार्कअप',markupTitle:'ड्रॉ / मार्कअप',markupPen:'पेन',markupArrow:'तीर',markupText:'टेक्स्ट',markupBlur:'धुंधला करें',markupEraser:'रबड़',markupUndo:'वापस लें',markupClear:'सब साफ़ करें',markupColor:'रंग',markupSize:'ब्रश का आकार',markupTextPlaceholder:'लेबल लिखें, फिर तस्वीर पर दबाएँ',markupTextFirst:'पहले लेबल लिखें, फिर जहाँ लगाना है वहाँ दबाएँ।',markupBlurHint:'भेजने से पहले चेहरों या नंबर प्लेट पर “धुंधला करें” से पेंट करके उन्हें छिपाएँ।',markupDrawHint:'खाली कैनवस पर बनाएँ, फिर तस्वीर के रूप में भेजें।',markupCanvasLabel:'ड्रॉइंग कैनवस',markupFailed:'वह तस्वीर मार्कअप के लिए नहीं खुल सकी।',markupExportFailed:'तस्वीर तैयार नहीं हो सकी — फिर कोशिश करें।',markupSending:'तैयार हो रहा है…',
+sendCurrentLocation:'मौजूदा लोकेशन भेजें',liveLoc15:'लाइव लोकेशन शेयर करें · 15 मिनट',liveLoc60:'लाइव लोकेशन शेयर करें · 1 घंटा',
+liveLocation:'लाइव लोकेशन',liveLocSharing:'लाइव शेयर हो रहा है',liveLocEndsIn:'{time} में खत्म होगा',liveLocEnded:'लाइव लोकेशन खत्म हो गया',
+liveLocLastUpdate:'आख़िरी अपडेट {time}',liveLocUpdated:'अपडेट हुआ {time}',liveLocStop:'शेयर करना बंद करें',
+liveLocStoppedToast:'लाइव लोकेशन शेयर करना बंद हो गया।',liveLocStartedToast:'आपकी लाइव लोकेशन {mins} मिनट के लिए शेयर हो रही है। समय खत्म होने, आपके बंद करने या यह चैट छोड़ने पर यह बंद हो जाएगी।',
+liveLocDeniedToast:'लाइव लोकेशन शेयर नहीं हो सका — अनुमति नहीं मिली या उपलब्ध नहीं है। कुछ भी नहीं भेजा गया।',
+openInMaps:'OpenStreetMap में खोलें',fxButton:'मैसेज इफ़ेक्ट और सेल्फ़-डिस्ट्रक्ट',fxEffect:'इफ़ेक्ट',fxNone:'कोई नहीं',
+fxConfetti:'कॉन्फ़ेटी',fxHearts:'दिल',fxCelebration:'जश्न',fxDestruct:'सेल्फ़-डिस्ट्रक्ट',fxDestructOff:'बंद',
+fxDestruct10s:'10 सेकंड',fxDestruct1m:'1 मिनट',fxDestruct1h:'1 घंटा',
+fxNextNote:'यह सिर्फ़ आपके अगले टेक्स्ट मैसेज पर लागू होगा। सेल्फ़-डिस्ट्रक्ट मैसेज टाइमर खत्म होने पर ईमानदार क्लाइंट पर मिट जाता है — उससे पहले कोई उसकी कॉपी या स्क्रीनशॉट ले सकता है।',
+destructIn:'{time} में खुद मिट जाएगा'
 }};
 function cleanLang(v){ return v==='hi' ? 'hi' : (v==='en' ? 'en' : ''); }
 function defaultLangFor(navLang){ return /^hi(?:[-_]|$)/i.test(String(navLang||'')) ? 'hi' : 'en'; }
@@ -4178,7 +4290,7 @@ function applyStaticI18n(){
     hdrMenuInfo:(typeof isDM==='function' && typeof currentGroupId!=='undefined' && isDM(currentGroupId))?'chatInfo':'groupInfo',
     hdrMenuInvite:'invitePeople',hdrMenuGroups:'allChats',hdrMenuSearch:'search',hdrMenuNight:'darkMode',hdrMenuName:'myDisplayName',hdrMenuInstall:'installApp',
     attachFileBtn:'attachFile',attachDocBtn:'sendDocument',attachViewOnceBtn:'viewOncePhotoVideo',attachPollBtn:'createPoll',
-    attachChecklistBtn:'checklist',attachExpenseBtn:'splitExpense',attachEventBtn:'createEvent',attachLocBtn:'shareLocation',attachAnonBtn:'askAnonymously',attachP2pBtn:'p2pSendDirect',
+    attachChecklistBtn:'checklist',attachExpenseBtn:'splitExpense',attachEventBtn:'createEvent',attachLocBtn:'sendCurrentLocation',attachLive15Btn:'liveLoc15',attachLive60Btn:'liveLoc60',attachAnonBtn:'askAnonymously',attachP2pBtn:'p2pSendDirect',attachDrawBtn:'drawMarkup',
     msgMenuReply:'reply',msgMenuReact:'react',msgMenuForward:'forward',msgMenuEdit:'edit',msgMenuDelete:'delete',msgMenuThread:'thread',msgMenuTranslate:'translate',
     homeFabNewGroupBtn:'newGroup',homeFabNewChatBtn:'newChat',metaEditBtn:'editNameLogo',metaInviteBtn:'invitePeople',
     statusSetBtn:'setStatus',statusClearBtn:'clear',descSetBtn:'setDescription',descClearBtn:'clear',welcomeSetBtn:'setWelcome',welcomeClearBtn:'clear',
@@ -4189,7 +4301,7 @@ function applyStaticI18n(){
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
     themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
-    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel'
+    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
   try{
@@ -4206,6 +4318,7 @@ function applyStaticI18n(){
     var ms=$('msgMenuStar'); if(ms)ms.title=L('starHint');
     var mk=$('msgMenuKeep'); if(mk)mk.title=L('keepHint');
     if(typeof renderDirectoryChoice==='function') renderDirectoryChoice();
+    if(typeof renderFxPanel==='function') renderFxPanel();
   }catch(e){}
   var shareLbl=document.querySelector ? document.querySelector('.lbl-share') : null;
   if(shareLbl) shareLbl.textContent=L('share');
@@ -4213,13 +4326,13 @@ function applyStaticI18n(){
     memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder'};
   Object.keys(placeholders).forEach(function(id){ var el=$(id); if(el) el.placeholder=L(placeholders[id]); });
   var titles={chatBackBtn:'allChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',emojiBtn:'emoji',homeSearchClear:'clearSearch',
-    homeSettingsBtn:'settings',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',schedBtn:'scheduleMessage',sendBtn:'send',
+    homeSettingsBtn:'settings',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',schedBtn:'scheduleMessage',sendBtn:'send',fxBtn:'fxButton',
     searchPrevBtn:'previousMatch',searchNextBtn:'nextMatch',searchCloseBtn:'closeSearch',replyCancelBtn:'cancelReply',editCancelBtn:'cancelEditing'};
   Object.keys(titles).forEach(function(id){ var el=$(id); if(el) el.title=L(titles[id]); });
   var arias={chatBackBtn:'backAllChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',homeSearchInput:'searchPlaceholder',emojiBtn:'emoji',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',homeSearchClear:'clearSearch',
     searchInput:'searchMessages',schedBtn:'scheduleMessage',sendBtn:'sendLongPress',searchPrevBtn:'previousMatch',searchNextBtn:'nextMatch',
     searchCloseBtn:'closeSearch',replyCancelBtn:'cancelReply',editCancelBtn:'cancelEditing',languageSelect:'language',textSizeSelect:'textSize',
-    homeFab:'newChat',homeList:'chats',homeFilters:'search',homeFolderAddBtn:'newFolder',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint'};
+    homeFab:'newChat',homeList:'chats',homeFilters:'search',homeFolderAddBtn:'newFolder',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint',fxBtn:'fxButton',fxPanel:'fxButton'};
   Object.keys(arias).forEach(function(id){ var el=$(id); if(el && el.setAttribute) el.setAttribute('aria-label',L(arias[id])); });
   try{
     var chips=document.querySelectorAll ? document.querySelectorAll('[data-home-filter]') : [];
@@ -4321,6 +4434,9 @@ function applyStaticI18n(){
     }
   }catch(e){}
   var invNote=$('inviteNoteText'); if(invNote) invNote.textContent=L('inviteNote');
+  try{ var ib=$('installBanner'); if(ib) ib.setAttribute('aria-label',L('installXGroup'));
+       var ibc=$('installBannerClose'); if(ibc) ibc.setAttribute('aria-label',L('dismiss'));
+       if(typeof syncMyNameSave==='function') syncMyNameSave(); }catch(e){}
   var iosHint=$('iosInstallHint'); if(iosHint) setElLabel(iosHint,L('iosHint'));
   try{ if(typeof renderWhenOptions==='function') renderWhenOptions(); }catch(e){}
   try{ if(typeof refreshInviteUi==='function') refreshInviteUi(); }catch(e){}
@@ -4937,6 +5053,9 @@ function switchRoom(id, opts){ try{settingsFromHome=false;}catch(e){}
   var alreadyCurrent=(id===currentGroupId);
   if(alreadyCurrent && boundRoomId===id) return true;
   if(!alreadyCurrent){
+    /* Leaving the chat stops a live share in it (the ended update
+       still goes out on the old room's topics). */
+    try{ if(typeof liveShare!=='undefined' && liveShare && liveShare.roomId!==id) stopLiveLocation('leave'); }catch(e){}
     try{ saveRoomState(); }catch(e){}
     try{ flushOutbox(); }catch(e){}   /* still on the old room's topics: send what can go now */
     /* B-9: the pending-DM retry timer belongs to the room being
@@ -5061,6 +5180,7 @@ function switchGroup(id, opts){ return switchRoom(id, opts||{}); }
    topics, and the caller navigates Home. There is no fallback room
    to switch into. */
 function unbindRoom(){
+  try{ if(typeof liveShare!=='undefined' && liveShare) stopLiveLocation('leave'); }catch(e){}
   var oldTopics=(typeof MQTT_TOPICS!=='undefined') ? MQTT_TOPICS.slice() : [];
   try{ leaveRoomTransports(oldTopics); }catch(e){}
   currentGroupId='';
@@ -5224,6 +5344,7 @@ function storeMessageInRoom(roomId, m){
      never unread — the ephemeral card shows when that room opens
      (if the offer has not expired by then). */
   if(m.type==='p2p-signal'){ try{ p2pHandleSignal(m, roomId); }catch(e){} return false; }
+  if(m.type==='location-update'){ try{ applyLiveLocationUpdate(roomId, m); }catch(e){} return false; }
   if(typeof isJoinWaiting==='function' && isJoinWaiting(roomId)) return false;
   if(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId)) return false;   /* Stream 3: blocked senders are never stored on this device */
   try{
@@ -5260,6 +5381,7 @@ function storeMessageInRoom(roomId, m){
     var ts=(typeof m.ts==='number' && isFinite(m.ts)) ? m.ts : Date.now();
     var j=arr.length;
     while(j>0 && ((arr[j-1].ts||0)>ts)) j--;
+    try{ applyPendingLiveUpdate(roomId, m); }catch(e){}
     arr.splice(j, 0, strippedForStorage(m));
     if(arr.length>MAX_HISTORY){
       var _droppedBg=arr.splice(0, arr.length-MAX_HISTORY);
@@ -6091,7 +6213,8 @@ function renderInviteLanding(){
   if(step==='id'){
     var t=$('inviteIdTitle'); if(t) t.textContent=L('createYourId');
     var n2=$('inviteIdNote'); if(n2) n2.textContent=L('invitedToJoin');
-    var lab=$('inviteIdNameLabel'); if(lab) lab.textContent='Username';
+    var lab=$('inviteIdNameLabel'); if(lab) lab.textContent=L('username');
+    var irule=$('inviteIdRule'); if(irule) irule.textContent=L('usernameRule');
     var code=''; try{ code=(typeof UserCode!=='undefined' && UserCode) ? UserCode.code() : ''; }catch(e){}
     var cl=$('inviteIdCodeLine'); if(cl) cl.textContent=code ? L('yourIdCode',{code:code}) : '';
     var fl=$('inviteIdFlag');
@@ -6308,6 +6431,7 @@ function confirmLeaveGroup(id, after){
 }
 function leaveGroup(id){
   if(!validGroupId(id)) return false;
+  try{ if(typeof liveShare!=='undefined' && liveShare && (liveShare.roomId===id || (typeof parentIdForRoom==='function' && parentIdForRoom(liveShare.roomId)===id))) stopLiveLocation('leave'); }catch(e){}
   var wasCurrent=(id===currentGroupId);
   /* Leaving a parent group leaves its topics too (they are part
      of the group); leaving a topic leaves only the topic. */
@@ -6489,7 +6613,7 @@ function groupLastMessage(id){
     arr=arr.slice().sort(function(a,b){return ((a&&a.ts)||0)-((b&&b.ts)||0);});
     var m=null;
     for(var bi=arr.length-1; bi>=0; bi--){
-      if(arr[bi] && arr[bi].id && !(arr[bi].fromId && arr[bi].fromId!==myId && isBlockedSender(arr[bi].fromId))){ m=arr[bi]; break; }
+      if(arr[bi] && arr[bi].id && arr[bi].type!=='location-update' && !isExpired(arr[bi]) && !(arr[bi].fromId && arr[bi].fromId!==myId && isBlockedSender(arr[bi].fromId))){ m=arr[bi]; break; }
     }
     if(!m || !m.id) return null;
     var text='';
@@ -6501,7 +6625,7 @@ function groupLastMessage(id){
     else if(m.type==='file' || m.type==='document'||m.type==='file-offer') text='File: '+String(m.fileName||'file');
     else if(m.type==='poll') text='Poll: '+String(m.question||(m.poll&&m.poll.q)||'');
     else if(m.type==='event') text='Event: '+String(m.title||'');
-    else if(m.type==='location') text='Location';
+    else if(m.type==='location') text=m.liveUntil?L('liveLocation'):L('location');
     else if(m.type==='sticker') text='Sticker';
     else text=String(m.type||'');
     /* Round 3: carry the undecryptable flag (and type) so the home
@@ -6808,8 +6932,9 @@ $('myCodeCopyBtn').addEventListener('click', function(){
 });
 $('myCountrySelect').addEventListener('change', function(){
   var cc=this.value||'';
-  if(cc) setMyCountry(cc);
+  if(cc) setMyCountry(cc); else clearMyCountry();
   renderMyProfileModal();
+  try{ renderHomeHeader(); }catch(e){}
 });
 /* ================= WhatsApp home + 1-to-1 chats =================
    The app opens to a HOME page listing ALL chats — groups and
@@ -7253,6 +7378,7 @@ function roomUnread(id){
 var currentView='home';
 function setView(v){
   currentView=v;
+  try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
   var app=$('app'); if(app) app.setAttribute('data-view', v);
   try{ renderPhantomBanner(); }catch(e){}
   try{ updateOfflineBanner(); }catch(e){}
@@ -7671,6 +7797,8 @@ function navOnEscape(e){
   e._navEscapeHandled=true;
   if(fsClosing) return;   /* a player close is in flight: swallow the second Escape */
   /* Ephemeral confirmations hold no history entry: close them directly. */
+  var mkb=$('markupBg');
+  if(mkb && mkb.classList.contains('open')){ cancelMarkupEditor(); return; }
   var scb=$('scamShieldBg');
   if(scb && scb.classList.contains('open')){ closeScamShield(); return; }
   var fv=$('fileViewerBg');
@@ -7687,6 +7815,7 @@ function navOnEscape(e){
   /* Transient popups close first, without touching history. */
   if($('msgMenu') && $('msgMenu').classList.contains('open')){ closeMsgMenu(); return; }
   if($('attachMenu') && $('attachMenu').classList.contains('open')){ closeAttachMenu(); return; }
+  if($('fxPanel') && $('fxPanel').classList.contains('open')){ closeFxPanel(); return; }
   if($('rxnPicker') && $('rxnPicker').classList.contains('open')){ closeRxnPicker(); return; }
   if($('emojiPanel') && $('emojiPanel').classList.contains('open')){ closeEmojiPanel(); return; }
   if($('hdrMenu') && $('hdrMenu').classList.contains('open')){ closeHdrMenu(); return; }
@@ -7734,7 +7863,7 @@ function chatPreviewText(m,roomId){
   if(m.type==='expense') return L('expenseLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='expense-settle') return settlePreviewText(m);
   if(m.type==='sticker') return L('sticker');
-  if(m.type==='location') return L('location');
+  if(m.type==='location') return m.liveUntil?L('liveLocation'):L('location');
   if(m.type==='notice') return String(m.text||'');
   return String(m.text||'').replace(/\s+/g,' ').slice(0,120) || L('newMessage');
 }
@@ -10311,9 +10440,9 @@ function metaClock(v,fallback){ var n=(typeof v==='number'&&isFinite(v))?v:fallb
 function sanitizeMessage(m){
  if(!m||typeof m!=='object'||typeof m.id!=='string'||!m.id||m.id.length>128) return null;
  if(!m.type) m=Object.assign({},m,{type:'text'});
- var types=['text','image','video','audio','file','file-offer','hosted-video','hosted-video-pending','sticker','poll','event','checklist','expense','expense-settle','location','notice','p2p-signal','group-note'];
+ var types=['text','image','video','audio','file','file-offer','hosted-video','hosted-video-pending','sticker','poll','event','checklist','expense','expense-settle','location','location-update','notice','p2p-signal','group-note'];
  if(types.indexOf(m.type)<0) return null;
- var o={}; var keep=['id','type','v','fromId','name','code','country','ts','expiresAt','text','data','thumb','url','fileName','fileSize','fileType','fileId','fileFromId','fileKey','mediaKey','mediaIv','mediaTag','mediaHash','duration','transcript','imgW','imgH','stickerId','question','options','allowMultiple','hideVoters','anonymous','voterVis','endAt','ended','title','checkItems','checkState','expense','settle','when','location','description','cancelled','lat','lng','accuracy','viewOnce','deleted','deletedBy','deletedByAdmin','deletedTs','edited','editedTs','forwardOf','replyTo','threadOf','anonQ','_undecryptable','_e2ee','_e2eeFrom','_authorPub','_plain','_unverified','_claimedFromId','skm','dist','mediaDropped','hostedExpired','pending','sendFailed','sendFailReason','_room','photo','peaks','linkPreview','p2pKind','p2pSid','p2pTo','p2pWinner','p2pSdp','p2pIce','p2pHash','notePrevText','notePrevById','notePrevByName','notePrevTs'];
+ var o={}; var keep=['id','type','v','fromId','name','code','country','ts','expiresAt','text','data','thumb','url','fileName','fileSize','fileType','fileId','fileFromId','fileKey','mediaKey','mediaIv','mediaTag','mediaHash','duration','transcript','imgW','imgH','stickerId','question','options','allowMultiple','hideVoters','anonymous','voterVis','endAt','ended','title','checkItems','checkState','expense','settle','when','location','description','cancelled','lat','lng','accuracy','viewOnce','deleted','deletedBy','deletedByAdmin','deletedTs','edited','editedTs','forwardOf','replyTo','threadOf','anonQ','_undecryptable','_e2ee','_e2eeFrom','_authorPub','_plain','_unverified','_claimedFromId','skm','dist','mediaDropped','hostedExpired','pending','sendFailed','sendFailReason','_room','photo','peaks','linkPreview','p2pKind','p2pSid','p2pTo','p2pWinner','p2pSdp','p2pIce','p2pHash','notePrevText','notePrevById','notePrevByName','notePrevTs','liveId','liveUntil','liveEnded','liveUpdatedAt','effect','destructSec','destructAt'];
  keep.forEach(function(k){ if(k in m)o[k]=m[k]; });
  o.id=cleanCtl(o.id,128); o.fromId=cleanCtl(o.fromId,128); o.name=cleanCtl(o.name,60)||'Someone'; o.code=cleanCtl(o.code,8); o.country=/^[A-Za-z]{2}$/.test(o.country||'')?String(o.country).toUpperCase():'';
  o.ts=(typeof o.ts==='number'&&isFinite(o.ts))?boundedNum(o.ts,0,4102444800000,Date.now()):undefined; if(o.expiresAt!=null)o.expiresAt=boundedNum(o.expiresAt,0,Date.now()+400*86400000,0);
@@ -10396,6 +10525,42 @@ function sanitizeMessage(m){
    if(!o.notePrevText && !o.notePrevTs){ delete o.notePrevText; delete o.notePrevById; delete o.notePrevByName; delete o.notePrevTs; }
    o.thumb=''; o.photo=''; delete o.replyTo; delete o.threadOf; delete o.forwardOf; delete o.viewOnce;
  }else{ delete o.notePrevText; delete o.notePrevById; delete o.notePrevByName; delete o.notePrevTs; }
+ /* Live location + message effects + self-destruct (round 23c).
+    Coordinates on a location / location-update must be real numbers
+    in range — never clamped into a fake place. A live card carries
+    liveUntil (at most 1 hour past its send time); updates are side
+    messages naming the card (liveId) and can never extend it. An
+    effect / self-destruct timer rides on text only; destructAt is
+    re-derived from the send time + the allowed timer, so a forged
+    far-future destructAt cannot keep the message alive. */
+ if(m.type==='location' || m.type==='location-update'){
+   if(typeof m.lat!=='number' || !isFinite(m.lat) || m.lat<-90 || m.lat>90) return null;
+   if(typeof m.lng!=='number' || !isFinite(m.lng) || m.lng<-180 || m.lng>180) return null;
+   o.lat=m.lat; o.lng=m.lng;
+ }
+ var _ts0=(typeof o.ts==='number' && isFinite(o.ts)) ? o.ts : Date.now();
+ if(m.type==='location'){
+   if(typeof m.liveUntil==='number' && isFinite(m.liveUntil) && m.liveUntil>_ts0 && m.liveUntil<=_ts0+3600000+300000){
+     o.liveUntil=m.liveUntil; o.liveEnded=(m.liveEnded===true);
+     o.liveUpdatedAt=(typeof m.liveUpdatedAt==='number' && isFinite(m.liveUpdatedAt))
+       ? Math.max(_ts0, Math.min(m.liveUpdatedAt, o.liveUntil+300000)) : _ts0;
+   }else{ delete o.liveUntil; delete o.liveEnded; delete o.liveUpdatedAt; }
+   delete o.liveId;
+ }else if(m.type==='location-update'){
+   o.liveId=cleanCtl(m.liveId,128);
+   if(!o.liveId || o.liveId===o.id) return null;
+   if(typeof m.liveUntil!=='number' || !isFinite(m.liveUntil) || m.liveUntil<_ts0-3600000 || m.liveUntil>_ts0+3600000+300000) return null;
+   o.liveUntil=m.liveUntil; o.liveEnded=(m.liveEnded===true);
+   o.liveUpdatedAt=(typeof m.liveUpdatedAt==='number' && isFinite(m.liveUpdatedAt))
+     ? Math.min(m.liveUpdatedAt, Date.now()+300000) : _ts0;
+   o.text=''; o.data=''; o.thumb=''; delete o.replyTo; delete o.threadOf; delete o.forwardOf; delete o.viewOnce;
+ }else{ delete o.liveId; delete o.liveUntil; delete o.liveEnded; delete o.liveUpdatedAt; }
+ o.effect=(m.type==='text' && !o.deleted && ['confetti','hearts','celebration'].indexOf(m.effect)>=0) ? m.effect : '';
+ if(!o.effect) delete o.effect;
+ if(m.type==='text' && !o.deleted && [10,60,3600].indexOf(m.destructSec)>=0){
+   o.destructSec=m.destructSec;
+   o.destructAt=Math.min(_ts0, Date.now()+300000)+m.destructSec*1000;
+ }else{ delete o.destructSec; delete o.destructAt; }
  if(m.type==='hosted-video-pending'){ o.uploadState=(['uploading','paused','resuming','needs-file','failed','toobig'].indexOf(m.uploadState)>=0)?m.uploadState:'uploading'; o.uploadPct=Math.round(boundedNum(m.uploadPct,0,100,0)); }
  return o;
 }
@@ -11452,6 +11617,19 @@ function setCountry(cc, source){
   return true;
 }
 function setMyCountry(cc){ return setCountry(cc, 'manual'); }
+/* Clearing the flag by hand: "Not set" in the profile country list
+   used to do nothing (setCountry rejects ''), so a wrong flag could
+   never be removed. Manual + empty persists, so auto-detection does
+   not quietly put it back. */
+function clearMyCountry(){
+  myCountry=''; countrySource='manual'; countryManual=true;
+  try{ localStorage.setItem(LS_COUNTRY, JSON.stringify({code:'', source:'manual', manual:true})); }catch(e){}
+  try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:country', JSON.stringify({code:'', source:'manual', manual:true})); }catch(e){}
+  try{ sendPresence(); }catch(e){}
+  try{ if(typeof Profiles!=='undefined' && Profiles.publishMyProfile) Profiles.publishMyProfile(true); }catch(e){}
+  try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}
+  return true;
+}
 function detectCountry(){
   if(typeof identityPending!=='undefined' && identityPending) return Promise.resolve(myCountry);
   if(countryManual || myCountry) return Promise.resolve(myCountry);
@@ -12962,7 +13140,7 @@ function safetyIngressAllowed(roomId,m,existing){
      sender stubs/notices) after approval was switched on never
      land. History from before approveSince is kept. */
   if(safety.approveJoin && m.fromId && m.fromId!==myId && !isApprovedInRoom(roomId,m.fromId) && ts>=(safety.approveSince||0)) return false;
-  if(m.type==='notice' || m._undecryptable) return true;
+  if(m.type==='notice' || m.type==='location-update' || m._undecryptable) return true;
   if(!m.fromId || m.fromId===myId) return true;
   if(isAdminInRoom(roomId,m.fromId)) return true;
   if(safety.announcement && (!safety.announcementSince || ts>safety.announcementSince)) return false;
@@ -13092,7 +13270,7 @@ function slowModeWaitMs(roomId,now){
   return Math.max(0,last+safety.slowSec*1000-now);
 }
 function safetySendBlock(roomId,m){
-  if(!roomId || isDM(roomId) || !m || m.type==='notice') return '';
+  if(!roomId || isDM(roomId) || !m || m.type==='notice' || m.type==='location-update') return '';   /* a live update continues a card that already passed the gate */
   if(typeof isJoinWaiting==='function' && isJoinWaiting(roomId)){
     return joinWaitingText(roomId);
   }
@@ -14609,6 +14787,9 @@ function addMessage(m, opts){
      and return before history/unread/notification/render, exactly
      like reaction/vote side events never become bubbles. */
   if(m.type==='p2p-signal'){ try{ p2pHandleSignal(m, currentGroupId); }catch(e){} return; }
+  /* A live-location update moves its card; it is never a bubble,
+     unread count or notification. */
+  if(m.type==='location-update'){ try{ applyLiveLocationUpdate(currentGroupId, m); }catch(e){} return; }
   /* Diagnostics: every accepted message counts toward the room's
      receive rate (see Diag). Counted here — the single ingress
      point for live, backfill and E2EE-decrypted messages. */
@@ -14675,6 +14856,7 @@ function addMessage(m, opts){
         reinsertMessage(i, m);
         saveHistory(); renderWindow();
       }
+      try{ applyPendingLiveUpdate(currentGroupId, messages[i]); }catch(e){}
       applyPendingEdits(messages[i]);
       applyPendingVotes(messages[i]);
       applyPendingPins(messages[i]);
@@ -14692,6 +14874,10 @@ function addMessage(m, opts){
   }
   if(noteSeen(m.id)) return;
   insertMessageSorted(m);
+  try{ if(applyPendingLiveUpdate(currentGroupId, m)) saveHistory(); }catch(e){}
+  /* An effect animates once, on arrival — a fresh message only, so
+     backfilled history never bursts into confetti on open. */
+  if(m.effect && typeof m.ts==='number' && Date.now()-m.ts<120000 && m.ts<=Date.now()+300000) effectPending[m.id]=true;
   if(messages.length>MAX_HISTORY){
     var drop=messages.length-MAX_HISTORY;
     var _droppedMsgs=messages.splice(0, drop);
@@ -14780,7 +14966,7 @@ function imgDimsAttrs(m){ var w=Math.round(boundedNum(m&&m.imgW,0,10000,0)),h=Ma
 function buildMessageWrap(m, prevDay){
   var frag=document.createDocumentFragment();
   var day = todayLabel(m.ts||Date.now());
-  if(m.type==='p2p-signal' || m.type==='group-note'){ return {frag:frag, day:prevDay}; }   /* signalling / shared note never render — not even a day chip */
+  if(m.type==='p2p-signal' || m.type==='group-note' || m.type==='location-update'){ return {frag:frag, day:prevDay}; }   /* signalling / shared note never render — not even a day chip */
   if(day!==prevDay){ var dc=document.createElement('div'); dc.className='day-chip'; dc.textContent=day; frag.appendChild(dc); }
   /* A system notice (e.g. the disappearing-messages timer changed)
      is a centred chip, not a bubble: no sender, no ticks, no menu,
@@ -14794,6 +14980,7 @@ function buildMessageWrap(m, prevDay){
   var mine = m.fromId===myId;
   wrap.className='msg '+(mine?'out':'in')+(m.type==='sticker'?' sticker-msg':'');
   wrap.setAttribute('data-mid', m.id);
+  if(m.effect) wrap.setAttribute('data-effect', m.effect);
   var html='<div class="bubble">';
   if(!m.deleted){
     html+='<button type="button" class="msg-menu-btn" data-msg-menu="'+esc(m.id)+'" title="'+esc(L('msgMenuBtn'))+'" aria-label="'+esc(L('msgMenuBtn'))+'" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>';
@@ -14866,6 +15053,18 @@ function buildMessageWrap(m, prevDay){
   if(m.viewOnce && m.type!=='hosted-video-pending'){ html+=viewOnceHtml(m); }   /* placeholder / Opened / Expired — never the raw media, never a Download button. A pending upload is not a View Once yet: it shows its own upload UI below. */
   else if(m.type==='text'){
     html+='<span>'+formatHtml(m.text)+'</span>'+linkPreviewHtml(m)+translationHtml(m);
+    if(m.effect && effectPending[m.id]){
+      delete effectPending[m.id];   /* animate once, on arrival */
+      if(!(typeof reduceMotionOn==='function' && reduceMotionOn())){
+        var _glyph=(m.effect==='hearts')?'\u2665':((m.effect==='celebration')?'\u2605':'');
+        html+='<span class="fx-overlay fx-'+esc(m.effect)+'" aria-hidden="true">';
+        for(var _fi=0;_fi<14;_fi++) html+='<span class="fx-particle" style="--i:'+_fi+';left:'+(4+_fi*6.8)+'%">'+_glyph+'</span>';
+        html+='</span>';
+      }
+    }
+    if(typeof m.destructAt==='number' && isFinite(m.destructAt) && m.destructAt>Date.now()){
+      html+='<div class="destruct-label" data-destruct-countdown="'+m.destructAt+'">'+esc(L('destructIn',{time:fmtCountdown(m.destructAt-Date.now())}))+'</div>';
+    }
   }else if(m.type==='image'){
     if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.image+' '+esc(L('photoNotStored'))+'</div>';
     else if(m._mediaBroken) html+=mediaBrokenHtml(m,'photo');
@@ -15055,11 +15254,27 @@ function buildMessageWrap(m, prevDay){
     html+=settleHtml(m);
   }else if(m.type==='location'){
     /* A shared location: coordinates + a link to OpenStreetMap (no
-       Google dependency — the link just opens in a new tab). */
+       Google dependency — tapping the card opens the map). A live
+       card shows its countdown while sharing and, honestly, ended +
+       last update once it is over. */
     var locLat=(typeof m.lat==='number' && isFinite(m.lat))?m.lat:0;
     var locLng=(typeof m.lng==='number' && isFinite(m.lng))?m.lng:0;
     var osm='https://www.openstreetmap.org/?mlat='+encodeURIComponent(locLat)+'&mlon='+encodeURIComponent(locLng)+'#map=16/'+encodeURIComponent(locLat)+'/'+encodeURIComponent(locLng);
-    html+='<div>'+IC.pin+' <b>Location</b><div class="file-size">'+esc(fmtCoord(locLat))+', '+esc(fmtCoord(locLng))+'</div><a href="'+esc(osm)+'" target="_blank" rel="noopener">Open in OpenStreetMap</a></div>';
+    var _liveSt=(typeof liveLocState==='function')?liveLocState(m):'';
+    var _updAt=(typeof m.liveUpdatedAt==='number'&&isFinite(m.liveUpdatedAt))?m.liveUpdatedAt:(m.ts||Date.now());
+    html+='<div class="loc-card"><a class="loc-map-link" href="'+esc(osm)+'" target="_blank" rel="noopener">'
+      +'<div class="loc-title">'+(_liveSt==='live'?'<span class="loc-live-dot" data-live-active="1" aria-hidden="true"></span>':IC.pin+' ')
+      +esc(_liveSt?L('liveLocation'):L('location'))+'</div>'
+      +'<div class="file-size">'+esc(fmtCoord(locLat))+', '+esc(fmtCoord(locLng))+'</div>';
+    if(_liveSt==='live'){
+      html+='<div class="loc-status">'+esc(L('liveLocSharing'))+' · <span data-live-countdown="'+m.liveUntil+'">'+esc(L('liveLocEndsIn',{time:fmtCountdown(m.liveUntil-Date.now())}))+'</span></div>'
+        +'<div class="loc-status">'+esc(L('liveLocUpdated',{time:fmtTime(_updAt)}))+'</div>';
+    }else if(_liveSt==='ended'){
+      html+='<div class="loc-status">'+esc(L('liveLocEnded'))+' · '+esc(L('liveLocLastUpdate',{time:fmtTime(_updAt)}))+'</div>';
+    }
+    html+='<div class="loc-open">'+esc(L('openInMaps'))+'</div></a>';
+    if(_liveSt==='live' && mine) html+='<button type="button" class="loc-stop-btn" data-live-stop="'+esc(m.id)+'">'+esc(L('liveLocStop'))+'</button>';
+    html+='</div>';
   }
   } /* end of the decrypted content (the undecryptable branch above skips it) */
   } /* end of non-deleted content */
@@ -15711,6 +15926,18 @@ function wireMessageButtons(wrap, m){
     var r=null;
     try{ r=menuBtn.getBoundingClientRect(); }catch(err){}
     openMsgMenu(m, r?r.left:(e?e.clientX:undefined), r?r.bottom:(e?e.clientY:undefined));
+  });
+  var liveStopBtn=wrap.querySelector('[data-live-stop]');
+  if(liveStopBtn) liveStopBtn.addEventListener('click', function(){
+    if(justLongPressed()) return;
+    if(typeof liveShare!=='undefined' && liveShare && liveShare.msgId===m.id){ stopLiveLocation('manual'); }
+    else{
+      /* My card, but no watch running on this device (e.g. after a
+         reload): still mark it ended for everyone. */
+      sendMessage({type:'location-update', liveId:m.id, lat:m.lat, lng:m.lng, accuracy:m.accuracy||0,
+        liveUntil:m.liveUntil, liveEnded:true, liveUpdatedAt:Date.now()});
+      showToast(L('liveLocStoppedToast'));
+    }
   });
   var scamWhyBtn=wrap.querySelector('[data-scam-why]');
   if(scamWhyBtn) scamWhyBtn.addEventListener('click', function(){ if(!justLongPressed()) openScamShield(m.id); });
@@ -17608,7 +17835,12 @@ function flushOutbox(){
   flushPendingRsvpsOut();
   flushPendingChecklistsOut();
   if(!outbox.length) return;
-  var queued = outbox.slice(); outbox=[];
+  var queued = outbox.slice().filter(function(m){
+    if(!m) return false;
+    if(m.type==='location-update' && typeof m.liveUntil==='number' && Date.now()>m.liveUntil+300000) return false;
+    if(typeof m.destructAt==='number' && Date.now()>=m.destructAt) return false;
+    return true;
+  }); outbox=[];
   /* Multi-group: only this room's queued messages go out — the rest
      wait in the outbox until the user returns to their room. */
   var mine=[], other=[];
@@ -22006,7 +22238,8 @@ function notifPreview(m,roomId){
   if(m.type==='expense') return L('expenseLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='expense-settle') return settlePreviewText(m);
   if(m.type==='sticker') return L('sticker');
-  if(m.type==='location') return L('location');
+  if(m.type==='location') return m.liveUntil?L('liveLocation'):L('location');
+  if(m.type==='location-update') return '';
   if(m.type==='group-note') return L('groupNoteUpdated');   /* never the note text on a lock screen */
   if(m.type==='notice' || m.type==='p2p-signal') return '';
   return String(m.text||'').replace(/\s+/g,' ').slice(0,120) || L('newMessage');
@@ -22331,6 +22564,266 @@ function shareLocation(){
   }, {timeout:10000, maximumAge:60000});
 }
 $('attachLocBtn').addEventListener('click', function(){ closeAttachMenu(); shareLocation(); });
+/* ---- Live location (timed share) + message effects + self-destruct ----
+   A live share is one 'location' card carrying liveUntil, then small
+   'location-update' side messages on the SAME message path — so in an
+   encrypted room every update is an E2EE envelope, never plaintext,
+   and updates never become bubbles, unread counts or notifications.
+   Only the card's sender can move/end it (fromId must match, and an
+   E2EE author binding, when known, must agree); a stale update never
+   rewinds the card and an ended card is terminal. The sender watches
+   position throttled (~15 s, or ~25 m moved, min 3 s apart) and
+   stops on expiry, Stop, leaving the chat/group, or permission loss.
+   Honest expiry: after liveUntil (or an ended update) the card says
+   ended + last update time — it never pretends to still be live. */
+var liveShare=null;          /* {roomId,msgId,watchId,until,started,lastSentAt,lastLat,lastLng,timer,mins} */
+var pendingLiveUpdates={};   /* room\nliveId -> newest update seen before its card */
+var fxPending={effect:'',destructSec:0};   /* next text message only */
+var effectPending={};        /* msgId -> true: animate on first render */
+function fmtCountdown(ms){
+  var sec=Math.max(0,Math.ceil(ms/1000));
+  var h=Math.floor(sec/3600), mn=Math.floor((sec%3600)/60), ss=sec%60;
+  function p2(n){ return (n<10?'0':'')+n; }
+  return h>0 ? (h+':'+p2(mn)+':'+p2(ss)) : (mn+':'+p2(ss));
+}
+function liveLocState(m, now){
+  if(!m || m.type!=='location' || !m.liveUntil) return '';
+  now=(typeof now==='number')?now:Date.now();
+  return (m.liveEnded || now>=m.liveUntil) ? 'ended' : 'live';
+}
+function haversineM(lat1,lng1,lat2,lng2){
+  var R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
+}
+function applyLiveToCard(card, upd){
+  if(!card || card.type!=='location' || !card.liveUntil) return false;
+  if(!upd || upd.liveId!==card.id || !upd.fromId || upd.fromId!==card.fromId) return false;
+  if(card.liveEnded) return false;   /* ended is terminal */
+  var at=(typeof upd.liveUpdatedAt==='number'&&isFinite(upd.liveUpdatedAt))?upd.liveUpdatedAt:(upd.ts||0);
+  var cur=(typeof card.liveUpdatedAt==='number'&&isFinite(card.liveUpdatedAt))?card.liveUpdatedAt:(card.ts||0);
+  if(at<cur || (at===cur && !upd.liveEnded)) return false;   /* stale never rewinds */
+  card.lat=upd.lat; card.lng=upd.lng; card.accuracy=upd.accuracy||0;
+  card.liveUpdatedAt=at;
+  if(upd.liveEnded) card.liveEnded=true;
+  return true;
+}
+function applyLiveLocationUpdate(roomId, upd, opts){
+  opts=opts||{};
+  if(!roomId || !upd || upd.type!=='location-update' || !upd.liveId || !upd.fromId) return false;
+  if(!opts.local){
+    if(upd._plain || (upd._ingress && typeof roomE2eeKnown==='function' && roomE2eeKnown(roomId))) return false;
+    if(upd._authorPub && typeof boundDeviceId==='function'){
+      var bound=boundDeviceId(upd._authorPub);
+      if(bound && bound!==upd.fromId) return false;
+      var learned=(typeof learnedDeviceId==='function')?learnedDeviceId(upd._authorPub):'';
+      if(!bound && learned && learned!==upd.fromId) return false;
+    }
+    if(upd.fromId!==myId && typeof isBlockedSender==='function' && isBlockedSender(upd.fromId)) return false;
+  }
+  /* A healed update takes its undecryptable placeholder with it. */
+  if(roomId===currentGroupId){
+    for(var si=messages.length-1;si>=0;si--){
+      if(messages[si] && messages[si].id===upd.id && messages[si]._undecryptable){
+        messages.splice(si,1); if(si<windowEnd) windowEnd--;
+      }
+    }
+    var card=(typeof findMessage==='function')?findMessage(upd.liveId):null;
+    if(card){
+      if(!applyLiveToCard(card,upd)) return false;
+      try{ saveHistory(); }catch(e){}
+      try{ updateMessageRow(card.id); }catch(e){ try{ renderAll(); }catch(e2){} }
+      return true;
+    }
+  }else{
+    try{
+      var key=roomKeyFor('gc_msgs_v1', roomId);
+      var arr=JSON.parse(localStorage.getItem(key)||'[]');
+      if(Array.isArray(arr)){
+        var changed=false, applied=false;
+        arr=arr.filter(function(x){ if(x && x.id===upd.id && x._undecryptable){ changed=true; return false; } return true; });
+        for(var i=0;i<arr.length;i++){
+          if(arr[i] && arr[i].id===upd.liveId){ applied=applyLiveToCard(arr[i],upd); if(applied) changed=true; break; }
+        }
+        if(changed) localStorage.setItem(key, JSON.stringify(arr));
+        if(applied) return true;
+        if(arr.some(function(x){ return x && x.id===upd.liveId; })) return false;   /* card exists, update rejected */
+      }
+    }catch(e){}
+  }
+  /* Card not here yet (update raced ahead): keep the newest only. */
+  var pk=roomId+'\n'+upd.liveId, prev=pendingLiveUpdates[pk];
+  if(!prev || (upd.liveUpdatedAt||upd.ts||0)>=(prev.liveUpdatedAt||prev.ts||0)) pendingLiveUpdates[pk]=upd;
+  var keys=Object.keys(pendingLiveUpdates);
+  if(keys.length>50) delete pendingLiveUpdates[keys[0]];
+  return false;
+}
+function applyPendingLiveUpdate(roomId, card){
+  if(!roomId || !card || card.type!=='location' || !card.liveUntil) return false;
+  var pk=roomId+'\n'+card.id, upd=pendingLiveUpdates[pk];
+  if(!upd) return false;
+  delete pendingLiveUpdates[pk];
+  return applyLiveToCard(card, upd);
+}
+function sendLiveUpdate(ended, ls){
+  ls=ls||liveShare; if(!ls || !ls.started) return;
+  sendMessage({type:'location-update', liveId:ls.msgId, lat:ls.lastLat, lng:ls.lastLng,
+    accuracy:ls.lastAccuracy||0, liveUntil:ls.until, liveEnded:!!ended, liveUpdatedAt:Date.now()});
+}
+function stopLiveLocation(reason){
+  var ls=liveShare; if(!ls) return false;
+  liveShare=null;
+  if(ls.timer) clearTimeout(ls.timer);
+  try{ if(typeof navigator!=='undefined' && navigator.geolocation && ls.watchId!=null) navigator.geolocation.clearWatch(ls.watchId); }catch(e){}
+  if(ls.started) sendLiveUpdate(true, ls);
+  if(reason==='manual') showToast(L('liveLocStoppedToast'));
+  return true;
+}
+function startLiveLocation(mins){
+  mins=(mins===60)?60:15;
+  var _sb=safetySendBlock(currentGroupId,{type:'location'}); if(_sb){ showToast(_sb); renderSafetyComposer(); return false; }
+  if(typeof navigator==='undefined' || !navigator.geolocation || typeof navigator.geolocation.watchPosition!=='function'){
+    showToast(L('locationUnavailableToast')); return false;
+  }
+  if(liveShare) stopLiveLocation('replace');
+  var ls={roomId:currentGroupId, msgId:'m_'+uid(), watchId:null, until:Date.now()+mins*60000,
+    started:false, lastSentAt:0, lastLat:0, lastLng:0, lastAccuracy:0, timer:null, mins:mins};
+  liveShare=ls;
+  ls.timer=setTimeout(function(){ if(liveShare===ls) stopLiveLocation('expiry'); }, mins*60000);
+  try{
+    ls.watchId=navigator.geolocation.watchPosition(function(pos){
+      if(liveShare!==ls) return;
+      var lat=pos && pos.coords ? pos.coords.latitude : null;
+      var lng=pos && pos.coords ? pos.coords.longitude : null;
+      if(typeof lat!=='number' || typeof lng!=='number' || !isFinite(lat) || !isFinite(lng) || lat<-90 || lat>90 || lng<-180 || lng>180) return;
+      var now=Date.now();
+      if(now>=ls.until){ stopLiveLocation('expiry'); return; }
+      if(!ls.started){
+        ls.started=true; ls.lastLat=lat; ls.lastLng=lng; ls.lastAccuracy=(pos.coords.accuracy||0); ls.lastSentAt=now;
+        sendMessage({type:'location', id:ls.msgId, lat:lat, lng:lng, accuracy:ls.lastAccuracy,
+          liveUntil:ls.until, liveEnded:false, liveUpdatedAt:now});
+        showToast(L('liveLocStartedToast',{mins:mins}));
+        return;
+      }
+      var elapsed=now-ls.lastSentAt;
+      var moved=haversineM(ls.lastLat,ls.lastLng,lat,lng);
+      if(elapsed<3000 || (elapsed<15000 && moved<25)) return;   /* throttled */
+      ls.lastLat=lat; ls.lastLng=lng; ls.lastAccuracy=(pos.coords.accuracy||0); ls.lastSentAt=now;
+      sendLiveUpdate(false);
+    }, function(err){
+      if(liveShare!==ls) return;
+      if(!ls.started){
+        /* Permission denied / unavailable before anything was sent. */
+        liveShare=null; if(ls.timer) clearTimeout(ls.timer);
+        try{ navigator.geolocation.clearWatch(ls.watchId); }catch(e){}
+        showToast(L('liveLocDeniedToast'));
+      }else if(err && err.code===1){
+        stopLiveLocation('denied');
+        showToast(L('liveLocDeniedToast'));
+      }
+      /* Transient timeout/unavailable mid-share: keep watching; the
+         card's last-updated time ages honestly meanwhile. */
+    }, {timeout:20000, maximumAge:10000, enableHighAccuracy:true});
+  }catch(e){
+    liveShare=null; if(ls.timer) clearTimeout(ls.timer);
+    showToast(L('liveLocDeniedToast')); return false;
+  }
+  return true;
+}
+$('attachLive15Btn').addEventListener('click', function(){ closeAttachMenu(); startLiveLocation(15); });
+$('attachLive60Btn').addEventListener('click', function(){ closeAttachMenu(); startLiveLocation(60); });
+try{ if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('pagehide', function(){ if(liveShare) stopLiveLocation('leave'); }); }catch(e){}
+/* ---- Message effect + self-destruct picker (next text only) ---- */
+function fxActive(){ return !!(fxPending && (fxPending.effect || fxPending.destructSec)); }
+function renderFxPanel(){
+  if(typeof fxPending==='undefined' || !fxPending) fxPending={effect:'',destructSec:0};
+  var panel=$('fxPanel'); if(!panel) return;
+  function chip(attr,val,label,sel){
+    return '<button type="button" class="fx-chip" '+attr+'="'+esc(val)+'" aria-pressed="'+(sel?'true':'false')+'">'+esc(label)+'</button>';
+  }
+  panel.innerHTML=
+    '<div class="fx-row"><span class="fx-row-label">'+esc(L('fxEffect'))+'</span>'
+    +chip('data-fx-effect','',L('fxNone'),!fxPending.effect)
+    +chip('data-fx-effect','confetti',L('fxConfetti'),fxPending.effect==='confetti')
+    +chip('data-fx-effect','hearts',L('fxHearts'),fxPending.effect==='hearts')
+    +chip('data-fx-effect','celebration',L('fxCelebration'),fxPending.effect==='celebration')
+    +'</div><div class="fx-row"><span class="fx-row-label">'+esc(L('fxDestruct'))+'</span>'
+    +chip('data-fx-destruct','0',L('fxDestructOff'),!fxPending.destructSec)
+    +chip('data-fx-destruct','10',L('fxDestruct10s'),fxPending.destructSec===10)
+    +chip('data-fx-destruct','60',L('fxDestruct1m'),fxPending.destructSec===60)
+    +chip('data-fx-destruct','3600',L('fxDestruct1h'),fxPending.destructSec===3600)
+    +'</div><div class="fx-note">'+esc(L('fxNextNote'))+'</div>';
+  var btns=panel.querySelectorAll('[data-fx-effect],[data-fx-destruct]');
+  for(var i=0;i<btns.length;i++)(function(b){
+    b.addEventListener('click', function(){
+      if(b.hasAttribute('data-fx-effect')) fxPending.effect=b.getAttribute('data-fx-effect')||'';
+      else fxPending.destructSec=parseInt(b.getAttribute('data-fx-destruct'),10)||0;
+      renderFxPanel();
+    });
+  })(btns[i]);
+  var fb=$('fxBtn');
+  if(fb) fb.setAttribute('aria-pressed', fxActive()?'true':'false');
+}
+function closeFxPanel(){
+  var panel=$('fxPanel'); if(panel) panel.classList.remove('open');
+  var fb=$('fxBtn'); if(fb) fb.setAttribute('aria-expanded','false');
+}
+function clearFxPending(){ fxPending={effect:'',destructSec:0}; renderFxPanel(); closeFxPanel(); }
+$('fxBtn').addEventListener('click', function(){
+  if(typeof editTarget!=='undefined' && editTarget){ showToast(L('finishEditing')); return; }
+  var panel=$('fxPanel'); if(!panel) return;
+  var open=panel.classList.contains('open');
+  if(open){ closeFxPanel(); return; }
+  renderFxPanel(); panel.classList.add('open');
+  $('fxBtn').setAttribute('aria-expanded','true');
+});
+renderFxPanel();
+/* One-second ticker: countdown labels, live expiry flip, and the
+   self-destruct sweep (purgeExpired's minute tick is too slow for a
+   10-second timer). Background rooms are swept once a minute. */
+var _fxTickCount=0;
+function tickLiveAndDestruct(){
+  _fxTickCount++;
+  var now=Date.now();
+  try{ if(liveShare && now>=liveShare.until) stopLiveLocation('expiry'); }catch(e){}
+  var i, nodes;
+  nodes=document.querySelectorAll ? document.querySelectorAll('[data-live-countdown]') : [];
+  for(i=0;i<nodes.length;i++){
+    var until=parseInt(nodes[i].getAttribute('data-live-countdown'),10);
+    if(until) nodes[i].textContent=L('liveLocEndsIn',{time:fmtCountdown(until-now)});
+  }
+  nodes=document.querySelectorAll ? document.querySelectorAll('[data-destruct-countdown]') : [];
+  for(i=0;i<nodes.length;i++){
+    var at=parseInt(nodes[i].getAttribute('data-destruct-countdown'),10);
+    if(at) nodes[i].textContent=L('destructIn',{time:fmtCountdown(at-now)});
+  }
+  var needRender=false;
+  for(i=0;i<messages.length;i++){
+    var m=messages[i];
+    if(m && m.type==='location' && m.liveUntil && !m.liveEnded && now>=m.liveUntil){
+      var w=document.querySelector('.msg[data-mid="'+m.id+'"] [data-live-active]');
+      if(w) needRender=true;
+    }
+  }
+  if(needRender) renderAll();
+  var destructDue=messages.some(function(m){ return m && typeof m.destructAt==='number' && now>=m.destructAt; });
+  if(destructDue) purgeExpired();
+  if(_fxTickCount%60===0 && typeof myRoomIds==='function'){
+    var swept=false;
+    myRoomIds().forEach(function(roomId){
+      if(roomId===currentGroupId) return;
+      try{
+        var key=roomKeyFor('gc_msgs_v1', roomId);
+        var arr=JSON.parse(localStorage.getItem(key)||'[]');
+        if(!Array.isArray(arr)) return;
+        var keptArr=arr.filter(function(x){ return !(x && typeof x.destructAt==='number' && now>=x.destructAt); });
+        if(keptArr.length!==arr.length){ localStorage.setItem(key, JSON.stringify(keptArr)); swept=true; }
+      }catch(e){}
+    });
+    if(swept && typeof currentView!=='undefined' && currentView==='home'){ try{ renderHomeList(); }catch(e){} }
+  }
+}
+setInterval(function(){ try{ tickLiveAndDestruct(); }catch(e){} }, 1000);
 function sendMessage(m, opts){
   /* First-chat identity setup (9 Dec 2026): a member with no adopted
      username picks one (+ a password) on their FIRST send, and a
@@ -22341,12 +22834,13 @@ function sendMessage(m, opts){
      send's outcome (false if the user cancels). */
   var _p2pSig=!!(m && m.type==='p2p-signal');
   var _groupNote=!!(m && m.type==='group-note');
-  if(m && m.type!=='notice' && !_p2pSig && !isSavedRoom(currentGroupId)){
+  var _liveUpd=!!(m && m.type==='location-update');
+  if(m && m.type!=='notice' && !_p2pSig && !_liveUpd && !isSavedRoom(currentGroupId)){
     var _safetyBlock=safetySendBlock(currentGroupId,m);
     if(_safetyBlock){ showToast(_safetyBlock); renderSafetyComposer(); return Promise.resolve(false); }
     if(!hasAdoptedName()) return gateSend(m, opts, showSetupSheet);
   }
-  if(!_p2pSig){ try{localStorage.setItem('gc_has_sent','1');}catch(e){} }
+  if(!_p2pSig && !_liveUpd){ try{localStorage.setItem('gc_has_sent','1');}catch(e){} }
   m.v=1; m.id=m.id||('m_'+uid()); m.fromId=myId; m.name=myName; m.ts=Date.now();
   /* The sender's code + country ride on the message itself (like the
      name), so every client can render the flag next to the sender
@@ -22361,7 +22855,7 @@ function sendMessage(m, opts){
      (persisted), so E2EE.resendDmPending re-sends it under the
      current key once the peer is learned. */
   try{
-    if(!_p2pSig && e2eeOn && isDM(m._room) && typeof E2EE!=='undefined' && E2EE.members){
+    if(!_p2pSig && !_liveUpd && e2eeOn && isDM(m._room) && typeof E2EE!=='undefined' && E2EE.members){
       var _pe=dmEntryByRoom(m._room);
       if(_pe && _pe.peerPub){
         var _mem=E2EE.members()[_pe.peerPub];
@@ -22384,7 +22878,7 @@ function sendMessage(m, opts){
        invite is unaffected. */
     if(e2eeOn && isDM(m._room) && opts && opts.invite) markDmPending(m._room, m.id);
   }catch(e){}
-  if(_p2pSig){ m.expiresAt=(m.ts||Date.now())+5*60*1000; } else stampExpiry(m);   /* signalling is ephemeral (5 min), never history */
+  if(_p2pSig){ m.expiresAt=(m.ts||Date.now())+5*60*1000; } else stampExpiry(m);   /* location-update: stampExpiry bounds it to the share */   /* signalling is ephemeral (5 min), never history */
   /* disappearing-messages timer: new messages carry their expiry (notices and View Once exempt) */
   /* A reply in progress attaches to whatever is sent next — text,
      photo, video, file or voice note — and clears the reply bar.
@@ -22394,7 +22888,7 @@ function sendMessage(m, opts){
      {noReply:true}: forwarding must not pick up a reply that was
      in progress in the composer — the forwarded copy carries only
      the source message's own reply quote, if it had one. */
-  if(!_p2pSig && !_groupNote && !m.replyTo && replyTarget && !(opts && opts.noReply)) m.replyTo=takeReply();
+  if(!_p2pSig && !_groupNote && !_liveUpd && !m.replyTo && replyTarget && !(opts && opts.noReply)) m.replyTo=takeReply();
   if(typeof m.text==='string' && m.text.length>MAX_TEXT_LEN) m.text=m.text.slice(0, MAX_TEXT_LEN);
   /* Show instantly for the sender, but only as sent (✓✓) once a
      publish actually succeeds. While offline it shows ⏳ and is queued
@@ -22412,6 +22906,14 @@ function sendMessage(m, opts){
   if(e2eeOn) m._e2ee=true;   /* the published copy will be a v2 envelope — show the lock on my own bubble */
   try{ if(typeof Diag!=='undefined') Diag.noteTx(m); }catch(e){}
   if(_p2pSig) return queuePublish(m);   /* no local echo/bubble/history — the P2P card is the UI */
+  if(_liveUpd){
+    /* Move my own card now, then publish through the normal path —
+       E2EE envelope in an encrypted room, outbox retry while
+       offline. Never a bubble of its own. */
+    try{ applyLiveLocationUpdate(currentGroupId, sanitizeMessage(m)||m, {local:true}); }catch(e){}
+    if(isSavedRoom(currentGroupId)) return Promise.resolve(true);
+    return queuePublish(m);
+  }
   if(_groupNote){
     /* Shared note: apply to my own cache now (the note sheet is the
        UI, there is no bubble), then publish through the normal
@@ -22466,18 +22968,26 @@ function sendText(){
   if(_sb2){ showToast(_sb2); renderSafetyComposer(); return; }
   $('msgInput').value=''; autoGrow(); clearComposerDraft(); $('emojiPanel').classList.remove('open'); closeMentionPicker();
   emojiPanelMode=null; rxnTarget=null;   /* a send ends reaction picking too */
+  var _fx={effect:fxPending.effect||'', destructSec:fxPending.destructSec||0};
+  if(_fx.effect || _fx.destructSec) clearFxPending(); else closeFxPanel();
+  function _textMsg(){
+    var msg={type:'text', text:t};
+    if(_fx.effect) msg.effect=_fx.effect;
+    if(_fx.destructSec) msg.destructSec=_fx.destructSec;
+    return msg;
+  }
   var _url=firstUrlIn(t);
   if(_url && linkPreviewsEnabled() && serverApiOn() && !isSavedRoom(currentGroupId)){
     /* Sender-side unfurl via our server; the card rides inside the
        E2EE payload. Any failure sends the plain link. */
     fetchLinkPreview(_url).then(function(p){
-      var msg={type:'text', text:t};
+      var msg=_textMsg();
       if(p) msg.linkPreview=p;
       sendMessage(msg);
-    }).catch(function(){ sendMessage({type:'text', text:t}); });
+    }).catch(function(){ sendMessage(_textMsg()); });
     return;
   }
-  sendMessage({type:'text', text:t});
+  sendMessage(_textMsg());
 }
 /* ---------- Schedule a message + Remind me ----------
    Personal, this-device only. Scheduled text and reminders live in
@@ -22553,6 +23063,11 @@ function scheduleMessage(text, dueAt, roomId){
   if(scheduledMsgs.length>=SCHEDULED_MAX){ showToast(L('tooManyScheduled')); return null; }
   var item={id:'s_'+uid(), roomId:roomId, text:text, dueAt:dueAt, createdAt:Date.now()};
   if(replyTarget && roomId===currentGroupId) item.replyTo=takeReply();
+  if(roomId===currentGroupId && typeof fxPending!=='undefined' && (fxPending.effect || fxPending.destructSec)){
+    if(fxPending.effect) item.effect=fxPending.effect;
+    if(fxPending.destructSec) item.destructSec=fxPending.destructSec;
+    clearFxPending();
+  }
   scheduledMsgs.push(item);
   scheduledMsgs.sort(function(a,b){ return a.dueAt-b.dueAt; });
   saveScheduled();
@@ -22598,6 +23113,8 @@ async function sendScheduledItem(item){
      them into another chat. */
   var msg={type:'text', text:item.text};
   if(item.replyTo) msg.replyTo=item.replyTo;
+  if(['confetti','hearts','celebration'].indexOf(item.effect)>=0) msg.effect=item.effect;
+  if([10,60,3600].indexOf(item.destructSec)>=0) msg.destructSec=item.destructSec;
   if(item.roomId===currentGroupId){
     if(safetySendBlock(currentGroupId,msg)) return false;
     await sendMessage(msg, {noReply:true});
@@ -22841,7 +23358,7 @@ function attachTypeLabel(file){
   var m=/\.([A-Za-z0-9]{1,10})$/.exec((file && file.name)||'');
   return m ? '.'+m[1].toLowerCase() : L('attachTypeUnknown');
 }
-function showAttachPreview(file, vo, doc){
+function showAttachPreview(file, vo, doc, caption){
   if(!file) return;
   if(pendingPhotoPreview){ attachPreviewQueue.push({file:file, vo:!!vo, doc:!!doc}); return; }
   var kind=attachKindOf(file, doc);
@@ -22858,10 +23375,16 @@ function showAttachPreview(file, vo, doc){
     +((/^image\//.test(file.type||'') && url)?'<img class="attach-preview-media" src="'+esc(url)+'" alt="'+esc(L('filePreview'))+'" style="margin-top:10px">':'');
   var meta='<div class="attach-preview-meta"><span class="attach-preview-name">'+esc(file.name||'file')+'</span> · '+esc(fmtSize(file.size||0))+' · '+esc(attachTypeLabel(file))
     +(kind==='video'?' · <span data-attach-duration="1"></span>':'')+'</div>';
+  /* Markup is offered for still photos only: a GIF would lose its
+     animation on a canvas, and a document is sent as-is. */
+  var canMarkup=(kind==='image' && !doc && !(/^image\/gif$/i.test(file.type||'') || /\.gif$/i.test(file.name||'')));
   bg.innerHTML='<div class="modal"><h3>'+esc(title)+'</h3>'+media+meta
-    +'<input type="text" id="photoCaption" placeholder="'+esc(L('mediaCaption'))+'" aria-label="'+esc(L('mediaCaption'))+'" maxlength="4000" style="width:100%;margin-top:10px;">'
-    +'<div class="row" style="margin-top:12px;"><button type="button" class="btn primary" data-photo-send="1">'+esc(L('send'))+'</button><button type="button" class="btn ghost" data-photo-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
+    +'<input type="text" id="photoCaption" placeholder="'+esc(L('mediaCaption'))+'" aria-label="'+esc(L('mediaCaption'))+'" maxlength="4000" style="width:100%;margin-top:10px;" value="'+esc(caption||'')+'">'
+    +'<div class="row" style="margin-top:12px;"><button type="button" class="btn primary" data-photo-send="1">'+esc(L('send'))+'</button>'
+    +(canMarkup?'<button type="button" class="btn ghost" data-photo-markup="1">'+esc(L('markup'))+'</button>':'')
+    +'<button type="button" class="btn ghost" data-photo-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
   document.body.appendChild(bg); try{ enhanceModalA11y(bg); }catch(e){}
+  if(caption){ var _capEl=$('photoCaption'); if(_capEl)_capEl.value=caption; }
   /* Video: duration from metadata, poster from the first frame —
      both best-effort; the playable element is the preview either way. */
   var vel=bg.querySelector ? bg.querySelector('[data-attach-video]') : null;
@@ -22882,17 +23405,29 @@ function showAttachPreview(file, vo, doc){
     }catch(e){}
   }
   var _previewToken=pendingPhotoPreview;
-  function closePreview(){
+  function closePreview(advance){
     if(pendingPhotoPreview!==_previewToken) return null;   /* already closed (button + backdrop bubble) */
     if(bg.parentNode) bg.parentNode.removeChild(bg);
     var pend=pendingPhotoPreview; pendingPhotoPreview=null;
     if(pend && pend.url){ try{ URL.revokeObjectURL(pend.url); }catch(e){} }
-    var next=attachPreviewQueue.shift();
-    if(next) showAttachPreview(next.file, next.vo, next.doc);
+    if(advance!==false){
+      var next=attachPreviewQueue.shift();
+      if(next) showAttachPreview(next.file, next.vo, next.doc);
+    }
     return pend;
+  }
+  function openMarkupFromPreview(){
+    /* Check before closing the preview: if sending just became
+       blocked, the preview (and its queue) must stay put. */
+    var _mb=safetySendBlock(currentGroupId,{type:'image'});
+    if(_mb){ showToast(_mb); renderSafetyComposer(); return; }
+    var cap=(($('photoCaption')||{}).value||'').trim();
+    var pend=closePreview(false);   /* queue waits behind the editor */
+    if(pend) openMarkupEditor({file:pend.file, vo:pend.vo, caption:cap, fromPreview:true});
   }
   bg.addEventListener('click',function(e){
     var t=e.target;
+    if(t.getAttribute&&t.getAttribute('data-photo-markup')){ openMarkupFromPreview(); return; }
     if(t===bg||(t.getAttribute&&t.getAttribute('data-photo-cancel'))){ closePreview(); return; }
     if(t.getAttribute&&t.getAttribute('data-photo-send')){
       var cap=(($('photoCaption')||{}).value||'').trim();
@@ -22903,9 +23438,10 @@ function showAttachPreview(file, vo, doc){
   /* Direct button wiring as well as the backdrop handler: the
      token guard in closePreview makes a bubbled second call a no-op. */
   if(bg.querySelectorAll){
-    var _pbtns=bg.querySelectorAll('[data-photo-send],[data-photo-cancel]');
+    var _pbtns=bg.querySelectorAll('[data-photo-send],[data-photo-cancel],[data-photo-markup]');
     for(var _pi=0;_pi<_pbtns.length;_pi++)(function(b){
       b.addEventListener('click', function(){
+        if(b.getAttribute('data-photo-markup')){ openMarkupFromPreview(); return; }
         if(b.getAttribute('data-photo-cancel')){ closePreview(); return; }
         var cap3=(($('photoCaption')||{}).value||'').trim();
         var pend3=closePreview();
@@ -22923,6 +23459,437 @@ function showAttachPreview(file, vo, doc){
   });
 }
 function showPhotoPreview(file, vo){ showAttachPreview(file, vo, false); }
+/* ---- Draw & photo markup, incl. blur-before-send ----
+   Two entry points: attach menu "Draw / markup" (blank canvas) and
+   the photo preview's "Markup" button. The editor is a top-level
+   modal-bg appended to <body> (ax213: never nested; opening it from
+   the preview replaces that sheet, and Cancel returns to the preview
+   with its caption and queue intact).
+   Layered canvases: the BASE layer is the photo (or blank paper) and
+   the OVERLAY layer carries pen / arrow / text / eraser. The blur
+   brush pixelates the base layer itself, so the exported image
+   really has the face/plate destroyed — it is not a translucent
+   cover that a receiver could lift. Every stroke is kept as an op,
+   so Undo/Clear redraw from the pristine base + remaining ops; the
+   eraser only removes markup, never the photo underneath.
+   Export is a JPEG handed to sendAttachFile, i.e. the existing
+   image pipeline unchanged (compression, caption, View Once, and
+   the E2EE media path in an encrypted room). Nothing is uploaded
+   or sent anywhere by the editor itself. */
+var markupState=null;
+var MARKUP_COLORS=['#111827','#ffffff','#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2'];
+function markupFitSize(w,h,max){
+  w=Math.max(1,Math.round(w||1)); h=Math.max(1,Math.round(h||1));
+  var s=Math.min(1,(max||1600)/Math.max(w,h));
+  return {w:Math.max(2,Math.round(w*s)), h:Math.max(2,Math.round(h*s))};
+}
+function markupArrowHead(x1,y1,x2,y2,width){
+  var a=Math.atan2(y2-y1,x2-x1), len=Math.max(16,(width||6)*3.4), spread=0.46;
+  return [[x2-len*Math.cos(a-spread),y2-len*Math.sin(a-spread)],
+          [x2-len*Math.cos(a+spread),y2-len*Math.sin(a+spread)]];
+}
+/* Pixelate a circular region of an RGBA buffer in place: each block
+   becomes its average colour, so detail inside the circle is gone,
+   not merely covered. Pixels outside the circle are untouched. */
+function markupPixelateData(data,w,h,cx,cy,r,block){
+  block=Math.max(4,Math.round(block||12)); r=Math.max(1,r||1);
+  var x0=Math.max(0,Math.floor(cx-r)), x1=Math.min(w,Math.ceil(cx+r));
+  var y0=Math.max(0,Math.floor(cy-r)), y1=Math.min(h,Math.ceil(cy+r));
+  for(var by=Math.floor(y0/block)*block; by<y1; by+=block){
+    for(var bx=Math.floor(x0/block)*block; bx<x1; bx+=block){
+      var sr=0,sg=0,sb=0,n=0,px,py,i;
+      for(py=by;py<Math.min(h,by+block);py++)for(px=bx;px<Math.min(w,bx+block);px++){
+        if(px<0||py<0)continue;
+        i=(py*w+px)*4; sr+=data[i]; sg+=data[i+1]; sb+=data[i+2]; n++;
+      }
+      if(!n)continue;
+      var ar=Math.round(sr/n), ag=Math.round(sg/n), ab=Math.round(sb/n);
+      for(py=Math.max(0,by);py<Math.min(h,by+block);py++)for(px=Math.max(0,bx);px<Math.min(w,bx+block);px++){
+        var dx=px+0.5-cx, dy=py+0.5-cy;
+        if(dx*dx+dy*dy>r*r)continue;
+        i=(py*w+px)*4; data[i]=ar; data[i+1]=ag; data[i+2]=ab; data[i+3]=255;
+      }
+    }
+  }
+  return data;
+}
+function markupCanvasBlob(cv,type,quality){
+  return new Promise(function(res){
+    try{
+      if(cv.toBlob){ cv.toBlob(function(b){ res(b||null); },type,quality); return; }
+      if(cv.toDataURL){
+        var url=cv.toDataURL(type,quality), comma=url.indexOf(',');
+        var bin=atob(url.slice(comma+1)), bytes=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+        res(new Blob([bytes],{type:type})); return;
+      }
+    }catch(e){}
+    res(null);
+  });
+}
+function cancelMarkupEditor(){
+  if(!markupState)return false;
+  closeMarkupEditor(true);
+  return true;
+}
+function closeMarkupEditor(returnToPreview){
+  var S=markupState; if(!S)return;
+  markupState=null;
+  var cap='';
+  try{ cap=(($('markupCaption')||{}).value||'').trim(); }catch(e){}
+  if(S.bg&&S.bg.parentNode)S.bg.parentNode.removeChild(S.bg);
+  if(returnToPreview&&S.fromPreview&&S.file)showAttachPreview(S.file,S.vo,false,cap);
+}
+function openMarkupEditor(opts){
+  opts=opts||{};
+  var file=opts.file||null;
+  if(!currentGroupId){ showToast(L('p2pNoChat')); return false; }
+  var block=safetySendBlock(currentGroupId,{type:'image'});
+  if(block){ showToast(block); renderSafetyComposer(); return false; }
+  var old=$('markupBg'); if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var tools=[['pen','markupPen'],['arrow','markupArrow'],['text','markupText'],['blur','markupBlur'],['eraser','markupEraser']];
+  var toolBtns=tools.map(function(t){
+    var dis=(t[0]==='blur'&&!file)?' disabled':'';
+    return '<button type="button" class="markup-tool" data-markup-tool="'+t[0]+'" aria-pressed="false"'+dis+'>'+esc(L(t[1]))+'</button>';
+  }).join('');
+  var swatches=MARKUP_COLORS.map(function(col,i){
+    return '<button type="button" class="markup-swatch" data-markup-color="'+col+'" style="background:'+col+'" aria-label="'+esc(L('markupColor'))+' '+(i+1)+'" aria-pressed="false"></button>';
+  }).join('');
+  var bg=document.createElement('div'); bg.id='markupBg'; bg.className='modal-bg open';
+  bg.innerHTML='<div class="modal markup-modal"><h3>'+esc(L('markupTitle'))+'</h3>'
+    +'<p class="small markup-hint">'+esc(L(file?'markupBlurHint':'markupDrawHint'))+'</p>'
+    +'<div class="markup-tools" role="toolbar" aria-label="'+esc(L('markupTitle'))+'">'+toolBtns+'</div>'
+    +'<div class="markup-colors" role="group" aria-label="'+esc(L('markupColor'))+'">'+swatches+'</div>'
+    +'<div class="markup-size-row"><label for="markupSize">'+esc(L('markupSize'))+'</label>'
+    +'<input type="range" id="markupSize" min="2" max="36" step="1" value="6" aria-label="'+esc(L('markupSize'))+'">'
+    +'<button type="button" class="btn ghost" data-markup-undo="1">'+esc(L('markupUndo'))+'</button>'
+    +'<button type="button" class="btn ghost" data-markup-clear="1">'+esc(L('markupClear'))+'</button></div>'
+    +'<div id="markupTextRow" style="display:none"><input type="text" id="markupTextInput" maxlength="80" placeholder="'+esc(L('markupTextPlaceholder'))+'" aria-label="'+esc(L('markupText'))+'" style="width:100%;margin-bottom:8px;"></div>'
+    +'<div class="markup-wrap" id="markupWrap"></div>'
+    +'<input type="text" id="markupCaption" placeholder="'+esc(L('mediaCaption'))+'" aria-label="'+esc(L('mediaCaption'))+'" maxlength="4000" style="width:100%;margin-top:10px;" value="'+esc(opts.caption||'')+'">'
+    +'<div class="row" style="margin-top:12px;"><button type="button" class="btn primary" data-markup-send="1">'+esc(L('send'))+'</button>'
+    +'<button type="button" class="btn ghost" data-markup-cancel="1">'+esc(L('cancel'))+'</button></div></div>';
+  document.body.appendChild(bg); try{ enhanceModalA11y(bg); }catch(e){}
+  var _mkCap=$('markupCaption'); if(_mkCap)_mkCap.value=opts.caption||'';
+  if(!file){ var _blurBtn=bg.querySelector('[data-markup-tool="blur"]'); if(_blurBtn)_blurBtn.disabled=true; }
+  var wrap=$('markupWrap');
+  var base=document.createElement('canvas'); base.className='markup-base';
+  var overlay=document.createElement('canvas'); overlay.className='markup-overlay';
+  overlay.setAttribute('aria-label',L('markupCanvasLabel'));
+  overlay.setAttribute('role','img');
+  var pristine=document.createElement('canvas');
+  wrap.appendChild(base); wrap.appendChild(overlay);
+  function ctxOf(cv){ try{ return (cv&&cv.getContext)?cv.getContext('2d'):null; }catch(e){ return null; } }
+  var S={bg:bg,wrap:wrap,base:base,overlay:overlay,pristine:pristine,
+    bctx:ctxOf(base),octx:ctxOf(overlay),pctx:ctxOf(pristine),
+    file:file,vo:!!opts.vo,fromPreview:!!opts.fromPreview,
+    tool:'pen',color:file?'#ff3b30':'#111827',ops:[],active:null,cleared:null,
+    loaded:!file,sending:false,w:1200,h:900};
+  markupState=S;
+  function sizeCanvases(w,h){
+    S.w=w; S.h=h;
+    [base,overlay,pristine].forEach(function(cv){ cv.width=w; cv.height=h; });
+    /* Keep a portrait photo fully visible on a phone: cap the wrap
+       width by the canvas aspect against the viewport height, so
+       the bitmap is never squashed by a max-height. */
+    try{ wrap.style.width='min(100%, calc(48dvh * '+(w/h).toFixed(4)+'))'; }catch(e){}
+  }
+  function drawStroke(ctx,op){
+    if(!ctx||!op.points||!op.points.length)return;
+    ctx.save();
+    ctx.globalCompositeOperation=(op.type==='eraser')?'destination-out':'source-over';
+    ctx.strokeStyle=op.color; ctx.fillStyle=op.color;
+    ctx.lineWidth=op.width; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(op.points[0][0],op.points[0][1]);
+    if(op.points.length===1)ctx.lineTo(op.points[0][0]+0.1,op.points[0][1]+0.1);
+    for(var i=1;i<op.points.length;i++)ctx.lineTo(op.points[i][0],op.points[i][1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawArrow(ctx,op){
+    if(!ctx)return;
+    var head=markupArrowHead(op.x1,op.y1,op.x2,op.y2,op.width);
+    ctx.save();
+    ctx.strokeStyle=op.color; ctx.lineWidth=op.width; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(op.x1,op.y1); ctx.lineTo(op.x2,op.y2);
+    ctx.moveTo(head[0][0],head[0][1]); ctx.lineTo(op.x2,op.y2); ctx.lineTo(head[1][0],head[1][1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawText(ctx,op){
+    if(!ctx)return;
+    ctx.save();
+    ctx.font='700 '+op.size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif';
+    ctx.textBaseline='middle';
+    ctx.lineWidth=Math.max(2,op.size/7); ctx.lineJoin='round';
+    ctx.strokeStyle=(op.color==='#111827')?'rgba(255,255,255,.85)':'rgba(0,0,0,.65)';
+    ctx.strokeText(op.text,op.x,op.y);
+    ctx.fillStyle=op.color;
+    ctx.fillText(op.text,op.x,op.y);
+    ctx.restore();
+  }
+  function applyPixelatePoint(ctx,x,y,r){
+    if(!ctx||!ctx.getImageData||!ctx.putImageData)return;
+    var rx=Math.max(0,Math.floor(x-r)), ry=Math.max(0,Math.floor(y-r));
+    var rw=Math.min(S.w,Math.ceil(x+r))-rx, rh=Math.min(S.h,Math.ceil(y+r))-ry;
+    if(rw<=0||rh<=0)return;
+    try{
+      var img=ctx.getImageData(rx,ry,rw,rh);
+      markupPixelateData(img.data,rw,rh,x-rx,y-ry,r,Math.max(10,r/2.4));
+      ctx.putImageData(img,rx,ry);
+    }catch(e){}
+  }
+  function redrawOverlay(){
+    if(S.octx)S.octx.clearRect(0,0,S.w,S.h);
+    S.ops.forEach(function(op){
+      if(op.type==='pen'||op.type==='eraser')drawStroke(S.octx,op);
+      else if(op.type==='arrow')drawArrow(S.octx,op);
+      else if(op.type==='text')drawText(S.octx,op);
+    });
+  }
+  function redrawAll(){
+    if(S.bctx){
+      S.bctx.clearRect(0,0,S.w,S.h);
+      try{ S.bctx.drawImage(pristine,0,0); }catch(e){}
+      S.ops.forEach(function(op){
+        if(op.type!=='pixelate')return;
+        op.points.forEach(function(p){ applyPixelatePoint(S.bctx,p[0],p[1],op.radius); });
+      });
+    }
+    redrawOverlay();
+  }
+  S._redrawAll=redrawAll;
+  function updateButtons(){
+    var undo=bg.querySelector('[data-markup-undo]'), clear=bg.querySelector('[data-markup-clear]');
+    if(undo)undo.disabled=!S.ops.length&&!S.cleared;
+    if(clear)clear.disabled=!S.ops.length;
+    var send=bg.querySelector('[data-markup-send]');
+    if(send&&!S.sending)send.disabled=!S.loaded;
+  }
+  S._updateButtons=updateButtons;
+  function selectTool(tool){
+    S.tool=tool;
+    var btns=bg.querySelectorAll('[data-markup-tool]');
+    for(var i=0;i<btns.length;i++){
+      var on=btns[i].getAttribute('data-markup-tool')===tool;
+      btns[i].classList.toggle('active',on);
+      btns[i].setAttribute('aria-pressed',on?'true':'false');
+    }
+    var row=$('markupTextRow'); if(row)row.style.display=(tool==='text')?'':'none';
+    if(tool==='text'){ var ti=$('markupTextInput'); if(ti&&!ti.value){ try{ ti.focus(); }catch(e){} } }
+  }
+  function selectColor(col){
+    S.color=col;
+    var btns=bg.querySelectorAll('[data-markup-color]');
+    for(var i=0;i<btns.length;i++){
+      var on=btns[i].getAttribute('data-markup-color')===col;
+      btns[i].classList.toggle('active',on);
+      btns[i].setAttribute('aria-pressed',on?'true':'false');
+    }
+  }
+  var toolBtns2=bg.querySelectorAll('[data-markup-tool]');
+  for(var ti2=0;ti2<toolBtns2.length;ti2++)(function(b){
+    b.addEventListener('click',function(){ if(!b.disabled)selectTool(b.getAttribute('data-markup-tool')); });
+  })(toolBtns2[ti2]);
+  var swBtns=bg.querySelectorAll('[data-markup-color]');
+  for(var si=0;si<swBtns.length;si++)(function(b){
+    b.addEventListener('click',function(){ selectColor(b.getAttribute('data-markup-color')); });
+  })(swBtns[si]);
+  selectTool('pen'); selectColor(S.color);
+  /* Blank paper: backing store scales with devicePixelRatio (capped)
+     so strokes stay crisp on retina phones; pointer positions are
+     mapped through the element rect, so display size never matters. */
+  if(!file){
+    var dpr=1;
+    try{ dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1)); }catch(e){}
+    var bw=Math.round(Math.min(1600,Math.max(900,600*dpr)));
+    sizeCanvases(bw,Math.round(bw*0.75));
+    if(S.pctx){ S.pctx.fillStyle='#ffffff'; S.pctx.fillRect(0,0,S.w,S.h); }
+    redrawAll();
+  }else{
+    sizeCanvases(1200,900);
+    if(S.pctx){ S.pctx.fillStyle='#ffffff'; S.pctx.fillRect(0,0,S.w,S.h); }
+    redrawAll();
+    var url='';
+    try{ url=URL.createObjectURL(file); }catch(e){}
+    if(typeof Image==='undefined'||!url){
+      showToast(L('markupFailed')); closeMarkupEditor(true); return false;
+    }
+    var img=new Image();
+    img.onload=function(){
+      if(markupState!==S)return;
+      var fit=markupFitSize(img.naturalWidth||img.width,img.naturalHeight||img.height,1600);
+      sizeCanvases(fit.w,fit.h);
+      if(S.pctx){
+        S.pctx.fillStyle='#ffffff'; S.pctx.fillRect(0,0,S.w,S.h);
+        try{ S.pctx.drawImage(img,0,0,S.w,S.h); }catch(e){}
+      }
+      try{ URL.revokeObjectURL(url); }catch(e){}
+      S.loaded=true; S.ops=[]; S.active=null;
+      redrawAll(); updateButtons();
+    };
+    img.onerror=function(){
+      try{ URL.revokeObjectURL(url); }catch(e){}
+      if(markupState!==S)return;
+      showToast(L('markupFailed')); closeMarkupEditor(true);
+    };
+    img.src=url;
+  }
+  updateButtons();
+  function displayScale(){
+    var rect=null;
+    try{ rect=overlay.getBoundingClientRect?overlay.getBoundingClientRect():null; }catch(e){}
+    var dw=(rect&&rect.width)||overlay.clientWidth||S.w;
+    return S.w/Math.max(1,dw);
+  }
+  function widthPx(){
+    var v=parseInt(($('markupSize')||{}).value,10)||6;
+    return Math.max(1,Math.min(90,v*displayScale()));
+  }
+  function posOf(e){
+    var rect=null;
+    try{ rect=overlay.getBoundingClientRect?overlay.getBoundingClientRect():null; }catch(err){}
+    var x,y;
+    if(rect&&rect.width&&typeof e.clientX==='number'){
+      x=(e.clientX-rect.left)*S.w/rect.width;
+      y=(e.clientY-rect.top)*S.h/Math.max(1,rect.height);
+    }else{
+      x=(e.offsetX||0)*S.w/Math.max(1,overlay.clientWidth||S.w);
+      y=(e.offsetY||0)*S.h/Math.max(1,overlay.clientHeight||S.h);
+    }
+    return [Math.max(0,Math.min(S.w,x)),Math.max(0,Math.min(S.h,y))];
+  }
+  function segment(op,a,b){
+    if(op.type==='pixelate'){
+      var dist=Math.hypot(b[0]-a[0],b[1]-a[1]), step=Math.max(6,op.radius/2);
+      var n=Math.max(1,Math.floor(dist/step));
+      for(var i=1;i<=n;i++){
+        var p=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];
+        op.points.push(p); applyPixelatePoint(S.bctx,p[0],p[1],op.radius);
+      }
+    }else{
+      op.points.push(b);
+      drawStroke(S.octx,{type:op.type,points:[a,b],color:op.color,width:op.width});
+    }
+  }
+  overlay.addEventListener('pointerdown',function(e){
+    if(!S.loaded||S.sending||S.active)return;   /* one finger/stroke at a time */
+    if(e.preventDefault)e.preventDefault();
+    try{ if(overlay.setPointerCapture&&e.pointerId!==undefined)overlay.setPointerCapture(e.pointerId); }catch(err){}
+    var p=posOf(e), w=widthPx();
+    if(S.tool==='text'){
+      var label=(($('markupTextInput')||{}).value||'').trim().slice(0,80);
+      if(!label){
+        showToast(L('markupTextFirst'));
+        var ti=$('markupTextInput'); if(ti){ try{ ti.focus(); }catch(err){} }
+        return;
+      }
+      S.ops.push({type:'text',x:p[0],y:p[1],text:label,color:S.color,
+        size:Math.max(20,Math.min(130,w*5))});
+      S.cleared=null; redrawOverlay(); updateButtons();
+      return;
+    }
+    if(S.tool==='arrow'){
+      S.active={type:'arrow',x1:p[0],y1:p[1],x2:p[0],y2:p[1],color:S.color,width:w};
+      return;
+    }
+    var op={type:(S.tool==='blur')?'pixelate':S.tool,points:[p],color:S.color,width:w,
+      radius:Math.max(20,Math.min(150,w*4.5))};
+    if(S.tool==='eraser')op.width=Math.max(w*2.2,18*displayScale());
+    S.active=op;
+    if(op.type==='pixelate')applyPixelatePoint(S.bctx,p[0],p[1],op.radius);
+    else drawStroke(S.octx,op);
+  });
+  overlay.addEventListener('pointermove',function(e){
+    if(!S.active)return;
+    if(e.preventDefault)e.preventDefault();
+    var p=posOf(e), op=S.active;
+    if(op.type==='arrow'){
+      op.x2=p[0]; op.y2=p[1];
+      redrawOverlay(); drawArrow(S.octx,op);
+      return;
+    }
+    var last=op.points[op.points.length-1];
+    if(Math.hypot(p[0]-last[0],p[1]-last[1])<1.5)return;
+    segment(op,last,p);
+  });
+  function endStroke(){
+    if(!S.active)return;
+    var op=S.active; S.active=null;
+    if(op.type==='arrow'&&Math.hypot(op.x2-op.x1,op.y2-op.y1)<10){ redrawOverlay(); return; }
+    S.ops.push(op); S.cleared=null; updateButtons();
+  }
+  overlay.addEventListener('pointerup',endStroke);
+  overlay.addEventListener('pointercancel',endStroke);
+  bg.querySelector('[data-markup-undo]').addEventListener('click',function(){
+    if(S.ops.length)S.ops.pop();
+    else if(S.cleared){ S.ops=S.cleared; S.cleared=null; }
+    else return;
+    redrawAll(); updateButtons();
+  });
+  bg.querySelector('[data-markup-clear]').addEventListener('click',function(){
+    if(!S.ops.length)return;
+    S.cleared=S.ops; S.ops=[];
+    redrawAll(); updateButtons();
+  });
+  bg.querySelector('[data-markup-cancel]').addEventListener('click',function(){ closeMarkupEditor(true); });
+  bg.addEventListener('click',function(e){ if(e.target===bg)closeMarkupEditor(true); });
+  bg.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&e.target&&e.target.id==='markupCaption'){ e.preventDefault(); sendMarkup(); }
+    else if((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='z'){
+      e.preventDefault();
+      var u=bg.querySelector('[data-markup-undo]'); if(u&&!u.disabled)u.click();
+    }
+  });
+  async function sendMarkup(){
+    if(!S.loaded||S.sending||markupState!==S)return;
+    S.sending=true;
+    var sendBtn=bg.querySelector('[data-markup-send]');
+    if(sendBtn){ sendBtn.disabled=true; sendBtn.textContent=L('markupSending'); }
+    try{
+      var out=document.createElement('canvas'); out.width=S.w; out.height=S.h;
+      var octx2=ctxOf(out);
+      if(!octx2)throw new Error('no canvas');
+      octx2.fillStyle='#ffffff'; octx2.fillRect(0,0,S.w,S.h);
+      octx2.drawImage(base,0,0);
+      octx2.drawImage(overlay,0,0);
+      var blob=await markupCanvasBlob(out,'image/jpeg',0.92);
+      if(!blob)throw new Error('export failed');
+      var name='drawing.jpg';
+      if(file){
+        var stem=String(file.name||'photo').replace(/\.[A-Za-z0-9]{1,8}$/,'').replace(/[^\w\- ]+/g,'').trim().slice(0,60)||'photo';
+        name=stem+'-markup.jpg';
+      }
+      var outFile=blob;
+      try{ if(typeof File!=='undefined')outFile=new File([blob],name,{type:'image/jpeg'}); }catch(e){ outFile=blob; }
+      if(outFile===blob){ try{ outFile.name=name; }catch(e){} }
+      var cap=(($('markupCaption')||{}).value||'').trim();
+      var vo=S.vo, fromPreview=S.fromPreview;
+      closeMarkupEditor(false);
+      sendAttachFile(outFile,vo,false,cap);
+      if(fromPreview){
+        var next=attachPreviewQueue.shift();
+        if(next)showAttachPreview(next.file,next.vo,next.doc);
+      }
+    }catch(e){
+      S.sending=false;
+      if(sendBtn){ sendBtn.disabled=false; sendBtn.textContent=L('send'); }
+      showToast(L('markupExportFailed'));
+    }
+  }
+  S._send=sendMarkup;
+  bg.querySelector('[data-markup-send]').addEventListener('click',sendMarkup);
+  /* Focus the pen tool, not a text field: opening the editor must
+     not pop the mobile keyboard over the canvas. */
+  setTimeout(function(){
+    if(markupState!==S)return;
+    var pen=bg.querySelector('[data-markup-tool="pen"]');
+    if(pen){ try{ pen.focus(); }catch(e){} }
+  },0);
+  return true;
+}
 async function sendPhotoFile(file, vo, caption){
   var fit=await compressImageToFit(file);
   if(fit){ sendMessage({type:'image', data:fit.data, text:caption||'', fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'', viewOnce:vo||undefined, imgW:fit.w||undefined, imgH:fit.h||undefined}); return; }
@@ -24984,11 +25951,20 @@ function installBannerDismissed(){
 function hdrMenuOpen(){ var m=$('hdrMenu'); return !!(m && m.classList.contains('open')); }
 function searchBarOpen(){ var b=$('searchBar'); return !!(b && b.classList.contains('open')); }
 function maybeShowInstallBanner(){
-  try{ if(localStorage.getItem('gc_has_sent')!=='1' && !hasAdoptedName()) return; }catch(e){}
+  /* No sent-a-message / adopted-name gate: a fresh homepage visitor is
+     exactly who the install card is for. The only gates left are
+     installed/standalone, the 7-day dismiss snooze, this visit's
+     Install tap, and not covering a menu/search/modal/Settings. */
   var b = $('installBanner'); if(!b) return;
   if(!installBannerReady) return;
   if(isAppInstalled() || installBannerSessionHidden || installBannerDismissed()) return;
   if(hdrMenuOpen() || searchBarOpen()) return;   /* never cover the menu or the search bar */
+  try{
+    var openModal=document.querySelector ? document.querySelector('.modal-bg.open') : null;
+    if(openModal) return;
+    var sv=$('settingsView'); if(sv && sv.classList.contains('open')) return;
+    var np=$('notifPrompt'); if(np && np.classList.contains('show')) return;   /* one slim banner at a time */
+  }catch(e){}
   positionInstallBanner();
   b.classList.add('show');
 }
@@ -25002,7 +25978,10 @@ function positionInstallBanner(){
      grows when a group status is set, so measure it when possible and
      fall back to the CSS value (68px + safe-area) otherwise. */
   try{
-    var h = document.querySelector('header');
+    /* On the home view measure the home header, in a chat the chat
+       header — either way the card sits just below it, never over
+       the composer or the home ＋ menu. */
+    var h = (typeof currentView!=='undefined' && currentView==='home') ? $('homeTop') : document.querySelector('header');
     if(h && h.offsetHeight && h.offsetHeight > 0) setDocVar('--banner-top', (h.offsetHeight + 8) + 'px');
   }catch(e){}
 }
@@ -25011,14 +25990,11 @@ $('installBanner').addEventListener('click', function(){
   hideInstallBanner();
   runInstallFlow();
 });
-$('installBanner').addEventListener('keydown', function(e){
-  if(!e) return;
-  if(e.key === 'Enter' || e.key === ' '){
-    if(e.preventDefault) e.preventDefault();
-    installBannerSessionHidden = true;
-    hideInstallBanner();
-    runInstallFlow();
-  }
+$('installBannerBtn').addEventListener('click', function(e){
+  if(e && e.stopPropagation) e.stopPropagation();
+  installBannerSessionHidden = true;
+  hideInstallBanner();
+  runInstallFlow();
 });
 $('installBannerClose').addEventListener('click', function(e){
   if(e && e.stopPropagation) e.stopPropagation();
@@ -25133,17 +26109,48 @@ function scheduleFitToVisibleViewport(){
 })();
 
 /* ---------------- my display name (never blocks chatting) ---------------- */
+/* Profile save state: Save (inline + sticky footer) is enabled only
+   when the draft is changed and valid (1–30 chars) — or when a
+   taken-name rename is waiting for its confirming second tap, or
+   (footer only) the UPI field changed. An empty draft NEVER
+   silently randomizes here: it shows a plain validation note and
+   the stored name is untouched. */
+var myNameTakenConfirm=false;
+function myNameDraft(){ var el=$('myNameInput'); return el ? String(el.value||'').trim().slice(0,30) : ''; }
+function myUpiChanged(){ var el=$('myUpiInput'); return !!(el && String(el.value||'').trim()!==myUpiId()); }
+function syncMyNameSave(){
+  var draft=myNameDraft();
+  var valid=draft.length>=1 && draft.length<=30;
+  var changed=draft!==String((typeof myName==='string'?myName:'')||'').trim();
+  var nameReady=valid && (changed || myNameTakenConfirm);
+  var inline=$('myNameInlineSaveBtn'); if(inline) inline.disabled=!nameReady;
+  var foot=$('myNameSaveBtn');
+  if(foot) foot.disabled=!(nameReady || (myUpiChanged() && (valid || !draft)));
+  var inp=$('myNameInput');
+  if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', (!valid && draft!=='' ) ? 'true' : 'false');
+  return {draft:draft, valid:valid, changed:changed};
+}
+function myNameShowError(msg){
+  var err=$('myNameError');
+  if(err){ err.textContent=msg||''; err.style.display=msg?'block':'none'; }
+  var inp=$('myNameInput');
+  if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', msg?'true':'false');
+}
 function openMyName(){
   /* No closeMeta() first: the name editor pushes on top of whatever
      opened it (Group info, the header menu, home), so Back returns
      to that screen instead of the room. */
   if(!navRendering) navGo(navRouteFor('myname'));
+  myNameTakenConfirm=false; myNameShowError('');
   $('myNameNote').textContent=(typeof myName==='string' && myName)
-    ? 'Your current name is “'+myName+'” — assigned automatically, no login. Pick a new one below if you like.'
-    : 'You don’t have a username yet — pick one below. You’ll also be asked when you send your first message.';
+    ? L('myNameCurrent',{name:myName}) : L('myNameNone');
   $('myNameInput').value=myName;
   var _upi=$('myUpiInput'); if(_upi) _upi.value=myUpiId();
+  var rule=$('myNameRule'); if(rule) rule.textContent=L('nameRule');
+  var ib=$('myNameInlineSaveBtn'); if(ib) ib.textContent=L('saveBtn');
+  var fb=$('myNameSaveBtn'); if(fb) fb.textContent=L('saveName');
   renderMyProfileModal();   /* photo, code, country */
+  syncMyNameSave();
   $('myNameModalBg').classList.add('open');
   $('myNameInput').focus(); $('myNameInput').select();
 }
@@ -25154,24 +26161,70 @@ function closeMyName(){
 $('myNameBtn').addEventListener('click', openMyName);
 $('myNameCancelBtn').addEventListener('click', closeMyName);
 $('myNameRandomBtn').addEventListener('click', function(){
-  $('myNameInput').value=makeRandomName(); $('myNameInput').focus();
+  myNameTakenConfirm=false; myNameShowError('');
+  $('myNameInput').value=makeRandomName(); syncMyNameSave();
+  $('myNameInput').focus(); $('myNameInput').select();
 });
-function saveMyName(){
-  var _upiEl=$('myUpiInput');
-  if(_upiEl && !setMyUpiId(_upiEl.value)){ $('myNameNote').textContent=L('upiInvalid'); _upiEl.focus(); return; }
-  var res=setMyName($('myNameInput').value);
+function saveMyName(opts){
+  opts=opts||{};
+  var st=syncMyNameSave();
+  /* Empty name in profile edit: validation, never a random name.
+     (Footer-only exception: a still-nameless user saving just a
+     UPI change — nothing is renamed.) */
+  if(!st.valid){
+    if(!opts.nameOnly && !st.draft && !(typeof myName==='string' && myName.trim()) && myUpiChanged()){
+      var _u0=$('myUpiInput');
+      if(_u0 && !setMyUpiId(_u0.value)){ myNameShowError(L('upiInvalid')); _u0.focus(); return false; }
+      showToast(L('profileSaved')); closeMyName(); return true;
+    }
+    myNameShowError(L('nameNeeded'));
+    var inp=$('myNameInput'); if(inp) inp.focus();
+    return false;
+  }
+  if(!opts.nameOnly){
+    var _upiEl=$('myUpiInput');
+    if(_upiEl && !setMyUpiId(_upiEl.value)){ myNameShowError(L('upiInvalid')); _upiEl.focus(); return false; }
+  }
+  myNameShowError('');
+  /* Confirming tap after a taken-name rename, or a UPI-only save:
+     the name is already stored — just finish. */
+  if(!st.changed){
+    myNameTakenConfirm=false;
+    renderHeader(); renderHomeHeader();
+    try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
+    showToast(L('nameSaved',{name:myName}));
+    closeMyName(); return true;
+  }
+  var res=setMyName(st.draft);   /* persists + presence/profile/directory */
   if(res.wasTaken){
     /* Tell the user the name they actually ended up with — do not
-       silently rename them, and do not close the dialog on them. */
-    $('myNameNote').textContent='“'+res.wanted+'” was already taken by someone in the room, so you are now “'+res.name+'”. Tap Save again to keep it, or pick another.';
-    $('myNameInput').value=res.name; $('myNameInput').focus();
-    return;
+       silently rename them, and do not close the dialog on them.
+       Save stays enabled for the confirming tap. */
+    myNameTakenConfirm=true;
+    $('myNameNote').textContent=L('usernameTakenNote',{wanted:res.wanted, name:res.name});
+    $('myNameInput').value=res.name; syncMyNameSave(); $('myNameInput').focus();
+    renderHeader(); renderHomeHeader();
+    return false;
   }
-  $('myNameNote').textContent='You are now “'+res.name+'”.';
-  renderHeader(); renderHomeHeader(); closeMyName();
+  myNameTakenConfirm=false;
+  $('myNameNote').textContent=L('nameSaved',{name:res.name});
+  renderHeader(); renderHomeHeader();
+  try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
+  showToast(L('nameSaved',{name:res.name}));
+  closeMyName(); return true;
 }
-$('myNameSaveBtn').addEventListener('click', saveMyName);
-$('myNameInput').addEventListener('keydown', function(e){ if(e.key==='Enter') saveMyName(); });
+$('myNameSaveBtn').addEventListener('click', function(){ saveMyName(); });
+$('myNameInlineSaveBtn').addEventListener('click', function(){ saveMyName({nameOnly:true}); });
+$('myNameInput').addEventListener('input', function(){
+  if(myNameDraft()!==String(myName||'').trim()) myNameTakenConfirm=false;
+  if(myNameDraft()) myNameShowError('');
+  syncMyNameSave();
+});
+$('myNameInput').addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); saveMyName(); } });
+(function(){ var u=$('myUpiInput'); if(!u) return;
+  u.addEventListener('input', syncMyNameSave);
+  u.addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); saveMyName(); } });
+})();
 
 /* ---------------- Settings screen (WhatsApp-style, personal only) ----------------
    TRACK D (3 Dec 2026): the home header is the user's own profile
@@ -26353,7 +27406,7 @@ function replySnippet(m){
   if(m.type==='audio') return L('voiceNote');
   if(m.type==='sticker'){ var st2=stickerById(m.stickerId); return st2 ? L('stickerLabel',{name:st2.name}) : L('sticker'); }
   if(m.type==='file'||m.type==='file-offer') return m.fileName||L('file');
-  if(m.type==='location') return L('location');
+  if(m.type==='location') return m.liveUntil?L('liveLocation'):L('location');
   return String(m.text||'').replace(/\s+/g,' ').slice(0,120);
 }
 function quoteHtml(rt){
@@ -27694,6 +28747,7 @@ $('attachViewOnceBtn').addEventListener('click', function(){
   closeAttachMenu(); viewOnceNext=true; $('fileInput').click();
 });
 $('attachPollBtn').addEventListener('click', function(){ openPollModal(); });
+$('attachDrawBtn').addEventListener('click', function(){ closeAttachMenu(); openMarkupEditor({}); });
 
 /* ---------------- Shared checklists (improvement round 3c) ----------------
    A checklist is a normal message (type 'checklist', title + initial
@@ -30088,7 +31142,7 @@ function searchTextOf(m){
   if(m.text) parts.push(m.text);
   if(m.transcript && !m.viewOnce) parts.push(m.transcript);
   if(m.fileName) parts.push(m.fileName);
-  if(m.type==='location' && typeof m.lat==='number' && typeof m.lng==='number') parts.push('location '+m.lat+' '+m.lng);
+  if(m.type==='location' && typeof m.lat==='number' && typeof m.lng==='number') parts.push((m.liveUntil?'live location ':'location ')+m.lat+' '+m.lng);
   if(m.type==='sticker'){ var st=stickerById(m.stickerId); if(st) parts.push('sticker '+st.name); }
   return parts.join(' ');
 }
@@ -30223,9 +31277,15 @@ function stampExpiry(m){
      30 days: msgExpiresAt falls back to sentAt + 30 days for any
      message without the field. */
   if(!m || m.type==='notice' || m.type==='group-note' || m.viewOnce) return;   /* the shared note stays until edited/cleared, like group info */
+  if(m.type==='location-update'){ m.expiresAt=(typeof m.liveUntil==='number'&&isFinite(m.liveUntil)?m.liveUntil:(m.ts||Date.now()))+300000; return; }
   var ttl=MSG_TTL;
   if(disappearMs>0 && disappearMs<ttl) ttl=disappearMs;
   m.expiresAt=(m.ts||Date.now())+ttl;
+  /* A self-destruct timer only ever makes expiry sooner. */
+  if(m.type==='text' && [10,60,3600].indexOf(m.destructSec)>=0){
+    m.destructAt=(m.ts||Date.now())+m.destructSec*1000;
+    if(m.destructAt<m.expiresAt) m.expiresAt=m.destructAt;
+  }
 }
 function msgExpiresAt(m){
   /* When a message expires, in ms. A message stamped by this build
@@ -30234,12 +31294,15 @@ function msgExpiresAt(m){
      under the same rule. Notices never expire (they are not content);
      a message with no usable timestamp cannot be judged. */
   if(!m || m.type==='notice' || m.type==='group-note') return null;
-  if(typeof m.expiresAt==='number' && isFinite(m.expiresAt)) return m.expiresAt;
-  var t=usableTs(m);
-  return (t!==null) ? t+MSG_TTL : null;
+  var exp=(typeof m.expiresAt==='number' && isFinite(m.expiresAt)) ? m.expiresAt : null;
+  if(exp===null){ var t=usableTs(m); exp=(t!==null) ? t+MSG_TTL : null; }
+  if(typeof m.destructAt==='number' && isFinite(m.destructAt)) exp=(exp===null)?m.destructAt:Math.min(exp,m.destructAt);
+  return exp;
 }
 function isExpired(m, now){
   if(!m) return false;
+  /* Self-destruct beats Keep: the sender's timer is the promise. */
+  if(typeof m.destructAt==='number' && isFinite(m.destructAt) && (now||Date.now())>=m.destructAt) return true;
   if(kept[m.id]) return false;   /* a kept message never disappears */
   var exp=msgExpiresAt(m);
   if(exp===null) return false;
