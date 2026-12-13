@@ -172,6 +172,44 @@ answers `503 usernames_unavailable` and `/health` reports
    sees it as `taken`, change it and confirm the old name
    checks as `held`, and look the new name up.
 
+### Security update (track B, 13 Dec 2026)
+
+Order is flexible — `message_tombstones` is feature-detected
+(before its import, delete-for-everyone behaves as before).
+Cleanest order:
+
+1. phpMyAdmin > Import `schema-security.sql` (idempotent).
+2. Upload `api.php`, `lib.php`, `unfurl.php`, `webpush.php`,
+   `.htaccess` to `public_html/api/` and `go.php` to
+   `public_html/`. **Do not touch `config.php`.** (If
+   `gen-vapid.php` is still on the server, delete it; the new
+   copy is CLI-only as a second layer.)
+3. Verify: `GET /api/health` ok with `sigVerify:true`;
+   send a message (server leg confirms); delete a message
+   for everyone and confirm it stays gone; claim/check a
+   username; unfurl a link.
+
+What changed: publish signature verification fails **closed**
+(503 when schnorr.php/GMP/bcmath is missing — the client
+falls back to the relay transports); already-expired
+envelopes are refused (no store, no push); admin-deleted
+messages are tombstoned against envelope replay (410);
+creator-admin is seeded only by a room's first-ever server
+message and the last admin cannot be removed; rate limits
+are one atomic upsert (parallel bursts cannot race past
+them) and IPv6 is limited per /64; CORS trusts only
+`https://x-group.is-a.dev` (the retired global-chat
+subdomain was dropped); account tokens are no longer
+accepted in a URL; login timing no longer reveals whether
+an account exists and guessing is bounded per account;
+unfurl refuses this API site / `*.hostingersite.com`,
+https→http downgrades and more credential query keys, and
+never persists a URL query string; errors never leak
+internals. No client change is required; an old client
+against this server keeps working (username proofs already
+carried the now-required `c=username` tag and fresh
+`created_at`).
+
 ## Endpoints
 
 | Method | Path | What it does |
@@ -588,7 +626,10 @@ server is already seeded and must NOT be re-seeded.
 | GET /groups/meta, /groups/logo | 300/min/IP |
 | POST /push/subscribe | 30/min/IP, 30/min/endpoint |
 | POST /unfurl | 30/min/IP |
-| POST /codes, auth | 10/min/IP each (separate keys) |
+| POST /codes, auth | 10/min/IP each (separate keys); login also 30/10min/account |
+| DELETE /messages | 60/min/IP |
+| POST /rooms/admins | 30/min/IP |
+| GET /auth/me | 120/min/IP |
 | POST/DELETE /directory | 10/min/IP (shared write key) |
 | GET /directory | 60/min/IP |
 | GET /usernames/check | 300/min/IP |
@@ -631,11 +672,23 @@ longer exhaust the code/auth budgets from the same address
   frees itself after 7 days with no cleanup job.
 - Storage: 30-day expiry + per-room trim above 200,000
   envelopes (oldest shed, ≤10,000/room/cron run).
-- CORS allows only `https://x-group.is-a.dev` and
-  `https://x-group.is-a.dev` (the latter kept harmlessly;
-  the app domain is x-group.is-a.dev, final).
+- CORS allows only `https://x-group.is-a.dev` (final).
 - Metadata (room, sender pubkey, timing, sizes) is visible
   to the server, as to any relay.
+- Residual (needs a client contract change to close, not
+  done in track B): read polling and push subscription are
+  unauthenticated — anyone who knows a room id can poll its
+  envelopes (E2EE ciphertext for DMs/v2; the room id is the
+  capability for groups) and can claim a `pub` for view-once
+  delivery or a push subscription, so view-once/push
+  targeting is best-effort against a deliberate attacker who
+  knows the ids. A signed read/subscribe proof would close
+  this. Likewise a directory code can be squatted by whoever
+  publishes it first (codes are predictable from the public
+  permutation); binding code allocation to a signed pubkey
+  reservation would close that. Proof replay inside the
+  5–10 minute freshness windows can restore the signer's
+  own previous state, never move anything to another key.
 
 ## Files
 
@@ -660,6 +713,8 @@ longer exhaust the code/auth budgets from the same address
   feature-detected, deploy order flexible).
 - `schema-usernames.sql` — unique usernames (idempotent;
   feature-detected, deploy order flexible).
+- `schema-security.sql` — message tombstones (idempotent;
+  feature-detected, deploy order flexible).
 - `config.php.example` — copy to `config.php` on the server.
 - `gen-vapid.php` — one-off keypair generator; delete after use.
 - `.htaccess` — routes /api/* to api.php; blocks internals.
@@ -678,7 +733,10 @@ longer exhaust the code/auth budgets from the same address
   change/release/lookup/mine wiring, proof binding and auth
   failures, atomic claim/change SQL + unique keys, 7-day
   hold, rate limits, schema, and real signed username proof
-  shapes).
+  shapes) and of the security track B round (sv13:
+  fail-closed publish, tombstones, atomic rate limits,
+  CORS/token/login hardening, unfurl self-fetch and
+  downgrade guards, CLI-only gen-vapid, .htaccess deny).
 - No PHP binary on the build machine for this round: PHP was
   reviewed carefully and the Schnorr math validated via a
   Python port against nostr-tools-signed events. On the
