@@ -15,36 +15,81 @@
  *  - The cron secret is compared with hash_equals().
  *  - Envelope contents are NEVER logged (only metadata: room,
  *    sender pubkey, sizes, ids).
- *  - JSON in, JSON out. CORS allows the two app origins only.
+ *  - JSON in, JSON out. CORS allows the app origin only.
+ *  - Security audit track B (13 Dec 2026): errors never leak
+ *    internals (display_errors off + a generic exception
+ *    handler), rate limits are one atomic upsert (no parallel
+ *    race past the limit), tokens are header/body only (never
+ *    in a URL, where they would land in logs and history).
  */
+
+/* Never render PHP errors/warnings to a client: they leak file
+   paths and SQL. Log them instead. An uncaught exception (e.g.
+   a PDO failure on a path without its own try/catch) answers a
+   generic 500 — for go.php (HTML) a plain line, for the API
+   the usual JSON error shape. */
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+set_exception_handler(function ($e) {
+    error_log('x-group api: uncaught ' . get_class($e) . ': ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store');
+        $script = isset($_SERVER['SCRIPT_FILENAME']) ? basename((string)$_SERVER['SCRIPT_FILENAME']) : '';
+        if ($script === 'go.php') {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'temporarily unavailable';
+        } else {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('ok' => false, 'error' => 'server_error', 'message' => 'internal error'));
+        }
+    }
+});
 
 function xg_config() {
     static $cfg = null;
     if ($cfg !== null) return $cfg;
     $file = __DIR__ . '/config.php';
     if (!is_file($file)) {
-        xg_error(500, 'server_misconfigured', 'config.php is missing (copy config.php.example to config.php on the server)');
+        xg_error(500, 'server_misconfigured', 'server is not configured');
     }
     $cfg = require $file;
-    if (!is_array($cfg)) xg_error(500, 'server_misconfigured', 'config.php must return an array');
+    if (!is_array($cfg)) xg_error(500, 'server_misconfigured', 'server is not configured');
     return $cfg;
 }
 
-function xg_db() {
+/* Connect, or return null (never exits). go.php uses this so a
+   database outage still redirects the visitor to the app with
+   default preview tags instead of a JSON 500. The handle is
+   cached and shared with xg_db(). */
+function xg_db_try() {
     static $pdo = null;
-    if ($pdo !== null) return $pdo;
-    $c = xg_config();
-    $dsn = 'mysql:host=' . $c['db_host'] . ';dbname=' . $c['db_name'] . ';charset=utf8mb4';
+    static $tried = false;
+    if ($tried) return $pdo;
+    $tried = true;
     try {
+        $file = __DIR__ . '/config.php';
+        if (!is_file($file)) return null;
+        $c = require $file;
+        if (!is_array($c) || !isset($c['db_host'], $c['db_name'], $c['db_user'], $c['db_pass'])) return null;
+        $dsn = 'mysql:host=' . $c['db_host'] . ';dbname=' . $c['db_name'] . ';charset=utf8mb4';
         $pdo = new PDO($dsn, $c['db_user'], $c['db_pass'], array(
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => 5,
         ));
-    } catch (PDOException $e) {
+    } catch (Throwable $e) {
         error_log('x-group api: db connect failed: ' . $e->getMessage());
-        xg_error(500, 'db_unavailable', 'database unavailable');
+        $pdo = null;
     }
+    return $pdo;
+}
+
+function xg_db() {
+    $pdo = xg_db_try();
+    if ($pdo === null) xg_error(500, 'db_unavailable', 'database unavailable');
     return $pdo;
 }
 
@@ -52,6 +97,9 @@ function xg_json($data, $status = 200) {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: no-referrer');
+    header("Content-Security-Policy: default-src 'none'; sandbox");
     echo json_encode($data, JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -64,7 +112,12 @@ function xg_error($status, $code, $msg) {
    same-project backend, not a public API — a browser from any
    other origin gets no CORS headers and the preflight fails. */
 function xg_cors() {
-    $allowed = array('https://global-chat.is-a.dev', 'https://x-group.is-a.dev');
+    /* ONLY the permanent app origin. The retired
+       global-chat.is-a.dev registration was deleted, so that
+       subdomain could one day be re-registered by someone else;
+       it must not stay CORS-trusted. */
+    $allowed = array('https://x-group.is-a.dev');
+    header('Vary: Origin');
     $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
     if (in_array($origin, $allowed, true)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -81,6 +134,10 @@ function xg_cors() {
 /* Decode a JSON request body. Returns [] for an empty body.
    Enforces a 256 KB cap so a flood cannot fill memory. */
 function xg_input() {
+    /* Reject on the declared length BEFORE reading the body
+       into memory (a chunked body is still capped below). */
+    $declared = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
+    if ($declared > 256 * 1024) xg_error(413, 'too_large', 'request body too large');
     $raw = file_get_contents('php://input');
     if ($raw === false || $raw === '') return array();
     if (strlen($raw) > 256 * 1024) xg_error(413, 'too_large', 'request body too large');
@@ -150,11 +207,21 @@ function xg_validate_event($ev) {
     if ($created < $now - 35 * 86400 || $created > $now + 600) return 'event created_at is outside the accepted window';
     if (!is_array($ev['tags'] ?? null)) return 'event tags must be an array';
     if (count($ev['tags']) > 32) return 'event has too many tags';
-    $g = null; $c = null;
+    $g = null; $c = null; $seen = array();
     foreach ($ev['tags'] as $t) {
         if (!is_array($t) || count($t) < 1 || count($t) > 8) return 'event tag is malformed';
         foreach ($t as $part) {
             if (!is_string($part) || strlen($part) > 512) return 'event tag is malformed';
+        }
+        if (!isset($t[0])) return 'event tag is malformed';
+        /* Exactly one g / c / expiration tag: with duplicates,
+           different readers (first-wins here, last-wins in a
+           client) could disagree about the room, channel or
+           expiry of the same signed event — a cross-room /
+           expiry confusion vector. */
+        if (in_array($t[0], array('g', 'c', 'expiration'), true)) {
+            if (isset($seen[$t[0]])) return 'event has duplicate ' . $t[0] . ' tags';
+            $seen[$t[0]] = true;
         }
         if ($t[0] === 'g' && isset($t[1])) $g = $t[1];
         if ($t[0] === 'c' && isset($t[1])) $c = $t[1];
@@ -227,38 +294,63 @@ function xg_rate_limit($key, $limit, $windowSec) {
     $now = time();
     $windowStart = $now - ($now % $windowSec);
     try {
-        $pdo->beginTransaction();
-        $st = $pdo->prepare('SELECT cnt FROM rate_limits WHERE k = ? AND window_start = ? FOR UPDATE');
+        /* ONE atomic upsert (audit track B): the old
+           SELECT ... FOR UPDATE + INSERT had no row to lock on
+           first use, so parallel requests raced the insert,
+           the losers threw, and the fail-open catch let them
+           all through — the limit could be burst past. The
+           upsert serialises on the primary key; the count is
+           then read back on this connection. Counts keep
+           rising past the limit inside the window, which is
+           fine: the next window starts fresh. */
+        $st = $pdo->prepare('INSERT INTO rate_limits (k, window_start, cnt) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE cnt = cnt + 1');
+        $st->execute(array($key, $windowStart));
+        $st = $pdo->prepare('SELECT cnt FROM rate_limits WHERE k = ? AND window_start = ?');
         $st->execute(array($key, $windowStart));
         $row = $st->fetch();
-        if ($row) {
-            $cnt = (int)$row['cnt'];
-            if ($cnt >= $limit) { $pdo->rollBack(); return false; }
-            $st = $pdo->prepare('UPDATE rate_limits SET cnt = cnt + 1 WHERE k = ? AND window_start = ?');
-            $st->execute(array($key, $windowStart));
-        } else {
-            $st = $pdo->prepare('INSERT INTO rate_limits (k, window_start, cnt) VALUES (?, ?, 1)');
-            $st->execute(array($key, $windowStart));
-            /* Prune old windows so the table never grows. */
-            $st = $pdo->prepare('DELETE FROM rate_limits WHERE window_start < ?');
-            $st->execute(array($windowStart - $windowSec));
+        $cnt = $row ? (int)$row['cnt'] : 1;
+        if ($cnt === 1) {
+            /* Prune this key's old windows (the cron prunes
+               globally) so the table never grows. */
+            $st = $pdo->prepare('DELETE FROM rate_limits WHERE k = ? AND window_start < ?');
+            $st->execute(array($key, $windowStart - $windowSec));
         }
-        $pdo->commit();
-        return true;
+        return $cnt <= $limit;
     } catch (Exception $e) {
-        try { if ($pdo->inTransaction()) $pdo->rollBack(); } catch (Exception $e2) {}
-        /* A rate-limit failure must never block the API itself. */
+        /* A rate-limit failure must never block the API itself
+           (e.g. table not imported yet on a partial deploy).
+           With the atomic upsert this path is a genuine DB
+           failure, in which case the endpoint's own queries
+           fail too — except unfurl, which is separately
+           SSRF-guarded. */
         return true;
     }
 }
-
 function xg_client_ip() {
     $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    return is_string($ip) ? substr($ip, 0, 64) : 'unknown';
+    if (!is_string($ip) || $ip === '') return 'unknown';
+    /* IPv6: rate-limit the /64, not the single address — a
+       host typically owns the whole /64 and could otherwise
+       rotate addresses to mint a fresh budget per request.
+       REMOTE_ADDR only: forwarding headers are attacker-
+       controlled and are never trusted here. (If the host
+       ever puts a proxy in front, every visitor would share
+       one budget — verify REMOTE_ADDR is the real client.) */
+    if (strpos($ip, ':') !== false) {
+        $bin = @inet_pton($ip);
+        if ($bin !== false && strlen($bin) === 16) {
+            $masked = substr($bin, 0, 8) . str_repeat("\x00", 8);
+            $net = defined('AF_INET6') ? @inet_ntop(AF_INET6, $masked) : false;
+            if (is_string($net) && $net !== '') return $net . '/64';
+        }
+    }
+    return substr($ip, 0, 64);
 }
 
-/* The account token: 'Authorization: Bearer <token>', or a
-   'token' field in the JSON body, or ?token=. The token is looked
+/* The account token: 'Authorization: Bearer <token>' or a
+   'token' field in the JSON body — NEVER ?token= (URLs land
+   in server logs, browser history and Referer headers; the
+   client has always used header/body). The token is looked
    up by its SHA-256 hash and must not be expired. Returns the
    account row (id, username) or null. Transport never requires
    a token; account features do. */
@@ -267,8 +359,7 @@ function xg_token_account($body = null) {
     $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
     if (is_string($auth) && stripos($auth, 'Bearer ') === 0) $token = trim(substr($auth, 7));
     if ($token === null && is_array($body) && isset($body['token']) && is_string($body['token'])) $token = $body['token'];
-    if ($token === null && isset($_GET['token']) && is_string($_GET['token'])) $token = $_GET['token'];
-    if ($token === null || $token === '' || strlen($token) > 128) return null;
+    if ($token === null || preg_match('/^[0-9a-f]{64}$/', $token) !== 1) return null;
     $hash = hash('sha256', $token);
     $pdo = xg_db();
     $st = $pdo->prepare('SELECT a.id, a.username FROM account_tokens t JOIN accounts a ON a.id = t.account_id WHERE t.token_hash = ? AND t.expires_at > NOW() LIMIT 1');
@@ -287,6 +378,21 @@ function xg_mint_token($accountId, $deviceId, $pubkey) {
     $st = $pdo->prepare('INSERT INTO account_tokens (account_id, token_hash, device_id, pubkey, expires_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))');
     $ok = $st->execute(array($accountId, $hash, $deviceId, $pubkey));
     if (!$ok) return null;
+    /* Bound token rows per account: drop expired ones and keep
+       only the newest 20 sessions, so repeated logins cannot
+       grow the table (or leave a pile of live tokens) forever. */
+    try {
+        $st = $pdo->prepare('DELETE FROM account_tokens WHERE account_id = ? AND expires_at <= NOW()');
+        $st->execute(array($accountId));
+        $st = $pdo->prepare('SELECT id FROM account_tokens WHERE account_id = ? ORDER BY id DESC LIMIT 1000 OFFSET 20');
+        $st->execute(array($accountId));
+        $old = array();
+        foreach ($st->fetchAll() as $r) $old[] = (int)$r['id'];
+        if ($old) {
+            $st = $pdo->prepare('DELETE FROM account_tokens WHERE id IN (' . implode(',', array_fill(0, count($old), '?')) . ')');
+            $st->execute($old);
+        }
+    } catch (Exception $e) { /* pruning is best-effort */ }
     return $token;
 }
 
