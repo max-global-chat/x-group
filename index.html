@@ -610,6 +610,11 @@
     transition:opacity .25s ease, transform .25s ease, visibility .25s;
   }
   #installBanner.show{opacity:1; visibility:visible; transform:none;}
+  /* Home only (13 Dec live check): inside a chat the banner floated
+     over the topic tabs / first message. CSS belt to the JS gate in
+     maybeShowInstallBanner — even if .show lingers, it never paints
+     or takes taps outside Home. */
+  #app[data-view="chat"] #installBanner{opacity:0; visibility:hidden; transform:translateY(-10px); pointer-events:none;}
   /* On Home the banner stacks cleanly: reserve its height between the
      header and search/filters/welcome card instead of covering them. */
   #app.install-banner-shown[data-view="home"] #homeSearchWrap{margin-top:78px;}
@@ -26867,6 +26872,12 @@ function maybeShowInstallBanner(){
      Install tap, and not covering a menu/search/modal/Settings —
      and those last ones are transient: retry, never give up. */
   var b = $('installBanner'); if(!b) return false;
+  /* Home only (13 Dec live check: banner floated over topic tabs /
+     first message inside a group). Entering a chat hides it WITHOUT
+     snoozing or session-hiding — setView('home') re-evaluates on
+     return, so it re-shows if still eligible. No retry while in
+     chat: returning Home is the re-check. */
+  if(typeof currentView!=='undefined' && currentView!=='home'){ hideInstallBanner(); return false; }
   if(b.classList.contains('show')) return true;
   if(!installBannerReady){ installBannerScheduleRetry(); return false; }
   if(isAppInstalled() || installBannerSessionHidden || installBannerDismissed()) return false;
