@@ -27,6 +27,9 @@
  *  - the user directory (code -> pubkey/name/country for
  *    add-by-code), with signed-proof writes/deletes on the
  *    group-meta model (12 Dec 2026).
+ *  - unique usernames (@name -> pubkey, one per pubkey, 7-day
+ *    hold on released/changed-away names), with signed-proof
+ *    claim/change/release (13 Dec 2026; schema-usernames.sql).
  */
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/webpush.php';
@@ -35,6 +38,16 @@ require_once __DIR__ . '/webpush.php';
    reported by /health) if an upload is partial — never a fatal. */
 if (is_file(__DIR__ . '/schnorr.php')) require_once __DIR__ . '/schnorr.php';
 if (is_file(__DIR__ . '/unfurl.php')) require_once __DIR__ . '/unfurl.php';
+
+/* Unique-username constants (contract below, by the directory):
+   a released/changed-away name is held 7 days, a claim/change/
+   release proof's signed ts must be within 10 minutes, and a
+   batch availability check takes at most 20 names. Defined up
+   here because /health (which exits before the usernames block
+   runs) reports the usernames capability flag. */
+define('XG_USERNAME_HOLD_SECONDS', 7 * 86400);
+define('XG_USERNAME_PROOF_FRESH_SECONDS', 600);
+define('XG_USERNAME_BATCH_MAX', 20);
 
 xg_cors();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -69,6 +82,11 @@ if ($method === 'GET' && $seg(0) === 'health') {
         'sigVerify' => function_exists('xg_verify_nostr_event') && (extension_loaded('gmp') || extension_loaded('bcmath')),
         'unfurl' => function_exists('xg_unfurl_url') && function_exists('curl_init'),
         'gd' => function_exists('imagecreatefromstring'),
+        /* usernames needs schema-usernames.sql imported; the
+           probe is DB-safe (see xg_usernames_health_flag) so
+           /health stays a liveness check even if the DB is
+           down or config.php is absent. */
+        'usernames' => xg_usernames_health_flag(),
     ));
 }
 
@@ -1155,6 +1173,632 @@ if ($method === 'DELETE' && $seg(0) === 'directory' && $seg(1) === null) {
         xg_error(500, 'store_failed', 'could not delete the directory entry');
     }
     xg_json(array('ok' => true, 'deleted' => $deleted));
+}
+
+/* ------------------------------------------------------------------ */
+/* Usernames — one unique @name per device pubkey.
+   GET  /api/usernames/check?u=<name>
+        -> 200 {ok, username, available, reason}
+           reason: null | 'taken' | 'reserved' | 'invalid' | 'held'
+   POST /api/usernames/check {usernames:[<=20]}
+        -> 200 {ok, results:{<as sent>:{available, reason}}}
+   POST /api/usernames/claim   {username, proof}
+        -> 201 {ok, username, pubkey} (200 if already yours)
+   POST /api/usernames/change  {username:<new>, proof}
+        -> 200 {ok, username:<new>, previousUsername, heldUntil}
+   POST /api/usernames/release {username, proof}
+        -> 200 {ok, username, heldUntil}
+   GET  /api/usernames/lookup?u=<name>
+        -> 200 {ok, username, pubkey, code, name} | 404
+   GET  /api/usernames/mine?pubkey=<64hex>
+        -> 200 {ok, username:<name|null>}
+
+   Rules: 3-20 chars, lowercase a-z 0-9 . _ only, no leading/
+   trailing dot, no consecutive dots, at least one letter/digit.
+   Input is normalised (trim + lowercase) before every check, so
+   "Alice" and "alice" are the same name and only the lowercase
+   form is ever stored. Reserved names (xg_username_reserved)
+   are refused as 'reserved': the list itself, any name whose
+   separators-stripped form is on the list (x.group, x_group,
+   a_dmin), any name with a strong impersonation token as a
+   dot/underscore segment (official.team, xgroup_support), and
+   any name containing "xgroup". It is deliberately NOT a
+   substring blocklist beyond that (admin123, supportive stay
+   claimable): a username binds a name to a key, it is not a
+   trust badge, and display-name impersonation remains possible
+   exactly as before.
+
+   Ownership: the usernames table (schema-usernames.sql) holds
+   one row per name — active (pubkey = owner, held_until NULL)
+   or held (pubkey NULL, prev_pubkey = previous owner,
+   held_until = end of the 7-day hold). A released or
+   changed-away name is 'held' for everyone except its previous
+   owner, who may reclaim it during the hold; once the hold
+   expires anyone may claim it and the row is reused. One
+   ACTIVE name per pubkey is a database UNIQUE KEY on pubkey
+   (held rows are NULL there), so racing claims cannot both
+   win: the loser gets 409 'taken' (or 'already_have_username'
+   with currentUsername when the same pubkey raced itself).
+   Claim/change run in one transaction with the target and
+   own rows locked FOR UPDATE; change holds the old name and
+   activates the new one atomically, so a failed change never
+   strands the member nameless.
+
+   Write auth is the group-meta/directory model: proof is a
+   signed Nostr kind-1 event whose content is JSON binding the
+   write —
+     claim:   {"action":"username-claim","username":name,"ts":s}
+     change:  {"action":"username-change","username":old,
+               "newUsername":new,"ts":s}
+     release: {"action":"username-release","username":name,"ts":s}
+   ts is unix seconds (milliseconds tolerated) within
+   XG_USERNAME_PROOF_FRESH_SECONDS of server time; the signer
+   pubkey IS the owner (there is no pubkey body field to spoof).
+   No tags are required. Signature + recomputed id are verified
+   via schnorr.php and fail CLOSED (503 proof_unverifiable)
+   when verification is unavailable — an unverified name->key
+   binding would be an impersonation vector. Worst case for a
+   captured proof is a replay inside its 10-minute window
+   restoring the SIGNER's own previous state; it can never
+   move a name to a different key.
+
+   The table is feature-detected: before schema-usernames.sql
+   is imported, every /usernames/* endpoint answers
+   503 {ok:false,error:'usernames_unavailable'} — check never
+   answers a false green — and /health reports
+   usernames:false. Rate limits (per-endpoint keys): check
+   300/min/IP, batch check 60/min/IP, lookup/mine 120/min/IP,
+   writes 10/min/IP + 10/min/signer-pubkey. Availability is
+   public by design (that is what a check is); the limits
+   bound enumeration, they do not prevent it.                  */
+/* ------------------------------------------------------------------ */
+
+/* Normalise a candidate username: trim + lowercase. Returns
+   null for non-strings. Byte-safe: non-ASCII bytes survive
+   strtolower and then fail the format check as 'invalid'. */
+function xg_username_normalize($v) {
+    if (!is_string($v)) return null;
+    return strtolower(trim($v));
+}
+
+/* Format only (not reserved, not taken): 3-20 chars of
+   [a-z0-9._], dots only between non-dot runs (which is exactly
+   no leading/trailing/consecutive dots), at least one
+   letter or digit (so "___" and "_._" are invalid). */
+function xg_username_format_ok($u) {
+    if (!is_string($u)) return false;
+    $len = strlen($u);
+    if ($len < 3 || $len > 20) return false;
+    if (preg_match('/^[a-z0-9_]+(\.[a-z0-9_]+)*$/', $u) !== 1) return false;
+    if (preg_match('/[a-z0-9]/', $u) !== 1) return false;
+    return true;
+}
+
+/* The reserved list. Sensible, documented, impersonation- and
+   route-focused: brand/official roles, support/security
+   channels, auth/settings/profile routes, app nouns a member
+   could mistake for the app itself, and placeholder identities
+   (null/undefined/anonymous/guest/...). Country or place names
+   are NOT reserved. Names under 3 chars (dm, me, x) can never
+   pass the format check anyway; they are listed so the segment
+   and stripped-form rules below stay obvious. */
+function xg_username_reserved_list() {
+    return array(
+        'admin', 'administrator', 'xgroup', 'xgroups', 'support',
+        'help', 'official', 'system', 'root', 'mod', 'moderator',
+        'moderators', 'staff', 'team', 'security', 'abuse',
+        'postmaster', 'webmaster', 'info', 'contact', 'api',
+        'www', 'app', 'login', 'signup', 'signin', 'register',
+        'settings', 'profile', 'group', 'groups', 'chat', 'chats',
+        'dm', 'saved', 'everyone', 'all', 'null', 'undefined',
+        'anonymous', 'guest', 'user', 'users', 'owner', 'founder',
+        'ceo', 'account', 'accounts', 'auth', 'password',
+        'username', 'usernames', 'directory', 'codes', 'message',
+        'messages', 'push', 'vapid', 'unfurl', 'cron', 'health',
+        'topic', 'topics', 'channel', 'channels', 'member',
+        'members', 'verified', 'verify', 'billing', 'privacy',
+        'terms', 'legal', 'safety', 'report', 'reports', 'spam',
+        'bot', 'bots', 'server', 'meta', 'nostr', 'relay',
+        'invite', 'join', 'search', 'explore', 'home', 'about',
+        'news', 'hello', 'welcome', 'notification',
+        'notifications', 'inbox', 'archive', 'blocked', 'deleted',
+        'nobody', 'someone', 'self', 'you', 'me', 'x',
+    );
+}
+
+/* Reserved test for a format-valid, normalised name: exact
+   list hit, separators-stripped list hit (x.group -> xgroup,
+   a_dmin -> admin, _admin -> admin), a strong impersonation
+   token as a dot/underscore segment (official.team,
+   xgroup_support, the.admin), or "xgroup" anywhere
+   (officialxgroup). Ordinary words that merely contain a
+   reserved string (supportive, admin123, rootbeer) pass. */
+function xg_username_is_reserved($u) {
+    static $set = null;
+    if ($set === null) $set = array_flip(xg_username_reserved_list());
+    if (isset($set[$u])) return true;
+    $stripped = str_replace(array('.', '_'), '', $u);
+    if (isset($set[$stripped])) return true;
+    if (strpos($u, 'xgroup') !== false) return true;
+    static $strong = null;
+    if ($strong === null) {
+        $strong = array_flip(array(
+            'admin', 'administrator', 'xgroup', 'xgroups',
+            'support', 'official', 'system', 'moderator',
+            'moderators', 'staff', 'security', 'abuse',
+            'postmaster', 'webmaster', 'everyone', 'anonymous',
+            'owner', 'founder', 'verified',
+        ));
+    }
+    foreach (preg_split('/[._]/', $u) as $segment) {
+        if ($segment !== '' && isset($strong[$segment])) return true;
+    }
+    return false;
+}
+
+/* Availability verdict for a normalised name and its table row
+   (or null): array($available, $reason). Format and reserved
+   are decided without the table; an active row is 'taken', an
+   unexpired hold is 'held', an expired hold is available. */
+function xg_username_verdict($u, $row, $now) {
+    if (!xg_username_format_ok($u)) return array(false, 'invalid');
+    if (xg_username_is_reserved($u)) return array(false, 'reserved');
+    if ($row === null) return array(true, null);
+    $heldUntil = isset($row['held_until']) && $row['held_until'] !== null
+        ? (int)$row['held_until'] : null;
+    if ($heldUntil === null) return array(false, 'taken');
+    if ($heldUntil > $now) return array(false, 'held');
+    return array(true, null);
+}
+
+/* Every /usernames/* endpoint fails the same honest way before
+   schema-usernames.sql is imported: 503, never a false green. */
+function xg_usernames_ready_or_503() {
+    if (!xg_table_exists('usernames')) {
+        xg_error(503, 'usernames_unavailable', 'usernames are not available on this server yet');
+    }
+}
+
+/* /health capability probe. Unlike xg_table_exists (which goes
+   through xg_db and exits 500 when the DB is unreachable), this
+   must never break /health's liveness answer: no config, bad
+   config, DB down and table absent all simply report false. */
+function xg_usernames_health_flag() {
+    try {
+        $file = __DIR__ . '/config.php';
+        if (!is_file($file)) return false;
+        $c = require $file;
+        if (!is_array($c)
+            || !isset($c['db_host'], $c['db_name'], $c['db_user'], $c['db_pass'])
+            || !is_string($c['db_host']) || !is_string($c['db_name'])
+            || !is_string($c['db_user']) || !is_string($c['db_pass'])) {
+            return false;
+        }
+        $pdo = new PDO(
+            'mysql:host=' . $c['db_host'] . ';dbname=' . $c['db_name'] . ';charset=utf8mb4',
+            $c['db_user'], $c['db_pass'],
+            array(
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_TIMEOUT => 2,
+            )
+        );
+        $st = $pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+        $st->execute(array('usernames'));
+        return (bool)$st->fetch();
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/* Error with extra contract fields (currentUsername, heldUntil)
+   alongside the usual {ok:false,error,message} shape. */
+function xg_username_error($status, $code, $msg, $extra = array()) {
+    xg_json(array_merge(
+        array('ok' => false, 'error' => $code, 'message' => $msg),
+        $extra
+    ), $status);
+}
+
+/* Shared username proof check: shape, signer rate limit,
+   content action + ts freshness, and the BIP340 signature
+   (fail closed), mirroring xg_directory_proof. Returns
+   array($signerPubkey, $proofContent); callers still bind the
+   content names to their exact write. */
+function xg_username_proof($proof, $action) {
+    if (!is_array($proof)) xg_error(403, 'proof_required', 'a signed proof is required');
+    if (($proof['kind'] ?? null) !== 1 || !xg_valid_pubkey($proof['pubkey'] ?? '') || !xg_valid_hex64($proof['id'] ?? '') || !xg_valid_hex128($proof['sig'] ?? '')
+        || !is_int($proof['created_at'] ?? null) || !is_array($proof['tags'] ?? null)) {
+        xg_error(403, 'bad_proof', 'proof event is malformed');
+    }
+    $signer = $proof['pubkey'];
+    if (!xg_rate_limit('usernames:write:pub:' . $signer, 10, 60)) {
+        xg_error(429, 'rate_limited', 'too many username changes from this device');
+    }
+    $proofContent = (isset($proof['content']) && is_string($proof['content']) && strlen($proof['content']) <= 1024)
+        ? json_decode($proof['content'], true) : null;
+    if (!is_array($proofContent) || ($proofContent['action'] ?? null) !== $action) {
+        xg_error(403, 'bad_proof', 'proof content does not bind this write');
+    }
+    $ts = $proofContent['ts'] ?? null;
+    if (is_float($ts) && floor($ts) === $ts) $ts = (int)$ts;
+    if (!is_int($ts)) xg_error(403, 'bad_proof', 'proof content does not bind this write');
+    if ($ts > 4102444800) $ts = intdiv($ts, 1000); /* milliseconds tolerated */
+    if (abs(time() - $ts) > XG_USERNAME_PROOF_FRESH_SECONDS) {
+        xg_error(403, 'stale_proof', 'proof is not fresh');
+    }
+    if (!function_exists('xg_verify_nostr_event')) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
+    $verified = xg_verify_nostr_event($proof);
+    if ($verified === null) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
+    if ($verified !== true) xg_error(403, 'bad_proof', 'proof signature does not verify');
+    return array($signer, $proofContent);
+}
+
+/* A racing claim/change lost on a unique key (or deadlocked):
+   the transaction is already rolled back, so classify from
+   what is actually stored now and answer the contract error.
+   Always exits. */
+function xg_username_race_response($pdo, $username, $signer, $isClaim) {
+    $target = null; $own = null;
+    try {
+        $st = $pdo->prepare('SELECT username, pubkey, prev_pubkey, held_until FROM usernames WHERE username = ? OR pubkey = ?');
+        $st->execute(array($username, $signer));
+        foreach ($st->fetchAll() as $r) {
+            if ($r['username'] === $username) $target = $r;
+            if ($r['pubkey'] === $signer) $own = $r;
+        }
+    } catch (PDOException $e) { /* fall through to generic taken */ }
+    if ($own !== null && $own['username'] === $username) {
+        /* The same signer won the race with the same name:
+           this request is the idempotent repeat. */
+        xg_json(array('ok' => true, 'username' => $username, 'pubkey' => $signer));
+    }
+    if ($isClaim && $own !== null) {
+        xg_username_error(409, 'already_have_username', 'this device already has a username',
+            array('currentUsername' => (string)$own['username']));
+    }
+    if ($target !== null && $target['held_until'] !== null
+        && (int)$target['held_until'] > time()
+        && $target['prev_pubkey'] !== $signer) {
+        xg_username_error(409, 'held', 'that username is held for its previous owner',
+            array('heldUntil' => (int)$target['held_until']));
+    }
+    xg_error(409, 'taken', 'that username is taken');
+}
+
+if ($method === 'GET' && $seg(0) === 'usernames' && $seg(1) === 'check' && $seg(2) === null) {
+    if (!xg_rate_limit('usernames:check:ip:' . xg_client_ip(), 300, 60)) xg_error(429, 'rate_limited', 'too many username checks from this address');
+    xg_usernames_ready_or_503();
+    $u = xg_username_normalize($_GET['u'] ?? null);
+    if ($u === null) $u = '';
+    $row = null;
+    if (xg_username_format_ok($u) && !xg_username_is_reserved($u)) {
+        try {
+            $st = xg_db()->prepare('SELECT username, pubkey, prev_pubkey, held_until FROM usernames WHERE username = ? LIMIT 1');
+            $st->execute(array($u));
+            $row = $st->fetch() ?: null;
+        } catch (PDOException $e) {
+            xg_error(503, 'usernames_unavailable', 'usernames are not available on this server yet');
+        }
+    }
+    list($available, $reason) = xg_username_verdict($u, $row, time());
+    xg_json(array(
+        'ok' => true,
+        'username' => $u,
+        'available' => $available,
+        'reason' => $reason,
+    ));
+}
+
+if ($method === 'POST' && $seg(0) === 'usernames' && $seg(1) === 'check' && $seg(2) === null) {
+    $body = xg_input();
+    if (!xg_rate_limit('usernames:checkbatch:ip:' . xg_client_ip(), 60, 60)) xg_error(429, 'rate_limited', 'too many username checks from this address');
+    xg_usernames_ready_or_503();
+    $names = $body['usernames'] ?? null;
+    if (!is_array($names)) xg_error(400, 'bad_request', 'usernames must be an array');
+    if (count($names) > XG_USERNAME_BATCH_MAX) xg_error(400, 'too_many_usernames', 'at most 20 usernames per check');
+    foreach ($names as $n) {
+        if (!is_string($n)) xg_error(400, 'bad_request', 'usernames must be strings');
+    }
+    /* One query for every name that could be available; format
+       and reserved verdicts need no table. Results are keyed by
+       the name exactly as sent, so the client can look its own
+       strings back up. */
+    $queryable = array();
+    foreach ($names as $n) {
+        $u = xg_username_normalize($n);
+        if (xg_username_format_ok($u) && !xg_username_is_reserved($u)) {
+            $queryable[$u] = true;
+        }
+    }
+    $rows = array();
+    if (count($queryable) > 0) {
+        $keys = array_keys($queryable);
+        $marks = implode(',', array_fill(0, count($keys), '?'));
+        try {
+            $st = xg_db()->prepare('SELECT username, pubkey, prev_pubkey, held_until FROM usernames WHERE username IN (' . $marks . ')');
+            $st->execute($keys);
+            foreach ($st->fetchAll() as $r) $rows[$r['username']] = $r;
+        } catch (PDOException $e) {
+            xg_error(503, 'usernames_unavailable', 'usernames are not available on this server yet');
+        }
+    }
+    $now = time();
+    $results = array();
+    foreach ($names as $n) {
+        $u = xg_username_normalize($n);
+        list($available, $reason) = xg_username_verdict(
+            $u, isset($rows[$u]) ? $rows[$u] : null, $now);
+        $results[$n] = array('available' => $available, 'reason' => $reason);
+    }
+    xg_json(array('ok' => true, 'results' => (object)$results));
+}
+
+if ($method === 'POST' && $seg(0) === 'usernames' && $seg(1) === 'claim' && $seg(2) === null) {
+    $body = xg_input();
+    if (!xg_rate_limit('usernames:write:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many username changes from this address');
+    xg_usernames_ready_or_503();
+    $u = xg_username_normalize($body['username'] ?? null);
+    if ($u === null || !xg_username_format_ok($u)) xg_error(400, 'invalid_username', 'username must be 3-20 characters of a-z 0-9 . _ with no leading, trailing or consecutive dots');
+    if (xg_username_is_reserved($u)) xg_error(400, 'reserved_username', 'that username is reserved');
+    list($signer, $proofContent) = xg_username_proof($body['proof'] ?? null, 'username-claim');
+    if (xg_username_normalize($proofContent['username'] ?? null) !== $u) {
+        xg_error(403, 'bad_proof', 'proof content does not match this write');
+    }
+    $pdo = xg_db();
+    $now = time();
+    try {
+        $pdo->beginTransaction();
+        /* Lock the target row and the signer's own row (if any)
+           together: the one-name-per-pubkey and taken/held
+           decisions below are then race-free, and the UNIQUE
+           KEY on pubkey + PRIMARY KEY on username catch any
+           insert race the locks could not serialise. */
+        $st = $pdo->prepare('SELECT username, pubkey, prev_pubkey, claimed_at, held_until FROM usernames WHERE username = ? OR pubkey = ? FOR UPDATE');
+        $st->execute(array($u, $signer));
+        $target = null; $own = null;
+        foreach ($st->fetchAll() as $r) {
+            if ($r['username'] === $u) $target = $r;
+            if ($r['pubkey'] === $signer) $own = $r;
+        }
+        if ($own !== null) {
+            $pdo->rollBack();
+            if ($own['username'] === $u) {
+                /* Idempotent: claiming the name you already own. */
+                xg_json(array('ok' => true, 'username' => $u, 'pubkey' => $signer));
+            }
+            xg_username_error(409, 'already_have_username', 'this device already has a username',
+                array('currentUsername' => (string)$own['username']));
+        }
+        if ($target !== null && $target['held_until'] === null) {
+            $pdo->rollBack();
+            xg_error(409, 'taken', 'that username is taken');
+        }
+        if ($target !== null && (int)$target['held_until'] > $now
+            && $target['prev_pubkey'] !== $signer) {
+            $heldUntil = (int)$target['held_until'];
+            $pdo->rollBack();
+            xg_username_error(409, 'held', 'that username is held for its previous owner',
+                array('heldUntil' => $heldUntil));
+        }
+        /* Claimable: no row, an expired hold, or the signer's
+           own unexpired hold being reclaimed. */
+        if ($target === null) {
+            $st = $pdo->prepare('INSERT INTO usernames (username, pubkey, prev_pubkey, claimed_at, held_until) VALUES (?, ?, NULL, ?, NULL)');
+            $st->execute(array($u, $signer, $now));
+        } else {
+            $st = $pdo->prepare('UPDATE usernames SET pubkey = ?, prev_pubkey = NULL, claimed_at = ?, held_until = NULL WHERE username = ?');
+            $st->execute(array($signer, $now, $u));
+        }
+        $pdo->commit();
+    } catch (PDOException $e) {
+        try { if ($pdo->inTransaction()) $pdo->rollBack(); } catch (Exception $e2) {}
+        /* A concurrent claim won a unique key (or the pair
+           deadlocked): that is a conflict, not a 500. */
+        if ((string)$e->getCode() === '23000' || (string)$e->getCode() === '40001') {
+            xg_username_race_response($pdo, $u, $signer, true);
+        }
+        error_log('x-group api: username claim failed: ' . $e->getMessage());
+        xg_error(500, 'store_failed', 'could not claim that username');
+    }
+    xg_json(array('ok' => true, 'username' => $u, 'pubkey' => $signer), 201);
+}
+
+if ($method === 'POST' && $seg(0) === 'usernames' && $seg(1) === 'change' && $seg(2) === null) {
+    $body = xg_input();
+    if (!xg_rate_limit('usernames:write:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many username changes from this address');
+    xg_usernames_ready_or_503();
+    $new = xg_username_normalize($body['username'] ?? null);
+    if ($new === null || !xg_username_format_ok($new)) xg_error(400, 'invalid_username', 'username must be 3-20 characters of a-z 0-9 . _ with no leading, trailing or consecutive dots');
+    if (xg_username_is_reserved($new)) xg_error(400, 'reserved_username', 'that username is reserved');
+    list($signer, $proofContent) = xg_username_proof($body['proof'] ?? null, 'username-change');
+    $old = xg_username_normalize($proofContent['username'] ?? null);
+    if ($old === null || xg_username_normalize($proofContent['newUsername'] ?? null) !== $new) {
+        xg_error(403, 'bad_proof', 'proof content does not match this write');
+    }
+    $pdo = xg_db();
+    $now = time();
+    $heldUntil = $now + XG_USERNAME_HOLD_SECONDS;
+    try {
+        $pdo->beginTransaction();
+        $st = $pdo->prepare('SELECT username, pubkey, prev_pubkey, claimed_at, held_until FROM usernames WHERE username IN (?, ?) OR pubkey = ? FOR UPDATE');
+        $st->execute(array($old, $new, $signer));
+        $target = null; $own = null;
+        foreach ($st->fetchAll() as $r) {
+            if ($r['username'] === $new) $target = $r;
+            if ($r['pubkey'] === $signer) $own = $r;
+        }
+        if ($own === null || $own['username'] !== $old) {
+            /* Only the owner of the proof's old name may change
+               away from it. */
+            $current = $own !== null ? (string)$own['username'] : null;
+            $pdo->rollBack();
+            xg_username_error(403, 'not_owner', 'that username does not belong to this device',
+                $current !== null ? array('currentUsername' => $current) : array());
+        }
+        if ($new === $old) {
+            $pdo->rollBack();
+            xg_json(array(
+                'ok' => true, 'username' => $new,
+                'previousUsername' => $old, 'heldUntil' => null,
+            ));
+        }
+        if ($target !== null && $target['held_until'] === null) {
+            $pdo->rollBack();
+            xg_error(409, 'taken', 'that username is taken');
+        }
+        if ($target !== null && (int)$target['held_until'] > $now
+            && $target['prev_pubkey'] !== $signer) {
+            $targetHeldUntil = (int)$target['held_until'];
+            $pdo->rollBack();
+            xg_username_error(409, 'held', 'that username is held for its previous owner',
+                array('heldUntil' => $targetHeldUntil));
+        }
+        /* Atomic swap: hold the old name first (freeing the
+           signer's UNIQUE pubkey slot), then activate the new
+           name — a name the signer previously held, an expired
+           hold, or a fresh row. Any failure rolls both back,
+           so the member is never left nameless. */
+        $st = $pdo->prepare('UPDATE usernames SET pubkey = NULL, prev_pubkey = ?, held_until = ? WHERE username = ?');
+        $st->execute(array($signer, $heldUntil, $old));
+        if ($target === null) {
+            $st = $pdo->prepare('INSERT INTO usernames (username, pubkey, prev_pubkey, claimed_at, held_until) VALUES (?, ?, NULL, ?, NULL)');
+            $st->execute(array($new, $signer, $now));
+        } else {
+            $st = $pdo->prepare('UPDATE usernames SET pubkey = ?, prev_pubkey = NULL, claimed_at = ?, held_until = NULL WHERE username = ?');
+            $st->execute(array($signer, $now, $new));
+        }
+        $pdo->commit();
+    } catch (PDOException $e) {
+        try { if ($pdo->inTransaction()) $pdo->rollBack(); } catch (Exception $e2) {}
+        if ((string)$e->getCode() === '23000' || (string)$e->getCode() === '40001') {
+            xg_username_race_response($pdo, $new, $signer, false);
+        }
+        error_log('x-group api: username change failed: ' . $e->getMessage());
+        xg_error(500, 'store_failed', 'could not change that username');
+    }
+    xg_json(array(
+        'ok' => true, 'username' => $new,
+        'previousUsername' => $old, 'heldUntil' => $heldUntil,
+    ));
+}
+
+if ($method === 'POST' && $seg(0) === 'usernames' && $seg(1) === 'release' && $seg(2) === null) {
+    $body = xg_input();
+    if (!xg_rate_limit('usernames:write:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many username changes from this address');
+    xg_usernames_ready_or_503();
+    $u = xg_username_normalize($body['username'] ?? null);
+    if ($u === null || !xg_username_format_ok($u)) xg_error(400, 'invalid_username', 'username must be 3-20 characters of a-z 0-9 . _ with no leading, trailing or consecutive dots');
+    list($signer, $proofContent) = xg_username_proof($body['proof'] ?? null, 'username-release');
+    if (xg_username_normalize($proofContent['username'] ?? null) !== $u) {
+        xg_error(403, 'bad_proof', 'proof content does not match this write');
+    }
+    $pdo = xg_db();
+    $now = time();
+    try {
+        $pdo->beginTransaction();
+        $st = $pdo->prepare('SELECT username, pubkey, prev_pubkey, claimed_at, held_until FROM usernames WHERE username = ? FOR UPDATE');
+        $st->execute(array($u));
+        $row = $st->fetch() ?: null;
+        if ($row === null) {
+            $pdo->rollBack();
+            xg_error(404, 'not_found', 'no such username');
+        }
+        if ($row['held_until'] !== null) {
+            /* Already released: the previous owner repeating
+               the release is idempotent and does NOT extend
+               the hold; anyone else is not the owner. */
+            $existingHeldUntil = (int)$row['held_until'];
+            $wasMine = $row['prev_pubkey'] === $signer;
+            $pdo->rollBack();
+            if ($wasMine) {
+                xg_json(array('ok' => true, 'username' => $u, 'heldUntil' => $existingHeldUntil));
+            }
+            xg_error(403, 'not_owner', 'that username does not belong to this device');
+        }
+        if ($row['pubkey'] !== $signer) {
+            $pdo->rollBack();
+            xg_error(403, 'not_owner', 'that username does not belong to this device');
+        }
+        $heldUntil = $now + XG_USERNAME_HOLD_SECONDS;
+        $st = $pdo->prepare('UPDATE usernames SET pubkey = NULL, prev_pubkey = ?, held_until = ? WHERE username = ?');
+        $st->execute(array($signer, $heldUntil, $u));
+        $pdo->commit();
+    } catch (PDOException $e) {
+        try { if ($pdo->inTransaction()) $pdo->rollBack(); } catch (Exception $e2) {}
+        error_log('x-group api: username release failed: ' . $e->getMessage());
+        xg_error(500, 'store_failed', 'could not release that username');
+    }
+    xg_json(array('ok' => true, 'username' => $u, 'heldUntil' => $heldUntil));
+}
+
+if ($method === 'GET' && $seg(0) === 'usernames' && $seg(1) === 'lookup' && $seg(2) === null) {
+    if (!xg_rate_limit('usernames:lookup:ip:' . xg_client_ip(), 120, 60)) xg_error(429, 'rate_limited', 'too many username lookups from this address');
+    xg_usernames_ready_or_503();
+    $u = xg_username_normalize($_GET['u'] ?? null);
+    /* A malformed/reserved name resolves to nothing, same as an
+       unknown or held one: 404 either way. */
+    if ($u === null || !xg_username_format_ok($u) || xg_username_is_reserved($u)) {
+        xg_error(404, 'not_found', 'no such username');
+    }
+    $pdo = xg_db();
+    try {
+        $st = $pdo->prepare('SELECT username, pubkey, held_until FROM usernames WHERE username = ? LIMIT 1');
+        $st->execute(array($u));
+        $row = $st->fetch() ?: null;
+    } catch (PDOException $e) {
+        xg_error(503, 'usernames_unavailable', 'usernames are not available on this server yet');
+    }
+    if ($row === null || $row['held_until'] !== null || !xg_valid_pubkey($row['pubkey'] ?? '')) {
+        xg_error(404, 'not_found', 'no such username');
+    }
+    /* Enrich from the directory when that table/row exists:
+       the member's 4-char code and display name. Absent table,
+       absent row and empty name all answer null — a lookup
+       never fails because the directory did. */
+    $code = null; $name = null;
+    if (xg_table_exists('directory')) {
+        try {
+            $st = $pdo->prepare('SELECT code, name FROM directory WHERE pubkey = ? LIMIT 1');
+            $st->execute(array($row['pubkey']));
+            $dir = $st->fetch() ?: null;
+            if ($dir !== null) {
+                if (is_string($dir['code']) && preg_match('/^[0-9A-Z]{4}$/', $dir['code']) === 1) {
+                    $code = $dir['code'];
+                }
+                if (is_string($dir['name']) && $dir['name'] !== '') {
+                    $name = $dir['name'];
+                }
+            }
+        } catch (PDOException $e) { $code = null; $name = null; }
+    }
+    xg_json(array(
+        'ok' => true,
+        'username' => $u,
+        'pubkey' => (string)$row['pubkey'],
+        'code' => $code,
+        'name' => $name,
+    ));
+}
+
+if ($method === 'GET' && $seg(0) === 'usernames' && $seg(1) === 'mine' && $seg(2) === null) {
+    if (!xg_rate_limit('usernames:mine:ip:' . xg_client_ip(), 120, 60)) xg_error(429, 'rate_limited', 'too many username lookups from this address');
+    xg_usernames_ready_or_503();
+    $pubkey = isset($_GET['pubkey']) && is_string($_GET['pubkey'])
+        ? strtolower(trim($_GET['pubkey'])) : null;
+    if (!xg_valid_pubkey($pubkey)) xg_error(400, 'bad_pubkey', 'pubkey must be 64 hex characters');
+    try {
+        /* Held rows carry pubkey NULL, so this only ever finds
+           the ACTIVE name — a held former name is not "mine". */
+        $st = xg_db()->prepare('SELECT username FROM usernames WHERE pubkey = ? LIMIT 1');
+        $st->execute(array($pubkey));
+        $row = $st->fetch() ?: null;
+    } catch (PDOException $e) {
+        xg_error(503, 'usernames_unavailable', 'usernames are not available on this server yet');
+    }
+    xg_json(array(
+        'ok' => true,
+        'username' => $row !== null ? (string)$row['username'] : null,
+    ));
 }
 
 /* ------------------------------------------------------------------ */
