@@ -173,7 +173,7 @@ function wp_send($endpoint, $p256dhB64, $authB64, $payloadJson, $vapidPrivPem, $
         'Encryption: salt=' . $enc['salt'],
         'Crypto-Key: dh=' . $enc['dh'],
         'Authorization: ' . $authHeader,
-        'TTL: 86400',
+        'TTL: 3600', /* stale pushes expire in an hour, not a day */
     );
     /* cURL first (present on Hostinger), stream fallback. */
     if (function_exists('curl_init')) {
