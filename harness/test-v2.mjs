@@ -3224,8 +3224,8 @@ async function main() {
   const tag = (re) => re.test(HTML);
   check('pwa-h1 manifest link present, root path',
     tag(/<link rel="manifest" href="\/manifest\.webmanifest">/));
-  check('pwa-h2 theme-color is the X indigo #4338CA (not WhatsApp green)',
-    tag(/<meta name="theme-color" content="#4338ca"/i));
+  check('pwa-h2 theme-color is the Marigold plum #21152e (not WhatsApp green)',
+    tag(/<meta name="theme-color" content="#21152e"/i));
   check('pwa-h3 favicon + apple-touch-icon links present, root paths',
     tag(/<link rel="icon" type="image\/png" sizes="32x32" href="\/icons\/favicon-32\.png">/) &&
     tag(/<link rel="apple-touch-icon" sizes="180x180" href="\/icons\/apple-touch-icon-180\.png">/));
@@ -3258,7 +3258,7 @@ async function main() {
     manifest.description === 'Group chats and direct messages. No account, no phone number.' &&
     manifest.id === '/' && manifest.start_url === '/?source=pwa' && manifest.scope === '/' &&
     manifest.display === 'standalone' && manifest.orientation === 'portrait' &&
-    manifest.background_color === '#eae8f4' && manifest.theme_color === '#4338CA');
+    manifest.background_color === '#fffbf2' && manifest.theme_color === '#ffb020');
   const iconEntry = (sizes, purpose) => manifest.icons.find((i) => i.sizes === sizes && i.purpose === purpose);
   check('pwa-m2 manifest icons: 192 any, 512 any, 512 maskable',
     !!iconEntry('192x192', 'any') && !!iconEntry('512x512', 'any') && !!iconEntry('512x512', 'maskable'));
@@ -3297,7 +3297,7 @@ async function main() {
   /* service worker source: versioned cache, lifecycle, and the cache rules */
   const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   check('pwa-s1 SW has a versioned cache name, skipWaiting + clients.claim, and deletes old caches on activate',
-    swSrc.includes("'x-group-v13'") && swSrc.includes('skipWaiting') &&
+    swSrc.includes("'x-group-v14'") && swSrc.includes('skipWaiting') &&
     swSrc.includes('clients.claim') && swSrc.includes('caches.delete'));
   check('pwa-s2 SW passes non-GET and cross-origin requests through untouched (live chat data never cached)',
     /e\.request\.method !== 'GET'\) return;/.test(swSrc) &&
@@ -3327,8 +3327,8 @@ async function main() {
     tag(/X Group — build/) && tag(/var APP_BUILD='v9';/));
   check('rename-e exactly one "Global Chat" remains in index.html: the old-backup import compat',
     HTML.split('Global Chat').length === 2 && HTML.includes("parsed.app!=='Global Chat'"));
-  check('rename-f SW cache is the new "x-group-v13" name',
-    swSrc.includes("'x-group-v13'") && !swSrc.includes("'global-chat-v9'"));
+  check('rename-f SW cache is the new "x-group-v14" name',
+    swSrc.includes("'x-group-v14'") && !swSrc.includes("'global-chat-v9'"));
   check('rename-g Settings identity warning is the one line, and the move text is honest (no "same name, code and chats")',
     HTML.includes('Strong warning: anyone with this identity file and its password can send messages as you.') &&
     HTML.includes('back up each chat separately') &&
@@ -3451,8 +3451,8 @@ async function main() {
     tag(/<meta property="og:url" content="https:\/\/x-group\.is-a\.dev\/">/) &&
     tag(/<meta property="og:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/) &&
     tag(/<meta name="twitter:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/));
-  check('dom3 service worker cache name is x-group-v10 (and global-chat-v9 is gone)',
-    swSrc.includes("'x-group-v13'") && !swSrc.includes("'global-chat-v9'"));
+  check('dom3 service worker cache name is x-group-v14 (and global-chat-v9 is gone)',
+    swSrc.includes("'x-group-v14'") && !swSrc.includes("'global-chat-v9'"));
   check('dom4 no /global-chat/ path reference remains in index.html, manifest.webmanifest or sw.js',
     !HTML.includes('/global-chat/') && !manifestSrc.includes('/global-chat/') && !swSrc.includes('/global-chat/'));
   check('dom5 og:title and og:site_name are "X Group" (phase 1: no default group)',
