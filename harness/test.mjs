@@ -7113,6 +7113,42 @@ async function main() {
       check('ax376 manifest theme marigold/background cream, SW cache v14, name/domain/logo identity kept', ok);
     }
 
+    // ax377 install banner is Home-only: entering chat hides without snoozing, return re-shows
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      a.tick(1200);
+      const onHome=c.$('installBanner').classList.contains('show');
+      c.setView('chat');
+      const hiddenInChat=!c.$('installBanner').classList.contains('show')
+        && !c.$('app').classList.contains('install-banner-shown')
+        && !a.ls('gc_install_banner_dismissed_v2') && !c.installBannerSessionHidden;
+      c.setView('home');
+      check('ax377 install banner hides in chat without snooze/session-hide and re-shows on Home',
+        onHome && hiddenInChat && c.$('installBanner').classList.contains('show'));
+    }
+    // ax378 boot/deep-link straight into chat: banner never appears there, shows on first Home
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      c.setView('chat');
+      a.tick(1200); a.tick(5000);
+      const neverInChat=!c.$('installBanner').classList.contains('show');
+      c.setView('home');
+      check('ax378 install banner never shows when booting into chat; appears on returning Home',
+        neverInChat && c.$('installBanner').classList.contains('show'));
+    }
+    // ax379 dismissed snooze survives chat round-trip; CSS belt hides banner in chat view
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      a.tick(1200);
+      c.$('installBannerClose').click();
+      const snoozed=!!a.ls('gc_install_banner_dismissed_v2')
+        && !c.$('installBanner').classList.contains('show');
+      c.setView('chat'); c.setView('home'); a.tick(2500);
+      const cssBelt=HTML.includes('#app[data-view="chat"] #installBanner{opacity:0; visibility:hidden;');
+      check('ax379 dismissed install banner stays snoozed after chat round-trip; CSS chat belt present',
+        snoozed && !c.$('installBanner').classList.contains('show') && cssBelt);
+    }
+
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
