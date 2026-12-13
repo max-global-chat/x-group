@@ -2,6 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- Security (secA audit, 13 Dec 2026): GitHub Pages serves no custom
+     headers, so CSP rides in this meta tag (it must precede every
+     resource it governs). Honest limits of a meta CSP: frame-ancestors,
+     report-uri/report-to and sandbox are IGNORED in meta (clickjacking
+     is handled by the frame-bust script below; a real header needs a
+     host that allows one), and X-Content-Type-Options has no meta
+     equivalent at all (Pages serves correct MIME types; the API/logo
+     endpoints on the server send nosniff themselves).
+     script-src keeps 'unsafe-inline' because the app is one inline
+     script (hashing it would break on every edit) — so this CSP is
+     defence-in-depth (no external/object/base/form/frame injection,
+     no http:/ws: downgrade, WASM only via 'wasm-unsafe-eval', never
+     'unsafe-eval'), NOT a substitute for escaping user content.
+     connect/img/media allow https:/wss: because relays, brokers,
+     Blossom hosts and the API base are deploy-time config
+     (transports.json) and link-preview pictures load from the linked
+     site; everything else is pinned to 'self'/data:/blob:. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; font-src 'self' data:; object-src blob:; frame-src blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<script>/* Clickjacking frame-bust (no frame-ancestors header is possible
+   on GitHub Pages and it is ignored in a meta CSP): if this page is
+   framed by another site, hide it and break out to the top. The app
+   is never legitimately embedded. */
+try{ if(window.top!==window.self){ document.documentElement.style.display='none'; window.top.location.replace(window.self.location.href); } }catch(e){ try{ document.documentElement.style.display='none'; }catch(e2){} }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#21152e" id="themeColorMeta">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3126,8 +3151,8 @@
 
 </div>
 
-<script src="mqtt.min.js" fetchpriority="low"></script>
-<script src="nostr.bundle.js" fetchpriority="low"></script>
+<script src="mqtt.min.js" fetchpriority="low" integrity="sha384-2zQjVyInRn7TzkR04+eX+LIHdeOeDoi4HO1liY/ci1n9bXCb/nBziCckfkazOx6h"></script>
+<script src="nostr.bundle.js" fetchpriority="low" integrity="sha384-YUdjSvJQpzJUf1TiIR0LmkbTEGWdiZTiXN67W157lg3vEmBHg+LEkaJ5J0AI9BG7"></script>
 <script>
 /* Vendored chat libraries (B-2): mqtt.min.js + nostr.bundle.js live
    next to this page (same versions the CDN served: mqtt 5.10.3,
@@ -3745,8 +3770,9 @@ function newGroupId(){
   for(var attempt=0; attempt<50; attempt++){
     var s='';
     try{
-      var buf=new Uint8Array(10); crypto.getRandomValues(buf);
-      for(var i=0;i<10;i++) s+=alpha[buf[i]%36];
+      var buf=new Uint8Array(20); crypto.getRandomValues(buf);
+      for(var i=0;i<buf.length && s.length<10;i++){ if(buf[i]<252) s+=alpha[buf[i]%36]; }
+      if(s.length<10) continue;
     }catch(e){ s=uid().slice(0,10); }
     var id='gc-'+s;
     var taken=false;
@@ -3862,7 +3888,7 @@ function readGroups(){
     if(Array.isArray(arr)){
       var out=[], seen={};
       arr.forEach(function(g){
-        if(g && validGroupId(g.id) && !seen[g.id]){ seen[g.id]=true; var _ge={id:g.id, name:(typeof g.name==='string'&&g.name.trim())?g.name.trim().slice(0,40):'Group', logo:(typeof g.logo==='string')?g.logo:'', joinedAt:(typeof g.joinedAt==='number')?g.joinedAt:0}; if(g.createdByMe===true) _ge.createdByMe=true; if(g.joinCheck===true) _ge.joinCheck=true; if(validGroupId(g.parentId) && g.parentId!==g.id){ _ge.parentId=g.parentId; _ge.parentName=(typeof g.parentName==='string')?g.parentName.trim().slice(0,40):''; _ge.topicIcon=(typeof g.topicIcon==='string')?g.topicIcon.slice(0,8):''; } out.push(_ge); }
+        if(g && validGroupId(g.id) && !seen[g.id]){ seen[g.id]=true; var _ge={id:g.id, name:(typeof g.name==='string'&&g.name.trim())?g.name.trim().slice(0,40):'Group', logo:(typeof validGroupLogo==='function'?validGroupLogo(g.logo||''):'' ), joinedAt:(typeof g.joinedAt==='number')?g.joinedAt:0}; if(g.createdByMe===true) _ge.createdByMe=true; if(g.joinCheck===true) _ge.joinCheck=true; if(validGroupId(g.parentId) && g.parentId!==g.id){ _ge.parentId=g.parentId; _ge.parentName=(typeof g.parentName==='string')?g.parentName.trim().slice(0,40):''; _ge.topicIcon=(typeof g.topicIcon==='string')?g.topicIcon.slice(0,8):''; } out.push(_ge); }
       });
       return out;
     }
@@ -3897,11 +3923,11 @@ function ensureGroup(id, name, logo, topicInfo){
        already stored is never overwritten by a seed. */
     var changed=false;
     if(typeof name==='string' && name.trim() && (!e.name || e.name==='Group')){ e.name=name.trim().slice(0,40); changed=true; }
-    if(typeof logo==='string' && logo && !e.logo){ e.logo=logo; changed=true; }
+    if(typeof logo==='string' && logo && !e.logo && validGroupLogo(logo)===logo){ e.logo=logo; changed=true; }
     if(changed) saveGroups();
     return e;
   }
-  e={id:id, name:(typeof name==='string'&&name.trim())?name.trim().slice(0,40):'Group', logo:(typeof logo==='string')?logo:'', joinedAt:Date.now()};
+  e={id:id, name:(typeof name==='string'&&name.trim())?cleanCtl(name,40).trim()||'Group':'Group', logo:(typeof logo==='string'&&validGroupLogo(logo)===logo)?logo:'', joinedAt:Date.now()};
   if(topicInfo && validGroupId(topicInfo.parentId) && topicInfo.parentId!==id){
     e.parentId=topicInfo.parentId;
     e.parentName=(typeof topicInfo.parentName==='string')?topicInfo.parentName.trim().slice(0,40):'';
@@ -6817,7 +6843,9 @@ function applyInvitePreviewMeta(id, data){
     if(typeof data.logo==='string' && data.logo){
       var lg='';
       if(typeof validGroupLogo==='function') lg=validGroupLogo(data.logo)||'';
-      if(!lg && /^https:\/\/[^\s"'<>]+$/.test(data.logo) && data.logo.length<=500) lg=data.logo;
+      /* No https: logo fallback: a peer-chosen remote picture would
+         ping that host (IP + timing) before the visitor joins. The
+         server preview logo is a data URL, so nothing real is lost. */
       if(lg && lg!==inviteLanding.logo){ inviteLanding.logo=lg; changed=true; }
     }
     if(typeof data.memberCount==='number' && isFinite(data.memberCount)){
@@ -7535,7 +7563,7 @@ function renderGroupsList(){
     if(g.parentId && groupEntry(g.parentId)) return;   /* topic: lives under its parent */
     var last=groupLastMessage(g.id);
     var initial=(g.name||'?').trim().charAt(0).toUpperCase()||'?';
-    var logoHtml=g.logo?'<img src="'+esc(g.logo)+'" alt="">':esc(initial);
+    var logoHtml=safeImgData(g.logo)?'<img src="'+esc(safeImgData(g.logo))+'" alt="">':esc(initial);
     var ph=phantomGroupState(g.id);
     var phNote= (typeof isJoinWaiting==='function' && isJoinWaiting(g.id)) ? joinWaitingLabel(g.id) : (ph==='waiting' ? L('waitingGroupInfo') : (ph==='timed-out' ? L('noGroupFound') : ''));
     html+='<div class="group-row'+(g.id===currentGroupId?' current':'')+'" data-group="'+esc(g.id)+'" role="button" tabindex="0" aria-label="'+esc(g.name)+'">'+
@@ -7864,7 +7892,14 @@ function readDMs(){
       /* De-duplicate: the same peer (or the same room) must never
          list twice, however the stored array got that way. */
       if(seenPub[d.peerPub] || seenRoom[d.roomId]) return;
-      seenPub[d.peerPub]=true; seenRoom[d.roomId]=true; out.push(d);
+      seenPub[d.peerPub]=true; seenRoom[d.roomId]=true;
+      /* Re-validate stored fields on read (secA): a tampered/legacy
+         registry must not resurrect a remote/svg logo or control-
+         char name into the home list. */
+      out.push({peerPub:d.peerPub, roomId:d.roomId, name:cleanCtl(d.name,60), logo:safeImgData(d.logo),
+        code:(typeof d.code==='string'&&/^[0-9A-Z]{4,5}$/.test(d.code))?d.code:'',
+        country:cleanCountryCode(d.country||''), username:cleanPeerUsername(d.username||''),
+        joinedAt:(typeof d.joinedAt==='number'&&isFinite(d.joinedAt))?d.joinedAt:0});
     });
     return out;
   }catch(e){ return []; }
@@ -9084,8 +9119,8 @@ function openFolderAssignModal(chatId){
   folderSheetBtn(bg, 'data-folder-done', closeFolderSheet);
 }
 function homeChatRowHtml(c){
-  var av = (typeof c.logo==='string' && c.logo.indexOf('data:image/')===0)
-    ? '<img class="chat-avatar" src="'+esc(c.logo)+'" alt="">'
+  var av = safeImgData(c.logo)
+    ? '<img class="chat-avatar" src="'+esc(safeImgData(c.logo))+'" alt="">'
     : '<span class="chat-avatar" style="background:'+avatarColorFor(c.id)+'">'+esc(initialsFor(c.name))+'</span>';
   var draft=''; try{draft=localStorage.getItem(roomKeyFor(LS_DRAFT_BASE,c.id))||'';}catch(e){}
   var pv = c.waiting ? joinWaitingLabel(c.id) : (draft ? L('draft',{text:draft.replace(/\s+/g,' ').slice(0,80)}) : (c.last ? chatPreviewText(c.last,c.id) : L('noMessagesYet')));
@@ -9315,8 +9350,8 @@ function searchStoredMessages(parsed, chats){
   return results.slice(0,50);
 }
 function homeSearchMessageRowHtml(r){
-  var av=(typeof r.logo==='string' && r.logo.indexOf('data:image/')===0)
-    ? '<img class="chat-avatar" src="'+esc(r.logo)+'" alt="">'
+  var av=safeImgData(r.logo)
+    ? '<img class="chat-avatar" src="'+esc(safeImgData(r.logo))+'" alt="">'
     : '<span class="chat-avatar" style="background:'+avatarColorFor(r.roomId)+'">'+esc(initialsFor(r.chatName))+'</span>';
   var date=r.ts ? new Date(r.ts).toLocaleDateString(userLocale(), {day:'numeric', month:'short', year:'numeric'}) : '';
   return '<button type="button" class="search-msg-row" data-kind="message" data-id="'+esc(r.roomId)
@@ -9478,8 +9513,8 @@ function renderHomeList(){
   });
   if(q && people.length) html+='<div class="search-sec">People</div>';
   people.forEach(function(p){
-    var av = (typeof p.photo==='string' && p.photo.indexOf('data:image/')===0)
-      ? '<img class="chat-avatar" src="'+esc(p.photo)+'" alt="">'
+    var av = safeImgData(p.photo)
+      ? '<img class="chat-avatar" src="'+esc(safeImgData(p.photo))+'" alt="">'
       : '<span class="chat-avatar" style="background:'+avatarColorFor(p.id)+'">'+esc(initialsFor(p.name))+'</span>';
     var flag = p.country ? flagHtml(p.country) : '';
     var code = (p.username ? ' <span class="chat-code">@'+esc(p.username)+'</span>' : '') + (p.code ? ' <span class="chat-code">'+esc(p.code)+'</span>' : '');
@@ -10496,8 +10531,8 @@ function renderDmInfo(){
   var t=$('dmInfoTitle'); if(t) t.textContent=name;
   var av=$('dmInfoAvatar');
   if(av){
-    av.innerHTML = (typeof photo==='string' && photo.indexOf('data:image/')===0)
-      ? '<img src="'+esc(photo)+'" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;">'
+    av.innerHTML = safeImgData(photo)
+      ? '<img src="'+esc(safeImgData(photo))+'" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;">'
       : '<span style="width:72px;height:72px;border-radius:50%;background:'+avatarColorFor(e.peerPub)+';color:#fff;font-size:28px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">'+esc(initialsFor(name))+'</span>';
   }
   var line=$('dmInfoLine');
@@ -11261,9 +11296,27 @@ var LS_PW_HASH = 'gc_pw_hash', LS_ID_LOCK = 'gc_id_lock';   /* legacy keys (9 De
 
 /* ---------------- helpers ---------------- */
 function $(id){ return document.getElementById(id); }
-function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+function uid(){
+  /* Message/event ids are security-relevant (dedupe, pending
+     edit/delete targeting): crypto-random, never Math.random
+     (state-recoverable; a predicted id lets an attacker pre-plant
+     a dedupe entry or a pending side event). 12 base-36 chars
+     (~62 bits) with rejection sampling; the time suffix only
+     aids debugging/sorting and carries no uniqueness load. */
+  var alpha='abcdefghijklmnopqrstuvwxyz0123456789', out='';
+  var buf=new Uint8Array(24); crypto.getRandomValues(buf);
+  for(var i=0;i<buf.length && out.length<12;i++){ if(buf[i]<252) out+=alpha[buf[i]%36]; }
+  while(out.length<12){ crypto.getRandomValues(buf); for(var j=0;j<buf.length && out.length<12;j++){ if(buf[j]<252) out+=alpha[buf[j]%36]; } }
+  return out + Date.now().toString(36).slice(-4);
+}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 /* ---- ingress sanitizer (audit #1): peer fields are untrusted ---- */
+/* Prototype-pollution guard: peer-chosen ids are used as keys in plain
+   object maps (reactions[targetId][byId], pollVotes, peers, ...).
+   '__proto__' as a key would read/write Object.prototype itself, so
+   these three names are never accepted as an id anywhere. Real ids
+   are generated (uid()/pubkey-derived) and never collide. */
+function isSafeIdKey(v){ return typeof v==='string' && v!=='' && v!=='__proto__' && v!=='constructor' && v!=='prototype'; }
 function cleanCtl(v,max){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').slice(0,max||4000); }
 function boundedNum(v,min,max,def){ var n=Number(v); if(!isFinite(n)) return def; return Math.max(min,Math.min(max,n)); }
 function validDataUrl(v,kinds,maxLen){
@@ -11277,8 +11330,9 @@ function validGroupLogo(v){ return v===''?'':validDataUrl(v,['image/jpeg','image
 function cleanGroupName(v){ return cleanCtl(v,40).trim(); }
 function metaClock(v,fallback){ var n=(typeof v==='number'&&isFinite(v))?v:fallback; if(!isFinite(n)) return 0; return Math.min(n,Date.now()+5*60*1000); }
 function sanitizeMessage(m){
- if(!m||typeof m!=='object'||typeof m.id!=='string'||!m.id||m.id.length>128) return null;
- if(!m.type) m=Object.assign({},m,{type:'text'});
+ if(!m||typeof m!=='object'||typeof m.id!=='string'||!m.id||m.id.length>128||!isSafeIdKey(m.id)) return null;
+ if(m.fromId!=null && m.fromId!=='' && !isSafeIdKey(String(m.fromId))) return null;
+ if(!m.type) m=Object.assign(Object.create(null),m,{type:'text'});
  var types=['text','image','video','audio','file','file-offer','hosted-video','hosted-video-pending','sticker','poll','event','checklist','expense','expense-settle','location','location-update','notice','p2p-signal','group-note'];
  if(types.indexOf(m.type)<0) return null;
  var o={}; var keep=['id','type','v','fromId','name','code','country','ts','expiresAt','text','data','thumb','url','fileName','fileSize','fileType','fileId','fileFromId','fileKey','mediaKey','mediaIv','mediaTag','mediaHash','duration','transcript','imgW','imgH','stickerId','question','options','allowMultiple','hideVoters','anonymous','voterVis','endAt','ended','title','checkItems','checkState','expense','settle','when','location','description','cancelled','lat','lng','accuracy','viewOnce','deleted','deletedBy','deletedByAdmin','deletedTs','edited','editedTs','forwardOf','replyTo','threadOf','anonQ','_undecryptable','_e2ee','_e2eeFrom','_authorPub','_plain','_unverified','_claimedFromId','skm','dist','mediaDropped','hostedExpired','pending','sendFailed','sendFailReason','_room','photo','peaks','linkPreview','p2pKind','p2pSid','p2pTo','p2pWinner','p2pSdp','p2pIce','p2pHash','notePrevText','notePrevById','notePrevByName','notePrevTs','liveId','liveUntil','liveEnded','liveUpdatedAt','effect','destructSec','destructAt'];
@@ -11784,7 +11838,7 @@ function resolveIdentity(){
       var nameOk=(typeof mName==='string' && !!mName.trim());
       var codeObj=null, codeOk=false;
       try{ codeObj=JSON.parse(mCode||'null'); codeOk=!!(codeObj && typeof codeObj.code==='string' && /^[0-9A-Z]{4,5}$/.test(codeObj.code) && typeof codeObj.seq==='number' && codeObj.seq>=1 && codeObj.seq<CODE_MOD); }catch(e){ codeObj=null; }
-      var photoOk=(typeof mPhoto==='string' && mPhoto.indexOf('data:image/')===0 && mPhoto.length<=30000);
+      var photoOk=!!validDataUrl(mPhoto,['image/jpeg','image/png','image/gif','image/webp'],30000);
       var countryObj=null, countryOk=false;
       try{ countryObj=JSON.parse(mCountry||'null'); countryOk=!!(countryObj && typeof countryObj.code==='string' && cleanCountryCode(countryObj.code)); }catch(e){ countryObj=null; }
       var skOk=(typeof mSk==='string' && /^[0-9a-f]{64}$/.test(mSk));
@@ -11812,7 +11866,7 @@ function resolveIdentity(){
       if(codeOk && !codeObj.provisional && (!lsCodeOk || lsCodeObj.provisional)){ codeAdopted=mCode; try{ localStorage.setItem(LS_USER_CODE, mCode); }catch(e){} }
       if(codeAdopted && mCode!==codeAdopted) mirrorIdbSet('id:code', codeAdopted);
       var photoAdopted=null;
-      if(typeof lsPhoto==='string' && lsPhoto.indexOf('data:image/')===0 && lsPhoto.length<=30000) photoAdopted=lsPhoto;
+      if(validDataUrl(lsPhoto,['image/jpeg','image/png','image/gif','image/webp'],30000)) photoAdopted=lsPhoto;
       else if(photoOk){ photoAdopted=mPhoto; try{ localStorage.setItem(LS_PHOTO, mPhoto); }catch(e){} }
       if(photoAdopted && mPhoto!==photoAdopted) mirrorIdbSet('id:photo', photoAdopted);
       var lsCountryObj=null, lsCountryOk=false;
@@ -12451,9 +12505,17 @@ function initialsFor(name){
   var b=parts.length>1?parts[1].charAt(0):'';
   return (a+b).toUpperCase() || '?';
 }
+/* Raster data-URL images only for avatars/logos/photos: an
+   image/svg+xml data URL is a scriptable document in some contexts
+   (object/frame/navigation), so it is never accepted as a picture,
+   and a remote https: picture URL would leak the viewer's IP to a
+   peer-chosen host before they even join. esc() alone stops attribute
+   breakout; this stops the URL itself being dangerous/tracking. */
+function safeImgData(v,maxLen){ return validDataUrl(v,['image/jpeg','image/png','image/gif','image/webp'],maxLen||200000); }
 function avatarHtml(id, name, photo){
-  if(typeof photo==='string' && photo.indexOf('data:image/')===0){
-    return '<img class="avatar-img" src="'+esc(photo)+'" alt="">';
+  var _p=safeImgData(photo);
+  if(_p){
+    return '<img class="avatar-img" src="'+esc(_p)+'" alt="">';
   }
   return '<span class="avatar" style="background:'+avatarColorFor(id)+'">'+esc(initialsFor(name))+'</span>';
 }
@@ -12502,7 +12564,7 @@ function detectCountry(){
   return Promise.resolve('');
 }
 function setMyPhoto(dataUrl){
-  if(typeof dataUrl!=='string' || dataUrl.indexOf('data:image/')!==0 || dataUrl.length>30000) return false;
+  if(!validDataUrl(dataUrl,['image/jpeg','image/png','image/gif','image/webp'],30000)) return false;
   myPhoto=dataUrl;
   try{ localStorage.setItem(LS_PHOTO, dataUrl); }catch(e){}
   try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:photo', dataUrl); }catch(e){}   /* one identity per device: the photo mirrors too */
@@ -12835,12 +12897,12 @@ var Profiles={
   },
   ingress:function(data, via){
     if(typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)) return false;
-    if(!data || typeof data.id!=='string' || !data.id || data.id===myId) return false;
+    if(!data || typeof data.id!=='string' || !isSafeIdKey(data.id) || data.id===myId) return false;
     if(typeof data.name!=='string' || !data.name.trim()) return false;
     var code=(typeof data.code==='string' && /^[0-9A-Z]{4,5}$/.test(data.code)) ? data.code : '';
     var prov=codeIsProvisional(data.id, code, data.prov);
     var country=cleanCountryCode(data.country||'');
-    var photo=(typeof data.photo==='string' && data.photo.indexOf('data:image/')===0 && data.photo.length<=30000) ? data.photo : '';
+    var photo=validDataUrl(data.photo,['image/jpeg','image/png','image/gif','image/webp'],30000);
     var ts=(typeof data.ts==='number' && isFinite(data.ts)) ? data.ts : Date.now();
     var old=this._map[data.id];
     if(old && old.ts>=ts) return false;   /* stale copy — a re-delivered old profile must not overwrite a newer one */
@@ -12848,7 +12910,7 @@ var Profiles={
        one — a backfilled early profile (published before the
        counter answered) must not knock out the real code. */
     if(old && old.code && !codeIsProvisional(data.id, old.code, old.codeProv) && prov){ code=old.code; prov=false; }
-    this._map[data.id]={id:data.id, name:data.name.trim().slice(0,30), code:code, codeProv:prov, country:country, photo:photo, username:cleanPeerUsername(data.username||''), ts:ts};
+    this._map[data.id]={id:data.id, name:cleanCtl(data.name,30).trim()||'Someone', code:code, codeProv:prov, country:country, photo:photo, username:cleanPeerUsername(data.username||''), ts:ts};
     var ids=Object.keys(this._map);
     if(ids.length>500){
       /* Cap: keep the 500 most recently seen profiles, drop the rest. */
@@ -13415,7 +13477,15 @@ function actorVerified(e){
     var bound=boundDeviceId(e._actorPub);
     if(bound) return bound===e.byId;
     var learned=learnedDeviceId(e._actorPub);
-    return !learned || learned===e.byId;
+    if(learned) return learned===e.byId;
+    /* First contact from this key, but the claimed id is already
+       known to belong to a DIFFERENT key: impersonation of a known
+       member, not a newcomer — reject (audit C). A genuinely new
+       id from a new key still passes (TOFU; admin power stays
+       bundle-bound via adminActorVerified). */
+    var knownPub='';
+    try{ if(typeof E2EE!=='undefined' && E2EE.pubForId) knownPub=E2EE.pubForId(e.byId)||''; }catch(err){}
+    return !knownPub || knownPub===e._actorPub;
   }
   if(e._ingress && e2eeOn) return false;
   return true;
@@ -13497,6 +13567,40 @@ function tagPlainSide(data){
    id without their key fails. requireBound=false is only for the
    empty-admin bootstrap claim (anyone may claim first admin; the
    proof still ties the claim to a real key). */
+/* Value binding for the meta actor proof (security audit C):
+   the proof used to name only the per-field CLOCKS, so anyone who
+   saw one admin meta publish (meta is public on the relays) could
+   replay its _actorEv with the same clock and a forged VALUE —
+   a new admin list naming themselves, approveJoin switched off, a
+   history wipe — and every client accepted it (equal clocks pass
+   the >= gates). The proof now also carries a SHA-256 digest of
+   each gated field's value (via NostrTools.getEventHash, the
+   bundle's synchronous SHA-256), and verification requires the
+   digest of the value actually received to match. A proof with
+   no value digest (pre-fix client) is rejected whenever
+   signatures can be checked at all: pre-fix clients' admin-gated
+   changes stop applying until they update (the SW auto-updates),
+   which is the price of closing the replay. */
+var META_VALUE_FIELDS={adminsTs:'admins',disappearTs:'disappear',safetyTs:'safety',welcomeTs:'welcome',topicsTs:'topics',parentTs:'parent',resetTs:'resetAt'};
+function metaStableStringify(v){
+  if(v===null || typeof v!=='object') return JSON.stringify(v===undefined?null:v);
+  if(Array.isArray(v)) return '['+v.map(function(x){ return metaStableStringify(x===undefined?null:x); }).join(',')+']';
+  /* Mirror JSON.stringify: undefined-valued keys vanish on the
+     wire, so they must vanish here too or signer/receiver digests
+     of the same value would differ. */
+  return '{'+Object.keys(v).sort().filter(function(k){ return v[k]!==undefined && typeof v[k]!=='function'; })
+    .map(function(k){ return JSON.stringify(k)+':'+metaStableStringify(v[k]); }).join(',')+'}';
+}
+function metaValueDigest(data, clockField){
+  try{
+    var field=META_VALUE_FIELDS[clockField];
+    if(!field || !data || !(field in data)) return '';
+    if(typeof NostrTools==='undefined' || !NostrTools.getEventHash) return '';
+    return NostrTools.getEventHash({pubkey:'0000000000000000000000000000000000000000000000000000000000000000',
+      created_at:0, kind:1, tags:[['c','meta-val']],
+      content:clockField+'\n'+metaStableStringify(data[field])});
+  }catch(e){ return ''; }
+}
 function verifyMetaActor(data, actorId, clockField, roomId, requireBound){
   try{
     if(!data || !actorId) return false;
@@ -13512,6 +13616,10 @@ function verifyMetaActor(data, actorId, clockField, roomId, requireBound){
     if(!c || c.type!=='meta-actor' || c.deviceId!==actorId) return false;
     if(c.room && roomId && c.room!==roomId) return false;
     if(clockField && c[clockField]!==data[clockField]) return false;
+    if(canVerify && clockField){
+      var _digest=metaValueDigest(data, clockField);
+      if(!_digest || !c.vals || c.vals[clockField]!==_digest) return false;
+    }
     if(requireBound && canVerify){
       if(boundDeviceId(ev.pubkey)===actorId) return true;
       /* My own echo: my bundle is not stored for myself. */
@@ -13547,9 +13655,14 @@ function cleanDecisionList(list,cap){
     var id=(typeof e[0]==='string')?cleanCtl(e[0],128):'';
     var at=(typeof e[1]==='number' && isFinite(e[1]))?Math.floor(e[1]):0;
     if(!id || at<=0) return;
-    if(!byId[id] || at>byId[id]) byId[id]=at;
+    /* Optional 3rd element: the approved member's Nostr pubkey,
+       recorded by the approving admin from the signed join
+       request, so approval cannot be inherited by claiming the
+       (public) device id under a different key (audit C). */
+    var pub=(typeof e[2]==='string' && /^[0-9a-f]{64}$/.test(e[2]))?e[2]:'';
+    if(!byId[id] || at>byId[id].at || (at===byId[id].at && pub && !byId[id].pub)) byId[id]={at:at,pub:pub};
   });
-  var out=Object.keys(byId).map(function(id){ return [id,byId[id]]; });
+  var out=Object.keys(byId).map(function(id){ return byId[id].pub?[id,byId[id].at,byId[id].pub]:[id,byId[id].at]; });
   out.sort(function(a,b){ return a[1]-b[1] || (a[0]<b[0]?-1:1); });
   return out.slice(-(cap||5000));
 }
@@ -13629,8 +13742,8 @@ function groupMetaKnown(roomId){
   try{ return groupMetaSeen(roomId); }catch(e){ return false; }
 }
 function safetyDecisionAt(sf,id){
-  var out={approved:0,declined:0};
-  (sf.approved||[]).forEach(function(e){ if(e[0]===id && e[1]>out.approved) out.approved=e[1]; });
+  var out={approved:0,declined:0,pub:''};
+  (sf.approved||[]).forEach(function(e){ if(e[0]===id && e[1]>=out.approved){ out.approved=e[1]; if(typeof e[2]==='string' && /^[0-9a-f]{64}$/.test(e[2])) out.pub=e[2]; } });
   (sf.declined||[]).forEach(function(e){ if(e[0]===id && e[1]>out.declined) out.declined=e[1]; });
   return out;
 }
@@ -13868,8 +13981,17 @@ function refreshJoinApproval(roomId){
 function approveJoinMember(id){
   if(!id || isDM(currentGroupId) || !isAdminById(myId)) return false;
   var now=Date.now();
+  /* Bind the approval to the requester's key (from their signed
+     join request, else the known id->pub mapping) so nobody else
+     can inherit it by claiming this device id (audit C). */
+  var _pub='';
+  try{
+    var _all=readJoinRequests(); var _list=Array.isArray(_all[currentGroupId])?_all[currentGroupId]:[];
+    for(var _i=0;_i<_list.length;_i++){ if(_list[_i] && _list[_i].id===id && /^[0-9a-f]{64}$/.test(_list[_i].pub||'')) _pub=_list[_i].pub; }
+    if(!_pub && typeof E2EE!=='undefined' && E2EE.pubForId) _pub=E2EE.pubForId(id)||'';
+  }catch(e){}
   var approved=(groupSafety.approved||[]).filter(function(e){ return e[0]!==id; });
-  approved.push([id,now]);
+  approved.push(_pub?[id,now,_pub]:[id,now]);
   var declined=(groupSafety.declined||[]).filter(function(e){ return e[0]!==id; });
   var ok=setGroupSafety({approved:approved,declined:declined});
   if(!ok) return false;
@@ -14161,7 +14283,7 @@ function safetySendBlock(roomId,m){
 function setGroupSafety(patch){
   if(isDM(currentGroupId)) return false;
   if(!admins.length || !isAdminById(myId)) return false;
-  patch=Object.assign({},patch||{});
+  patch=Object.assign(Object.create(null),patch||{});
   var now=Date.now();
   if(patch.approveJoin===true && !groupSafety.approveJoin){
     /* Enabling approval: everyone already seen here (plus admins
@@ -14174,12 +14296,16 @@ function setGroupSafety(patch){
     admins.forEach(function(a){ if(a && a.id) snap[a.id]=1; });
     snap[myId]=1;
     var approved=(groupSafety.approved||[]).slice();
-    Object.keys(snap).forEach(function(id){ if(id && !declinedIds[id]) approved.push([id,now]); });
+    Object.keys(snap).forEach(function(id){
+      if(!id || declinedIds[id]) return;
+      var _gp=''; try{ if(typeof E2EE!=='undefined' && E2EE.pubForId) _gp=E2EE.pubForId(id)||''; }catch(e){}
+      approved.push(_gp?[id,now,_gp]:[id,now]);
+    });
     patch.approved=approved;
     patch.approveSince=now;
   }
   if(patch.approveJoin===false && groupSafety.approveJoin) patch.approveSince=0;
-  var next=cleanGroupSafety(Object.assign({},groupSafety,patch));
+  var next=cleanGroupSafety(Object.assign(Object.create(null),groupSafety,patch));
   if(next.slowSec!==groupSafety.slowSec) next.slowSince=next.slowSec?now:0;
   if(next.announcement!==groupSafety.announcement) next.announcementSince=next.announcement?now:0;
   if(next.newMemberHold!==groupSafety.newMemberHold){
@@ -16135,7 +16261,7 @@ function buildMessageWrap(m, prevDay){
     var osm='https://www.openstreetmap.org/?mlat='+encodeURIComponent(locLat)+'&mlon='+encodeURIComponent(locLng)+'#map=16/'+encodeURIComponent(locLat)+'/'+encodeURIComponent(locLng);
     var _liveSt=(typeof liveLocState==='function')?liveLocState(m):'';
     var _updAt=(typeof m.liveUpdatedAt==='number'&&isFinite(m.liveUpdatedAt))?m.liveUpdatedAt:(m.ts||Date.now());
-    html+='<div class="loc-card"><a class="loc-map-link" href="'+esc(osm)+'" target="_blank" rel="noopener">'
+    html+='<div class="loc-card"><a class="loc-map-link" href="'+esc(osm)+'" target="_blank" rel="noopener noreferrer">'
       +'<div class="loc-title">'+(_liveSt==='live'?'<span class="loc-live-dot" data-live-active="1" aria-hidden="true"></span>':IC.pin+' ')
       +esc(_liveSt?L('liveLocation'):L('location'))+'</div>'
       +'<div class="file-size">'+esc(fmtCoord(locLat))+', '+esc(fmtCoord(locLng))+'</div>';
@@ -18607,7 +18733,7 @@ function connectToBroker(index){
          copy delivered late must not overwrite a newer setting. */
       applyMeta(data, (typeof data.ts==='number' && isFinite(data.ts)) ? data.ts : Date.now());
     }else if(topic===T_PRESENCE){
-      if(data.id && data.id!==myId){
+      if(data.id && data.id!==myId && isSafeIdKey(data.id)){
         /* Stream 4: presence sampling — in a busy room only the
            first PRESENCE_SAMPLE_PER_SEC heartbeats a second are
            processed (shared budget with the Nostr leg); the rest
@@ -18631,7 +18757,7 @@ function connectToBroker(index){
           var hbProv=codeIsProvisional(data.id, hbCode, data.prov);
           var oldPeerMqtt=peers[data.id];
           if(oldPeerMqtt && oldPeerMqtt.code && !codeIsProvisional(data.id, oldPeerMqtt.code, oldPeerMqtt.codeProv) && hbProv){ hbCode=oldPeerMqtt.code; hbProv=false; }
-          peers[data.id]={name:data.name||'Someone', lastSeen:Date.now(), code:hbCode, codeProv:hbProv, country:cleanCountryCode(data.country||''), photo:(oldPeerMqtt&&oldPeerMqtt.photo)||'', username:cleanPeerUsername(data.username||(oldPeerMqtt&&oldPeerMqtt.username)||'')}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
+          peers[data.id]={name:cleanCtl(data.name,60)||'Someone', lastSeen:Date.now(), code:hbCode, codeProv:hbProv, country:cleanCountryCode(data.country||''), photo:(oldPeerMqtt&&oldPeerMqtt.photo)||'', username:cleanPeerUsername(data.username||(oldPeerMqtt&&oldPeerMqtt.username)||'')}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
           /* A first heartbeat from someone I invited to this group
              means they just joined — post the join note once. */
           if(!hadPeerMqtt){ try{ maybeNoteJoin(data.id); }catch(e){} }
@@ -18645,11 +18771,11 @@ function connectToBroker(index){
         try{ if(typeof syncDmEntryFromPeer==='function') syncDmEntryFromPeer(data.id); }catch(e){}
       }
     }else if(topic===T_TYPING){
-      if(data.id && data.id!==myId && isApprovedInRoom(currentGroupId,data.id)){
+      if(data.id && data.id!==myId && isSafeIdKey(data.id) && isApprovedInRoom(currentGroupId,data.id)){
         /* Cap the typers map: in a huge room thousands of typing
            events could arrive at once — keep at most 50, newest win. */
         if(typers[data.id] || Object.keys(typers).length<50){
-          typers[data.id]={name:data.name||'Someone', ts:Date.now()}; renderTyping();
+          typers[data.id]={name:cleanCtl(data.name,60)||'Someone', ts:Date.now()}; renderTyping();
         }
       }
     }else if(topic===T_SIGNAL){
@@ -19194,7 +19320,7 @@ function handleNostrEvent(ev, via){
        MQTT handler in renderMembers. Ignore our own heartbeat and
        any heartbeat older than 150s, so relay history cannot
        inflate the count. */
-    if(data.id && data.id!==myId && Date.now() - (ev.created_at||0)*1000 < PEER_EXPIRY_MS){
+    if(data.id && data.id!==myId && isSafeIdKey(data.id) && Date.now() - (ev.created_at||0)*1000 < PEER_EXPIRY_MS){
       /* Stream 4: presence sampling — same shared per-second budget
          as the MQTT leg (see there). A skipped heartbeat still
          leaves the pubkey mapping and DM-entry sync below in place. */
@@ -19206,7 +19332,7 @@ function handleNostrEvent(ev, via){
         var hbProvN=codeIsProvisional(data.id, hbCodeN, data.prov);
         var oldPeerNostr=peers[data.id];
         if(oldPeerNostr && oldPeerNostr.code && !codeIsProvisional(data.id, oldPeerNostr.code, oldPeerNostr.codeProv) && hbProvN){ hbCodeN=oldPeerNostr.code; hbProvN=false; }
-        peers[data.id]={name:data.name||'Someone', lastSeen:Date.now(), code:hbCodeN, codeProv:hbProvN, country:cleanCountryCode(data.country||''), photo:(oldPeerNostr&&oldPeerNostr.photo)||'', username:cleanPeerUsername(data.username||(oldPeerNostr&&oldPeerNostr.username)||'')}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
+        peers[data.id]={name:cleanCtl(data.name,60)||'Someone', lastSeen:Date.now(), code:hbCodeN, codeProv:hbProvN, country:cleanCountryCode(data.country||''), photo:(oldPeerNostr&&oldPeerNostr.photo)||'', username:cleanPeerUsername(data.username||(oldPeerNostr&&oldPeerNostr.username)||'')}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
         /* First heartbeat from an invited member: they just joined
            — post the join note once (same as the MQTT path). */
         if(!hadPeerNostr){ try{ maybeNoteJoin(data.id); }catch(e){} }
@@ -20719,7 +20845,18 @@ async function serverRemovePushSub(endpoint){
    Signal's official libsignal source (getmaapp/signal-wasm 0.6.6,
    commit 0a5e3cb8bf282efb3521d7cdac5476caf3fb1acd, libsignal v0.101.0),
    with wasm-pack 0.14.0 + wasm-bindgen 0.2.126. The build is
-   reproducible from ~/workspace/signal-wasm-build. signal-wasm is
+   reproducible from ~/workspace/signal-wasm-build.
+   Vendored-file SHA-256 (secA audit 13 Dec 2026; mqtt/nostr also
+   carry SRI integrity= attributes on their <script> tags — update
+   both together or the library will refuse to load):
+     mqtt.min.js        1d32412a6abd0422278dd382bf914b2776b0bb933bb4295df6cf8aa1ca608cd5
+     nostr.bundle.js    020d320fd16522b4142fe1c42a282a835735396dac5502a6659fcd330d700499
+     signal_wasm.js     b8d2589f573a77db2adef3202c1e4c609b29cda456a40944d1f72b282a3161eb
+     signal_wasm_bg.wasm 12ed31749b3385ba5283700afdd5b831003043a5fea91530f24717d8de02b497
+     flags.svg          44f96bdc3f2d1a1dbe36590511533c09597f2f14b5fdd69bca3a8b1f722185f9
+   None of the vendored files uses eval/Function/document.write or
+   loads remote code (checked secA; ax387 guards mqtt/nostr/signal).
+   signal-wasm is
    AGPL-3.0-only; the licence note is in the README. No community
    binary is used.
 
@@ -20791,7 +20928,7 @@ var E2EE = (function(){
        distribution id as a UUID (parse_distribution_id), so the
        fallback must be a real UUID shape, not an ad-hoc string. */
     var b=new Uint8Array(16), i;
-    try{ crypto.getRandomValues(b); }catch(e){ for(i=0;i<16;i++) b[i]=Math.floor(Math.random()*256); }
+    crypto.getRandomValues(b);   /* distribution ids are key identifiers: no weak fallback — failure queues the send, never downgrades */
     b[6]=(b[6]&0x0f)|0x40; b[8]=(b[8]&0x3f)|0x80;
     var h=function(n){ return b[n].toString(16).padStart(2,'0'); };
     return h(0)+h(1)+h(2)+h(3)+'-'+h(4)+h(5)+'-'+h(6)+h(7)+'-'+h(8)+h(9)+'-'+h(10)+h(11)+h(12)+h(13)+h(14)+h(15);
@@ -21286,6 +21423,15 @@ var E2EE = (function(){
     if(!sf || !sf.approveJoin) return true;
     var id=peerId||boundDeviceId(peerPub)||idByPub[peerPub]||'';
     if(!id) return false;
+    /* Approval is per device id, but the id in a bundle is only
+       self-asserted under the sender's own key (audit C): claiming
+       an approved member's (public) device id must not inherit
+       their approval. If this id is known to belong to another
+       key, or the approval decision recorded the approved key,
+       this peer is not that member. */
+    if(pubById[id] && pubById[id]!==peerPub) return false;
+    var _dec=(typeof safetyDecisionAt==='function')?safetyDecisionAt(sf,id):null;
+    if(_dec && _dec.pub && _dec.pub!==peerPub) return false;
     return (typeof isApprovedInRoom==='function') && isApprovedInRoom(room,id);
   }
   function waitingRoom(roomId){
@@ -21520,6 +21666,15 @@ var E2EE = (function(){
     if(b.nostrPub===myPub) return 'self';
     if(!b.identityKey || !b.signedPreKey || !b.kyberPreKey || typeof b.regId!=='number') return 'bad-bundle';
     var prev=bundles[b.nostrPub];
+    /* Stale-bundle replay (audit C): bundles are public signed
+       events; replaying a member's OLD bundle (pre-reinstall
+       identity/deviceId) reverted their binding and un-trusted
+       them. The signed event's created_at is the bundle clock —
+       an older bundle than the one already held is ignored. */
+    var _evTs=0;
+    try{ _evTs=(via==='nostr' && ev && ev.created_at)?ev.created_at:((data && data.created_at)||0); }catch(e){}
+    if(prev && prev._evTs && _evTs && _evTs<prev._evTs) return 'stale-bundle';
+    if(_evTs) b._evTs=_evTs;
     var isNew=!prev;
     var identityChanged=!!(prev && prev.identityKey!==b.identityKey)
       || !!(seenBundleKeys[b.nostrPub] && seenBundleKeys[b.nostrPub]!==b.identityKey);
@@ -21973,6 +22128,15 @@ var E2EE = (function(){
        is ignored, and stale reverse entries are cleaned. */
     var bound=(bundles[pubHex] && bundles[pubHex].deviceId)||'';
     if(bound && bound!==deviceId) return;
+    /* A device id already mapped to a different key is never
+       remapped by a claim (audit C): device ids are public (meta,
+       presence, messages), and a bundle/payload merely ASSERTS its
+       deviceId under its own key — letting that overwrite the map
+       let an attacker claim an approved/admin member's id and
+       inherit their approval and actor checks. A legit identity
+       keeps its Nostr key across export/import, so a real member's
+       id->pub mapping never needs to change. */
+    if(pubById[deviceId] && pubById[deviceId]!==pubHex) return;
     var oldPub=pubById[deviceId];
     if(oldPub && oldPub!==pubHex && idByPub[oldPub]===deviceId) delete idByPub[oldPub];
     var oldId=idByPub[pubHex];
@@ -21992,7 +22156,16 @@ var E2EE = (function(){
       var c={type:'meta-actor', room:roomId, deviceId:myId, ts:Date.now(),
         adminsTs:meta.adminsTs, disappearTs:meta.disappearTs, safetyTs:meta.safetyTs, welcomeTs:meta.welcomeTs,
         topicsTs:meta.topicsTs, parentTs:meta.parentTs,
-        resetTs:meta.resetTs};
+        resetTs:meta.resetTs, vals:{}};
+      /* Bind the proof to the gated VALUES, not just their clocks
+         (see metaValueDigest): a replayed proof cannot carry a
+         forged admin list / safety / wipe at the same clock. */
+      if(typeof metaValueDigest==='function'){
+        Object.keys(META_VALUE_FIELDS).forEach(function(cf){
+          var d=metaValueDigest(meta, cf);
+          if(d) c.vals[cf]=d;
+        });
+      }
       return NostrTools.finalizeEvent({kind:1, created_at:Math.floor(Date.now()/1000),
         tags:[['g',roomId],['c','meta-actor']], content:JSON.stringify(c)}, nostrSk);
     }catch(e){ return null; }
@@ -22390,7 +22563,7 @@ var E2EE = (function(){
          a reload never reuses a chain index (boot no longer
          rotates). */
       try{ await persistSenderKey(myPub, st.distId); }catch(e){}
-      return {v:2, enc:1, id:(obj && obj.id)?obj.id:('e_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)),
+      return {v:2, enc:1, id:(obj && obj.id)?obj.id:('e_'+uid()),
         from:myPub, dist:st.distId, room:room, skm:b64(ct), ts:Date.now()};
     }catch(e){
       if(/panicked|panic|RuntimeError/.test(errCode(e))) wasmDead=true;
@@ -22703,7 +22876,7 @@ var E2EE = (function(){
         var pf=o.profile;
         try{
           if(typeof pf.name==='string' && pf.name.trim()){
-            var nm=pf.name.trim().slice(0,30);
+            var nm=cleanCtl(pf.name,30).trim();
             try{ localStorage.setItem(LS_NAME, nm); }catch(e){}
             try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:name', nm); }catch(e){}
           }
@@ -22712,7 +22885,7 @@ var E2EE = (function(){
             try{ localStorage.setItem(LS_USER_CODE, JSON.stringify(cs)); }catch(e){}
             try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:code', JSON.stringify(cs)); }catch(e){}
           }
-          if(typeof pf.photo==='string' && pf.photo.indexOf('data:image/')===0 && pf.photo.length<=30000){
+          if(typeof pf.photo==='string' && pf.photo.length<=30000 && validDataUrl(pf.photo,['image/jpeg','image/png','image/gif','image/webp'],30000)===pf.photo){
             try{ localStorage.setItem(LS_PHOTO, pf.photo); }catch(e){}
             try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:photo', pf.photo); }catch(e){}
           }
@@ -25475,7 +25648,7 @@ function downloadHostedVideo(m, wrap, btn){
     /* CORS or network failure on the fetch: still give the user a
        way to get the file — opening the hosted URL lets them watch
        it and save it from the browser's own video menu. */
-    var a2=document.createElement('a'); a2.href=m.url; a2.target='_blank'; a2.click();
+    var _hu=validHttpsUrl(m.url); if(!_hu) return; var a2=document.createElement('a'); a2.href=_hu; a2.target='_blank'; a2.rel='noopener noreferrer'; a2.click();
   }
   if(typeof fetch==='function'){
     var totalHint=0;
@@ -25818,7 +25991,7 @@ function finishDownload(fileId){
     if(note) note.textContent='Tap to play in the chat · Download to save to your device. Downloaded directly from '+(st.meta.name||'the sender')+'’s device — nothing was stored on any server.';
   }else{
     st.btn.disabled=false; st.btn.innerHTML='Saved '+IC.check;
-    if(note) note.innerHTML=IC.checkCircle+' Downloaded directly from '+(st.meta.name||'the sender')+'’s device — nothing was stored on any server.';
+    if(note) note.innerHTML=IC.checkCircle+' Downloaded directly from '+esc(st.meta.name||'the sender')+'’s device — nothing was stored on any server.';
     /* A PDF/text/image that just landed can be previewed now —
        re-render its row so the Preview button appears immediately
        instead of only after some later re-render. */
@@ -27729,6 +27902,12 @@ function buildChatBackup(){
     if(m.type==='hosted-video-pending') return;   /* never published: a reload must not resurrect it */
     var c={};
     for(var k in m){ if(k!=='pending' && k!=='playing' && k!=='playFailed' && k!=='_canplay' && k!=='_stallChecker' && k!=='_playStartedAt' && k!=='_lastProgressAt' && k!=='_room') c[k]=m[k]; }
+    /* Audit C: a backup must not become a View Once bypass — the
+       placeholder travels, the media and its key never do. The
+       same for undecryptable stubs (ciphertext + distribution id
+       are key material, not history). */
+    if(c.viewOnce){ c.data=''; c.thumb=''; c.url=''; delete c.mediaKey; delete c.mediaIv; delete c.mediaTag; delete c.fileKey; }
+    if(c._undecryptable){ delete c.skm; delete c.dist; }
     clean.push(c);
   });
   return {app:'X Group', kind:'chat-backup', v:1, roomId:currentGroupId, roomName:groupName, exportedAt:Date.now(), messages:clean};
@@ -27739,9 +27918,21 @@ function importChatBackupText(text){
   try{ parsed=JSON.parse(String(text||'')); }catch(e){ return {imported:0, skipped:0, error:L('identityNotValid')}; }
   if(!parsed || (parsed.app!=='X Group' && parsed.app!=='Global Chat') || parsed.kind!=='chat-backup' || !Array.isArray(parsed.messages)) return {imported:0, skipped:0, error:L('identityNotValid')};
   var imported=0, skipped=0;
-  parsed.messages.forEach(function(m){
-    if(!m || typeof m.id!=='string' || !m.id || typeof m.type!=='string' || !m.type){ skipped++; return; }
-    if(typeof m.ts!=='number' || !isFinite(m.ts)){ skipped++; return; }
+  /* Audit C: a backup file is untrusted input (it may come from
+     someone else). Every message goes through the same ingress
+     sanitizer as wire traffic, trust flags a file cannot prove
+     (E2EE lock, authenticated author, admin deletion) are
+     stripped, side-event types never land as bubbles, View Once
+     media is dropped, and the import is capped. */
+  parsed.messages.slice(0,5000).forEach(function(raw){
+    if(!raw || typeof raw.id!=='string' || !raw.id || typeof raw.type!=='string' || !raw.type){ skipped++; return; }
+    if(typeof raw.ts!=='number' || !isFinite(raw.ts)){ skipped++; return; }
+    if(['p2p-signal','location-update','group-note','notice'].indexOf(raw.type)>=0){ skipped++; return; }
+    var m=sanitizeMessage(raw);
+    if(!m){ skipped++; return; }
+    delete m._e2ee; delete m._authorPub; delete m._actorPub; delete m._ingress;
+    if(m.deletedByAdmin){ m.deletedByAdmin=false; }
+    if(m.viewOnce){ m.data=''; m.thumb=''; m.url=''; delete m.mediaKey; delete m.mediaIv; delete m.mediaTag; delete m.fileKey; }
     if(seenMsgIds[m.id] || deletedForMe[m.id] || isExpired(m) || isPreReset(m)){ skipped++; return; }
     if(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId)){ skipped++; return; }
     insertMessageSorted(m);
@@ -28511,7 +28702,7 @@ function updateReactionRow(mid){
   wrap.appendChild(div);
 }
 function applyReaction(r){
-  if(!r || !r.targetId || !r.byId) return;
+  if(!r || !isSafeIdKey(r.targetId) || !isSafeIdKey(r.byId)) return;
   if(!actorVerified(r)) return;   /* forged/plain-in-encrypted actor */
   var mm=findMessage(r.targetId);
   if(mm && mm.deleted) return;   /* a deleted message keeps no reactions */
@@ -29094,12 +29285,14 @@ function applyEdit(e){
   try{ refreshThreadUi(m); }catch(e){}
 }
 function storePendingEdit(e){
+  if(!e || !isSafeIdKey(e.targetId)) return;
   var ks=Object.keys(pendingEdits);
   if(ks.length>=100 && !pendingEdits[e.targetId]) delete pendingEdits[ks[0]];
   pendingEdits[e.targetId]=e;
   savePendingEdits();
 }
 function storePendingDelete(d){
+  if(!d || !isSafeIdKey(d.targetId)) return;
   var ks=Object.keys(pendingDeletes);
   if(ks.length>=100 && !pendingDeletes[d.targetId]) delete pendingDeletes[ks[0]];
   pendingDeletes[d.targetId]=d;
@@ -29432,6 +29625,7 @@ function applyVoteEvent(v){
   else if(v.kind==='vote') applyVote(v);
 }
 function applyVote(v){
+  if(!v || !isSafeIdKey(v.pollId) || !isSafeIdKey(v.byId)) return;
   if(!v || !v.pollId || !v.byId) return;
   /* Anonymous polls use a per-poll token as byId (by design), so
      the binding check there is one-vote-per-key below; named
@@ -29448,6 +29642,12 @@ function applyVote(v){
     /* Un-vote: drop just that option from this voter's set. */
     var map=pollVotes[v.pollId]; if(!map) return;
     var mine=map[v.byId]; if(!mine || !Array.isArray(mine.options)) return;
+    /* Audit C: on an anonymous poll the actor check is skipped
+       (token byId), which let anyone un-vote a victim by naming
+       their token. When the stored vote is bound to a key, only
+       that key may remove/move it. */
+    if(mine._voterPub && v._actorPub && mine._voterPub!==v._actorPub) return;
+    if(mine._voterPub && !v._actorPub && v._ingress) return;
     var i=mine.options.indexOf(v.optionIdx);
     if(i<0) return;
     mine.options.splice(i,1);
@@ -29469,6 +29669,7 @@ function applyVote(v){
     Object.keys(map2).forEach(function(k){ if(k!==v.byId && map2[k] && map2[k]._voterPub===v._actorPub) delete map2[k]; });
   }
   var mine2=map2[v.byId];
+  if(mine2 && mine2._voterPub && v._actorPub && mine2._voterPub!==v._actorPub) return;   /* audit C: cannot move another key's vote */
   if(!mine2){ mine2=map2[v.byId]={options:[], name:m.anonymous?'Anonymous':(v.byName||'Someone'), ts:v.ts||Date.now()}; }
   if(v._actorPub) mine2._voterPub=v._actorPub;
   mine2.name=m.anonymous?'Anonymous':(v.byName||mine2.name||'Someone');
@@ -29482,6 +29683,7 @@ function applyVote(v){
   if(votePanelPollId===v.pollId) renderVotePanel();
 }
 function storePendingVote(v){
+  if(!v || !isSafeIdKey(v.pollId)) return;
   var q=pendingVotes[v.pollId]; if(!q) q=pendingVotes[v.pollId]=[];
   for(var i=0;i<q.length;i++){ if(q[i].id===v.id) return; }
   q.push(v);
@@ -29974,6 +30176,7 @@ function applyChecklistEvent(raw){
   return changed;
 }
 function storePendingChecklist(e){
+  if(!e || !isSafeIdKey(e.checkId)) return;
   var q=pendingChecklists[e.checkId]; if(!q) q=pendingChecklists[e.checkId]=[];
   for(var i=0;i<q.length;i++){ if(q[i].id===e.id) return; }
   if(q.length>=100) return;
@@ -31127,6 +31330,7 @@ function applyRsvpEvent(v){
   else if(v.kind==='rsvp') applyRsvp(v);
 }
 function applyRsvp(v){
+  if(!v || !isSafeIdKey(v.eventId) || !isSafeIdKey(v.byId)) return;
   if(!v || !v.eventId || !v.byId) return;
   if(!actorVerified(v)) return;
   var m=findMessage(v.eventId);
@@ -31168,7 +31372,7 @@ function applyEventCancel(e){
   updateMessageRow(m.id);
 }
 function storePendingRsvp(v){
-  if(!v || !v.eventId) return;
+  if(!v || !isSafeIdKey(v.eventId)) return;
   var q=pendingRsvps[v.eventId]; if(!q) q=pendingRsvps[v.eventId]=[];
   for(var i=0;i<q.length;i++){ if(q[i].id===v.id) return; }
   q.push(v);
@@ -31453,7 +31657,10 @@ function mentionHtml(text){
    "file_name" or "2*3" stay plain text, the way WhatsApp behaves.
    Callers pass raw text; the returned string is safe HTML. */
 function formatHtml(text){
-  var html=mentionHtml(text);
+  /* \u0001/\u0002 are the code-span stash markers below: strip them
+     from user text so a message cannot forge a stash reference and
+     duplicate/reorder rendered code spans. */
+  var html=mentionHtml(String(text==null?'':text).replace(/[\u0001\u0002]/g,''));
   var saved=[];
   function stash(s){ saved.push(s); return '\u0001'+(saved.length-1)+'\u0002'; }
   html=html.replace(/```([\s\S]+?)```/g, function(mm,c){ return stash('<code class="mono-block">'+c+'</code>'); });
@@ -31498,7 +31705,7 @@ function formatHtml(text){
         }
       }
     }catch(e){}
-    return '<a href="'+href+'"'+(own?'':' target="_blank" rel="noopener"')+'>'+u+'</a>'+trail;
+    return '<a href="'+href+'"'+(own?'':' target="_blank" rel="noopener noreferrer"')+'>'+u+'</a>'+trail;
   });
   html=html.replace(/\u0001(\d+)\u0002/g, function(mm,i){ return saved[+i]; });
   return html;
@@ -31667,7 +31874,7 @@ function sendUnpin(targetId){
   publishPin(e);
 }
 function applyPinEvent(e){
-  if(!e || !e.targetId || !e.byId) return;   /* anyone may pin, but an actor is required */
+  if(!e || !isSafeIdKey(e.targetId) || !isSafeIdKey(e.byId)) return;   /* anyone may pin, but an actor is required */
   if(!actorVerified(e)) return;
   if(deletedForMe[e.targetId]) return;   /* I deleted this for myself: its pin state is not mine to show */
   var ets=e.ts||0;
@@ -31693,6 +31900,7 @@ function applyPinEvent(e){
   }
 }
 function storePendingPin(e){
+  if(!e || !isSafeIdKey(e.targetId)) return;
   var ks=Object.keys(pendingPins);
   if(ks.length>=100 && !pendingPins[e.targetId]) delete pendingPins[ks[0]];
   pendingPins[e.targetId]=e;
@@ -33693,6 +33901,20 @@ function p2pHandleSignal(m, roomId){
   if(m._room && m._room!==roomId) return false;                       /* cross-room replay */
   if(!m.fromId || m.fromId===myId || m._unverified) return false;     /* own echo / forged identity */
   if(m._plain) return false;                                          /* plaintext inside an encrypted room */
+  /* Audit C: same bound-identity check as live location — a v2
+     signal whose authenticated key is known to belong to a
+     different device id (or whose claimed id belongs to another
+     key) is impersonation, however fresh its session id. */
+  if(m._authorPub && typeof boundDeviceId==='function'){
+    var _bound=boundDeviceId(m._authorPub);
+    if(_bound && _bound!==m.fromId) return false;
+    var _learned=(typeof learnedDeviceId==='function')?learnedDeviceId(m._authorPub):'';
+    if(!_bound && _learned && _learned!==m.fromId) return false;
+    if(!_bound && !_learned && typeof E2EE!=='undefined' && E2EE.pubForId){
+      var _known=E2EE.pubForId(m.fromId)||'';
+      if(_known && _known!==m._authorPub) return false;
+    }
+  }
   var now=Date.now(), ts=(typeof m.ts==='number'&&isFinite(m.ts))?m.ts:0;
   if(!ts || now-ts>P2P_OFFER_TTL_MS || ts-now>2*60*1000) return false;/* stale / future-dated */
   if(typeof isBlockedSender==='function' && isBlockedSender(m.fromId)) return false;
@@ -34089,14 +34311,14 @@ function checkShareLanding(){
     var title=q.get('share_title')||q.get('title')||'';
     var text=q.get('share_text')||q.get('text')||'';
     var url=q.get('share_url')||q.get('url')||'';
-    var joined=[title,text,url].filter(Boolean).join('\n').trim();
+    var joined=[title,text,url].filter(Boolean).join('\n').trim().slice(0,4000);
     if(q.get('share')==='1' && typeof caches!=='undefined'){
       caches.open('gc-share-v1').then(function(c){ return c.match('/__gc_share__'); })
         .then(function(r){ return r ? r.json() : null; })
         .then(function(o){
           try{ caches.open('gc-share-v1').then(function(c){ c.delete('/__gc_share__'); c.delete('/__gc_share_file__'); }); }catch(e){}
           if(!o) return;
-          var payload={text:[o.title,o.text,o.url].filter(Boolean).join('\n').trim(), file:null};
+          var payload={text:[o.title,o.text,o.url].filter(Boolean).join('\n').trim().slice(0,4000), file:null};
           if(o.fileName && typeof caches!=='undefined'){
             caches.open('gc-share-v1').then(function(c){ return c.match('/__gc_share_file__'); })
               .then(function(fr){ return fr ? fr.blob() : null; })
