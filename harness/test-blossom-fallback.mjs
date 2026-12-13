@@ -33,7 +33,7 @@ function check(name, cond, extra = '') {
 
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 function tag(re) { return re.test(HTML); }
-const TOPIC = 'max-global-chat-v1';
+const TOPIC = 'gc-testroom01';   /* shared test group (no boot default any more) */
 const RELAYS = ['wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.damus.io', 'wss://relay.snort.social', 'wss://relay.nos.social', 'wss://nostr.mom', 'wss://offchain.pub'];
 const sha256hex = (s) => createHash('sha256').update(s).digest('hex');
 
@@ -97,6 +97,7 @@ function makeMember(opts = {}) {
   ctx.fetch = (url, fopts) => { seen.push({ url, opts: fopts || {} }); return realFetch(url); };
   ctx.client = { connected: true };
   ctx.nostrPool = makePool();
+  ctx.switchGroup(TOPIC);   /* join/open the shared group (no boot default any more) */
   return { app, ctx, out, seen, sk, pub: getPublicKey(sk) };
 }
 async function bootMember(m) {

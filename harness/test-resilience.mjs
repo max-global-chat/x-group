@@ -96,6 +96,7 @@ function makeMember(opts = {}) {
   const relay = { events: [], ids: new Set() };
   ctx.publish = (topic, obj) => { out.push({ via: 'mqtt', topic, obj }); return true; };
   ctx.nostrPublishEventToRelays = (ev, relays) => { if (!ev || !ev.id) return Promise.resolve([false]); relay.events.push(ev); relay.ids.add(ev.id); out.push({ via: 'nostr-ev', ev }); return Promise.resolve([true]); };
+  ctx.switchGroup('gc-testroom01');   /* join/open a group (no boot default any more) */
   const send = async (m) => { const r = ctx.sendMessage(m); app.tick(1100); await app.flush(); await app.flush(); return r; };
   const msgWithText = (t) => (ctx.messages || []).find((m) => m && m.text === t);
   const drain = async () => { await app.flush(); await app.flush(); await app.flush(); };

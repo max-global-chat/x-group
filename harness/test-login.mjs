@@ -63,6 +63,7 @@ function makeMember(opts = {}) {
   const relay = { events: [], ids: new Set() };
   ctx.publish = (topic, obj) => { out.push({ via: 'mqtt', topic, obj }); return true; };
   ctx.nostrPublishEventToRelays = (ev, relays) => { if (!ev || !ev.id) return Promise.resolve([false]); relay.events.push(ev); relay.ids.add(ev.id); out.push({ via: 'nostr-ev', ev }); return Promise.resolve([true]); };
+  ctx.switchGroup('gc-testroom01');   /* join/open a group (no boot default any more) */
   const send = async (m) => { const r = ctx.sendMessage(m); app.tick(1100); await app.flush(); await app.flush(); return r; };
   const msgWithText = (t) => (ctx.messages || []).find((m) => m && m.text === t);
   const drain = async () => { await app.flush(); await app.flush(); await app.flush(); };
@@ -200,14 +201,15 @@ async function main() {
   await rF;
   check('lgf legacy lock data: sending works immediately, nothing gates it', !!F.msgWithText('legacy lock hello') && !F.ctx.$('setupSheetBg').classList.contains('open'));
   // Export and copy work with legacy lock data in storage: the
-  // handler runs (E2EE is not booted in this minimal harness, so it
-  // reports that) instead of gating on a lock that no longer exists.
+  // handlers run (export asks for its export password; copy is
+  // disabled for identity safety) instead of gating on a lock that
+  // no longer exists.
   F.ctx.$('settingsIdentityExportBtn').dispatch('click');
   await F.drain();
-  check('lgf legacy lock data: exporting the identity is not gated by a lock (the handler runs, no sign-in)', (F.ctx.$('toast').textContent || '').indexOf('Encryption is still starting') !== -1);
+  check('lgf legacy lock data: exporting the identity is not gated by a lock (the handler runs, no sign-in)', (F.ctx.$('toast').textContent || '').indexOf('password of at least 8 characters') !== -1);
   F.ctx.$('settingsIdentityCopyBtn').dispatch('click');
   await F.drain();
-  check('lgf legacy lock data: copying the identity is not gated by a lock (the handler runs, no sign-in)', (F.ctx.$('toast').textContent || '').indexOf('Encryption is still starting') !== -1);
+  check('lgf legacy lock data: copying the identity is not gated by a lock (the handler runs, no sign-in)', (F.ctx.$('toast').textContent || '').indexOf('Copy is disabled for identity safety') !== -1);
 
   // ---- (g) existing members with a name are never prompted --------
   const H = makeMember({ seedLocalStorage: { gc_display_name: 'OldHand', gc_uid: 'u_oldhand1', gc_user_code_v1: JSON.stringify({ seq: 1, code: '1NTP', provisional: false }) } });
