@@ -3685,13 +3685,13 @@ async function main() {
   bnApp.ctx.$('installBannerClose').click();
   check('bn4 dismissing the banner hides it and remembers the choice',
     !bnApp.ctx.$('installBanner').classList.contains('show') &&
-    bnApp.ls('gc_install_banner_dismissed') !== null && bnApp.ls('gc_install_banner_dismissed') !== undefined);
-  const bnApp2 = loadApp({ withWindowEvents: true, seedLocalStorage: { gc_install_banner_dismissed: bnApp.ls('gc_install_banner_dismissed') } });
+    bnApp.ls('gc_install_banner_dismissed_v2') !== null && bnApp.ls('gc_install_banner_dismissed_v2') !== undefined);
+  const bnApp2 = loadApp({ withWindowEvents: true, seedLocalStorage: { gc_install_banner_dismissed_v2: bnApp.ls('gc_install_banner_dismissed_v2') } });
   bnApp2.tick(1200);
   check('bn5 a dismissed banner stays hidden on the next visit',
     !bnApp2.ctx.$('installBanner').classList.contains('show'));
   const eightDaysAgo = String(1793000000000 - 8 * 24 * 60 * 60 * 1000);
-  const bnApp3 = loadApp({ withWindowEvents: true, seedLocalStorage: { gc_install_banner_dismissed: eightDaysAgo, gc_display_name:'BnUser', gc_has_sent:'1' } });
+  const bnApp3 = loadApp({ withWindowEvents: true, seedLocalStorage: { gc_install_banner_dismissed_v2: eightDaysAgo, gc_display_name:'BnUser', gc_has_sent:'1' } });
   bnApp3.tick(1200);
   check('bn6 after 7 days the banner may show again',
     bnApp3.ctx.$('installBanner').classList.contains('show'));
