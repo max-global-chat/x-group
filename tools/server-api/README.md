@@ -18,6 +18,9 @@ SSRF-guarded link unfurl, per-endpoint rate limits.
 Directory round 12 Dec 2026: signed user directory
 (code -> pubkey/name/country for add-by-code) and the removed
 default group's preview handling in `go.php`.
+Usernames round 13 Dec 2026: unique @usernames bound to a
+device pubkey (signed-proof claim/change/release, 7-day hold
+on released names).
 
 ## What it is for
 
@@ -44,6 +47,10 @@ default group's preview handling in `go.php`.
    signed row binding their 4-char code to their pubkey, name
    and country; anyone can resolve a code back to that
    identity to start a 1-to-1 chat.
+7. **Unique usernames.** A member claims one @name (3-20
+   chars) bound to their pubkey with a signed proof; anyone
+   can check availability or resolve a name back to that
+   identity (plus its directory code/display name).
 
 ## What it is NOT
 
@@ -74,7 +81,7 @@ default group's preview handling in `go.php`.
 3. phpMyAdmin > Import `schema.sql`, then `schema-groups.sql`,
    then `schema-codes.sql` (counter; seed per "The code
    counter" below), then `schema-unfurl.sql`, then
-   `schema-directory.sql`.
+   `schema-directory.sql`, then `schema-usernames.sql`.
    (Fresh `schema.sql`/`schema-groups.sql` already contain the
    hardening shape — do NOT also import `schema-hardening.sql`
    on a fresh install.)
@@ -99,7 +106,7 @@ default group's preview handling in `go.php`.
    (logo/thumbnail re-encoding), **cURL** (push + unfurl),
    **DOM/libxml** (unfurl parsing), **mbstring**, **openssl**.
 10. Verify: `GET /api/health` →
-    `{"ok":true,"version":1,"sigVerify":true,"unfurl":true,"gd":true,...}`.
+    `{"ok":true,"version":1,"sigVerify":true,"unfurl":true,"gd":true,"usernames":true,...}`.
     Any `false` names the missing extension/module.
     `GET /api/vapid` shows the push public key when configured.
 
@@ -146,11 +153,30 @@ order:
    the app shows its removed-group screen; check a normal
    group's `go.php?g=<room>` preview is unchanged.
 
+### Usernames update (13 Dec 2026)
+
+Order is flexible — `api.php` feature-detects the usernames
+table (before the import, every `/usernames/*` endpoint
+answers `503 usernames_unavailable` and `/health` reports
+`usernames:false`; nothing else is affected). Cleanest order:
+
+1. phpMyAdmin > Import `schema-usernames.sql` (idempotent).
+2. Upload `api.php` to `public_html/api/`. **Do not touch
+   `config.php`** or any other file.
+3. Verify: `GET /api/health` shows `"usernames":true`;
+   `GET /api/usernames/check?u=admin` answers
+   `{"ok":true,"username":"admin","available":false,"reason":"reserved"}`;
+   `GET /api/usernames/check?u=some.free.name` answers
+   `available:true, reason:null` (until somebody claims it);
+   in the app, claim a username, confirm a second device
+   sees it as `taken`, change it and confirm the old name
+   checks as `held`, and look the new name up.
+
 ## Endpoints
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | /api/health | `{ok, version, time, sigVerify, unfurl, gd}` capability flags |
+| GET | /api/health | `{ok, version, time, sigVerify, unfurl, gd, usernames}` capability flags |
 | GET | /api/vapid | Server Web Push public key (or null) |
 | POST | /api/codes | Next code sequence → `{ok, seq}`. 409 `exhausted`; 10/min/IP |
 | POST | /api/messages | Publish signed envelope (contract below) |
@@ -169,6 +195,13 @@ order:
 | POST | /api/directory | Publish code → identity, signed proof required (below) |
 | GET | /api/directory?code=XXXX | Resolve a code → `{ok,code,pubkey,name,country}` or 404 |
 | DELETE | /api/directory | Remove own entry `{proof}`; idempotent |
+| GET | /api/usernames/check?u=NAME | Availability → `{ok,username,available,reason}` (below) |
+| POST | /api/usernames/check | Batch availability `{usernames:[<=20]}` → `{ok,results}` |
+| POST | /api/usernames/claim | Claim a name `{username, proof}` — signed proof required |
+| POST | /api/usernames/change | Change name `{username:<new>, proof}`; old name held 7 days |
+| POST | /api/usernames/release | Release own name `{username, proof}`; held 7 days |
+| GET | /api/usernames/lookup?u=NAME | Resolve → `{ok,username,pubkey,code,name}` or 404 |
+| GET | /api/usernames/mine?pubkey=HEX | The pubkey's active name → `{ok,username}` (null if none) |
 | POST | /api/cron/run | Cron only (secret): cleanup + push |
 
 Room ids are exact formats only: `max-global-chat-v1`,
@@ -356,6 +389,122 @@ lookup rate limit. Name/country are self-asserted by the
 key holder; the binding that matters, code → pubkey, is
 signature-proven and cannot be claimed by another key.
 
+### Usernames contract — /api/usernames/*
+
+One unique @name per device pubkey. Rules: 3-20 characters,
+lowercase `a-z 0-9 . _` only, no leading/trailing dot, no
+consecutive dots, at least one letter or digit. Input is
+normalised (trim + lowercase) before every check, so `Alice`
+and `alice` are the same name and only the lowercase form is
+stored. Reserved names are refused: the list in
+`xg_username_reserved_list()` (brand/official roles —
+`admin`, `administrator`, `xgroup`, `support`, `official`,
+`staff`, `moderator`, `security`, `abuse`, `owner`,
+`founder`, `ceo`, …; auth/route nouns — `login`, `signup`,
+`settings`, `profile`, `api`, `www`, `app`, …; app nouns —
+`group`, `chat`, `dm`, `saved`, `everyone`, …; placeholders
+— `null`, `undefined`, `anonymous`, `guest`, `user`, …),
+any name whose separators-stripped form is on the list
+(`x.group`, `x_group`, `a_dmin`), any name with a strong
+impersonation token as a dot/underscore segment
+(`official.team`, `xgroup_support`, `the.admin`), and any
+name containing `xgroup`. It is not a general substring
+blocklist (`admin123`, `supportive` stay claimable), and
+place names are not reserved. A username binds a name to a
+key; it is not a trust badge.
+
+Availability (public, no proof):
+
+- `GET /api/usernames/check?u=<name>` →
+  `200 {ok:true, username:<normalised>, available:<bool>,
+  reason:null|"taken"|"reserved"|"invalid"|"held"}`.
+  A missing/malformed `u` is `available:false,
+  reason:"invalid"`, still 200.
+- `POST /api/usernames/check` body `{usernames:[...]}`
+  (at most 20, strings only; more is
+  `400 too_many_usernames`) →
+  `200 {ok:true, results:{"<name as sent>":{available,
+  reason}, ...}}`. Keys echo the strings exactly as sent.
+
+Writes (signed proof required, group-meta/directory model).
+`proof` is a signed Nostr kind-1 event; no tags are
+required; its content is JSON binding the write, with `ts`
+unix seconds (milliseconds tolerated) within 10 minutes of
+server time. The signer pubkey IS the owner — there is no
+pubkey body field to spoof:
+
+```json
+{"action":"username-claim","username":"<name>","ts":0}
+{"action":"username-change","username":"<old>","newUsername":"<new>","ts":0}
+{"action":"username-release","username":"<name>","ts":0}
+```
+
+- `POST /api/usernames/claim` body `{username, proof}` →
+  `201 {ok:true, username, pubkey}`; claiming the name you
+  already own is idempotent `200`. Errors: `400
+  invalid_username` / `reserved_username`, `409 taken`,
+  `409 held` (+ `heldUntil`), `409 already_have_username`
+  (+ `currentUsername`) when the pubkey owns a different
+  name, `403 proof_required` / `bad_proof` / `stale_proof`,
+  `503 proof_unverifiable` when signature verification is
+  unavailable (fails closed, like directory/group-meta).
+- `POST /api/usernames/change` body `{username:<new>,
+  proof}` → `200 {ok:true, username:<new>,
+  previousUsername:<old>, heldUntil}`. Only the owner of
+  the proof's old name may change (`403 not_owner`
+  otherwise, + `currentUsername` when the signer owns a
+  different name); changing to the same name is idempotent
+  `200` with `heldUntil:null`. The swap is one transaction:
+  the old name enters its 7-day hold and the new name
+  activates atomically, so a failed change (taken/held/race)
+  never strands the member nameless.
+- `POST /api/usernames/release` body `{username, proof}` →
+  `200 {ok:true, username, heldUntil}`. Owner only
+  (`403 not_owner`, `404 not_found` for a name with no
+  row); repeating your own release is idempotent and does
+  not extend the hold.
+
+Hold: a released or changed-away name stays `held` for
+7 days for everyone **except** its previous owner, who may
+reclaim it (claim, or change back to it) during the hold.
+After `heldUntil` anyone may claim it; no cleanup job is
+needed. Storage is one row per name: active rows carry
+`pubkey` = owner and `held_until` NULL; held rows carry
+`pubkey` NULL, `prev_pubkey` = previous owner and
+`held_until`. One active name per pubkey is a database
+UNIQUE KEY on `pubkey` (held rows are NULL there), and
+claim/change lock the target + own rows `FOR UPDATE`, so
+two racing claims for one name — or one pubkey racing
+itself for two names — cannot both win; the loser gets the
+409 above. A captured proof's worst case is a replay
+inside its 10-minute window restoring the signer's own
+previous state; it can never move a name to another key.
+
+Reads:
+
+- `GET /api/usernames/lookup?u=<name>` →
+  `200 {ok:true, username, pubkey, code, name}` where
+  `code`/`name` come from the directory row for that pubkey
+  (4-char code, display name) or are `null` when there is
+  no directory table/row. Unknown, malformed, reserved and
+  held names are all the same `404 not_found`.
+- `GET /api/usernames/mine?pubkey=<64hex>` →
+  `200 {ok:true, username:<name|null>}` — the pubkey's
+  ACTIVE name only (a held former name is not "mine");
+  a malformed pubkey is `400 bad_pubkey`.
+
+Rate limits (per-endpoint keys): check 300/min/IP, batch
+check 60/min/IP, lookup/mine 120/min/IP each, writes
+10/min/IP + 10/min/signer-pubkey. Before
+`schema-usernames.sql` is imported every endpoint answers
+`503 {ok:false, error:"usernames_unavailable"}` — check
+never answers a false green — and `/health` reports
+`usernames:false`; deploy order is flexible. Honest
+limits: availability is public by design (the limits bound
+enumeration, they do not prevent it), Sybil pubkeys are
+cheap so one person can hold many names across identities,
+and lookalike display names remain possible.
+
 ### Push contract
 
 - Single server VAPID identity (`GET /api/vapid`); any
@@ -442,6 +591,10 @@ server is already seeded and must NOT be re-seeded.
 | POST /codes, auth | 10/min/IP each (separate keys) |
 | POST/DELETE /directory | 10/min/IP (shared write key) |
 | GET /directory | 60/min/IP |
+| GET /usernames/check | 300/min/IP |
+| POST /usernames/check | 60/min/IP (<=20 names each) |
+| POST /usernames/claim, /change, /release | 10/min/IP + 10/min/signer pubkey |
+| GET /usernames/lookup, /mine | 120/min/IP each |
 
 Keys are namespaced per endpoint, so publish traffic can no
 longer exhaust the code/auth budgets from the same address
@@ -469,6 +622,13 @@ longer exhaust the code/auth budgets from the same address
   lookup (rate-limited); entries exist only for members who
   published one, and a code whose owner never published (or
   deleted/moved) does not resolve.
+- Usernames are public name → pubkey bindings (availability
+  is checkable by design; rate limits bound enumeration).
+  One name per pubkey, but Sybil pubkeys are cheap, so one
+  person can hold many names across devices/identities; a
+  name is an identity binding, not a trust badge, and
+  lookalike display names remain possible. A held name
+  frees itself after 7 days with no cleanup job.
 - Storage: 30-day expiry + per-room trim above 200,000
   envelopes (oldest shed, ≤10,000/room/cron run).
 - CORS allows only `https://x-group.is-a.dev` and
@@ -498,6 +658,8 @@ longer exhaust the code/auth budgets from the same address
 - `schema-unfurl.sql` — unfurl cache (idempotent).
 - `schema-directory.sql` — user directory (idempotent;
   feature-detected, deploy order flexible).
+- `schema-usernames.sql` — unique usernames (idempotent;
+  feature-detected, deploy order flexible).
 - `config.php.example` — copy to `config.php` on the server.
 - `gen-vapid.php` — one-off keypair generator; delete after use.
 - `.htaccess` — routes /api/* to api.php; blocks internals.
@@ -510,7 +672,13 @@ longer exhaust the code/auth budgets from the same address
   schema keys, README contracts) and of the directory round
   (sv11: routes, proof wiring, validation, upsert/conflict/
   move, lookup shape, rate limits, schema, removed-group
-  preview, and a real signed directory proof shape).
+  preview, and a real signed directory proof shape) and of
+  the usernames round (sv12: validation/reserved rules run
+  against the list extracted from api.php, check/batch/claim/
+  change/release/lookup/mine wiring, proof binding and auth
+  failures, atomic claim/change SQL + unique keys, 7-day
+  hold, rate limits, schema, and real signed username proof
+  shapes).
 - No PHP binary on the build machine for this round: PHP was
   reviewed carefully and the Schnorr math validated via a
   Python port against nostr-tools-signed events. On the
