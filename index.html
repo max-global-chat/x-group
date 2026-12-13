@@ -584,6 +584,10 @@
     transition:opacity .25s ease, transform .25s ease, visibility .25s;
   }
   #installBanner.show{opacity:1; visibility:visible; transform:none;}
+  /* On Home the banner stacks cleanly: reserve its height between the
+     header and search/filters/welcome card instead of covering them. */
+  #app.install-banner-shown[data-view="home"] #homeSearchWrap{margin-top:78px;}
+  #homeSearchWrap{transition:margin-top .25s ease;}
   html.kb-open #installBanner{opacity:0; visibility:hidden; transform:translateY(-10px);}
   .ib-icon{width:40px; height:40px; min-height:40px; border-radius:50%; background:var(--wa-green-light); color:#fff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
   img.ib-icon{background:none; object-fit:cover;}
@@ -8574,6 +8578,12 @@ function openSearchMessage(roomId, msgId, pub){
   return true;
 }
 
+function renderHomeWelcomeIdentity(){
+  var wid=$('homeWelcomeIdentity'); if(!wid) return;
+  var wcode=''; try{ wcode=UserCode.code(); }catch(e){}
+  var wname=(typeof myName==='string' && myName) ? myName : L('someone');
+  wid.textContent=wcode ? L('welcomeIdentity',{name:wname,code:wcode}) : L('welcomeIdentityNoCode',{name:wname});
+}
 function renderHomeList(){
   /* H3: while a press is in progress the list must not re-sort under
      the finger — a live arrival re-rendering mid-tap used to slide a
@@ -8649,12 +8659,7 @@ function renderHomeList(){
       var needChoice=(typeof directoryChoiceMade==='function' && !directoryChoiceMade());
       hw.style.display = (!q && (!dismissed || needChoice) && homeFilter==='all' && !homeShowArchived) ? 'flex' : 'none';
       try{ if(typeof renderDirectoryChoice==='function') renderDirectoryChoice(); }catch(e){}
-      var wid=$('homeWelcomeIdentity');
-      if(wid){
-        var wcode=''; try{ wcode=UserCode.code(); }catch(e){}
-        var wname=(typeof myName==='string' && myName) ? myName : L('someone');
-        wid.textContent=wcode ? L('welcomeIdentity',{name:wname,code:wcode}) : L('welcomeIdentityNoCode',{name:wname});
-      }
+      try{ renderHomeWelcomeIdentity(); }catch(e){}
     }
   }catch(e){}
   try{ updateHomeSearchChrome(); }catch(e){}
@@ -11143,6 +11148,7 @@ function setMyName(raw, maxLen){
   try{ lastPushRoomsSig=''; syncPushRoomsToSW(); }catch(e){}
   sendPresence();
   try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}   /* directory listing follows the name */
+  try{ if(typeof renderHomeWelcomeIdentity==='function') renderHomeWelcomeIdentity(); }catch(e){}
   return {name:finalName, wasTaken:wasTaken, wanted:wanted};
 }
 
@@ -22353,7 +22359,7 @@ var Notif={
     if($('installBanner') && $('installBanner').classList.contains('show')) return;   /* one slim banner at a time */
     p.classList.add('show');
   },
-  hidePrompt: function(){ var p=$('notifPrompt'); if(p) p.classList.remove('show'); },
+  hidePrompt: function(){ var p=$('notifPrompt'); if(p) p.classList.remove('show'); try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){} },
   requestPermission: function(){
     try{
       if(typeof Notification==='undefined' || !Notification.requestPermission) return Promise.resolve('unsupported');
@@ -25944,31 +25950,59 @@ function installBannerDismissed(){
     var v = localStorage.getItem(INSTALL_BANNER_KEY);
     if(!v) return false;
     var t = parseInt(v, 10);
-    if(isNaN(t)) return false;
+    /* Stale/legacy values from older versions ('1', garbage, a
+       future or pre-2020 timestamp) must not snooze forever:
+       clear them and treat as never dismissed. Only a sane,
+       recent dismissal time counts, for 7 days. */
+    if(isNaN(t) || t < 1577836800000 || t > Date.now() + 24*60*60*1000){
+      try{ localStorage.removeItem(INSTALL_BANNER_KEY); }catch(e){}
+      return false;
+    }
     return (Date.now() - t) < INSTALL_BANNER_DAYS * 24 * 60 * 60 * 1000;
   }catch(e){ return false; }
 }
 function hdrMenuOpen(){ var m=$('hdrMenu'); return !!(m && m.classList.contains('open')); }
 function searchBarOpen(){ var b=$('searchBar'); return !!(b && b.classList.contains('open')); }
+var installBannerRetryTimer=null;
+var installBannerRetryTries=0;
+function installBannerScheduleRetry(){
+  /* ROOT CAUSE of the 13 Dec live fail: the one boot check ran while
+     a modal/menu/notification prompt was up, returned, and nothing
+     ever re-checked — the homepage visitor never saw the banner.
+     Transient blocks now retry every 2s for up to ~2 minutes, and
+     setView/menu/search closes re-evaluate immediately too. */
+  if(installBannerRetryTimer || installBannerRetryTries>=60) return;
+  installBannerRetryTimer=setTimeout(function(){
+    installBannerRetryTimer=null; installBannerRetryTries++;
+    maybeShowInstallBanner();
+  }, 2000);
+}
 function maybeShowInstallBanner(){
   /* No sent-a-message / adopted-name gate: a fresh homepage visitor is
      exactly who the install card is for. The only gates left are
      installed/standalone, the 7-day dismiss snooze, this visit's
-     Install tap, and not covering a menu/search/modal/Settings. */
-  var b = $('installBanner'); if(!b) return;
-  if(!installBannerReady) return;
-  if(isAppInstalled() || installBannerSessionHidden || installBannerDismissed()) return;
-  if(hdrMenuOpen() || searchBarOpen()) return;   /* never cover the menu or the search bar */
+     Install tap, and not covering a menu/search/modal/Settings —
+     and those last ones are transient: retry, never give up. */
+  var b = $('installBanner'); if(!b) return false;
+  if(b.classList.contains('show')) return true;
+  if(!installBannerReady){ installBannerScheduleRetry(); return false; }
+  if(isAppInstalled() || installBannerSessionHidden || installBannerDismissed()) return false;
+  var blocked=false;
+  if(hdrMenuOpen() || searchBarOpen()) blocked=true;   /* never cover the menu or the search bar */
   try{
     var openModal=document.querySelector ? document.querySelector('.modal-bg.open') : null;
-    if(openModal) return;
-    var sv=$('settingsView'); if(sv && sv.classList.contains('open')) return;
-    var np=$('notifPrompt'); if(np && np.classList.contains('show')) return;   /* one slim banner at a time */
+    if(openModal) blocked=true;
+    var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
+    var np=$('notifPrompt'); if(np && np.classList.contains('show')) blocked=true;   /* one slim banner at a time */
   }catch(e){}
+  if(blocked){ installBannerScheduleRetry(); return false; }
   positionInstallBanner();
   b.classList.add('show');
+  try{ var app=$('app'); if(app) app.classList.add('install-banner-shown'); }catch(e){}
+  return true;
 }
-function hideInstallBanner(){ var b=$('installBanner'); if(b) b.classList.remove('show'); }
+function hideInstallBanner(){ var b=$('installBanner'); if(b) b.classList.remove('show');
+  try{ var app=$('app'); if(app) app.classList.remove('install-banner-shown'); }catch(e){} }
 function dismissInstallBanner(){
   try{ localStorage.setItem(INSTALL_BANNER_KEY, String(Date.now())); }catch(e){}
   hideInstallBanner();
