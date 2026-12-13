@@ -3319,7 +3319,7 @@ async function main() {
   check('rename-a document title is "X Group" (phase 1: no One Room tagline)',
     tag(/<title>X Group<\/title>/) && !HTML.includes('One Room, Everyone Welcome'));
   check('rename-b install banner and sheet say "Install X Group"',
-    HTML.includes('<b>Install X Group</b>') && HTML.includes('aria-label="Install X Group"') &&
+    HTML.includes('<b id="installBannerTitle">Install X Group</b>') && HTML.includes('aria-label="Install X Group"') &&
     HTML.includes('<h2 id="installSheetTitle">Install X Group</h2>'));
   check('rename-c manifest name/short_name are "X Group"/"X Group"',
     manifest.name === 'X Group' && manifest.short_name === 'X Group');
