@@ -6389,6 +6389,57 @@ async function main() {
         parity && hindiMenu && hindiFx && hindiCard && css && ax213);
     }
 
+
+    // ax342 install banner retries past a transient modal block (13 Dec live fail)
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      c.$('myNameModalBg').className='modal-bg open';
+      a.tick(1200);
+      const blocked=!c.$('installBanner').classList.contains('show');
+      c.$('myNameModalBg').className='modal-bg';
+      a.tick(2500);
+      check('ax342 install banner blocked by modal at boot retries and shows after it closes',
+        blocked && c.$('installBanner').classList.contains('show')
+        && c.$('app').classList.contains('install-banner-shown'));
+    }
+    // ax343 stale/legacy dismissed values cleared; recent dismissal still snoozes
+    {
+      const legacy=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:'1'}});
+      legacy.tick(1200);
+      const future=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:String(1793000000000+30*24*3600*1000)}});
+      future.tick(1200);
+      const recent=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:String(1793000000000-3600*1000)}});
+      recent.tick(1200);
+      check('ax343 stale/legacy/future install-dismiss values cleared and banner shows; recent dismissal snoozes',
+        legacy.ctx.$('installBanner').classList.contains('show') && !legacy.ls('gc_install_banner_dismissed')
+        && future.ctx.$('installBanner').classList.contains('show') && !future.ls('gc_install_banner_dismissed')
+        && !recent.ctx.$('installBanner').classList.contains('show'));
+    }
+    // ax344 notif prompt yields to install banner; returning home re-evaluates
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      c.$('notifPrompt').classList.add('show');
+      a.tick(1200);
+      const blocked=!c.$('installBanner').classList.contains('show');
+      c.Notif.hidePrompt();
+      const afterHide=c.$('installBanner').classList.contains('show');
+      c.hideInstallBanner(); c.installBannerSessionHidden=false;
+      c.setView('chat'); c.setView('home');
+      check('ax344 install banner waits for notif prompt, shows on its hide, re-evaluates on return home',
+        blocked && afterHide && c.$('installBanner').classList.contains('show'));
+    }
+    // ax345 welcome card name refreshes immediately after rename
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'OldName'}}); const c=a.ctx;
+      c.renderHomeList();
+      const before=c.$('homeWelcomeIdentity').textContent.includes('OldName');
+      c.openMyName(); c.$('myNameInput').value='NewName'; c.$('myNameInput').dispatch('input');
+      c.$('myNameInlineSaveBtn').click();
+      check('ax345 welcome card identity refreshes after rename without home re-render',
+        before && c.myName==='NewName' && c.$('homeWelcomeIdentity').textContent.includes('NewName')
+        && !c.$('homeWelcomeIdentity').textContent.includes('OldName'));
+    }
+
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
   process.exit(fail ? 1 : 0);
