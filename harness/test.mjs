@@ -5940,6 +5940,455 @@ async function main() {
         !!c.$('notifPrompt') && !c.$('notifPrompt').closest('.modal-bg'));
     }
 
+
+    /* ---- profile Save visibility + homepage install (ax324-ax329) ---- */
+    // ax324 sticky footer + inline Save, enabled only when changed+valid
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'OldName'}}); const c=a.ctx;
+      c.openMyName();
+      const foot=c.$('myNameSaveBtn'), inline=c.$('myNameInlineSaveBtn'), inp=c.$('myNameInput');
+      const initiallyOff=foot.disabled===true && inline.disabled===true;
+      inp.value='NewName'; inp.dispatch('input');
+      const onWhenChanged=foot.disabled===false && inline.disabled===false;
+      inp.value='   '; inp.dispatch('input');
+      const offWhenEmpty=foot.disabled===true && inline.disabled===true;
+      const css=/#myNameSaveBar\{[^}]*position:sticky[^}]*bottom:0/.test(HTML)
+        && /#myNameModalBg \.modal\{[^}]*flex-direction:column/.test(HTML)
+        && HTML.indexOf('id="myNameInput"') < HTML.indexOf('id="myNameInlineSaveBtn"')
+        && HTML.indexOf('id="myNameInlineSaveBtn"') < HTML.indexOf('id="myNameSaveBar"')
+        && !!c.$('myNameScroll') && c.$('myNameRule').textContent.includes('1–30');
+      check('ax324 profile sticky save bar + inline Save next to input; enabled only when changed+valid (1-30 rule shown)',
+        initiallyOff && onWhenChanged && offWhenEmpty && css && c.$('myNameModalBg').classList.contains('open'));
+    }
+    // ax325 empty name: validation, never silently randomizes
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'KeepMe'}}); const c=a.ctx;
+      c.openMyName(); c.$('myNameInput').value=''; c.$('myNameInput').dispatch('input');
+      const r=c.saveMyName();
+      check('ax325 empty profile name shows validation and does not randomize/close',
+        r===false && c.myName==='KeepMe' && a.ls('gc_display_name')==='KeepMe'
+        && c.$('myNameError').style.display==='block' && /1 to 30/.test(c.$('myNameError').textContent)
+        && c.$('myNameModalBg').classList.contains('open'));
+    }
+    // ax326 inline Save + Enter save, toast, persistence, header chip
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'Before'}}); const c=a.ctx;
+      c.openMyName(); c.$('myNameInput').value='Inline Name'; c.$('myNameInput').dispatch('input');
+      c.$('myNameInlineSaveBtn').click();
+      const inlineOk=c.myName==='Inline Name' && a.ls('gc_display_name')==='Inline Name'
+        && c.$('homeProfileName').textContent.includes('Inline Name')
+        && c.$('toast').textContent.includes('Inline Name')
+        && !c.$('myNameModalBg').classList.contains('open');
+      c.openMyName(); c.$('myNameInput').value='Enter Name'; c.$('myNameInput').dispatch('input');
+      c.$('myNameInput').dispatch('keydown',{key:'Enter',preventDefault(){}});
+      check('ax326 inline Save and Enter both save+persist+toast+header chip, modal closes',
+        inlineOk && c.myName==='Enter Name' && a.ls('gc_display_name')==='Enter Name'
+        && c.$('homeProfileName').textContent.includes('Enter Name'));
+    }
+    // ax327 fresh homepage visitor gets install card; snooze + standalone gates
+    {
+      const fresh=loadApp({withWindowEvents:true});
+      fresh.tick(1200);
+      const shown=fresh.ctx.currentView==='home' && fresh.ctx.$('installBanner').classList.contains('show')
+        && fresh.ctx.$('installBannerTitle').textContent.includes('Install X Group')
+        && !!fresh.ctx.$('installBannerBtn');
+      const noGate=!fresh.ctx.maybeShowInstallBanner.toString().includes('gc_has_sent')
+        && /#installBannerWrap\{[^}]*z-index:17/.test(HTML);
+      fresh.ctx.$('installBannerClose').click();
+      const snoozed=!fresh.ctx.$('installBanner').classList.contains('show') && !!fresh.ls('gc_install_banner_dismissed');
+      const again=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:fresh.ls('gc_install_banner_dismissed')}});
+      again.tick(1200);
+      const sa=loadApp({withWindowEvents:true,standalone:true}); sa.tick(1200);
+      check('ax327 fresh homepage visitor sees install card (no sent/name gate, above home view); 7d snooze + standalone hide it',
+        shown && noGate && snoozed && !again.ctx.$('installBanner').classList.contains('show')
+        && !sa.ctx.$('installBanner').classList.contains('show'));
+    }
+    // ax328 Install button runs flow (instructions sheet fallback); Hindi parity/render
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      a.tick(1200); c.$('installBannerBtn').click(); await a.flush();
+      const flow=c.$('installSheetBg').classList.contains('open') && !c.$('installBanner').classList.contains('show');
+      const keys=['installXGroup','installXGroupNote','installBtn','saveBtn','saveName','nameRule','nameNeeded','nameSaved','usernameRule'];
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]&&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        && Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.setLanguage('hi'); c.openMyName();
+      const hindi=/[\u0900-\u097F]/.test(c.$('installBannerTitle').textContent)
+        && /[\u0900-\u097F]/.test(c.$('installBannerBtn').textContent)
+        && /[\u0900-\u097F]/.test(c.$('myNameRule').textContent)
+        && /[\u0900-\u097F]/.test(c.$('myNameSaveBtn').textContent);
+      check('ax328 banner Install button runs install flow (sheet fallback); Hindi strings parity + render', flow && parity && hindi);
+    }
+    // ax329 setup/invite/settings name surfaces + country clear + ax213
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SurfUser',gc_country_v1:JSON.stringify({code:'in',source:'manual',manual:true})}}); const c=a.ctx;
+      const setupOk=/id="setupName"[^>]*maxlength="5"/.test(HTML) && /5/.test(c.$('setupRule').textContent) && /30/.test(c.$('setupRule').textContent) && !!c.$('setupSaveBtn');
+      const inviteOk=/id="inviteIdName"[^>]*maxlength="5"/.test(HTML) && /5/.test(c.$('inviteIdRule').textContent) && /30/.test(c.$('inviteIdRule').textContent);
+      c.$('settingsProfileRow').click();
+      const settingsOk=c.$('myNameModalBg').classList.contains('open');
+      const sel=c.$('myCountrySelect'); sel.value=''; sel.dispatch('change');
+      const countryOk=c.myCountry==='' && JSON.parse(a.ls('gc_country_v1')).manual===true;
+      check('ax329 setup/invite explain short username (max5, later 30), settings row opens editor, country Not-set clears, profile sheet not nested (ax213)',
+        setupOk && inviteOk && settingsOk && countryOk && !c.$('myNameModalBg').closest('.modal-bg') && !c.$('setupSheetBg').closest('.modal-bg'));
+    }
+    /* ---- draw & photo markup incl. blur-before-send (ax330-ax335) ---- */
+    const markupStubCanvas=(a)=>{
+      const calls=[]; const orig=a.doc.createElement;
+      a.doc.createElement=(tag)=>{
+        const el=orig(tag);
+        if(String(tag).toLowerCase()==='canvas'){
+          el.getContext=()=>({
+            save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},
+            stroke(){calls.push('stroke');},clearRect(){},
+            fillRect(){calls.push('fillRect');},
+            drawImage(){calls.push('drawImage');},
+            fillText(t){calls.push('fillText:'+t);},strokeText(){},
+            getImageData(x,y,w,h){
+              const data=new Uint8ClampedArray(w*h*4);
+              for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;
+                data[k]=(i*37+j*17)%256; data[k+1]=(i*11+j*53)%256; data[k+2]=(i*71+j*7)%256; data[k+3]=255;}
+              return {data,width:w,height:h};
+            },
+            putImageData(img){calls.push('putImageData'); calls.push(img);},
+          });
+          el.toBlob=(cb,type)=>cb(new Blob(['jpeg-bytes'],{type:type||'image/jpeg'}));
+        }
+        return el;
+      };
+      return calls;
+    };
+    const markupStubImage=(c,w,h)=>{
+      c.Image=class{
+        constructor(){this.width=w||800;this.height=h||600;this.naturalWidth=this.width;this.naturalHeight=this.height;}
+        set src(v){this._src=v; if(this.onload)this.onload();}
+        get src(){return this._src;}
+      };
+    };
+    const markupStroke=(bg,x1,y1,x2,y2)=>{
+      const ov=bg.querySelector('.markup-overlay');
+      ov.dispatch('pointerdown',{offsetX:x1,offsetY:y1,preventDefault(){}});
+      ov.dispatch('pointermove',{offsetX:x2,offsetY:y2,preventDefault(){}});
+      ov.dispatch('pointerup',{});
+    };
+    // ax330 entry points: attach menu Draw/markup opens blank editor as body sibling (ax213), all tools, blur disabled on blank, cancel sends nothing
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      markupStubCanvas(a);
+      const entry=HTML.includes('id="attachDrawBtn"')&&HTML.includes('Draw / markup')
+        &&HTML.includes("attachDrawBtn:'drawMarkup'")&&HTML.includes('openMarkupEditor({})');
+      c.$('attachDrawBtn').click();
+      const bg=c.$('markupBg');
+      const tools=[...bg.querySelectorAll('[data-markup-tool]')].map(b=>b.getAttribute('data-markup-tool'));
+      const blurBtn=bg.querySelector('[data-markup-tool="blur"]');
+      const shown=bg.parentNode===a.doc.body&&!bg.parentNode.closest('.modal-bg')
+        &&tools.join(',')==='pen,arrow,text,blur,eraser'&&blurBtn.disabled===true
+        &&bg.querySelectorAll('[data-markup-color]').length>=6
+        &&!!c.$('markupSize')&&!!c.$('markupCaption')
+        &&!!bg.querySelector('.markup-base')&&!!bg.querySelector('.markup-overlay')
+        &&bg.textContent.includes('Pen')&&bg.textContent.includes('Eraser')
+        &&bg.textContent.includes('Undo')&&bg.textContent.includes('Clear all');
+      bg.querySelector('[data-markup-cancel]').click();
+      check('ax330 attach Draw/markup opens blank canvas editor (ax213 sibling, pen/arrow/text/blur/eraser, colours, size, caption); blur off on blank; cancel sends nothing',
+        entry&&shown&&!c.markupState&&!bg.parentNode&&c.messages.length===0);
+    }
+    // ax331 pen/arrow/text/eraser ops, colour+width honoured, undo, clear + undo-restore
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      const calls=markupStubCanvas(a);
+      c.openMarkupEditor({});
+      const bg=c.$('markupBg');
+      bg.querySelector('[data-markup-color="#ff3b30"]').click();
+      c.$('markupSize').value='10';
+      markupStroke(bg,10,10,90,50);
+      bg.querySelector('[data-markup-tool="arrow"]').click();
+      markupStroke(bg,20,120,160,60);
+      bg.querySelector('[data-markup-tool="text"]').click();
+      c.$('markupTextInput').value='look here';
+      bg.querySelector('.markup-overlay').dispatch('pointerdown',{offsetX:200,offsetY:80,preventDefault(){}});
+      bg.querySelector('[data-markup-tool="eraser"]').click();
+      markupStroke(bg,10,10,40,25);
+      const ops=c.markupState.ops;
+      const drawn=ops.map(o=>o.type).join(',')==='pen,arrow,text,eraser'
+        &&ops[0].color==='#ff3b30'&&ops[0].width===10&&ops[0].points.length>=2
+        &&ops[2].text==='look here'&&calls.includes('fillText:look here')&&calls.includes('stroke');
+      bg.querySelector('[data-markup-undo]').click();
+      const undone=c.markupState.ops.length===3&&c.markupState.ops[2].type==='text';
+      bg.querySelector('[data-markup-clear]').click();
+      const cleared=c.markupState.ops.length===0;
+      bg.querySelector('[data-markup-undo]').click();
+      const restored=c.markupState.ops.length===3;
+      const head=c.markupArrowHead(0,0,100,0,6);
+      const headOk=head.length===2&&head[0][0]<100&&head[1][0]<100&&head[0][1]!==head[1][1];
+      check('ax331 pen (colour/width), arrow, text label, eraser ops drawn; undo, clear, undo-restores-clear; arrowhead geometry',
+        drawn&&undone&&cleared&&restored&&headOk);
+    }
+    // ax332 pixelate really destroys detail inside the brush circle, leaves outside untouched
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      const w=120,h=90,data=new Uint8ClampedArray(w*h*4);
+      for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;
+        data[k]=(i*37+j*17)%256; data[k+1]=(i*11+j*53)%256; data[k+2]=(i*71+j*7)%256; data[k+3]=255;}
+      const before=Uint8ClampedArray.from(data);
+      c.markupPixelateData(data,w,h,60,45,30,14);
+      const px=(arr,x,y)=>{const k=(y*w+x)*4;return arr[k]+','+arr[k+1]+','+arr[k+2];};
+      const insideChanged=px(data,60,45)!==px(before,60,45)||px(data,55,40)!==px(before,55,40);
+      /* neighbours inside one block now share one average colour */
+      const blockFlat=px(data,57,43)===px(data,61,47);
+      const outsideSame=px(data,2,2)===px(before,2,2)&&px(data,117,87)===px(before,117,87);
+      const fit=c.markupFitSize(4000,3000,1600);
+      check('ax332 pixelate averages blocks inside brush circle (detail destroyed in exported pixels), outside untouched; photo fit capped',
+        insideChanged&&blockFlat&&outsideSame&&fit.w===1600&&fit.h===1200
+        &&HTML.includes('markupPixelateData(img.data')&&HTML.includes('putImageData'));
+    }
+    // ax333 photo preview Markup: caption+ViewOnce+queue preserved, blur stroke, Send exports JPEG via sendAttachFile
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      const calls=markupStubCanvas(a); markupStubImage(c,800,600);
+      const sent=[]; c.sendAttachFile=(file,vo,doc,cap)=>{sent.push({file,vo,doc,cap});};
+      c.viewOnceNext=true;
+      await c.handleFile({name:'plate.jpg',size:50000,type:'image/jpeg'});
+      await c.handleFile({name:'second.jpg',size:40000,type:'image/jpeg'}); /* queues */
+      const prev=c.$('photoPreviewBg');
+      const markupBtn=prev.querySelector('[data-photo-markup]');
+      c.$('photoCaption').value='see plate';
+      markupBtn.click();
+      const bg=c.$('markupBg');
+      const opened=!!markupBtn&&bg.parentNode===a.doc.body&&!bg.parentNode.closest('.modal-bg')
+        &&!prev.parentNode&&c.$('markupCaption').value==='see plate'
+        &&bg.querySelector('[data-markup-tool="blur"]').disabled===false
+        &&c.markupState.loaded&&c.markupState.w===800&&c.markupState.h===600
+        &&c.attachPreviewQueue.length===1;
+      bg.querySelector('[data-markup-tool="blur"]').click();
+      markupStroke(bg,300,300,380,320);
+      const blurred=c.markupState.ops.length===1&&c.markupState.ops[0].type==='pixelate'
+        &&calls.includes('putImageData');
+      bg.querySelector('[data-markup-send]').click();
+      await a.flush(4);
+      const nextShown=c.$('photoPreviewBg').textContent.includes('second.jpg');
+      if(c.$('photoPreviewBg').querySelector('[data-photo-cancel]'))
+        c.$('photoPreviewBg').querySelector('[data-photo-cancel]').click();
+      check('ax333 photo Markup replaces preview (ax213), caption/ViewOnce/queue kept, blur pixelates base, Send exports *-markup.jpg JPEG via existing pipeline, queue advances',
+        opened&&blurred&&sent.length===1&&sent[0].file.type==='image/jpeg'
+        &&sent[0].file.name==='plate-markup.jpg'&&sent[0].vo===true&&sent[0].doc===false
+        &&sent[0].cap==='see plate'&&nextShown&&!c.markupState);
+    }
+    // ax334 blank drawing sends as image; cancelling photo markup returns to preview, nothing sent
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      markupStubCanvas(a); markupStubImage(c,640,480);
+      const sent=[]; c.sendAttachFile=(file,vo,doc,cap)=>{sent.push({file,vo,doc,cap});};
+      c.openMarkupEditor({});
+      let bg=c.$('markupBg');
+      markupStroke(bg,30,30,200,140);
+      c.$('markupCaption').value='my sketch';
+      bg.querySelector('[data-markup-send]').click();
+      await a.flush(4);
+      const blankSent=sent.length===1&&sent[0].file.name==='drawing.jpg'
+        &&sent[0].file.type==='image/jpeg'&&sent[0].cap==='my sketch'&&!c.markupState;
+      await c.handleFile({name:'face.png',size:30000,type:'image/png'});
+      c.$('photoCaption').value='keep me';
+      c.$('photoPreviewBg').querySelector('[data-photo-markup]').click();
+      bg=c.$('markupBg');
+      bg.querySelector('[data-markup-cancel]').click();
+      const back=c.$('photoPreviewBg');
+      const returned=!!back.parentNode&&back.textContent.includes('face.png')
+        &&c.$('photoCaption').value==='keep me'&&sent.length===1&&!c.markupState;
+      back.querySelector('[data-photo-cancel]').click();
+      check('ax334 blank-canvas drawing sends as drawing.jpg image with caption; photo markup Cancel returns to preview (caption kept, nothing sent)',
+        blankSent&&returned);
+    }
+    // ax335 Hindi parity + Hindi editor, dark/mobile CSS, touch-action, Escape, no network in editor (E2EE pipeline unchanged)
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      markupStubCanvas(a);
+      const keys=['drawMarkup','markup','markupTitle','markupPen','markupArrow','markupText','markupBlur','markupEraser','markupUndo','markupClear','markupColor','markupSize','markupTextPlaceholder','markupTextFirst','markupBlurHint','markupDrawHint','markupCanvasLabel','markupFailed','markupExportFailed','markupSending'];
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.setLanguage('hi');
+      const menuHindi=c.$('attachDrawBtn').textContent.includes(c.STRINGS.hi.drawMarkup);
+      c.openMarkupEditor({});
+      const bg=c.$('markupBg');
+      const hindi=/[\u0900-\u097F]/.test(bg.textContent)
+        &&bg.textContent.includes(c.STRINGS.hi.markupPen)
+        &&bg.textContent.includes(c.STRINGS.hi.markupBlur)
+        &&bg.textContent.includes(c.STRINGS.hi.send);
+      const css=/\.markup-tool\{[^}]*background:var\(--surface-2\)[^}]*color:var\(--wa-text\)/.test(HTML)
+        &&/\.markup-overlay\{[^}]*touch-action:none/.test(HTML)
+        &&/@media \(max-width:480px\)\{ \.markup-tool/.test(HTML)
+        &&HTML.includes('html[data-theme="dark"]')
+        &&HTML.includes('devicePixelRatio')&&HTML.includes('pointerdown')&&HTML.includes('pointermove');
+      const src=String(c.openMarkupEditor);
+      const localOnly=!/fetch\(|XMLHttpRequest|WebSocket/.test(src)&&src.includes('sendAttachFile(outFile');
+      c.navOnEscape({key:'Escape'});
+      check('ax335 markup Hindi parity + Hindi menu/editor; dark theme-var + mobile CSS, touch-action none, DPR/pointer events; Escape cancels; editor has no network (existing E2EE send pipeline)',
+        parity&&menuHindi&&hindi&&css&&localOnly&&!c.markupState&&!bg.parentNode);
+    }
+    /* ---- live location + effects + self-destruct (ax336-ax341) ---- */
+    // ax336 sanitize: strict coords, live window cap, effect/destruct validation
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; const now=c.Date.now();
+      const badLat=c.sanitizeMessage({id:'s1',type:'location',lat:91,lng:0,ts:now});
+      const badLng=c.sanitizeMessage({id:'s2',type:'location-update',liveId:'card1',lat:0,lng:'77',liveUntil:now+60000,ts:now});
+      const noLiveId=c.sanitizeMessage({id:'s3',type:'location-update',lat:1,lng:2,liveUntil:now+60000,ts:now});
+      const card=c.sanitizeMessage({id:'s4',type:'location',lat:28.6,lng:77.2,liveUntil:now+900000,liveUpdatedAt:now,ts:now,evil:'x'});
+      const tooLong=c.sanitizeMessage({id:'s5',type:'location',lat:1,lng:2,liveUntil:now+7200000,ts:now});
+      const fx=c.sanitizeMessage({id:'s6',type:'text',text:'hi',effect:'confetti',destructSec:10,destructAt:now+99999999,ts:now});
+      const fxBad=c.sanitizeMessage({id:'s7',type:'image',data:'data:image/png;base64,AAAA',effect:'hearts',destructSec:7,ts:now});
+      const fxBad2=c.sanitizeMessage({id:'s8',type:'text',text:'hi',effect:'fireworks',destructSec:30,ts:now});
+      check('ax336 sanitize strict lat/lng + liveId, liveUntil capped to 1h, effect/destruct text-only enums, destructAt re-derived, unknown fields dropped',
+        !badLat && !badLng && !noLiveId && card.liveUntil===now+900000 && !('evil' in card) &&
+        !tooLong.liveUntil && fx.effect==='confetti' && fx.destructAt===now+10000 &&
+        !fxBad.effect && !fxBad.destructSec && !fxBad2.effect && !fxBad2.destructAt);
+    }
+    // ax337 sender: choice buttons, card, throttle, stop, denial honest
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      let okCb=null, errCb=null, cleared=null;
+      c.navigator.geolocation={watchPosition:(ok,err)=>{okCb=ok;errCb=err;return 7;},clearWatch:(id)=>{cleared=id;},
+        getCurrentPosition:(ok)=>ok({coords:{latitude:1,longitude:2,accuracy:5}})};
+      c.$('attachLive15Btn').click();
+      okCb({coords:{latitude:28.6,longitude:77.2,accuracy:8}});
+      const card=c.messages.find(m=>m.type==='location');
+      const started=!!card && Math.abs((card.liveUntil-card.ts)-900000)<2000 && !!c.liveShare;
+      const domLive=c.$('messages').querySelector('.loc-card');
+      const domOk=!!domLive && domLive.textContent.includes('Sharing live') && domLive.textContent.includes('Ends in')
+        && !!domLive.querySelector('[data-live-stop]') && domLive.querySelector('a.loc-map-link').getAttribute('href').includes('openstreetmap.org');
+      okCb({coords:{latitude:28.60001,longitude:77.2,accuracy:8}});   /* immediate tiny move: throttled */
+      const throttled=card.lat===28.6;
+      a.tick(16000);
+      okCb({coords:{latitude:28.61,longitude:77.21,accuracy:8}});
+      const moved=card.lat===28.61 && card.liveUpdatedAt>c.messages[0].ts;
+      c.$('messages').querySelector('[data-live-stop]').click();
+      const stopped=cleared===7 && !c.liveShare && card.liveEnded===true
+        && c.$('messages').querySelector('.loc-card').textContent.includes('Live location ended');
+      /* denial: nothing sent, honest toast */
+      const b=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const d=b.ctx;
+      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa');
+      let eCb=null;
+      d.navigator.geolocation={watchPosition:(ok,err)=>{eCb=err;return 9;},clearWatch:()=>{},getCurrentPosition:(ok,err)=>err({code:1})};
+      d.$('attachLive60Btn').click(); eCb({code:1});
+      const denied=!d.messages.some(m=>m.type==='location') && !d.liveShare
+        && d.$('toast').textContent.includes('permission was denied');
+      check('ax337 live sender: 15m card + countdown + map link + Stop, throttled updates move card, stop ends + clears watch, denial sends nothing with honest toast',
+        started && domOk && throttled && moved && stopped && denied);
+    }
+    // ax338 receiver: updates move card only, forgery/stale/ended rejected, background + pending
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; const now=c.Date.now();
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.ensureGroup('gc-bbbbbbbbbb','Beta');
+      const card={type:'location',v:1,id:'live1',fromId:'peer1',name:'PeerOne',ts:now,lat:10,lng:20,accuracy:5,liveUntil:now+900000,liveUpdatedAt:now};
+      c.addMessage({...card}); a.flush(2);
+      const upd=(over)=>({type:'location-update',v:1,id:'u'+Math.random(),fromId:'peer1',name:'PeerOne',ts:now+1000,
+        liveId:'live1',lat:11,lng:21,accuracy:4,liveUntil:now+900000,liveUpdatedAt:now+1000,...over});
+      c.addMessage(upd({id:'u1'}));
+      const moved=c.messages.find(m=>m.id==='live1').lat===11 && c.messages.length===1
+        && !c.$('messages').querySelector('.msg[data-mid="u1"]');
+      c.addMessage(upd({id:'u2',fromId:'peer2',lat:50,liveUpdatedAt:now+2000,ts:now+2000}));
+      const forged=c.messages.find(m=>m.id==='live1').lat===11;
+      c.addMessage(upd({id:'u3',lat:12,liveUpdatedAt:now+500,ts:now+500}));
+      const stale=c.messages.find(m=>m.id==='live1').lat===11;
+      c.addMessage(upd({id:'u4',lat:11,lng:21,liveEnded:true,liveUpdatedAt:now+3000,ts:now+3000}));
+      c.addMessage(upd({id:'u5',lat:13,liveUpdatedAt:now+4000,ts:now+4000}));
+      const ended=c.messages.find(m=>m.id==='live1');
+      c.renderAll();
+      const terminal=ended.liveEnded===true && ended.lat===11
+        && c.$('messages').textContent.includes('Live location ended');
+      /* background room: card stored, update applies to stored copy */
+      c.storeMessageInRoom('gc-bbbbbbbbbb',{...card,id:'live2'});
+      c.storeMessageInRoom('gc-bbbbbbbbbb',upd({id:'u6',liveId:'live2',lat:15,liveUpdatedAt:now+1000}));
+      const bgArr=JSON.parse(a.ls('gc_msgs_v1:gc-bbbbbbbbbb')||'[]');
+      const bg=bgArr.length===1 && bgArr[0].lat===15;
+      /* update before card: held, then applied when the card lands */
+      c.addMessage(upd({id:'u7',liveId:'live3',lat:16,liveUpdatedAt:now+1000}));
+      c.addMessage({...card,id:'live3',lat:10});
+      const pending=c.messages.find(m=>m.id==='live3').lat===16;
+      check('ax338 live receiver: update moves card with no bubble, forged/stale rejected, ended terminal, background stored card updated, early update applied on card arrival',
+        moved && forged && stale && terminal && bg && pending);
+    }
+    // ax339 composer fx: pick effect+destruct, send, particles once, search intact, reduced motion
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.$('fxBtn').click();
+      const panelOpen=c.$('fxPanel').classList.contains('open');
+      c.$('fxPanel').querySelector('[data-fx-effect="confetti"]').click();
+      c.$('fxPanel').querySelector('[data-fx-destruct="60"]').click();
+      const picked=c.fxPending.effect==='confetti' && c.fxPending.destructSec===60
+        && c.$('fxPanel').querySelector('[data-fx-effect="confetti"]').getAttribute('aria-pressed')==='true';
+      c.$('msgInput').value='party searchable';
+      c.sendText(); a.flush(2);
+      const m=c.messages[c.messages.length-1];
+      const sent=m.effect==='confetti' && m.destructSec===60 && Math.abs(m.destructAt-m.ts-60000)<2000
+        && !c.fxPending.effect && !c.fxPending.destructSec;
+      const particles=c.$('messages').querySelectorAll('.fx-particle').length;
+      const label=c.$('messages').querySelector('[data-destruct-countdown]');
+      c.renderAll();
+      const noReplay=c.$('messages').querySelectorAll('.fx-particle').length===0;
+      const searchable=c.searchTextOf(m).includes('party searchable');
+      c.setReduceMotion(true);
+      c.addMessage({type:'text',v:1,id:'fxrm1',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),text:'calm hearts',effect:'hearts'});
+      a.flush(2); c.renderAll();
+      const reduced=c.$('messages').querySelectorAll('.fx-particle').length===0
+        && !!c.$('messages').querySelector('.msg[data-mid="fxrm1"][data-effect="hearts"]');
+      check('ax339 composer effect+destruct for next text only: panel picks, fields sent + cleared, particles once on arrival, countdown label, search intact, reduced-motion has no particles',
+        panelOpen && picked && sent && particles===14 && !!label && label.textContent.includes('Self-destructs in')
+        && noReplay && searchable && reduced);
+    }
+    // ax340 self-destruct expiry: past dropped on arrival, tick removes everywhere, Keep cannot save
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; const now=c.Date.now();
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.addMessage({type:'text',v:1,id:'sd-old',fromId:'peer1',name:'PeerOne',ts:now-20000,text:'already gone',destructSec:10});
+      const dropped=!c.messages.some(m=>m.id==='sd-old');
+      c.addMessage({type:'text',v:1,id:'sd1',fromId:'peer1',name:'PeerOne',ts:now,text:'ten seconds',destructSec:10});
+      a.flush(2); c.renderAll();
+      const shown=!!c.$('messages').querySelector('.msg[data-mid="sd1"]');
+      c.kept['sd1']=true; c.saveKept();
+      a.tick(11000);   /* ticker + purge sweep */
+      c.tickLiveAndDestruct();
+      const gone=!c.messages.some(m=>m.id==='sd1')
+        && !c.$('messages').querySelector('.msg[data-mid="sd1"]')
+        && !(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'').includes('sd1');
+      /* background stored destruct message leaves the home preview */
+      c.ensureGroup('gc-bbbbbbbbbb','Beta');
+      c.storeMessageInRoom('gc-bbbbbbbbbb',{type:'text',v:1,id:'sd-bg',fromId:'peer1',name:'PeerOne',ts:c.Date.now(),text:'bg secret',destructSec:10});
+      const bgBefore=(c.groupLastMessage('gc-bbbbbbbbbb')||{}).text==='bg secret';
+      a.tick(11000); c.tickLiveAndDestruct();
+      const bgAfter=c.groupLastMessage('gc-bbbbbbbbbb');
+      check('ax340 self-destruct: expired-on-arrival dropped, shown with timer then removed from store/DOM/history despite Keep, background preview clears after expiry',
+        dropped && shown && gone && bgBefore && (!bgAfter || bgAfter.text!=='bg secret'));
+    }
+    // ax341 Hindi parity + Hindi UI, dark/mobile CSS, ax213 surfaces
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx; const now=c.Date.now();
+      const keys=['sendCurrentLocation','liveLoc15','liveLoc60','liveLocation','liveLocSharing','liveLocEndsIn','liveLocEnded','liveLocLastUpdate','liveLocStop','liveLocDeniedToast','openInMaps','fxButton','fxEffect','fxConfetti','fxHearts','fxCelebration','fxDestruct','fxDestruct10s','fxNextNote','destructIn'];
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]&&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        && Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.setLanguage('hi');
+      const hindiMenu=/[\u0900-\u097F]/.test(c.$('attachLive15Btn').textContent)
+        && /[\u0900-\u097F]/.test(c.$('attachLocBtn').textContent);
+      c.$('fxBtn').click();
+      const hindiFx=/[\u0900-\u097F]/.test(c.$('fxPanel').textContent);
+      c.addMessage({type:'location',v:1,id:'livehi',fromId:'peer1',name:'PeerOne',ts:now,lat:10,lng:20,liveUntil:now+900000,liveUpdatedAt:now});
+      a.flush(2); c.renderAll();
+      const hindiCard=/[\u0900-\u097F]/.test(c.$('messages').querySelector('.loc-card').textContent);
+      const css=/\.loc-card\{[^}]*min-width/.test(HTML) && /#fxPanel\{[^}]*background:var\(--surface\)/.test(HTML)
+        && /@media \(max-width:480px\)\{ \.loc-card/.test(HTML) && HTML.includes('html[data-theme="dark"]')
+        && /\.fx-chip\[aria-pressed="true"\]/.test(HTML);
+      const ax213=!c.$('fxPanel').closest('.modal-bg') && !c.$('attachMenu').closest('.modal-bg')
+        && !c.$('fxBtn').closest('.modal-bg');
+      check('ax341 Hindi parity (EN=HI counts) + Hindi attach/fx/live card, dark-var + mobile CSS, fx/attach surfaces are body siblings (ax213)',
+        parity && hindiMenu && hindiFx && hindiCard && css && ax213);
+    }
+
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
   process.exit(fail ? 1 : 0);
