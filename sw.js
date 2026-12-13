@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v14';
+var CACHE = 'x-group-v15';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -63,17 +63,20 @@ self.addEventListener('fetch', function (e) {
     e.respondWith((async function () {
       try {
         var fd = await e.request.formData();
+        /* Bounded: a share payload is untrusted input from another
+           app — cap every field and the file size so it cannot fill
+           the cache quota (which would evict the app shell). */
         var payload = {
-          title: String(fd.get('title') || ''),
-          text: String(fd.get('text') || ''),
-          url: String(fd.get('url') || ''),
+          title: String(fd.get('title') || '').slice(0, 200),
+          text: String(fd.get('text') || '').slice(0, 4000),
+          url: String(fd.get('url') || '').slice(0, 2048),
           fileName: '', fileType: ''
         };
         var cache = await caches.open(SHARE_CACHE);
         var file = fd.get('file');
-        if (file && typeof file === 'object' && file.size > 0) {
-          payload.fileName = String(file.name || 'shared-file');
-          payload.fileType = String(file.type || '');
+        if (file && typeof file === 'object' && file.size > 0 && file.size <= 25 * 1024 * 1024) {
+          payload.fileName = String(file.name || 'shared-file').slice(0, 255);
+          payload.fileType = String(file.type || '').slice(0, 100);
           await cache.put('/__gc_share_file__', new Response(file));
         }
         await cache.put('/__gc_share__', new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } }));
@@ -84,22 +87,31 @@ self.addEventListener('fetch', function (e) {
   }
   if (e.request.method !== 'GET') return;              /* POST etc: network-only */
   var url = new URL(e.request.url);
-  if (url.origin !== self.location.origin) return;     /* cross-origin (Nostr/MQTT/Blossom): network-only, never cached */
+  if (url.origin !== self.location.origin) return;     /* cross-origin (Nostr/MQTT/Blossom/API): network-only, never cached */
+  /* Cache-poisoning guard (secA audit): ONLY the known app-shell
+     paths are ever stored, only a plain 200 same-origin response,
+     never a Range/partial answer, and query strings never create
+     new cache entries. Everything else same-origin (transports.json,
+     preview pages, share-target, anything added later) is
+     network-only, so a crafted link cannot plant a stale/poisoned
+     copy of a file the app later trusts, and a deploy is never
+     masked by a cache-first copy of a non-shell file. */
+  function cacheable(r) {
+    return r && r.status === 200 && (r.type === 'basic' || r.type === 'default');
+  }
   if (e.request.mode === 'navigate') {
-    /* HTML shell: network-first, cached copy only as a fallback. */
+    /* HTML shell: network-first, cached copy only as a fallback.
+       Only the canonical shell paths are stored (a navigation to
+       /?anything or /preview... must not become the offline shell). */
+    var isShellPage = (url.pathname === '/' || url.pathname === '/index.html');
     e.respondWith(
       fetch(e.request).then(function (r) {
-        if (r && r.ok) {
+        if (isShellPage && cacheable(r)) {
           var copy = r.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          caches.open(CACHE).then(function (c) { c.put('/index.html', copy); });
         }
         return r;
       }).catch(function () {
-        /* P-3: offline fallback — the cached shell when this is a
-           repeat visit; a small built-in offline page when even the
-           shell was never cached (e.g. a first visit that never
-           completed), so an offline open never shows a bare browser
-           error. */
         return caches.match('/index.html').then(function (hit) {
           if (hit) return hit;
           return new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html' } });
@@ -108,14 +120,17 @@ self.addEventListener('fetch', function (e) {
     );
     return;
   }
-  /* Versioned same-origin static assets (icons, manifest, flags, wasm): cache-first. */
+  if (SHELL.indexOf(url.pathname) < 0 || url.search) return;  /* not shell: network-only */
+  if (e.request.headers && e.request.headers.get && e.request.headers.get('range')) return;
+  /* Versioned same-origin shell assets (icons, manifest, flags, wasm,
+     vendored libs): cache-first, filled only from a clean 200. */
   e.respondWith(
-    caches.match(e.request).then(function (hit) {
+    caches.match(url.pathname).then(function (hit) {
       if (hit) return hit;
       return fetch(e.request).then(function (r) {
-        if (r && r.ok) {
+        if (cacheable(r)) {
           var copy = r.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          caches.open(CACHE).then(function (c) { c.put(url.pathname, copy); });
         }
         return r;
       });
