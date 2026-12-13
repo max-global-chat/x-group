@@ -5995,8 +5995,8 @@ async function main() {
       const noGate=!fresh.ctx.maybeShowInstallBanner.toString().includes('gc_has_sent')
         && /#installBannerWrap\{[^}]*z-index:17/.test(HTML);
       fresh.ctx.$('installBannerClose').click();
-      const snoozed=!fresh.ctx.$('installBanner').classList.contains('show') && !!fresh.ls('gc_install_banner_dismissed');
-      const again=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:fresh.ls('gc_install_banner_dismissed')}});
+      const snoozed=!fresh.ctx.$('installBanner').classList.contains('show') && !!fresh.ls('gc_install_banner_dismissed_v2');
+      const again=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:fresh.ls('gc_install_banner_dismissed_v2')}});
       again.tick(1200);
       const sa=loadApp({withWindowEvents:true,standalone:true}); sa.tick(1200);
       check('ax327 fresh homepage visitor sees install card (no sent/name gate, above home view); 7d snooze + standalone hide it',
@@ -6404,15 +6404,15 @@ async function main() {
     }
     // ax343 stale/legacy dismissed values cleared; recent dismissal still snoozes
     {
-      const legacy=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:'1'}});
+      const legacy=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:'1'}});
       legacy.tick(1200);
-      const future=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:String(1793000000000+30*24*3600*1000)}});
+      const future=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:String(1793000000000+30*24*3600*1000)}});
       future.tick(1200);
-      const recent=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed:String(1793000000000-3600*1000)}});
+      const recent=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:String(1793000000000-3600*1000)}});
       recent.tick(1200);
       check('ax343 stale/legacy/future install-dismiss values cleared and banner shows; recent dismissal snoozes',
-        legacy.ctx.$('installBanner').classList.contains('show') && !legacy.ls('gc_install_banner_dismissed')
-        && future.ctx.$('installBanner').classList.contains('show') && !future.ls('gc_install_banner_dismissed')
+        legacy.ctx.$('installBanner').classList.contains('show') && !legacy.ls('gc_install_banner_dismissed_v2')
+        && future.ctx.$('installBanner').classList.contains('show') && !future.ls('gc_install_banner_dismissed_v2')
         && !recent.ctx.$('installBanner').classList.contains('show'));
     }
     // ax344 notif prompt yields to install banner; returning home re-evaluates
