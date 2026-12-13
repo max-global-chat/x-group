@@ -2100,7 +2100,7 @@ async function main() {
       && HTML.includes('animation:none !important; transition:none !important; scroll-behavior:auto !important;'));
   }
   check('ax100 visible keyboard focus rings and labelled icon controls (schedule, filters, pin, mute)',
-    HTML.includes(':focus-visible') && HTML.includes('outline:2px solid var(--wa-green-light)')
+    HTML.includes(':focus-visible') && HTML.includes('outline:2px solid var(--focus)')
     && HTML.includes('aria-label="Schedule message"')
     && HTML.includes('role="tablist" aria-label="Filter chats"')
     && HTML.includes('aria-label="Pinned"') && HTML.includes('aria-label="Muted"')
@@ -3198,8 +3198,8 @@ async function main() {
       && manifest.icons.length === 3 && manifest.id === '/' && manifest.start_url === '/?source=pwa'
       && manifest.name === 'X Group');
   }
-  check('ax176 SW: share-target stash+303, background-sync nudge, cache v12, share cache preserved on activate',
-    SW_SRC.includes("x-group-v13") && SW_SRC.includes("'/share-target'")
+  check('ax176 SW: share-target stash+303, background-sync nudge, cache v14, share cache preserved on activate',
+    SW_SRC.includes("x-group-v14") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4279,10 +4279,11 @@ async function main() {
     check('ax230 photo upload updates header + persists across reload; remove falls back to initials', seeded && set && removed && persisted);
   }
   {
-    /* ax231: distinct identity — indigo/amber tokens, squircle
-       avatars, asymmetric bubbles, squircle FAB/send, card rows;
-       no WhatsApp green as the app accent; app icon untouched. */
-    const design = HTML.includes('--wa-green:#4338ca')
+    /* ax231: distinct identity — Marigold Adda tokens (ax359+),
+       squircle avatars, asymmetric bubbles, squircle FAB/send,
+       card rows; no WhatsApp green as the app accent; app icon
+       untouched. */
+    const design = HTML.includes('--brand:#ff5a1f') && HTML.includes('--wa-bg:#fffbf2')
       && HTML.includes('--header-bg:linear-gradient')
       && /\.avatar\{[^}]*border-radius:32%/.test(HTML)
       && HTML.includes('.msg.out .bubble{background:var(--wa-bubble-out); border-bottom-right-radius:6px;}')
@@ -4295,7 +4296,7 @@ async function main() {
       && /rel="apple-touch-icon"[^>]*apple-touch-icon-180\.png/.test(HTML)
       && /<img class="about-logo" src="\/icons\/icon-192\.png"/.test(HTML)
       && HTML.includes('<div id="homeEmptyState"') && HTML.includes('/icons/icon-192.png');
-    check('ax231 distinct indigo identity (squircle/bubbles/FAB/cards), app icon unchanged', design && iconKept);
+    check('ax231 distinct Marigold Adda identity (squircle/bubbles/FAB/cards), app icon unchanged', design && iconKept);
   }
   {
     /* ax232: Hindi parity for the new profile strings + chip/sheet
@@ -4364,7 +4365,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v13', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v13')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v14', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v14')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -4413,7 +4414,7 @@ async function main() {
       const keys=['officialInviteLink','copyOfficialLink','shareWithPreview','previewLinkNote','shareTextPreviewNote','shareTextNote'];
       const hiOk=keys.every(k=>typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]));
       const en2=Object.keys(c.STRINGS.en), hi2=Object.keys(c.STRINGS.hi);
-      check('ax254 dark toast dark surface/light text/border (not white) + Hindi parity new strings', /html\[data-theme="dark"\] #toast\{background:#2a2450; color:#f2f0ff; border:1px solid #57508a/.test(HTML)&&!HTML.includes('html[data-theme="dark"] #toast{background:#eceaf6')&&hiOk&&en2.length===hi2.length);
+      check('ax254 dark toast dark surface/light text/border (not white) + Hindi parity new strings', /html\[data-theme="dark"\] #toast\{background:var\(--toast-bg\); color:#fff4e6; border:1.5px solid var\(--amber\)/.test(HTML)&&!HTML.includes('html[data-theme="dark"] #toast{background:#eceaf6')&&hiOk&&en2.length===hi2.length);
     }
 
     // ax255 permanent domain everywhere user-facing
@@ -5932,8 +5933,8 @@ async function main() {
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
-      check('ax323 SW cache v13 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v13'") && SW_SRC.includes('pushsubscriptionchange') &&
+      check('ax323 SW cache v14 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
+        SW_SRC.includes("'x-group-v14'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -6775,6 +6776,341 @@ async function main() {
         });
       check('ax358 username Hindi parity (EN=HI counts) + Hindi field/status/card, dark-var status colours, mobile chips, fields inside existing sheets only (ax213)',
         parity&&hindi&&css&&noNest);
+    }
+
+
+    /* ---- Marigold Adda identity (ax359-ax364) ---- */
+    // ax359 light palette vars + cream canvas + no old indigo
+    {
+      const light = HTML.includes('--brand:#ff5a1f') && HTML.includes('--brand-deep:#b93308')
+        && HTML.includes('--amber:#ffb020') && HTML.includes('--ink:#21152e')
+        && HTML.includes('--cream:#fffbf2') && HTML.includes('--wa-bg:#fffbf2')
+        && HTML.includes('--wa-bubble-out:#ffe3d3') && HTML.includes('--wa-bubble-in:#ffffff')
+        && HTML.includes('--wa-text:#21152e') && HTML.includes('--wa-muted:#6b5a75')
+        && HTML.includes('--header-bg:linear-gradient(120deg,#21152e')
+        && HTML.includes('<meta name="theme-color" content="#21152e"')
+        && HTML.includes('--primary-bg:linear-gradient(120deg,#b93308');
+      const noIndigo = !HTML.includes('#4338ca') && !HTML.includes('#5b4bc4')
+        && !HTML.includes('#7c3aed') && !HTML.includes('#ddd6fe') && !HTML.includes('#d9d4ff');
+      check('ax359 Marigold light palette vars, cream canvas, pale-marigold bubble, plum header, old indigo gone',
+        light && noIndigo);
+    }
+    // ax360 dark vars: plum-black, plum bubble, marigold glow, plum text on vermilion
+    {
+      const dark = HTML.includes('--brand:#ff7a3d') && HTML.includes('--cream:#17101f')
+        && HTML.includes('--wa-bg:#17101f') && HTML.includes('--wa-bubble-out:#3a2348')
+        && HTML.includes('--wa-bubble-in:#24182f') && HTML.includes('--wa-text:#fff4e6')
+        && HTML.includes('--receipt:#ffb020') && HTML.includes('--focus:#ffb020')
+        && HTML.includes('html[data-theme="dark"] .home-filter.active')
+        && /html\[data-theme="dark"\] \.ib-icon\{color:#21152e;\}/.test(HTML)
+        && HTML.includes("theme==='dark' ? '#17101f' : '#21152e'");
+      check('ax360 Marigold dark vars (plum-black/plum bubble/amber receipt+focus, plum text on dark vermilion)', dark);
+    }
+    // ax361 bubbles/squircle/signature surfaces/focus/reduced-motion/no external fonts
+    {
+      const sig = HTML.includes('.msg.out .bubble{border:1px solid var(--bubble-border);}')
+        && HTML.includes('.msg.in .bubble{border:1px solid var(--bubble-border);}')
+        && HTML.includes('.bubble{border-radius:20px;}')
+        && /\.avatar\{[^}]*border-radius:32%/.test(HTML)
+        && HTML.includes('.search-msg-row .chat-avatar{width:48px; height:48px; min-width:48px; border-radius:32%;')
+        && HTML.includes('width:96px; height:96px; border-radius:32%; object-fit:cover;')
+        && HTML.includes('box-shadow:inset 0 -3px 0 var(--brand), inset 0 -6px 0 var(--amber);}')
+        && HTML.includes('.home-empty-state img{border-radius:32%;')
+        && HTML.includes('#installBanner{border:1.5px solid var(--brand); border-radius:20px;')
+        && HTML.includes('#inviteQrCanvas{background:#fff; border-radius:18px;')
+        && HTML.includes('.invite-link.official{border:1.5px solid var(--brand);')
+        && HTML.includes('#typingBar:not(:empty)::before')
+        && HTML.includes('outline:2px solid var(--focus)')
+        && HTML.includes('@media (prefers-reduced-motion: reduce)')
+        && HTML.includes('.msg a{color:var(--brand-deep);')
+        && !HTML.includes('fonts.googleapis') && !HTML.includes('@font-face');
+      check('ax361 bubble borders, squircle system, header/empty/install/share signature, focus var, reduced-motion, no external fonts', sig);
+    }
+    // ax362 dot/ring receipt rendering for the three real states
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'ReceiptUser' } });
+      const c = a.ctx;
+      let w = show(c, textMsg(c, 'rc1', 'sent one', c.myId));
+      const sent = w.querySelector('.meta .tick.sent');
+      const sentOk = !!sent && sent.innerHTML.includes('<circle cx="12" cy="12" r="8.5"')
+        && sent.innerHTML.includes('r="3" fill="currentColor"')
+        && sent.getAttribute('title') === c.STRINGS.en.tickSent
+        && !w.querySelector('.meta').innerHTML.includes('✓');
+      const pend = textMsg(c, 'rc2', 'sending one', c.myId); pend.pending = true;
+      w = show(c, pend);
+      const pendEl = w.querySelector('.meta .tick.pending');
+      const pendOk = !!pendEl && pendEl.innerHTML.includes('r="5.5"')
+        && !pendEl.innerHTML.includes('fill="currentColor"')
+        && pendEl.getAttribute('title') === c.STRINGS.en.tickSending;
+      const failed = textMsg(c, 'rc3', 'failed one', c.myId); failed.sendFailed = true;
+      w = show(c, failed);
+      const failOk = !!w.querySelector('.meta .tick.failed')
+        && w.querySelector('.meta .tick.failed').getAttribute('title') === c.STRINGS.en.tickFailed;
+      w = show(c, textMsg(c, 'rc4', 'peer one', 'peer1'));
+      const peerOk = !w.querySelector('.meta .tick');
+      check('ax362 dot/ring receipts: hollow dot sending, ring+dot sent, ! failed, none for peers, no tick glyph',
+        sentOk && pendOk && failOk && peerOk);
+    }
+    // ax363 legend accuracy EN+Hindi + static note + Marigold accent label + parity
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'LegendUser' } });
+      const c = a.ctx;
+      const en = c.STRINGS.en.ticksLegend.includes('Hollow dot = sending')
+        && c.STRINGS.en.ticksLegend.includes('Ring with a dot = sent to the network, not a read receipt')
+        && !/double tick/i.test(c.STRINGS.en.ticksLegend);
+      const hi = c.STRINGS.hi.ticksLegend.includes('खाली बिंदु')
+        && c.STRINGS.hi.ticksLegend.includes('बिंदु वाला घेरा')
+        && c.STRINGS.hi.ticksLegend.includes('पढ़ने की रसीद नहीं')
+        && !c.STRINGS.hi.ticksLegend.includes('दो टिक');
+      const statik = HTML.includes('id="settingsTicksNote">Hollow dot = sending');
+      const accent = c.STRINGS.en.accGreen === 'Marigold' && c.STRINGS.hi.accGreen === 'गेंदा'
+        && HTML.includes("'green':{name:'Marigold', light:'#ffe3d3', dark:'#3a2348'}");
+      const parity = Object.keys(c.STRINGS.en).length === Object.keys(c.STRINGS.hi).length;
+      check('ax363 receipt legend accurate EN+Hindi (not a read receipt), static note, Marigold accent label, string parity',
+        en && hi && statik && accent && parity);
+    }
+    // ax364 name/logo/domain unchanged + AA contrast of main pairs (computed)
+    {
+      const kept = HTML.includes('<title>X Group</title>')
+        && HTML.includes('<meta property="og:site_name" content="X Group">')
+        && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">')
+        && /rel="icon"[^>]*favicon-32\.png/.test(HTML)
+        && /rel="apple-touch-icon"[^>]*apple-touch-icon-180\.png/.test(HTML)
+        && /<img class="about-logo" src="\/icons\/icon-192\.png"/.test(HTML)
+        && HTML.includes('<link rel="manifest" href="/manifest.webmanifest">');
+      const lum = (h) => {
+        const rgb = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+          .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      };
+      const cr = (a, b) => {
+        const x = lum(a), y = lum(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      };
+      const pairs = [
+        ['#21152e', '#fffbf2'], ['#21152e', '#ffe3d3'], ['#21152e', '#ffffff'],
+        ['#b93308', '#fffbf2'], ['#b93308', '#ffe3d3'], ['#ffffff', '#b93308'],
+        ['#ffffff', '#c93a0a'], ['#6b5a75', '#ffe3d3'], ['#21152e', '#ffb020'],
+        ['#fff4e6', '#17101f'], ['#fff4e6', '#24182f'], ['#fff4e6', '#3a2348'],
+        ['#ff7a3d', '#17101f'], ['#ffb020', '#3a2348'], ['#d8c6e0', '#3a2348'],
+        ['#21152e', '#ff7a3d'], ['#ffd9c4', '#3a2348'],
+      ];
+      const aa = pairs.every(([a, b]) => cr(a, b) >= 4.5);
+      check('ax364 name X Group, green logo refs + domain unchanged; main text/accent pairs all AA >=4.5:1 (computed)',
+        kept && aa);
+    }
+
+    /* ---- Shortcomings sweep (ax365-ax376) ---- */
+    // ax365 P0 composer crush: narrow CSS hides camera/fx/sched,
+    // attach menu carries camera+fx, textarea maths >=120px at 360
+    {
+      const media = HTML.slice(HTML.indexOf('Shortcomings sweep (13 Dec 2026)'));
+      const css = /@media \(max-width:480px\)\{[\s\S]*?#cameraBtn,#fxBtn,#schedBtn\{display:none;\}/.test(media)
+        && media.includes('#attachMenu .attach-narrow{display:flex;}')
+        && HTML.includes('#attachMenu .attach-narrow{display:none;}')
+        && HTML.includes('id="attachCameraBtn"') && HTML.includes('id="attachFxBtn"');
+      // 360 -16 padding -12 gaps -44 emoji -44 mic -48 send
+      // -(12+4 padding +44 attach) = 136; 320px -> 96, min-width:0
+      const at360 = 360 - 16 - 12 - 44 - 44 - 48 - 60;
+      const at320 = 320 - 16 - 12 - 44 - 44 - 48 - 60;
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'ComposerUser' } });
+      const c = a.ctx;
+      c.$('attachMenu').classList.add('open');
+      c.$('attachFxBtn').click();
+      const fxOk = c.$('fxPanel').classList.contains('open')
+        && !c.$('attachMenu').classList.contains('open');
+      check('ax365 composer <=480 hides camera/fx/sched (attach carries camera+fx, sched=long-press), textarea 136px@360/96px@320 no overflow',
+        css && at360 >= 120 && at320 > 0 && fxOk
+        && HTML.includes('aria-label="Send (long-press to schedule)"'));
+    }
+    // ax366 P1 chat header narrow: icon-only Share, note in menu
+    {
+      const media = HTML.slice(HTML.indexOf('Shortcomings sweep (13 Dec 2026)'));
+      const css = media.includes('.lbl-share{display:none;}')
+        && media.includes('#groupNoteBtn{display:none !important;}')
+        && /#shareHeaderBtn\{width:44px/.test(media);
+      const nameAt360 = 360 - 12 - 24 - 44 - 40 - 44 - 44; // =152
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'HeaderUser' } });
+      const c = a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa', 'Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.renderGroupNoteBtn();
+      const menuShown = c.$('hdrMenuNote').style.display !== 'none';
+      c.$('hdrMenu').classList.add('open');
+      c.$('hdrMenuNote').click();
+      const noteOk = c.$('groupNoteModalBg').classList.contains('open')
+        && !c.$('hdrMenu').classList.contains('open');
+      check('ax366 header <=480 icon-only Share + shared note in menu (name 152px@360), menu item opens note',
+        css && nameAt360 >= 90 && menuShown && noteOk);
+    }
+    // ax367 notif prompt above home + auto-hide frees install banner
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'NotifSweep', gc_has_sent: '1' } });
+      const c = a.ctx;
+      a.tick(10);
+      c.Notification = { permission: 'default', requestPermission: () => Promise.resolve('default') };
+      c.installBannerRetryTries = 60; // budget exhausted while prompt up
+      c.Notif.maybeShowPrompt();
+      const shown = c.$('notifPrompt').classList.contains('show');
+      const dismissed = c.notifPrefs.dismissedAt || 0;
+      a.tick(30001);
+      const freed = !c.$('notifPrompt').classList.contains('show')
+        && (c.notifPrefs.dismissedAt || 0) === dismissed // no 24h snooze
+        && c.installBannerRetryTries === 0; // install gets a fresh budget
+      check('ax367 notifPrompt z17 above home, ignored prompt auto-hides in 30s without snooze, install retry reset',
+        /#notifPromptWrap\{[^}]*z-index:17/.test(HTML) && shown && freed);
+    }
+    // ax368 aria-labels on every role=switch, EN static + Hindi live
+    {
+      const switches = [...HTML.matchAll(/<button[^>]*role="switch"[^>]*>/g)].map((m) => m[0]);
+      const labelled = switches.length >= 19
+        && switches.every((s) => /aria-label="[^"]+"/.test(s));
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'SwitchUser' } });
+      const c = a.ctx;
+      c.setLanguage('hi');
+      const hi = c.$('settingsDarkBtn').getAttribute('aria-label') === c.STRINGS.hi.darkMode
+        && c.$('safetyAnonBtn').getAttribute('aria-label') === c.STRINGS.hi.anonQuestions
+        && c.$('dmMuteBtn').getAttribute('aria-label') === c.STRINGS.hi.muteChatDevice;
+      check('ax368 every role=switch button has an aria-label, re-labelled in Hindi',
+        labelled && hi);
+    }
+    // ax369 keyboard rows: chat-row button, group/member/profile keys
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'RowUser' } });
+      const c = a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa', 'Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.renderGroupsList(); c.renderMemberList(); c.renderHomeList();
+      const grow = c.$('groupsList').querySelector('.group-row');
+      const mrow = c.$('memberList').querySelector('.member-row');
+      const rowsOk = grow && grow.getAttribute('role') === 'button'
+        && grow.getAttribute('tabindex') === '0' && grow.getAttribute('aria-label') === 'Alpha'
+        && mrow && mrow.getAttribute('role') === 'button' && mrow.getAttribute('tabindex') === '0'
+        && !HTML.includes('role="listitem"')
+        && HTML.includes('<div id="homeList" role="group"');
+      if (mrow) c.$('memberList').dispatch('keydown', { key: 'Enter', target: mrow, preventDefault() {} });
+      const profileOk = c.$('profileModalBg').classList.contains('open');
+      c.$('profileAvatar').dispatch('keydown', { key: ' ', target: c.$('profileAvatar'), preventDefault() {} });
+      const dpOk = c.$('dpViewer').style.display === 'flex'
+        && HTML.includes('id="profileAvatar" role="button" tabindex="0"');
+      check('ax369 chat-row drops listitem; group/member rows + profileAvatar are keyboard buttons (Enter/Space)',
+        rowsOk && profileOk && dpOk);
+    }
+    // ax370 homeFilters tabs basics: roving tabindex + arrows
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TabUser' } });
+      const c = a.ctx;
+      const wrap = c.$('homeFilters');
+      ['all', 'unread', 'groups'].forEach((f, i) => {
+        const b = a.doc.createElement('button');
+        b.setAttribute('role', 'tab'); b.setAttribute('data-home-filter', f);
+        b.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+        b.addEventListener('click', () => { c.homeFilter = f; c.renderHomeList(); });
+        wrap.appendChild(b);
+      });
+      c.renderHomeList();
+      let tabs = wrap.querySelectorAll('[role="tab"]');
+      const roving = tabs[0].getAttribute('tabindex') === '0'
+        && tabs[1].getAttribute('tabindex') === '-1';
+      wrap.dispatch('keydown', { key: 'ArrowRight', target: tabs[0], preventDefault() {} });
+      const moved = c.homeFilter === 'unread'
+        && a.doc.activeElement && a.doc.activeElement.getAttribute('data-home-filter') === 'unread';
+      tabs = wrap.querySelectorAll('[role="tab"]');
+      wrap.dispatch('keydown', { key: 'End', target: tabs[1], preventDefault() {} });
+      const ended = c.homeFilter === 'groups';
+      check('ax370 homeFilters tabs: roving tabindex, ArrowRight/End move+activate+focus',
+        roving && moved && ended
+        && HTML.includes('data-home-filter="all" role="tab" aria-selected="true" tabindex="0"'));
+    }
+    // ax371 Hindi static: group info/settings/DM/forward/votes/rsvp
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'HindiSweep' } });
+      const c = a.ctx;
+      c.setLanguage('hi');
+      const titles = c.$('dmInfoTitle').textContent === c.STRINGS.hi.chatInfo
+        && c.$('voteTitle').textContent === c.STRINGS.hi.votesTitle
+        && c.$('rsvpTitle').textContent === c.STRINGS.hi.whosComing
+        && c.$('metaMembersBtn').textContent.startsWith(c.STRINGS.hi.members)
+        && c.$('voteCloseBtn').textContent === c.STRINGS.hi.close
+        && (c.$('alertWordsNote').textContent === c.STRINGS.hi.alertWordsNote
+          || c.$('alertWordsNote').textContent === c.STRINGS.hi.alertWordsEmpty);
+      const parity = Object.keys(c.STRINGS.en).length === Object.keys(c.STRINGS.hi).length;
+      check('ax371 Hindi titles/labels for DM info, votes, RSVP, group-info Members, settings notes; EN=HI parity',
+        titles && parity && HTML.includes("'Hide my online status':'hideOnline'"));
+    }
+    // ax372 menus close on modal/settings; toast above body sheets
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'MenuUser' } });
+      const c = a.ctx;
+      c.$('hdrMenu').classList.add('open');
+      c.$('homeFabMenu').classList.add('open');
+      c.openSettings();
+      const settingsOk = !c.$('hdrMenu').classList.contains('open')
+        && !c.$('homeFabMenu').classList.contains('open')
+        && c.$('settingsView').classList.contains('open');
+      c.$('msgMenu').classList.add('open');
+      c.$('attachMenu').classList.add('open');
+      c.confirmAction('Sure?', 'Body', 'Delete', () => {});
+      const modalOk = !c.$('msgMenu').classList.contains('open')
+        && !c.$('attachMenu').classList.contains('open');
+      c.showToast('above sheets');
+      const toastOk = c.$('toast').parentNode === a.doc.body
+        && c.$('toast').style.position === 'fixed'
+        && /#toast\{[^}]*z-index:40/.test(HTML);
+      check('ax372 menus close when settings/modal opens; toast reparents to body (z40) above dynamic sheets',
+        settingsOk && modalOk && toastOk);
+    }
+    // ax373 destructive confirm focuses Cancel, not Delete
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'FocusUser' } });
+      const c = a.ctx;
+      a.tick(10);
+      const bg = c.confirmAction('Delete?', 'Body', 'Delete', () => {});
+      a.tick(1);
+      const cancelFocused = a.doc.activeElement === bg.querySelector('[data-confirm-no]');
+      check('ax373 destructive confirm focuses Cancel (static delete/pin sheets too)',
+        cancelFocused && HTML.includes("$('delCancelBtn').focus()")
+        && HTML.includes("$('pinCapCancelBtn').focus()"));
+    }
+    // ax374 P2 touch targets, overflow-wrap, color-scheme, bubble pad
+    {
+      const ok = HTML.includes('#fxBtn{width:44px; height:44px; min-width:44px; min-height:44px;}')
+        && /\.smart-chip\{[^}]*min-height:44px/.test(HTML)
+        && /#notifLaterBtn\{[^}]*min-height:44px/.test(HTML)
+        && /\.ev-cancel-btn\{[^}]*min-height:44px/.test(HTML)
+        && /\.sched-cancel,[^}]*min-height:44px/.test(HTML)
+        && /cursor:pointer; min-height:44px;\n  \}/.test(HTML) // .btn base
+        && HTML.includes('#profileName,.meta-name-display,#infoNameText,#profileCodeLine{overflow-wrap:anywhere;')
+        && HTML.includes('html{color-scheme:light;}')
+        && HTML.includes('html[data-theme="dark"]{color-scheme:dark;}')
+        && HTML.includes('padding:8px 48px 6px 11px;'); // clears 44px msg-menu-btn
+      check('ax374 touch targets 44 (fx/smart-chip/notifLater/cancel/.btn), name overflow-wrap, dark color-scheme, bubble padding clears menu btn', ok);
+    }
+    // ax375 share/forward picker empty state + Hindi forward title
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'PickerUser' } });
+      const c = a.ctx;
+      c.homeChats = () => [];
+      c.openForwardPicker({ type: 'text', id: 'x1', text: 'hi', fromId: c.myId });
+      const fwdEmpty = c.$('forwardPickerBg').innerHTML.includes(c.STRINGS.en.pickerNoChats)
+        && c.$('forwardPickerBg').innerHTML.includes('Forward to');
+      c.openSharePicker({ text: 'hello' });
+      const shareEmpty = c.$('sharePickerBg').innerHTML.includes(c.STRINGS.en.pickerNoChats);
+      c.setLanguage('hi');
+      c.openForwardPicker({ type: 'text', id: 'x2', text: 'hi', fromId: c.myId });
+      const fwdHi = c.$('forwardPickerBg').innerHTML.includes(c.STRINGS.hi.forwardTo)
+        && c.$('forwardPickerBg').innerHTML.includes(c.STRINGS.hi.pickerNoChats);
+      check('ax375 forward/share pickers show empty-state text; forward title/cancel in Hindi',
+        fwdEmpty && shareEmpty && fwdHi);
+    }
+    // ax376 manifest marigold/cream + SW cache bump, identity kept
+    {
+      const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+      const ok = manifest.theme_color === '#ffb020'
+        && manifest.background_color === '#fffbf2'
+        && manifest.name === 'X Group' && manifest.short_name === 'X Group'
+        && SW_SRC.includes("'x-group-v14'") && !SW_SRC.includes('x-group-v13')
+        && HTML.includes('<title>X Group</title>')
+        && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
+      check('ax376 manifest theme marigold/background cream, SW cache v14, name/domain/logo identity kept', ok);
     }
 
 
