@@ -53,7 +53,7 @@
     --sys-bg:#fdf3c6; --sys-text:#5b4a00; --file-bg:rgba(0,0,0,.05);
     --note-bg:#fff8e1; --note-text:#5b4a00; --danger-bg:#fce8e6;
     --invite-bg:#efedf7; --only-bg:#ede9fe; --only-text:#3730a3;
-    --shadow:0 1px 1px rgba(0,0,0,.15);
+    --shadow:0 1px 1px rgba(0,0,0,.15); --uname-ok:#137333; --uname-bad:#b3261e; --uname-warn:#8a5a00;
     /* Accessibility (round 3b): one root scale for chat + UI text.
        Settings → Text size sets data-text-size on <html>; the key
        text surfaces below size with calc(<px> * var(--font-scale))
@@ -99,7 +99,7 @@
     --sys-bg:#182229; --sys-text:#ffd279; --file-bg:rgba(255,255,255,.06);
     --note-bg:#2a3942; --note-text:#ffd279; --danger-bg:#3a1d20;
     --invite-bg:#2a2745; --only-bg:#241f45; --only-text:#c4b5fd;
-    --shadow:0 1px 1px rgba(0,0,0,.4);
+    --shadow:0 1px 1px rgba(0,0,0,.4); --uname-ok:#7ee2a0; --uname-bad:#ff9aa5; --uname-warn:#ffd279;
   }
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%; overflow:hidden;}
@@ -609,6 +609,30 @@
   #myNameInlineSaveBtn{flex:0 0 auto; min-width:76px; padding:12px 14px;}
   .my-name-rule{margin:6px 0 0;}
   .my-name-error{color:var(--danger); font-weight:600; margin:6px 0 0;}
+  /* Unique @username (Instagram-style): status is never colour alone —
+     every state carries a symbol (spinner / check / cross / warning)
+     plus words, in theme vars that stay readable in dark mode. */
+  .uname-wrap{display:flex; align-items:stretch; gap:0; margin-top:4px;}
+  .uname-at{display:flex; align-items:center; padding:0 4px 0 12px; border:1px solid var(--border); border-right:none; border-radius:10px 0 0 10px; background:var(--surface-2); color:var(--text-dim); font-weight:700;}
+  .uname-wrap input{flex:1 1 auto; min-width:0; width:auto; border-radius:0 10px 10px 0 !important;}
+  .uname-status{margin:6px 0 0; font-weight:600; min-height:1.35em; color:var(--text-dim);}
+  .uname-status[data-state="available"],.uname-status[data-state="current"]{color:var(--uname-ok);}
+  .uname-status[data-state="taken"],.uname-status[data-state="held"]{color:var(--uname-bad);}
+  .uname-status[data-state="invalid"],.uname-status[data-state="reserved"]{color:var(--uname-warn);}
+  .uname-status[data-state="checking"],.uname-status[data-state="unknown"],.uname-status[data-state="idle"]{color:var(--text-dim);}
+  .uname-spinner{display:inline-block; width:13px; height:13px; margin-right:7px; vertical-align:-2px; border:2px solid var(--border); border-top-color:var(--text-dim); border-radius:50%; animation:uname-spin .8s linear infinite;}
+  @keyframes uname-spin{to{transform:rotate(360deg);}}
+  .uname-suggestions{display:none; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;}
+  .uname-suggestions.show{display:flex;}
+  .uname-suggestions .uname-sugg-label{flex:1 1 100%; color:var(--text-dim); font-size:13px;}
+  .uname-chip{border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:999px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; min-height:40px; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
+  .uname-chip:focus-visible{outline:2px solid var(--wa-green-light); outline-offset:1px;}
+  .uname-note{margin-top:6px;}
+  #usernameClaimCard{margin:10px 12px 0; padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--wa-text);}
+  #usernameClaimCard .uname-card-title{font-weight:700; font-size:16px;}
+  #usernameClaimCard p{margin:6px 0 10px; color:var(--text-dim); font-size:14px; line-height:1.4;}
+  #usernameClaimCard .row{display:flex; gap:8px; flex-wrap:wrap;}
+  @media (max-width:480px){ .uname-chip{min-height:44px;} #usernameClaimCard{margin:10px 10px 0;} }
   @media (max-width:480px){ .my-name-scroll{padding:16px 16px 8px;} #myNameSaveBar{padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));} }
   #installBannerClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; width:32px; height:32px; min-width:32px; border-radius:50%; line-height:1; padding:0;}
   #installBannerClose:hover{background:var(--surface-2);}
@@ -2056,6 +2080,11 @@
       </div>
       <p class="small my-name-rule" id="myNameRule">1–30 characters. Tap Save (or press Enter) — it changes everywhere at once.</p>
       <p class="small my-name-error" id="myNameError" role="alert" style="display:none"></p>
+      <label for="myUsernameInput" id="myUsernameLabel">@username</label>
+      <div class="uname-wrap"><span class="uname-at" aria-hidden="true">@</span><input type="text" id="myUsernameInput" maxlength="21" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="myUsernameStatus"></div>
+      <p class="small uname-status" id="myUsernameStatus" data-state="idle" role="status" aria-live="polite"></p>
+      <div class="uname-suggestions" id="myUsernameSuggestions"></div>
+      <p class="small uname-note" id="myUsernameNote">Your unique @username — people can find and message you by it. 3–20 letters, numbers, dots or underscores.</p>
       <div class="row">
         <button class="btn ghost" id="myNameRandomBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg> Random name</button>
       </div>
@@ -2124,6 +2153,11 @@
           <label for="inviteIdName" id="inviteIdNameLabel">Username</label>
           <input type="text" id="inviteIdName" name="username" autocomplete="username" maxlength="5" required aria-describedby="inviteIdRule">
           <p class="small" id="inviteIdRule">Short username — up to 5 characters (4–5 works best). Later you can set a longer display name (up to 30) in your profile.</p>
+      <label for="inviteUsernameInput" id="inviteUsernameLabel">@username</label>
+      <div class="uname-wrap"><span class="uname-at" aria-hidden="true">@</span><input type="text" id="inviteUsernameInput" maxlength="21" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="inviteUsernameStatus"></div>
+      <p class="small uname-status" id="inviteUsernameStatus" data-state="idle" role="status" aria-live="polite"></p>
+      <div class="uname-suggestions" id="inviteUsernameSuggestions"></div>
+      <p class="small uname-note" id="inviteUsernameNote">Your unique @username — people can find and message you by it. 3–20 letters, numbers, dots or underscores.</p>
           <p class="small invite-id-line"><span id="inviteIdCodeLine"></span><span id="inviteIdFlag"></span></p>
           <p class="small" id="inviteIdError" style="display:none"></p>
           <div class="invite-actions">
@@ -2217,6 +2251,11 @@
         <label for="setupName" id="setupNameLabel">Username</label>
         <input type="text" id="setupName" name="username" autocomplete="username" maxlength="5" required aria-describedby="setupRule">
         <p class="small" id="setupRule">Short username — up to 5 characters (4–5 works best). Later you can set a longer display name (up to 30) in your profile.</p>
+      <label for="setupUsernameInput" id="setupUsernameLabel">@username</label>
+      <div class="uname-wrap"><span class="uname-at" aria-hidden="true">@</span><input type="text" id="setupUsernameInput" maxlength="21" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="setupUsernameStatus"></div>
+      <p class="small uname-status" id="setupUsernameStatus" data-state="idle" role="status" aria-live="polite"></p>
+      <div class="uname-suggestions" id="setupUsernameSuggestions"></div>
+      <p class="small uname-note" id="setupUsernameNote">Your unique @username — people can find and message you by it. 3–20 letters, numbers, dots or underscores.</p>
         <p class="small">Your ID: <b id="setupIdCode"></b></p>
         <p class="small" id="setupError" style="display:none"></p>
         <div class="row">
@@ -2731,6 +2770,7 @@
       <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
     <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Group chats and direct messages in your browser. No account, no phone number, no install.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
+    <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
     <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">No account. No phone number. Just start.</p><p class="home-empty-line" id="homeEmptyHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
     <div id="homeList" role="list" aria-label="Chats"></div>
@@ -3262,6 +3302,7 @@ function applyApiBaseOnly(data){
        known — publish/refresh my listing if it is due. Deduped
        inside, so firing on every apply is free. */
     try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}
+    try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}
     return true;
   }catch(e){ return false; }
 }
@@ -3940,7 +3981,7 @@ myGroupsNote:'Every group is its own room, with its own messages. Tap a group to
 joinInviteLink:'Join with an invite link',waitingGroupInfo:'Waiting for group info…',
 noGroupFound:'No group found after 30 seconds — this invite may be for a group that does not exist.',
 removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesNote:'Only on this device. Notes and forwarded messages stay here.',shareToChat:'Share to chat',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
-findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
+findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
 safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. Turn this on to publish your name, ID code and country.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
@@ -3990,8 +4031,20 @@ openInMaps:'Open in OpenStreetMap',fxButton:'Message effect and self-destruct',f
 fxConfetti:'Confetti',fxHearts:'Hearts',fxCelebration:'Celebration',fxDestruct:'Self-destruct',fxDestructOff:'Off',
 fxDestruct10s:'10 seconds',fxDestruct1m:'1 minute',fxDestruct1h:'1 hour',
 fxNextNote:'Applies to your next text message only. A self-destruct message is deleted on honest clients when its timer ends — someone could still copy or screenshot it before then.',
-destructIn:'Self-destructs in {time}'
-
+destructIn:'Self-destructs in {time}',
+unameLabel:'@username',unamePlaceholder:'yourname',unameNote:'Your unique @username — people can find and message you by it. 3–20 letters, numbers, dots or underscores.',
+unameChecking:'Checking…',unameAvailable:'✓ Available — @{name} can be yours',unameTaken:'✗ Taken — @{name} is already someone else’s',
+unameHeld:'✗ Taken — @{name} was just claimed or is on hold',unameReserved:'⚠ That @username is reserved — pick another',
+unameInvalidShort:'⚠ Too short — use at least 3 characters',unameInvalidLong:'⚠ Too long — use at most 20 characters',
+unameInvalidChars:'⚠ Use only lowercase letters, numbers, dots and underscores',unameInvalidDotStart:'⚠ It cannot start with a dot',
+unameInvalidDotEnd:'⚠ It cannot end with a dot',unameInvalidDotDouble:'⚠ It cannot have two dots in a row',
+unameInvalid:'⚠ That @username is not valid',unameUnknown:'Couldn’t check — try again',unameSuggestions:'Try one of these:',
+unameYours:'@{name} is yours',unameClaimLater:'You can claim your @username later from your profile.',
+unameRequired:'Pick an @username first — it is how people find you.',unameCardTitle:'Claim your @username',
+unameCardNote:'Pick a unique @username so people can find and message you by it — like @yourname.',
+unameClaimBtn:'Claim',unameLater:'Later',unameNotFound:'No one found with @{name}.',unameOwn:'That’s your @username.',
+unameAlreadyHave:'You already have @{name}.',unameChangeFailed:'Couldn’t save that @username — try again.',
+unameCurrent:'Your @username is @{name}. Change it below if you like.',findIdPlaceholder:'ID code or @username'
 },
 hi:{
 language:'भाषा',languageNote:'सिर्फ़ इस डिवाइस पर',chats:'चैट',chatOne:'{n} चैट',chatMany:'{n} चैट',
@@ -4166,7 +4219,7 @@ myGroupsNote:'हर ग्रुप अपना अलग कमरा है,
 joinInviteLink:'इनवाइट लिंक से जुड़ें',waitingGroupInfo:'ग्रुप जानकारी का इंतज़ार…',
 noGroupFound:'30 सेकंड बाद भी ग्रुप नहीं मिला — यह इनवाइट किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं।',
 removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesNote:'सिर्फ़ इस डिवाइस पर। नोट्स और फ़ॉरवर्ड किए संदेश यहीं रहते हैं।',shareToChat:'चैट में शेयर करें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
-findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
+findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12 — या @यूज़रनेम लिखें, जैसे @ram.kumar।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका नाम, ID कोड और देश आपका कोड जानने वाला कोई भी खोज सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। नाम, ID कोड और देश प्रकाशित करने के लिए चालू करें।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
@@ -4216,7 +4269,20 @@ openInMaps:'OpenStreetMap में खोलें',fxButton:'मैसेज �
 fxConfetti:'कॉन्फ़ेटी',fxHearts:'दिल',fxCelebration:'जश्न',fxDestruct:'सेल्फ़-डिस्ट्रक्ट',fxDestructOff:'बंद',
 fxDestruct10s:'10 सेकंड',fxDestruct1m:'1 मिनट',fxDestruct1h:'1 घंटा',
 fxNextNote:'यह सिर्फ़ आपके अगले टेक्स्ट मैसेज पर लागू होगा। सेल्फ़-डिस्ट्रक्ट मैसेज टाइमर खत्म होने पर ईमानदार क्लाइंट पर मिट जाता है — उससे पहले कोई उसकी कॉपी या स्क्रीनशॉट ले सकता है।',
-destructIn:'{time} में खुद मिट जाएगा'
+destructIn:'{time} में खुद मिट जाएगा',
+unameLabel:'@यूज़रनेम',unamePlaceholder:'आपकानाम',unameNote:'आपका अनोखा @यूज़रनेम — लोग इससे आपको खोजकर मैसेज कर सकते हैं। 3–20 अक्षर, नंबर, डॉट या अंडरस्कोर।',
+unameChecking:'जाँचा जा रहा है…',unameAvailable:'✓ उपलब्ध है — @{name} आपका हो सकता है',unameTaken:'✗ लिया हुआ है — @{name} किसी और का है',
+unameHeld:'✗ लिया हुआ है — @{name} अभी लिया गया है या रोका हुआ है',unameReserved:'⚠ यह @यूज़रनेम आरक्षित है — दूसरा चुनें',
+unameInvalidShort:'⚠ बहुत छोटा है — कम से कम 3 अक्षर लिखें',unameInvalidLong:'⚠ बहुत लंबा है — ज़्यादा से ज़्यादा 20 अक्षर लिखें',
+unameInvalidChars:'⚠ सिर्फ़ छोटे अंग्रेज़ी अक्षर, नंबर, डॉट और अंडरस्कोर लिखें',unameInvalidDotStart:'⚠ यह डॉट से शुरू नहीं हो सकता',
+unameInvalidDotEnd:'⚠ यह डॉट पर खत्म नहीं हो सकता',unameInvalidDotDouble:'⚠ इसमें दो डॉट एक साथ नहीं आ सकते',
+unameInvalid:'⚠ यह @यूज़रनेम सही नहीं है',unameUnknown:'जाँच नहीं हो सकी — फिर कोशिश करें',unameSuggestions:'इनमें से एक आज़माएँ:',
+unameYours:'@{name} आपका है',unameClaimLater:'आप बाद में अपनी प्रोफ़ाइल से अपना @यूज़रनेम ले सकते हैं।',
+unameRequired:'पहले एक @यूज़रनेम चुनें — लोग आपको इसी से खोजेंगे।',unameCardTitle:'अपना @यूज़रनेम लें',
+unameCardNote:'एक अनोखा @यूज़रनेम चुनें ताकि लोग आपको खोजकर मैसेज कर सकें — जैसे @yourname।',
+unameClaimBtn:'लें',unameLater:'बाद में',unameNotFound:'@{name} से कोई नहीं मिला।',unameOwn:'यह आपका @यूज़रनेम है।',
+unameAlreadyHave:'आपके पास पहले से @{name} है।',unameChangeFailed:'वह @यूज़रनेम सेव नहीं हो सका — फिर कोशिश करें।',
+unameCurrent:'आपका @यूज़रनेम @{name} है। चाहें तो नीचे बदलें।',findIdPlaceholder:'ID कोड या @यूज़रनेम'
 }};
 function cleanLang(v){ return v==='hi' ? 'hi' : (v==='en' ? 'en' : ''); }
 function defaultLangFor(navLang){ return /^hi(?:[-_]|$)/i.test(String(navLang||'')) ? 'hi' : 'en'; }
@@ -4305,7 +4371,7 @@ function applyStaticI18n(){
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
     themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
-    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel'
+    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
   try{
@@ -4322,12 +4388,13 @@ function applyStaticI18n(){
     var ms=$('msgMenuStar'); if(ms)ms.title=L('starHint');
     var mk=$('msgMenuKeep'); if(mk)mk.title=L('keepHint');
     if(typeof renderDirectoryChoice==='function') renderDirectoryChoice();
+    if(typeof refreshUsernameLabels==='function') refreshUsernameLabels();
     if(typeof renderFxPanel==='function') renderFxPanel();
   }catch(e){}
   var shareLbl=document.querySelector ? document.querySelector('.lbl-share') : null;
   if(shareLbl) shareLbl.textContent=L('share');
   var placeholders={homeSearchInput:'searchPlaceholder',searchInput:'searchMessages',msgInput:'messagePlaceholder',
-    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder'};
+    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder',setupUsernameInput:'unamePlaceholder',inviteUsernameInput:'unamePlaceholder',myUsernameInput:'unamePlaceholder'};
   Object.keys(placeholders).forEach(function(id){ var el=$(id); if(el) el.placeholder=L(placeholders[id]); });
   var titles={chatBackBtn:'allChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',emojiBtn:'emoji',homeSearchClear:'clearSearch',
     homeSettingsBtn:'settings',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',schedBtn:'scheduleMessage',sendBtn:'send',fxBtn:'fxButton',
@@ -4507,6 +4574,511 @@ function setLanguage(v){
   rerenderForLanguage();
   return appLang;
 }
+/* ---------------- unique @usernames (Instagram-style) ----------------
+   One unique @username per identity, claimed on the app server
+   (usernames/* endpoints) with a signed Nostr kind-1 proof, so only
+   the device key that owns it can claim/change/release it. The
+   display name stays separate and free-form. Rules mirror the
+   server: 3-20 chars, lowercase a-z 0-9 . _ , no leading/trailing
+   dot, no "..", a reserved list. Availability is NEVER shown green
+   without a server yes: offline/503 reads "Couldn't check" in grey.
+   Chat never blocks forever on the server: setup/invite proceed
+   without a username when the server is unreachable and prompt to
+   claim later; a taken name (including a 409 race) always stops
+   and shows suggestions instead of proceeding silently. */
+var LS_USERNAME='gc_username';
+var LS_USERNAME_SNOOZE='gc_username_card_snooze_v1';
+var USERNAME_RESERVED={admin:1,xgroup:1,support:1,official:1,system:1,root:1,help:1,staff:1,team:1,security:1,mod:1,moderator:1,everyone:1,all:1,here:1,channel:1,owner:1,founder:1,abuse:1,spam:1,billing:1,legal:1,privacy:1,terms:1,about:1,login:1,signup:1,register:1,settings:1,profile:1,home:1,chat:1,message:1,messages:1,user:1,users:1,guest:1,anonymous:1,unknown:1,someone:1,deleted:1,api:1,www:1,mail:1,email:1,contact:1,info:1,news:1,app:1,whatsapp:1,telegram:1,instagram:1,meta:1,google:1,apple:1};
+var usernameServerState='unknown';   /* unknown | up | down — learned from real username API answers */
+function normalizeUsername(raw){
+  return String(raw==null?'':raw).trim().replace(/^@+/,'').trim().toLowerCase();
+}
+function validateUsername(raw){
+  var u=normalizeUsername(raw);
+  if(!u) return {ok:false, username:u, reason:'empty'};
+  if(u.length<3) return {ok:false, username:u, reason:'too_short'};
+  if(u.length>20) return {ok:false, username:u, reason:'too_long'};
+  if(!/^[a-z0-9._]+$/.test(u)) return {ok:false, username:u, reason:'bad_chars'};
+  if(u.charAt(0)==='.') return {ok:false, username:u, reason:'dot_start'};
+  if(u.charAt(u.length-1)==='.') return {ok:false, username:u, reason:'dot_end'};
+  if(u.indexOf('..')>=0) return {ok:false, username:u, reason:'dot_double'};
+  if(USERNAME_RESERVED[u]) return {ok:false, username:u, reason:'reserved'};
+  return {ok:true, username:u, reason:null};
+}
+/* A peer's claimed username, sanitised for display/search only
+   (reserved words are the server's business, not a display gate). */
+function cleanPeerUsername(raw){
+  var u=normalizeUsername(raw);
+  if(u.length<3||u.length>20||!/^[a-z0-9._]+$/.test(u)) return '';
+  if(u.charAt(0)==='.'||u.charAt(u.length-1)==='.'||u.indexOf('..')>=0) return '';
+  return u;
+}
+var myUsername='';
+try{ myUsername=cleanPeerUsername(localStorage.getItem(LS_USERNAME)||''); }catch(e){ myUsername=''; }
+function setMyUsernameLocal(raw, opts){
+  opts=opts||{};
+  var u=cleanPeerUsername(raw);
+  myUsername=u;
+  try{ if(u) localStorage.setItem(LS_USERNAME,u); else localStorage.removeItem(LS_USERNAME); }catch(e){}
+  try{ if(typeof mirrorIdbSet==='function'){ if(u) mirrorIdbSet('id:username',u); } }catch(e){}
+  try{ if(typeof mirrorIdbDel==='function' && !u) mirrorIdbDel('id:username'); }catch(e){}
+  try{ if(typeof renderHomeHeader==='function') renderHomeHeader(); }catch(e){}
+  try{ if(typeof renderUsernameClaimCard==='function') renderUsernameClaimCard(); }catch(e){}
+  try{ if(typeof renderSettings==='function' && $('settingsView') && $('settingsView').classList.contains('open')) renderSettings(); }catch(e){}
+  if(opts.announce){
+    try{ if(typeof Profiles!=='undefined' && Profiles.publishMyProfile) Profiles.publishMyProfile(true); }catch(e){}
+    try{ if(typeof sendPresence==='function') sendPresence(); }catch(e){}
+    try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}
+  }
+  return u;
+}
+function usernameFromDisplay(name){
+  var u=String(name||'').toLowerCase().replace(/[^a-z0-9._]+/g,'.').replace(/\.{2,}/g,'.').replace(/^[._]+|[._]+$/g,'').slice(0,20).replace(/[._]+$/,'');
+  if(u.length<3) u=(u+'user').slice(0,20);
+  if(USERNAME_RESERVED[u]) u=(u+'.x').slice(0,20);
+  return validateUsername(u).ok?u:'';
+}
+/* ---- server API (existing server api base, via serverFetch) ---- */
+async function usernameApi(path, opts){
+  try{
+    if(typeof serverApiOn!=='function' || !serverApiOn()){ usernameServerState='down'; return null; }
+    var resp=await serverFetch(path, opts||{method:'GET'}, 8000);
+    if(!resp){ usernameServerState='down'; return null; }
+    var json=null;
+    try{ json=await resp.json(); }catch(e){ json=null; }
+    if(resp.status===503) usernameServerState='down';
+    else if(resp.status<500) usernameServerState='up';
+    return {status:resp.status, ok:!!resp.ok, json:json};
+  }catch(e){ usernameServerState='down'; return null; }
+}
+async function checkUsernameRemote(raw){
+  var v=validateUsername(raw);
+  if(!v.ok) return {username:v.username, available:false, reason:v.reason==='reserved'?'reserved':'invalid', localReason:v.reason};
+  var r=await usernameApi('/usernames/check?u='+encodeURIComponent(v.username), {method:'GET'});
+  if(!r || r.status===503 || !r.json || typeof r.json.available!=='boolean') return {username:v.username, available:null, reason:'unknown'};
+  if(r.json.username && normalizeUsername(r.json.username)!==v.username) return {username:v.username, available:null, reason:'unknown'};
+  if(r.json.available) return {username:v.username, available:true, reason:null};
+  var reason=['taken','reserved','invalid','held'].indexOf(r.json.reason)>=0?r.json.reason:'taken';
+  return {username:v.username, available:false, reason:reason};
+}
+async function batchCheckUsernames(list){
+  var names=(list||[]).slice(0,20);
+  if(!names.length) return null;
+  var r=await usernameApi('/usernames/check', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({usernames:names})});
+  if(!r || r.status===503 || !r.json || !r.json.results || typeof r.json.results!=='object') return null;
+  return r.json.results;
+}
+function usernameSuggestions(raw, displayName){
+  var base=normalizeUsername(raw);
+  if(!base || !/^[a-z0-9._]+$/.test(base)) base=usernameFromDisplay(displayName||raw);
+  base=base.replace(/^[._]+|[._]+$/g,'').replace(/\.{2,}/g,'.');
+  if(base.length<3) base=usernameFromDisplay(displayName||base)||'user';
+  var year=String(new Date().getFullYear());
+  var stems=[base];
+  if(base.indexOf('.')>0) stems.push(base.replace(/\./g,'_'));
+  if(base.indexOf('_')>0) stems.push(base.replace(/_/g,'.'));
+  var suffixes=['.1','1','_1','.'+year,year,'_'+year,'.x','_x','.chat','_chat','07','.07','123','.in','_in','.official','_official'];
+  var out=[], seen={};
+  function add(cand){
+    cand=String(cand||'').slice(0,20).replace(/[._]+$/,'');
+    if(cand===base || seen[cand]) return;
+    if(!validateUsername(cand).ok) return;
+    seen[cand]=1; out.push(cand);
+  }
+  stems.forEach(function(st){ suffixes.forEach(function(sfx){ add(st.slice(0,20-sfx.length)+sfx); }); });
+  add('the.'+base); add('its.'+base); add('real.'+base);
+  for(var n=2; out.length<12 && n<100; n++) add(base.slice(0,18)+n);
+  return out.slice(0,12);
+}
+async function fetchUsernameSuggestions(raw, displayName){
+  var cands=usernameSuggestions(raw, displayName);
+  var results=await batchCheckUsernames(cands);
+  if(!results) return [];   /* unverified names are never offered as available */
+  return cands.filter(function(c){
+    var r=results[c];
+    return r && r.available===true;
+  }).slice(0,5);
+}
+function buildUsernameProof(content){
+  try{
+    if(typeof NostrTools==='undefined' || !NostrTools.finalizeEvent) return null;
+    var sk=(typeof blossomSigningKey==='function') ? blossomSigningKey() : null;
+    if(!sk) return null;
+    return NostrTools.finalizeEvent({kind:1, created_at:Math.floor(Date.now()/1000), tags:[['c','username']], content:JSON.stringify(content)}, sk);
+  }catch(e){ return null; }
+}
+function usernameErrorOf(r){
+  var j=(r&&r.json)||{};
+  return String(j.error||j.reason||j.code||'');
+}
+async function claimUsername(raw){
+  var v=validateUsername(raw);
+  if(!v.ok) return {ok:false, error:v.reason==='reserved'?'reserved':'invalid', username:v.username};
+  if(myUsername && myUsername===v.username) return {ok:true, username:v.username, already:true};
+  if(myUsername) return changeUsername(v.username);
+  var proof=buildUsernameProof({action:'username-claim', username:v.username, ts:Date.now()});
+  if(!proof) return {ok:false, error:'unavailable', username:v.username};
+  var r=await usernameApi('/usernames/claim', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:v.username, proof:proof})});
+  if(!r || r.status===503) return {ok:false, error:'unavailable', username:v.username};
+  if(r.status===409) return {ok:false, error:usernameErrorOf(r)==='already_have_username'?'already_have_username':'taken', username:v.username};
+  if(!r.ok || (r.json && r.json.ok===false)) return {ok:false, error:usernameErrorOf(r)||'failed', username:v.username};
+  if(r.json && r.json.username && normalizeUsername(r.json.username)!==v.username) return {ok:false, error:'failed', username:v.username};
+  setMyUsernameLocal(v.username, {announce:true});
+  return {ok:true, username:v.username};
+}
+async function changeUsername(raw){
+  var v=validateUsername(raw);
+  if(!v.ok) return {ok:false, error:v.reason==='reserved'?'reserved':'invalid', username:v.username};
+  if(!myUsername) return claimUsername(v.username);
+  if(myUsername===v.username) return {ok:true, username:v.username, already:true};
+  var old=myUsername;
+  var proof=buildUsernameProof({action:'username-change', username:old, newUsername:v.username, ts:Date.now()});
+  if(!proof) return {ok:false, error:'unavailable', username:v.username};
+  var r=await usernameApi('/usernames/change', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:v.username, proof:proof})});
+  if(!r || r.status===503) return {ok:false, error:'unavailable', username:v.username};
+  if(r.status===409) return {ok:false, error:usernameErrorOf(r)==='already_have_username'?'already_have_username':'taken', username:v.username};
+  if(!r.ok || (r.json && r.json.ok===false)) return {ok:false, error:usernameErrorOf(r)||'failed', username:v.username};
+  setMyUsernameLocal(v.username, {announce:true});
+  return {ok:true, username:v.username};
+}
+async function releaseUsername(){
+  if(!myUsername) return {ok:true, username:''};
+  var old=myUsername;
+  var proof=buildUsernameProof({action:'username-release', username:old, ts:Date.now()});
+  if(!proof) return {ok:false, error:'unavailable', username:old};
+  var r=await usernameApi('/usernames/release', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:old, proof:proof})});
+  if(!r || r.status===503 || !r.ok) return {ok:false, error:'unavailable', username:old};
+  setMyUsernameLocal('', {announce:true});
+  return {ok:true, username:''};
+}
+async function usernameLookup(raw){
+  var v=validateUsername(raw);
+  if(!v.ok) return {ok:false, error:'invalid', username:v.username};
+  if(myUsername && v.username===myUsername) return {ok:false, error:'own', username:v.username};
+  var r=await usernameApi('/usernames/lookup?u='+encodeURIComponent(v.username), {method:'GET'});
+  if(!r || r.status===503) return {ok:false, error:'failed', username:v.username};
+  if(r.status===404) return {ok:false, error:'not_found', username:v.username};
+  var j=r.json||{};
+  if(!r.ok || !/^[0-9a-f]{64}$/.test(j.pubkey||'')) return {ok:false, error:(r.status===404?'not_found':'failed'), username:v.username};
+  var person={peerId:'', peerPub:j.pubkey,
+    name:(typeof j.name==='string'&&j.name.trim())?String(j.name).trim().slice(0,30):'@'+v.username,
+    code:(typeof j.code==='string'&&/^[0-9A-Z]{4}$/.test(j.code))?j.code:'',
+    country:'', photo:'', username:cleanPeerUsername(j.username)||v.username};
+  try{ person.peerId=(typeof E2EE!=='undefined'&&E2EE.idForPub)?(E2EE.idForPub(person.peerPub)||''):''; }catch(e){}
+  return {ok:true, person:person, username:v.username};
+}
+var _unameMineInFlight=null, _unameMineAt=0;
+async function syncMyUsername(force){
+  if(_unameMineInFlight) return _unameMineInFlight;
+  if(!force && _unameMineAt && Date.now()-_unameMineAt<60000) return myUsername;
+  var pub='';
+  try{ pub=(typeof myNostrPub==='function')?myNostrPub():''; }catch(e){}
+  if(!pub || typeof serverApiOn!=='function' || !serverApiOn()) return myUsername;
+  _unameMineInFlight=(async function(){
+    var r=await usernameApi('/usernames/mine?pubkey='+encodeURIComponent(pub), {method:'GET'});
+    _unameMineInFlight=null;
+    if(!r || r.status===503 || !r.ok || !r.json || !('username' in r.json)) return myUsername;   /* unreachable: keep the local copy */
+    _unameMineAt=Date.now();
+    var serverName=cleanPeerUsername(r.json.username||'');
+    if(serverName!==myUsername) setMyUsernameLocal(serverName, {announce:true});   /* server wins */
+    return myUsername;
+  })();
+  return _unameMineInFlight;
+}
+/* ---- the three @username fields (setup / invite / profile) ---- */
+var USERNAME_FIELDS={
+  setup:{input:'setupUsernameInput', status:'setupUsernameStatus', sugg:'setupUsernameSuggestions', label:'setupUsernameLabel', note:'setupUsernameNote'},
+  invite:{input:'inviteUsernameInput', status:'inviteUsernameStatus', sugg:'inviteUsernameSuggestions', label:'inviteUsernameLabel', note:'inviteUsernameNote'},
+  profile:{input:'myUsernameInput', status:'myUsernameStatus', sugg:'myUsernameSuggestions', label:'myUsernameLabel', note:'myUsernameNote'}
+};
+var usernameFields={};
+function usernameField(key){
+  if(!usernameFields[key]) usernameFields[key]={state:'idle', username:'', reason:null, seq:0, timer:null, suggestions:[]};
+  return usernameFields[key];
+}
+function usernameFieldValue(key){
+  var cfg=USERNAME_FIELDS[key]; if(!cfg) return '';
+  var el=$(cfg.input);
+  return el?normalizeUsername(el.value):'';
+}
+function usernameStatusText(state, u, reason){
+  if(state==='checking') return L('unameChecking');
+  if(state==='available') return L('unameAvailable',{name:u});
+  if(state==='current') return '✓ '+L('unameYours',{name:u});
+  if(state==='taken') return L('unameTaken',{name:u});
+  if(state==='held') return L('unameHeld',{name:u});
+  if(state==='reserved') return L('unameReserved');
+  if(state==='unknown') return L('unameUnknown');
+  if(state==='invalid'){
+    if(reason==='too_short') return L('unameInvalidShort');
+    if(reason==='too_long') return L('unameInvalidLong');
+    if(reason==='bad_chars') return L('unameInvalidChars');
+    if(reason==='dot_start') return L('unameInvalidDotStart');
+    if(reason==='dot_end') return L('unameInvalidDotEnd');
+    if(reason==='dot_double') return L('unameInvalidDotDouble');
+    if(reason==='empty') return L('unameRequired');
+    return L('unameInvalid');
+  }
+  return '';
+}
+function setUsernameFieldState(key, state, u, reason){
+  var cfg=USERNAME_FIELDS[key]; if(!cfg) return;
+  var f=usernameField(key);
+  f.state=state; f.username=u||''; f.reason=reason||null;
+  var el=$(cfg.status);
+  if(el){
+    el.setAttribute('data-state', state);
+    if(state==='checking') el.innerHTML='<span class="uname-spinner" aria-hidden="true"></span>'+esc(usernameStatusText(state,u,reason));
+    else el.textContent=usernameStatusText(state,u,reason);
+  }
+  var inp=$(cfg.input);
+  if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', (state==='invalid'||state==='reserved'||state==='taken'||state==='held')?'true':'false');
+  if(key==='profile'){ try{ if(typeof syncMyNameSave==='function') syncMyNameSave(); }catch(e){} }
+}
+function renderUsernameSuggestions(key, list){
+  var cfg=USERNAME_FIELDS[key]; if(!cfg) return;
+  var f=usernameField(key);
+  f.suggestions=(list||[]).slice(0,5);
+  var box=$(cfg.sugg); if(!box) return;
+  if(!f.suggestions.length){ box.innerHTML=''; box.classList.remove('show'); return; }
+  var html='<span class="uname-sugg-label">'+esc(L('unameSuggestions'))+'</span>';
+  f.suggestions.forEach(function(name){
+    html+='<button type="button" class="uname-chip" data-uname-sugg="'+esc(name)+'">@'+esc(name)+'</button>';
+  });
+  box.innerHTML=html;
+  box.classList.add('show');
+  var chips=box.querySelectorAll?box.querySelectorAll('.uname-chip'):[];
+  for(var i=0;i<chips.length;i++)(function(chip){
+    chip.addEventListener('click', function(){
+      var name=chip.getAttribute('data-uname-sugg')||'';
+      var inp=$(cfg.input);
+      if(inp){ inp.value=name; try{ inp.focus(); }catch(e){} }
+      renderUsernameSuggestions(key, []);
+      runUsernameCheck(key);
+    });
+  })(chips[i]);
+}
+async function runUsernameCheck(key){
+  var f=usernameField(key);
+  var u=usernameFieldValue(key);
+  var seq=++f.seq;
+  if(f.timer){ clearTimeout(f.timer); f.timer=null; }
+  if(!u){ setUsernameFieldState(key,'idle','',null); renderUsernameSuggestions(key,[]); return {available:null, reason:'empty'}; }
+  if(myUsername && u===myUsername){ setUsernameFieldState(key,'current',u,null); renderUsernameSuggestions(key,[]); return {available:true, reason:null, current:true}; }
+  var v=validateUsername(u);
+  if(!v.ok){
+    setUsernameFieldState(key, v.reason==='reserved'?'reserved':'invalid', u, v.reason);
+    if(v.reason==='reserved'){
+      var suggR=await fetchUsernameSuggestions(u, typeof myName==='string'?myName:'');
+      if(seq===f.seq && usernameFieldValue(key)===u) renderUsernameSuggestions(key, suggR);
+    }else renderUsernameSuggestions(key,[]);
+    return {available:false, reason:v.reason};
+  }
+  setUsernameFieldState(key,'checking',u,null);
+  var res=await checkUsernameRemote(u);
+  if(seq!==f.seq || usernameFieldValue(key)!==u) return res;   /* superseded by newer typing */
+  if(res.available===true){ setUsernameFieldState(key,'available',u,null); renderUsernameSuggestions(key,[]); }
+  else if(res.available===null){ setUsernameFieldState(key,'unknown',u,'unknown'); renderUsernameSuggestions(key,[]); }
+  else{
+    var st=res.reason==='held'?'held':(res.reason==='reserved'?'reserved':(res.reason==='invalid'?'invalid':'taken'));
+    setUsernameFieldState(key,st,u,res.reason);
+    if(st==='taken'||st==='held'||st==='reserved'){
+      var sugg=await fetchUsernameSuggestions(u, typeof myName==='string'?myName:'');
+      if(seq===f.seq && usernameFieldValue(key)===u) renderUsernameSuggestions(key, sugg);
+    }
+  }
+  return res;
+}
+function scheduleUsernameCheck(key){
+  var f=usernameField(key);
+  if(f.timer){ clearTimeout(f.timer); f.timer=null; }
+  f.seq++;
+  var u=usernameFieldValue(key);
+  if(!u){
+    renderUsernameSuggestions(key,[]);
+    if(key==='profile' && myUsername) setUsernameFieldState(key,'invalid','', 'empty');
+    else setUsernameFieldState(key,'idle','',null);
+    return;
+  }
+  if(myUsername && u===myUsername){ setUsernameFieldState(key,'current',u,null); renderUsernameSuggestions(key,[]); return; }
+  var v=validateUsername(u);
+  if(!v.ok){
+    setUsernameFieldState(key, v.reason==='reserved'?'reserved':'invalid', u, v.reason);
+    if(v.reason==='reserved'){
+      f.timer=setTimeout(function(){ f.timer=null; runUsernameCheck(key); }, 350);
+    }else renderUsernameSuggestions(key,[]);
+    return;
+  }
+  setUsernameFieldState(key,'checking',u,null);
+  f.timer=setTimeout(function(){ f.timer=null; runUsernameCheck(key); }, 350);
+}
+function initUsernameField(key, value, opts){
+  opts=opts||{};
+  var cfg=USERNAME_FIELDS[key]; if(!cfg) return;
+  var inp=$(cfg.input);
+  if(inp) inp.value=value||'';
+  renderUsernameSuggestions(key,[]);
+  var u=normalizeUsername(value||'');
+  if(u && myUsername && u===myUsername) setUsernameFieldState(key,'current',u,null);
+  else if(u && opts.check) runUsernameCheck(key);
+  else setUsernameFieldState(key,'idle',u,null);
+  refreshUsernameLabels();
+}
+var _unameLabelLang='';
+function refreshUsernameLabels(){
+  var langChanged=_unameLabelLang!==appLang; _unameLabelLang=appLang;
+  Object.keys(USERNAME_FIELDS).forEach(function(key){
+    var cfg=USERNAME_FIELDS[key];
+    var lab=$(cfg.label); if(lab) lab.textContent=L('unameLabel');
+    var note=$(cfg.note); if(note) note.textContent=(key==='profile'&&myUsername)?L('unameCurrent',{name:myUsername}):L('unameNote');
+    var inp=$(cfg.input); if(inp) inp.placeholder=L('unamePlaceholder');
+    var f=usernameField(key);
+    if(f.state && f.state!=='idle') setUsernameFieldState(key,f.state,f.username,f.reason);
+    if(langChanged && f.suggestions && f.suggestions.length) renderUsernameSuggestions(key,f.suggestions);
+  });
+  var t=$('usernameClaimTitle'); if(t) t.textContent=L('unameCardTitle');
+  var n=$('usernameClaimNote'); if(n) n.textContent=L('unameCardNote');
+  var b=$('usernameClaimBtn'); if(b) b.textContent=L('unameClaimBtn');
+  var d=$('usernameClaimDismiss'); if(d) d.textContent=L('unameLater');
+}
+Object.keys(USERNAME_FIELDS).forEach(function(key){
+  var cfg=USERNAME_FIELDS[key];
+  var inp=$(cfg.input);
+  if(!inp) return;
+  inp.addEventListener('input', function(){
+    var v=String(inp.value||'');
+    var nv=v.replace(/^@+/,'').toLowerCase();
+    if(nv!==v) inp.value=nv;
+    scheduleUsernameCheck(key);
+  });
+});
+/* Gate a save/submit on the field. proceed(result) runs at once when
+   no claim is needed (sync, so existing flows keep their timing),
+   after a verified claim, or offline-without-username; block(msg)
+   runs for taken/invalid/reserved — including a 409 race. */
+function usernameGateAction(key, proceed, block){
+  var u=usernameFieldValue(key);
+  var f=usernameField(key);
+  if(!u){
+    if(key==='profile' && myUsername){ setUsernameFieldState(key,'invalid','','empty'); block(L('unameRequired')); return false; }
+    if(key!=='profile' && usernameServerState==='up' && !myUsername){
+      setUsernameFieldState(key,'invalid','','empty'); block(L('unameRequired')); return false;
+    }
+    proceed({username:'', offline:!myUsername && key!=='profile'});
+    return true;
+  }
+  if(myUsername && u===myUsername){ proceed({username:u, current:true}); return true; }
+  var v=validateUsername(u);
+  if(!v.ok){
+    setUsernameFieldState(key, v.reason==='reserved'?'reserved':'invalid', u, v.reason);
+    if(v.reason==='reserved') runUsernameCheck(key);
+    block(usernameStatusText(v.reason==='reserved'?'reserved':'invalid', u, v.reason));
+    return false;
+  }
+  if(f.username===u && (f.state==='taken'||f.state==='held'||f.state==='reserved'||f.state==='invalid')){
+    block(usernameStatusText(f.state,u,f.reason));
+    return false;
+  }
+  if(f.username===u && f.state==='unknown'){
+    proceed({username:'', offline:true});   /* server unreachable at check time: never block chat forever */
+    return true;
+  }
+  var needCheck=!(f.username===u && f.state==='available');
+  return (async function(){
+    if(needCheck){
+      var res=await runUsernameCheck(key);
+      if(usernameFieldValue(key)!==u){ block(L('unameUnknown')); return false; }
+      if(res.available===null){ proceed({username:'', offline:true}); return true; }
+      if(res.available!==true){ block(usernameStatusText(usernameField(key).state,u,usernameField(key).reason)); return false; }
+    }
+    var claim=await claimUsername(u);
+    if(claim.ok){
+      try{ showToast(L('unameYours',{name:u})); }catch(e){}
+      proceed({username:u, claimed:true});
+      return true;
+    }
+    if(claim.error==='taken'){
+      setUsernameFieldState(key,'taken',u,'taken');
+      var sugg=await fetchUsernameSuggestions(u, typeof myName==='string'?myName:'');
+      if(usernameFieldValue(key)===u) renderUsernameSuggestions(key,sugg);
+      block(L('unameTaken',{name:u}));
+      return false;
+    }
+    if(claim.error==='already_have_username'){
+      await syncMyUsername(true);
+      try{ if(myUsername) showToast(L('unameAlreadyHave',{name:myUsername})); }catch(e){}
+      proceed({username:myUsername, already:true});
+      return true;
+    }
+    if(claim.error==='unavailable'){
+      setUsernameFieldState(key,'unknown',u,'unknown');
+      proceed({username:'', offline:true});
+      return true;
+    }
+    block(L('unameChangeFailed'));
+    return false;
+  })();
+}
+/* ---- existing-user home card (gentle, snoozable, never blocking) ---- */
+function usernameClaimCardVisible(){
+  try{
+    if(myUsername) return false;
+    if(typeof hasAdoptedName==='function' && !hasAdoptedName()) return false;
+    var snooze=Number(localStorage.getItem(LS_USERNAME_SNOOZE)||0);
+    if(snooze && snooze>Date.now()) return false;
+    var q=$('homeSearchInput');
+    if(q && String(q.value||'').trim()) return false;
+    return true;
+  }catch(e){ return false; }
+}
+function renderUsernameClaimCard(){
+  var card=$('usernameClaimCard'); if(!card) return;
+  refreshUsernameLabels();
+  card.style.display=usernameClaimCardVisible()?'block':'none';
+}
+function dismissUsernameClaimCard(){
+  try{ localStorage.setItem(LS_USERNAME_SNOOZE, String(Date.now()+7*24*60*60*1000)); }catch(e){}
+  renderUsernameClaimCard();
+}
+(function(){
+  var b=$('usernameClaimBtn');
+  if(b) b.addEventListener('click', function(){
+    try{ openMyName(); }catch(e){}
+    var inp=$('myUsernameInput');
+    if(inp){ try{ inp.focus(); }catch(e){} }
+  });
+  var d=$('usernameClaimDismiss');
+  if(d) d.addEventListener('click', dismissUsernameClaimCard);
+})();
+/* ---- home search: @name (or a bare username) resolves to a DM ---- */
+var homeUsernameResult=null, homeUsernameQuery='', homeUsernameTimer=null, homeUsernameSeq=0;
+function scheduleHomeUsernameLookup(raw){
+  var token=String(raw||'').trim();
+  if(!token || /\s/.test(token) || token.indexOf(':')>=0){
+    homeUsernameResult=null; homeUsernameQuery='';
+    return;
+  }
+  var u=normalizeUsername(token);
+  if(!validateUsername(u).ok || (myUsername && u===myUsername)){
+    homeUsernameResult=null; homeUsernameQuery='';
+    return;
+  }
+  if(homeUsernameQuery===u) return;   /* already resolved or in flight for this exact query */
+  homeUsernameQuery=u;
+  homeUsernameResult=null;
+  if(homeUsernameTimer) clearTimeout(homeUsernameTimer);
+  var seq=++homeUsernameSeq;
+  homeUsernameTimer=setTimeout(function(){
+    homeUsernameTimer=null;
+    usernameLookup(u).then(function(res){
+      if(seq!==homeUsernameSeq || homeUsernameQuery!==u) return;
+      homeUsernameResult=(res && res.ok)?res.person:null;
+      try{ if(typeof renderHomeList==='function') renderHomeList(); }catch(e){}
+    }).catch(function(){});
+  }, 350);
+}
+
+
 applyStaticI18n();
 
 /* ---------------- improvement round 3a: device-local preferences ----
@@ -6331,6 +6903,7 @@ function confirmInviteJoin(){
     if(!n.value){ try{ n.value=suggestDisplayName(); }catch(e){} }
     try{ n.focus(); n.select(); }catch(e){}
   }
+  try{ initUsernameField('invite', myUsername||usernameFromDisplay(n?n.value:''), {check:true}); }catch(e){}
   return true;
 }
 function submitInviteIdForm(e){
@@ -6340,6 +6913,9 @@ function submitInviteIdForm(e){
   var name=nameEl?String(nameEl.value||'').trim().slice(0,5):'';
   function fail(msg){ if(err){ err.textContent=msg; err.style.display='block'; } }
   if(!name){ fail(L('pickUsernameFirst')); return; }
+  /* Unique @username claimed on save (see usernameGateAction):
+     taken stops with suggestions; unreachable joins without one. */
+  return usernameGateAction('invite', function(unameRes){
   var res=null;
   try{ res=setMyName(name, 5); }catch(ex){ fail(L('couldNotSignIn')); return; }
   if(res && res.wasTaken){
@@ -6355,7 +6931,12 @@ function submitInviteIdForm(e){
   try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(ex){}
   try{ if(typeof renderHeader==='function') renderHeader(); }catch(ex){}
   try{ if(typeof renderHomeHeader==='function') renderHomeHeader(); }catch(ex){}
+  if(unameRes && unameRes.offline && !myUsername){ try{ showToast(L('unameClaimLater')); }catch(ex){} }
   doInviteJoin();
+  }, function(msg){
+    fail(msg);
+    var inp=$('inviteUsernameInput'); if(inp){ try{ inp.focus(); }catch(ex){} }
+  });
 }
 (function(){
   var jb=$('inviteJoinBtn'); if(jb) jb.addEventListener('click', function(){ confirmInviteJoin(); });
@@ -6715,7 +7296,8 @@ function memberSearchList(){
   var q=String(memberSearchQuery||'').trim().toLowerCase();
   if(!q) return all;
   return all.filter(function(m){
-    return (m.name||'').toLowerCase().indexOf(q)>=0 || (m.code||'').toLowerCase().indexOf(q)>=0;
+    var qq=q.replace(/^@+/,'');
+    return (m.name||'').toLowerCase().indexOf(q)>=0 || (m.code||'').toLowerCase().indexOf(q)>=0 || (m.username||'').toLowerCase().indexOf(qq)>=0;
   });
 }
 function renderMemberList(){
@@ -6752,7 +7334,7 @@ function renderMemberList(){
        buttons opens the member's profile. */
     html+='<div class="member-row" data-profile="'+esc(m.id)+'">'+avatarHtml(m.id, m.name, m.photo)+
       '<span class="member-main"><span class="member-name">'+esc(m.name)+(m.id===myId?' <span class="member-you">(you)</span>':'')+'</span>'+
-      '<span class="member-sub">'+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span></span>'+
+      '<span class="member-sub">'+(m.username?esc('@'+m.username)+(m.code?' · ':''):'')+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span></span>'+
       makeAdmin+
       blockBtn+
       '</div>';
@@ -6888,6 +7470,7 @@ function renderMyProfileModal(){
   if(idl){
     var c0=''; try{ c0=UserCode.code(); }catch(e){}
     idl.innerHTML=esc((typeof myName==='string' && myName) ? myName : L('someone'))
+      +((typeof myUsername==='string'&&myUsername)?' · @'+esc(myUsername):'')
       +(c0 ? ' · '+esc(c0) : '')+(myCountry?flagHtml(myCountry):'');
   }
   var codeEl=$('myCodeLine');
@@ -7995,6 +8578,7 @@ function homeChats(){
     var mi=peerId ? memberInfo(peerId) : null;
     addChat({kind:'dm', id:d.roomId, name:(mi&&mi.name&&mi.name!=='Someone')?mi.name:(d.name||'Someone'),
       logo:(mi&&mi.photo)?mi.photo:(d.logo||''), code:(mi&&mi.code)||d.code||'',
+      username:(mi&&mi.username)||cleanPeerUsername(d.username||''),
       country:(mi&&mi.country)||d.country||'', peerPub:d.peerPub, joinedAt:(typeof d.joinedAt==='number')?d.joinedAt:0});
   });
   /* Saved Messages: local-only notes chat, always first, never
@@ -8049,11 +8633,12 @@ function searchKnownPeople(q){
     var mi=null; try{ mi=memberInfo(id); }catch(e){}
     if(!mi) return;
     var name=(mi.name||'').toLowerCase(), code=(mi.code||'').toLowerCase();
-    if(name.indexOf(q)<0 && code.indexOf(q)<0) return;
+    var qq=q.replace(/^@+/,'');
+    if(name.indexOf(q)<0 && code.indexOf(q)<0 && (mi.username||'').toLowerCase().indexOf(qq)<0) return;
     var pub='';
     try{ pub=(typeof E2EE!=='undefined' && E2EE.pubForId) ? E2EE.pubForId(id) : ''; }catch(e){}
     if(pub && have[pub]) return;   /* already has a chat row */
-    out.push({id:id, name:(mi.name&&mi.name!=='Someone')?mi.name:'Someone', code:mi.code||'', country:mi.country||'', photo:mi.photo||'', peerPub:pub});
+    out.push({id:id, name:(mi.name&&mi.name!=='Someone')?mi.name:'Someone', code:mi.code||'', country:mi.country||'', photo:mi.photo||'', peerPub:pub, username:mi.username||''});
   }
   try{ Object.keys((typeof Profiles!=='undefined' && Profiles._map)||{}).forEach(consider); }catch(e){}
   try{
@@ -8604,7 +9189,7 @@ function renderHomeList(){
     /* Search finds archived chats too (labelled), like WhatsApp.
        With operators, chats/people match the plain words only;
        an operator-only query is a message search. */
-    chats=plainQ ? all.filter(function(c){ return (c.name||'').toLowerCase().indexOf(plainQ)>=0 || (c.code||'').toLowerCase().indexOf(plainQ)>=0; }) : [];
+    chats=plainQ ? all.filter(function(c){ return (c.name||'').toLowerCase().indexOf(plainQ)>=0 || (c.code||'').toLowerCase().indexOf(plainQ)>=0 || (c.username||'').toLowerCase().indexOf(plainQ.replace(/^@+/,''))>=0; }) : [];
   }else{
     chats=all.filter(function(c){ return !c.archived && !c.hideHome; });
     if(homeFilter==='unread') chats=chats.filter(function(c){ return c.unread>0 || c.markedUnread; });
@@ -8617,6 +9202,18 @@ function renderHomeList(){
     }
   }
   var people = plainQ ? searchKnownPeople(plainQ) : [];
+  /* @username search: a bare username or @name also resolves on the
+     server (debounced) to a person row that opens a DM. */
+  try{ if(typeof scheduleHomeUsernameLookup==='function') scheduleHomeUsernameLookup(qRaw); }catch(e){}
+  try{
+    if(q && typeof homeUsernameResult!=='undefined' && homeUsernameResult && homeUsernameQuery===normalizeUsername(qRaw)){
+      var _hp=homeUsernameResult;
+      var _dup=people.some(function(pp){ return pp.peerPub && pp.peerPub===_hp.peerPub; })
+        || all.some(function(cc){ return cc.kind==='dm' && cc.peerPub===_hp.peerPub; });
+      if(!_dup) people.push({id:_hp.peerId||_hp.peerPub, name:_hp.name, code:_hp.code||'', country:_hp.country||'', photo:'', peerPub:_hp.peerPub, username:_hp.username||''});
+    }
+  }catch(e){}
+  try{ if(typeof renderUsernameClaimCard==='function') renderUsernameClaimCard(); }catch(e){}
   var msgResults = (q && parsed && !parsed.invalid) ? searchStoredMessages(parsed, all) : [];
   var empty=$('homeEmptyNote');
   if(empty){
@@ -8700,7 +9297,7 @@ function renderHomeList(){
       ? '<img class="chat-avatar" src="'+esc(p.photo)+'" alt="">'
       : '<span class="chat-avatar" style="background:'+avatarColorFor(p.id)+'">'+esc(initialsFor(p.name))+'</span>';
     var flag = p.country ? flagHtml(p.country) : '';
-    var code = p.code ? ' <span class="chat-code">'+esc(p.code)+'</span>' : '';
+    var code = (p.username ? ' <span class="chat-code">@'+esc(p.username)+'</span>' : '') + (p.code ? ' <span class="chat-code">'+esc(p.code)+'</span>' : '');
     html += '<button type="button" class="chat-row chat-row-person" data-kind="person" data-id="'+esc(p.id)+'" data-pub="'+esc(p.peerPub||'')+'" role="listitem">'
       + av
       + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc(p.name)+code+'</span></span>'
@@ -8754,7 +9351,7 @@ function renderHomeHeader(){
   var nm=$('homeProfileName');
   if(nm) nm.textContent=name;
   var cd=$('homeProfileCode');
-  if(cd) cd.innerHTML=(myCountry?flagHtml(myCountry):'')+esc(code ? L('codeLabel',{code:code}) : L('codeNotSet'));
+  if(cd) cd.innerHTML=(myCountry?flagHtml(myCountry):'')+esc((code ? L('codeLabel',{code:code}) : L('codeNotSet'))+((typeof myUsername==='string'&&myUsername)?' · @'+myUsername:''));
   var btn=$('homeProfileBtn');
   if(btn) btn.setAttribute('aria-label', L('editYourProfile'));
   var sub=$('homeSub');
@@ -8809,12 +9406,13 @@ function renderNcDmList(q){
   var rows='';
   people.forEach(function(m){
     if(m.peerId && m.peerId===myId) return;
-    if(q && (m.name||'').toLowerCase().indexOf(q)<0 && (m.code||'').toLowerCase().indexOf(q)<0) return;
+    if(q && (m.name||'').toLowerCase().indexOf(q)<0 && (m.code||'').toLowerCase().indexOf(q)<0 && (m.username||'').toLowerCase().indexOf(q.replace(/^@+/,''))<0) return;
     var pub=m.peerPub||'';
     var dis=pub?'':' disabled';
     var note=pub?'':' <span class="member-code">('+esc(L('chatLinkUnknown'))+')</span>';
     rows+='<div class="member-row">'+avatarHtml(m.peerId||m.peerPub, m.name, m.photo)
       +'<span class="member-name">'+esc(m.name)+'</span>'
+      +(m.username?'<span class="member-code">@'+esc(m.username)+'</span>':'')
       +(m.code?'<span class="member-code">'+esc(m.code)+'</span>':'')
       +flagHtml(m.country)
       +'<button class="btn ghost" data-dm-id="'+esc(m.peerId||'')+'" data-dm-pub="'+esc(pub)+'"'+dis+'>'+esc(L('message'))+'</button>'
@@ -8848,7 +9446,7 @@ function findByIdHtml(prefix){
   return '<label for="'+prefix+'FindIdInput">'+esc(L('findById'))+'</label>'
     +'<p class="small find-id-hint" id="'+prefix+'FindIdHint">'+esc(L('findIdHint'))+'</p>'
     +'<div class="find-id-row">'
-    +'<input type="text" id="'+prefix+'FindIdInput" maxlength="4" placeholder="'+esc(L('idCodePlaceholder'))+'" autocomplete="off" autocapitalize="characters" aria-describedby="'+prefix+'FindIdHint" style="text-transform:uppercase;">'
+    +'<input type="text" id="'+prefix+'FindIdInput" maxlength="21" placeholder="'+esc(L('findIdPlaceholder'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="'+prefix+'FindIdHint">'
     +'<button class="btn ghost" id="'+prefix+'FindIdBtn" type="button">'+esc(L('find'))+'</button>'
     +'<button class="btn ghost" id="'+prefix+'FindIdCancelBtn" type="button" style="display:none">'+esc(L('findIdCancel'))+'</button></div>'
     +'<div class="find-id-result" id="'+prefix+'FindIdResult" role="status" aria-live="polite"></div>';
@@ -8883,8 +9481,8 @@ function renderFindByIdResult(prefix, res){
   var h=findByIdHandlers[prefix]||{mode:'dm'};
   if(!res || !res.ok){
     var msg=!res?L('findIdServerError')
-      : res.error==='own'?L('thatsYourId')
-      : res.error==='not_found'?L('noOneFoundCode',{code:res.code||''})
+      : res.error==='own'?(res.username?L('unameOwn'):L('thatsYourId'))
+      : res.error==='not_found'?(res.username?L('unameNotFound',{name:res.username}):L('noOneFoundCode',{code:res.code||''}))
       : res.error==='bad_code'?L('enterIdCode')
       : res.error==='cancelled'?L('findIdCancelled')
       : L('findIdServerError');
@@ -8904,6 +9502,7 @@ function renderFindByIdResult(prefix, res){
   var btnLabel=stateLabel || (h.mode==='dm'?L('message'):h.mode==='invite'?L('invite'):(picked?L('addedPerson'):L('addPerson')));
   el.innerHTML='<div class="member-row">'+avatarHtml(person.peerPub, person.name, '')
     +'<span class="member-name">'+esc(person.name)+'</span>'
+    +(person.username?'<span class="member-code">@'+esc(person.username)+'</span>':'')
     +(person.code?'<span class="member-code">'+esc(person.code)+'</span>':'')
     +flagHtml(person.country)
     +(person.country && COUNTRY_NAMES[person.country]?'<span class="member-code">'+esc(COUNTRY_NAMES[person.country])+'</span>':'')
@@ -8922,8 +9521,10 @@ function cancelFindById(prefix){
 async function runFindById(prefix){
   var input=$(prefix+'FindIdInput'), el=$(prefix+'FindIdResult');
   var raw=input?input.value:'';
-  var code=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
-  if(input) input.value=code;
+  var trimmed=String(raw||'').trim();
+  var isUsernameQuery=trimmed.charAt(0)==='@' || !/^[0-9A-Za-z]{4}$/.test(trimmed.replace(/\s+/g,''));
+  var code=isUsernameQuery?normalizeUsername(trimmed):trimmed.toUpperCase().replace(/\s+/g,'');
+  if(input) input.value=isUsernameQuery?('@'+code):code;
   var seq=(findByIdSeq[prefix]=(findByIdSeq[prefix]||0)+1);
   try{ if(findByIdAbort[prefix]) findByIdAbort[prefix].abort(); }catch(e){}
   var ctrl=null;
@@ -8931,10 +9532,21 @@ async function runFindById(prefix){
   var btn=$(prefix+'FindIdBtn'), cancel=$(prefix+'FindIdCancelBtn');
   if(btn) btn.disabled=true;
   if(cancel) cancel.style.display='';
-  if(el) el.innerHTML='<p class="small">'+esc(L('findIdSearching',{code:code||'····'}))+'</p>';
+  if(el) el.innerHTML='<p class="small">'+esc(L('findIdSearching',{code:(isUsernameQuery?'@':'')+(code||'····')}))+'</p>';
   var res=null;
   try{
-    var lookup=directoryLookup(raw, ctrl?ctrl.signal:undefined);
+    var lookup=isUsernameQuery
+      ? usernameLookup(code).then(function(r){ return r.ok?r:{ok:false, error:r.error==='own'?'own':(r.error==='not_found'?'not_found':'failed'), username:code}; })
+      : directoryLookup(raw, ctrl?ctrl.signal:undefined).then(async function(r){
+          /* A 4-char query can be a code or a username: if no code
+             matches, try the username before saying not found. */
+          if(r && !r.ok && r.error==='not_found'){
+            var ur=await usernameLookup(code.toLowerCase());
+            if(ur.ok) return ur;
+            if(ur.error==='own') return {ok:false, error:'own', username:code.toLowerCase()};
+          }
+          return r;
+        });
     var timeout=new Promise(function(resolve){ setTimeout(function(){ resolve({ok:false,error:'failed',code:code}); }, 8000); });
     res=await Promise.race([lookup, timeout]);
   }catch(e){ res={ok:false, error:'failed', code:code}; }
@@ -8978,6 +9590,7 @@ function knownPeopleList(){
       if(!existing.code && person.code) existing.code=person.code;
       if(!existing.country && person.country) existing.country=person.country;
       if(!existing.photo && person.photo) existing.photo=person.photo;
+      if(!existing.username && person.username) existing.username=person.username;
       if(existing.peerPub) byPub[existing.peerPub]=existing;
       if(existing.peerId) byId[existing.peerId]=existing;
       return;
@@ -8989,7 +9602,7 @@ function knownPeopleList(){
   try{
     (typeof dms!=='undefined' && Array.isArray(dms)?dms:[]).forEach(function(e){
       if(e && /^[0-9a-f]{64}$/.test(e.peerPub||''))
-        var _pid=''; try{ _pid=(typeof E2EE!=='undefined' && E2EE.idForPub) ? (E2EE.idForPub(e.peerPub)||'') : ''; }catch(err){} add({peerId:_pid, peerPub:e.peerPub, name:(e.name&&e.name!=='Someone')?e.name:'Someone', code:e.code||'', country:e.country||'', photo:e.logo||''});
+        var _pid=''; try{ _pid=(typeof E2EE!=='undefined' && E2EE.idForPub) ? (E2EE.idForPub(e.peerPub)||'') : ''; }catch(err){} add({peerId:_pid, peerPub:e.peerPub, name:(e.name&&e.name!=='Someone')?e.name:'Someone', code:e.code||'', country:e.country||'', photo:e.logo||'', username:cleanPeerUsername(e.username||'')});
     });
   }catch(e){}
   var ids={};
@@ -9005,7 +9618,7 @@ function knownPeopleList(){
     if(!mi) return;
     var pub='';
     try{ pub=(typeof E2EE!=='undefined' && E2EE.pubForId) ? (E2EE.pubForId(id)||'') : ''; }catch(e){}
-    add({peerId:id, peerPub:pub, name:(mi.name&&mi.name!=='Someone')?mi.name:'Someone', code:mi.code||'', country:mi.country||'', photo:mi.photo||''});
+    add({peerId:id, peerPub:pub, name:(mi.name&&mi.name!=='Someone')?mi.name:'Someone', code:mi.code||'', country:mi.country||'', photo:mi.photo||'', username:mi.username||''});
   });
   out.sort(function(a,b){ return (a.name<b.name)?-1:(a.name>b.name?1:0); });
   return out;
@@ -9583,6 +10196,7 @@ function profileForId(id, fallback){
           if(!info.code && dms[i].code) info.code=dms[i].code;
           if(!info.country && dms[i].country) info.country=dms[i].country;
           if(!info.photo && dms[i].logo) info.photo=dms[i].logo;
+          if(!info.username && dms[i].username) info.username=cleanPeerUsername(dms[i].username);
           break;
         }
       }
@@ -9593,6 +10207,7 @@ function profileForId(id, fallback){
     if(!info.code && fallback.code) info.code=String(fallback.code);
     if(!info.country && fallback.country) info.country=cleanCountryCode(fallback.country);
     if(!info.photo && fallback.photo) info.photo=fallback.photo;
+    if(!info.username && fallback.username) info.username=cleanPeerUsername(fallback.username);
   }
   return info;
 }
@@ -9610,9 +10225,10 @@ function openProfileModal(id, fallback){
   var cl=$('profileCodeLine');
   if(cl){
     var parts=[];
+    if(info.username) parts.push('@'+info.username);
     if(info.code) parts.push('ID '+info.code);
-    cl.innerHTML=(parts.length?esc(parts.join('')):'')+flagHtml(info.country);
-    cl.style.display=(info.code || info.country)?'':'none';
+    cl.innerHTML=(parts.length?esc(parts.join(' · ')):'')+flagHtml(info.country);
+    cl.style.display=(info.code || info.country || info.username)?'':'none';
   }
   var fp=$('profileFpLine');
   if(fp){
@@ -9839,6 +10455,7 @@ $('homeList').addEventListener('click', function(e){
   }else if(kind==='person'){
     /* A known person with no chat row yet (from home search): open
        a 1-to-1 chat if their chat link is known, otherwise say so. */
+    try{ if(pub && typeof homeUsernameResult!=='undefined' && homeUsernameResult && homeUsernameResult.peerPub===pub && typeof seedDmProfile==='function') seedDmProfile(homeUsernameResult); }catch(e){}
     if(pub && switchDM(pub)) showChatView();
     else showToast(L('chatLinkUnknownToast'));
   }else if(id){
@@ -10941,6 +11558,7 @@ function resolveIdentity(){
       var mPhoto=await mirrorIdbGet('id:photo');
       var mCountry=await mirrorIdbGet('id:country');
       var mSk=await mirrorIdbGet('id:nostrSk');
+      var mUname=await mirrorIdbGet('id:username');
       var mPw=await mirrorIdbGet('id:pwhash');
       var mLock=await mirrorIdbGet('id:lock');
       /* Validate the mirror the same way the localStorage readers do;
@@ -10990,6 +11608,16 @@ function resolveIdentity(){
       if(typeof lsSk==='string' && /^[0-9a-f]{64}$/.test(lsSk)) skAdopted=lsSk;
       else if(skOk){ skAdopted=mSk; try{ localStorage.setItem('gc_nostr_sk', mSk); }catch(e){} }
       if(skAdopted && mSk!==skAdopted) mirrorIdbSet('id:nostrSk', skAdopted);
+      /* @username mirrors like the rest of the identity (the server
+         copy still wins later via syncMyUsername). */
+      var lsUname=null;
+      try{ lsUname=localStorage.getItem('gc_username'); }catch(e){}
+      var unameAdopted=cleanPeerUsername(lsUname||'')||cleanPeerUsername(mUname||'');
+      if(unameAdopted){
+        try{ localStorage.setItem('gc_username', unameAdopted); }catch(e){}
+        if(mUname!==unameAdopted) mirrorIdbSet('id:username', unameAdopted);
+        myUsername=unameAdopted;
+      }
       /* Legacy (9 Dec 2026): a password hash and lock flag stored by
          an older build mirror like the rest of the identity, so the
          stored values are never lost by a partial clear. No feature
@@ -11036,6 +11664,7 @@ function resolveIdentity(){
         try{ if(typeof UserCode!=='undefined' && UserCode) UserCode.boot(); }catch(e){}
         try{ if(typeof detectCountry==='function') detectCountry(); }catch(e){}
         try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}
+        try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}
         try{ if(typeof connectTransports==='function') connectTransports(); }catch(e){}
         try{ if(typeof Profiles!=='undefined' && Profiles.publishMyProfile) Profiles.publishMyProfile(true); }catch(e){}
         try{ if(typeof renderAll==='function') renderAll(); }catch(e){}
@@ -11217,6 +11846,7 @@ function restoreComposerText(slot){
 }
 function showSetupSheet(){
   var n=$('setupName'); if(n) n.value=suggestDisplayName();
+  try{ initUsernameField('setup', myUsername||usernameFromDisplay(n?n.value:''), {check:true}); }catch(e){}
   var c=$('setupIdCode');
   if(c){ var code=''; try{ code=UserCode.code(); }catch(e){} c.textContent=code||''; }
   var e=$('setupError'); if(e){ e.style.display='none'; e.textContent=''; }
@@ -11234,18 +11864,28 @@ function submitSetupForm(e){
   var name=nameEl?String(nameEl.value||'').trim().slice(0,5):'';
   function fail(msg){ if(err){ err.textContent=msg; err.style.display='block'; } }
   if(!name){ fail('Pick a username first.'); return; }
-  var res=null;
-  try{ res=setMyName(name, 5); }catch(ex){ fail('Could not save that username — try another.'); return; }
-  if(res && res.wasTaken){
-    if(nameEl) nameEl.value=res.name;
-    fail('“'+res.wanted+'” was already taken, so you are now “'+res.name+'”. Tap Save & send again to keep it.');
-    return;
-  }
-  var bg=$('setupSheetBg'); if(bg) bg.classList.remove('open');
-  try{ if(typeof renderHeader==='function') renderHeader(); }catch(ex){}
-  try{ if(typeof renderHomeHeader==='function') renderHomeHeader(); }catch(ex){}
-  var slots=pendingSendQueue.slice(); pendingSendQueue=[]; pendingSend=null;
-  slots.forEach(function(slot){ if(slot.opts&&(slot.opts.hostedVideoGate||slot.opts.scheduleGate)){slot.resolve(true);return;} var p=null; try{ p=sendMessage(slot.m, slot.opts); }catch(ex){ p=Promise.resolve(false); } slot.resolve(p); });
+  /* Unique @username: claim on save when the server can verify it;
+     taken/invalid stops here with suggestions, unreachable proceeds
+     without one and prompts to claim later (never blocks chat). */
+  return usernameGateAction('setup', function(unameRes){
+    var res=null;
+    try{ res=setMyName(name, 5); }catch(ex){ fail('Could not save that username — try another.'); return; }
+    if(res && res.wasTaken){
+      if(nameEl) nameEl.value=res.name;
+      fail('“'+res.wanted+'” was already taken, so you are now “'+res.name+'”. Tap Save & send again to keep it.');
+      return;
+    }
+    if(err){ err.style.display='none'; err.textContent=''; }
+    var bg=$('setupSheetBg'); if(bg) bg.classList.remove('open');
+    try{ if(typeof renderHeader==='function') renderHeader(); }catch(ex){}
+    try{ if(typeof renderHomeHeader==='function') renderHomeHeader(); }catch(ex){}
+    if(unameRes && unameRes.offline && !myUsername){ try{ showToast(L('unameClaimLater')); }catch(ex){} }
+    var slots=pendingSendQueue.slice(); pendingSendQueue=[]; pendingSend=null;
+    slots.forEach(function(slot){ if(slot.opts&&(slot.opts.hostedVideoGate||slot.opts.scheduleGate)){slot.resolve(true);return;} var p=null; try{ p=sendMessage(slot.m, slot.opts); }catch(ex){ p=Promise.resolve(false); } slot.resolve(p); });
+  }, function(msg){
+    fail(msg);
+    var inp=$('setupUsernameInput'); if(inp){ try{ inp.focus(); }catch(ex){} }
+  });
 }
 /* Settings identity card: username + ID. Rendered by renderSettings().
    There is no password and no lock any more — the card is just the
@@ -11254,9 +11894,10 @@ function renderIdentityCard(){
   var code=''; try{ code=UserCode.code(); }catch(e){}
   var line=$('settingsIdLine');
   if(line){
-    line.textContent = hasAdoptedName()
+    line.textContent = (hasAdoptedName()
       ? L('usernameIdLine',{name:myName,code:code})
-      : L('noUsernameYet')+(code ? L('yourIdIs',{code:code}) : '');
+      : L('noUsernameYet')+(code ? L('yourIdIs',{code:code}) : ''))
+      +((typeof myUsername==='string'&&myUsername)?' · @'+myUsername:'');
   }
   /* Own server API (tools/server-api): keep the optional account
      block in step with the sign-in state. */
@@ -11736,11 +12377,13 @@ function directoryProfile(){
     var pub=(typeof myNostrPub==='function') ? myNostrPub() : '';
     if(!/^[0-9a-f]{64}$/.test(pub||'')) return null;
     var country=cleanCountryCode(typeof myCountry==='string'?myCountry:'').toUpperCase();
-    return {code:code, pubkey:pub, name:name, country:country};
+    var prof={code:code, pubkey:pub, name:name, country:country};
+    if(typeof myUsername==='string' && myUsername) prof.username=myUsername;
+    return prof;
   }catch(e){ return null; }
 }
 function directoryHash(prof){
-  return [prof.code, prof.pubkey, prof.name, prof.country].join('|');
+  return [prof.code, prof.pubkey, prof.name, prof.country, prof.username||''].join('|');
 }
 /* Signed proof binding this write to the device key (the server's
    directory contract). For DELETE the same shape is used — only
@@ -11770,6 +12413,7 @@ async function directoryRegister(force){
   var proof=buildDirectoryProof(prof.code, prof.pubkey, prof.name);
   if(!proof) return false;
   var body={code:prof.code, pubkey:prof.pubkey, name:prof.name, country:prof.country, proof:proof};
+  if(prof.username) body.username=prof.username;
   var resp=null;
   try{ resp=await serverFetch('/directory', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}, 8000); }catch(e){ resp=null; }
   if(!resp || !resp.ok) return false;   /* silent: retried next boot / profile change */
@@ -11880,7 +12524,7 @@ async function directoryLookup(rawCode, signal){
     name:(typeof j.name==='string' && j.name.trim()) ? cleanCtl(j.name,30).trim() : 'Someone',
     code:(typeof j.code==='string' && /^[0-9A-Z]{4}$/.test(j.code)) ? j.code : code,
     country:cleanCountryCode(typeof j.country==='string'?j.country:''),
-    photo:''
+    photo:'', username:cleanPeerUsername(j.username||'')
   };
   try{ person.peerId=(typeof E2EE!=='undefined' && E2EE.idForPub) ? (E2EE.idForPub(person.peerPub)||'') : ''; }catch(e){}
   return {ok:true, person:person, code:code};
@@ -11897,6 +12541,7 @@ function seedDmProfile(person){
   if(person.name && person.name!=='Someone') e.name=person.name;
   if(person.code) e.code=person.code;
   if(person.country) e.country=cleanCountryCode(person.country);
+  if(person.username) e.username=cleanPeerUsername(person.username);
   try{ saveDMs(); }catch(err){}
   return e;
 }
@@ -11907,7 +12552,7 @@ function seedDmProfile(person){
    this can run before UserCode/myName finish initialising at boot,
    and must never throw then. */
 function memberInfo(id){
-  var info={id:id, name:'Someone', code:'', codeProv:false, country:'', photo:''};
+  var info={id:id, name:'Someone', code:'', codeProv:false, country:'', photo:'', username:''};
   if(!id) return info;
   if(id===myId){
     info.name=(typeof myName==='string' && myName) ? myName : 'Someone';
@@ -11915,6 +12560,7 @@ function memberInfo(id){
     info.codeProv=(typeof UserCode!=='undefined' && UserCode) ? UserCode.isProvisional() : false;
     info.country=(typeof myCountry==='string') ? myCountry : '';
     info.photo=(typeof myPhoto==='string') ? myPhoto : '';
+    info.username=(typeof myUsername==='string') ? myUsername : '';
     return info;
   }
   /* The code: a REAL code beats a provisional one, whatever the
@@ -11929,10 +12575,10 @@ function memberInfo(id){
     if(!c) return;
     if(!codeCand || (codeCand.prov && !prov)) codeCand={code:String(c), prov:!!prov};
   }
-  if(typeof peers!=='undefined' && peers[id]){ if(peers[id].name) info.name=peers[id].name; considerCode(peers[id].code, codeIsProvisional(id, peers[id].code, peers[id].codeProv)); if(peers[id].country) info.country=peers[id].country; if(peers[id].photo) info.photo=peers[id].photo; }
+  if(typeof peers!=='undefined' && peers[id]){ if(peers[id].name) info.name=peers[id].name; considerCode(peers[id].code, codeIsProvisional(id, peers[id].code, peers[id].codeProv)); if(peers[id].country) info.country=peers[id].country; if(peers[id].photo) info.photo=peers[id].photo; if(peers[id].username) info.username=cleanPeerUsername(peers[id].username); }
   if(typeof Profiles!=='undefined' && Profiles._map[id]){
     var p=Profiles._map[id];
-    if(p.name) info.name=p.name; considerCode(p.code, codeIsProvisional(id, p.code, p.codeProv)); if(p.country) info.country=p.country; if(p.photo) info.photo=p.photo;
+    if(p.name) info.name=p.name; considerCode(p.code, codeIsProvisional(id, p.code, p.codeProv)); if(p.country) info.country=p.country; if(p.photo) info.photo=p.photo; if(p.username) info.username=cleanPeerUsername(p.username);
   }
   /* Last resort: the most recent message from this sender in the
      store carries its name/code/country inline (see sendMessage). */
@@ -11943,6 +12589,7 @@ function memberInfo(id){
         if(info.name==='Someone' && m.name) info.name=String(m.name);
         considerCode(m.code, codeIsProvisional(id, m.code, m.codeProv));
         if(!info.country && m.country) info.country=cleanCountryCode(m.country);
+        if(!info.username && m.username) info.username=cleanPeerUsername(m.username);
         break;
       }
     }
@@ -11953,13 +12600,15 @@ function memberInfo(id){
 var Profiles={
   _map:{}, _lastPublish:'', _lastPublishAt:0,
   myProfile:function(){
-    return {v:1, id:myId, name:myName, code:UserCode.code(), prov:UserCode.isProvisional(), country:myCountry||'', photo:myPhoto||'', ts:Date.now()};
+    var prof={v:1, id:myId, name:myName, code:UserCode.code(), prov:UserCode.isProvisional(), country:myCountry||'', photo:myPhoto||'', ts:Date.now()};
+    if(typeof myUsername==='string' && myUsername) prof.username=myUsername;
+    return prof;
   },
   publishMyProfile:function(force){
     if(!validRoomId(currentGroupId) || (typeof isSavedRoom==='function' && isSavedRoom(currentGroupId))) return false;
     if(typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)) return false;
     var p=this.myProfile();
-    var key=JSON.stringify([p.name, p.code, p.country, p.photo]);
+    var key=JSON.stringify([p.name, p.code, p.country, p.photo, p.username||'']);
     var now=Date.now();
     if(!force && key===this._lastPublish && now-this._lastPublishAt<10*60*1000) return false;
     this._lastPublish=key; this._lastPublishAt=now;
@@ -11982,7 +12631,7 @@ var Profiles={
        one — a backfilled early profile (published before the
        counter answered) must not knock out the real code. */
     if(old && old.code && !codeIsProvisional(data.id, old.code, old.codeProv) && prov){ code=old.code; prov=false; }
-    this._map[data.id]={id:data.id, name:data.name.trim().slice(0,30), code:code, codeProv:prov, country:country, photo:photo, ts:ts};
+    this._map[data.id]={id:data.id, name:data.name.trim().slice(0,30), code:code, codeProv:prov, country:country, photo:photo, username:cleanPeerUsername(data.username||''), ts:ts};
     var ids=Object.keys(this._map);
     if(ids.length>500){
       /* Cap: keep the 500 most recently seen profiles, drop the rest. */
@@ -11997,6 +12646,7 @@ var Profiles={
       }
       if(country) peers[data.id].country=country;
       if(photo) peers[data.id].photo=photo;
+      if(data.username) peers[data.id].username=cleanPeerUsername(data.username);
     }
     /* Round 7: fold a newer code into the DM entry now (and persist
        it) instead of waiting for the next DM open — see
@@ -17764,7 +18414,7 @@ function connectToBroker(index){
           var hbProv=codeIsProvisional(data.id, hbCode, data.prov);
           var oldPeerMqtt=peers[data.id];
           if(oldPeerMqtt && oldPeerMqtt.code && !codeIsProvisional(data.id, oldPeerMqtt.code, oldPeerMqtt.codeProv) && hbProv){ hbCode=oldPeerMqtt.code; hbProv=false; }
-          peers[data.id]={name:data.name||'Someone', lastSeen:Date.now(), code:hbCode, codeProv:hbProv, country:cleanCountryCode(data.country||''), photo:(oldPeerMqtt&&oldPeerMqtt.photo)||''}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
+          peers[data.id]={name:data.name||'Someone', lastSeen:Date.now(), code:hbCode, codeProv:hbProv, country:cleanCountryCode(data.country||''), photo:(oldPeerMqtt&&oldPeerMqtt.photo)||'', username:cleanPeerUsername(data.username||(oldPeerMqtt&&oldPeerMqtt.username)||'')}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
           /* A first heartbeat from someone I invited to this group
              means they just joined — post the join note once. */
           if(!hadPeerMqtt){ try{ maybeNoteJoin(data.id); }catch(e){} }
@@ -18339,7 +18989,7 @@ function handleNostrEvent(ev, via){
         var hbProvN=codeIsProvisional(data.id, hbCodeN, data.prov);
         var oldPeerNostr=peers[data.id];
         if(oldPeerNostr && oldPeerNostr.code && !codeIsProvisional(data.id, oldPeerNostr.code, oldPeerNostr.codeProv) && hbProvN){ hbCodeN=oldPeerNostr.code; hbProvN=false; }
-        peers[data.id]={name:data.name||'Someone', lastSeen:Date.now(), code:hbCodeN, codeProv:hbProvN, country:cleanCountryCode(data.country||''), photo:(oldPeerNostr&&oldPeerNostr.photo)||''}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
+        peers[data.id]={name:data.name||'Someone', lastSeen:Date.now(), code:hbCodeN, codeProv:hbProvN, country:cleanCountryCode(data.country||''), photo:(oldPeerNostr&&oldPeerNostr.photo)||'', username:cleanPeerUsername(data.username||(oldPeerNostr&&oldPeerNostr.username)||'')}; renderMembers(); try{ noteMemberSeen(currentGroupId, data.id); }catch(e){}
         /* First heartbeat from an invited member: they just joined
            — post the join note once (same as the MQTT path). */
         if(!hadPeerNostr){ try{ maybeNoteJoin(data.id); }catch(e){} }
@@ -21728,6 +22378,7 @@ var E2EE = (function(){
       try{ _nm=localStorage.getItem(LS_NAME); }catch(e){}
       if(typeof _nm!=='string' || !_nm.trim()) _nm=(typeof myName==='string') ? myName : '';
       if(_nm && _nm.trim()) prof.name=_nm.trim().slice(0,30);
+      try{ var _un=cleanPeerUsername(localStorage.getItem('gc_username')||(typeof myUsername==='string'?myUsername:'')); if(_un) prof.username=_un; }catch(e){}
       var _uid=null;
       try{ _uid=localStorage.getItem(LS_UID); }catch(e){}
       if(typeof _uid!=='string' || !_uid) _uid=(typeof myId==='string') ? myId : '';
@@ -21852,6 +22503,11 @@ var E2EE = (function(){
             var ct={code:String(pf.country.code).toLowerCase(), source:(typeof pf.country.source==='string'?pf.country.source:''), manual:!!pf.country.manual};
             try{ localStorage.setItem(LS_COUNTRY, JSON.stringify(ct)); }catch(e){}
             try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:country', JSON.stringify(ct)); }catch(e){}
+          }
+          if(typeof pf.username==='string' && cleanPeerUsername(pf.username)){
+            var _un2=cleanPeerUsername(pf.username);
+            try{ localStorage.setItem('gc_username', _un2); }catch(e){}
+            try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:username', _un2); }catch(e){}
           }
           if(typeof pf.deviceId==='string' && pf.deviceId.indexOf('u_')===0 && pf.deviceId.length>2 && pf.deviceId.length<=64){
             try{ localStorage.setItem(LS_UID, pf.deviceId); }catch(e){}
@@ -21993,6 +22649,7 @@ function sendPresence(){
      map my device id to my key (for rotation and safety numbers). */
   var myPub=(typeof E2EE!=='undefined' && E2EE.myPubHex) ? E2EE.myPubHex() : null;
   var hb={id:myId, name:myName, ts:Date.now(), code:UserCode.code(), prov:UserCode.isProvisional(), country:myCountry||''};
+  if(typeof myUsername==='string' && myUsername) hb.username=myUsername;
   if(myPub) hb.pub=myPub;
   publish(T_PRESENCE, hb);
   /* B-10: presence rides on Nostr too, ALWAYS — not only when MQTT
@@ -26157,12 +26814,30 @@ function syncMyNameSave(){
   var valid=draft.length>=1 && draft.length<=30;
   var changed=draft!==String((typeof myName==='string'?myName:'')||'').trim();
   var nameReady=valid && (changed || myNameTakenConfirm);
-  var inline=$('myNameInlineSaveBtn'); if(inline) inline.disabled=!nameReady;
+  /* Unique @username: Save is blocked while a changed username is
+     taken / invalid / reserved / still checking. An unchanged or
+     still-empty username (existing user, not claimed yet) never
+     blocks saving the display name. */
+  var uname='', unameChanged=false, unameBlocked=false, unameReady=false;
+  try{
+    uname=usernameFieldValue('profile');
+    var mine=(typeof myUsername==='string')?myUsername:'';
+    unameChanged=uname!==mine;
+    if(unameChanged){
+      var f=usernameField('profile');
+      var v=validateUsername(uname);
+      if(!uname && mine) unameBlocked=true;
+      else if(uname && !v.ok) unameBlocked=true;
+      else if(f.username===uname && (f.state==='checking'||f.state==='taken'||f.state==='held'||f.state==='reserved'||f.state==='invalid')) unameBlocked=true;
+      else unameReady=!!uname;
+    }
+  }catch(e){}
+  var inline=$('myNameInlineSaveBtn'); if(inline) inline.disabled=unameBlocked || !(nameReady || (unameReady && valid));
   var foot=$('myNameSaveBtn');
-  if(foot) foot.disabled=!(nameReady || (myUpiChanged() && (valid || !draft)));
+  if(foot) foot.disabled=unameBlocked || !(nameReady || (unameReady && (valid || !draft)) || (myUpiChanged() && (valid || !draft)));
   var inp=$('myNameInput');
-  if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', (!valid && draft!=='' ) ? 'true' : 'false');
-  return {draft:draft, valid:valid, changed:changed};
+  if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', (!valid && draft!=='') ? 'true' : 'false');
+  return {draft:draft, valid:valid, changed:changed, username:uname, usernameChanged:unameChanged, usernameBlocked:unameBlocked};
 }
 function myNameShowError(msg){
   var err=$('myNameError');
@@ -26179,6 +26854,7 @@ function openMyName(){
   $('myNameNote').textContent=(typeof myName==='string' && myName)
     ? L('myNameCurrent',{name:myName}) : L('myNameNone');
   $('myNameInput').value=myName;
+  try{ initUsernameField('profile', (typeof myUsername==='string')?myUsername:''); }catch(e){}
   var _upi=$('myUpiInput'); if(_upi) _upi.value=myUpiId();
   var rule=$('myNameRule'); if(rule) rule.textContent=L('nameRule');
   var ib=$('myNameInlineSaveBtn'); if(ib) ib.textContent=L('saveBtn');
@@ -26200,6 +26876,30 @@ $('myNameRandomBtn').addEventListener('click', function(){
   $('myNameInput').focus(); $('myNameInput').select();
 });
 function saveMyName(opts){
+  opts=opts||{};
+  var st0=syncMyNameSave();
+  if(st0.usernameBlocked){
+    var f0=usernameField('profile');
+    myNameShowError(usernameStatusText(f0.state==='idle'?'invalid':f0.state, st0.username, f0.reason));
+    var uinp=$('myUsernameInput'); if(uinp){ try{ uinp.focus(); }catch(e){} }
+    return false;
+  }
+  if(st0.usernameChanged && st0.username){
+    /* Claim/change first (409 race keeps the sheet open with
+       suggestions); offline saves the name and prompts later.
+       Unchanged usernames keep the fully synchronous path below. */
+    return usernameGateAction('profile', function(unameRes){
+      return saveMyNameInternal(opts, unameRes);
+    }, function(msg){
+      myNameShowError(msg);
+      var uinp2=$('myUsernameInput'); if(uinp2){ try{ uinp2.focus(); }catch(e){} }
+      syncMyNameSave();
+      return false;
+    });
+  }
+  return saveMyNameInternal(opts, null);
+}
+function saveMyNameInternal(opts, unameRes){
   opts=opts||{};
   var st=syncMyNameSave();
   /* Empty name in profile edit: validation, never a random name.
@@ -26226,7 +26926,9 @@ function saveMyName(opts){
     myNameTakenConfirm=false;
     renderHeader(); renderHomeHeader();
     try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
-    showToast(L('nameSaved',{name:myName}));
+    if(unameRes && unameRes.claimed) showToast(L('unameYours',{name:unameRes.username}));
+    else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
+    else showToast(L('nameSaved',{name:myName}));
     closeMyName(); return true;
   }
   var res=setMyName(st.draft);   /* persists + presence/profile/directory */
@@ -26244,7 +26946,9 @@ function saveMyName(opts){
   $('myNameNote').textContent=L('nameSaved',{name:res.name});
   renderHeader(); renderHomeHeader();
   try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
-  showToast(L('nameSaved',{name:res.name}));
+  if(unameRes && unameRes.claimed) showToast(L('unameYours',{name:unameRes.username}));
+  else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
+  else showToast(L('nameSaved',{name:res.name}));
   closeMyName(); return true;
 }
 $('myNameSaveBtn').addEventListener('click', function(){ saveMyName(); });
@@ -26255,6 +26959,7 @@ $('myNameInput').addEventListener('input', function(){
   syncMyNameSave();
 });
 $('myNameInput').addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); saveMyName(); } });
+(function(){ var uu=$('myUsernameInput'); if(uu) uu.addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); saveMyName(); } }); })();
 (function(){ var u=$('myUpiInput'); if(!u) return;
   u.addEventListener('input', syncMyNameSave);
   u.addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); saveMyName(); } });
@@ -26473,7 +27178,7 @@ function renderSettings(){
   var cd=$('settingsProfileCode');
   if(cd){
     var code=''; try{ code=(typeof identityPending!=='undefined' && identityPending)?'':UserCode.code(); }catch(e){}
-    cd.innerHTML=(myCountry?flagHtml(myCountry):'')+esc((code?L('codeLabel',{code:code}):L('codeNotSet'))+(myCountry && COUNTRY_NAMES[myCountry] ? ' · '+COUNTRY_NAMES[myCountry] : ''));
+    cd.innerHTML=(myCountry?flagHtml(myCountry):'')+esc((code?L('codeLabel',{code:code}):L('codeNotSet'))+((typeof myUsername==='string'&&myUsername)?' · @'+myUsername:'')+(myCountry && COUNTRY_NAMES[myCountry] ? ' · '+COUNTRY_NAMES[myCountry] : ''));
   }
   var nb=$('settingsNotifBtn');
   if(nb){ setSwitch(nb,notifPrefs.enabled,onOffLabel(notifPrefs.enabled)); }
@@ -26701,6 +27406,7 @@ function identityExportText(){
   var blob=null;
   try{ blob=(typeof E2EE!=='undefined' && E2EE.exportIdentity) ? E2EE.exportIdentity() : null; }catch(e){}
   if(!blob) return null;
+  try{ if(typeof myUsername==='string' && myUsername){ blob.profile=blob.profile||{}; blob.profile.username=myUsername; } }catch(e){}
   try{ return JSON.stringify(blob, null, 2); }catch(e){ return null; }
 }
 function _b64(bytes){ var bin=''; bytes.forEach(function(b){bin+=String.fromCharCode(b);}); return btoa(bin); }
@@ -26738,6 +27444,7 @@ var _wipingEverything=false;
 async function deleteEverythingOnDevice(){
   if(_wipingEverything) return false; _wipingEverything=true;
   try{ if(typeof directoryDelete==='function') await Promise.race([directoryDelete(),new Promise(function(r){setTimeout(r,3000);})]); }catch(e){}
+  try{ if(typeof releaseUsername==='function') await Promise.race([releaseUsername(),new Promise(function(r){setTimeout(r,3000);})]); }catch(e){}
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){ var reg=await navigator.serviceWorker.ready; if(reg&&reg.pushManager){ var sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); } }
   }catch(e){}
@@ -32905,6 +33612,7 @@ if(typeof document!=='undefined' && document.addEventListener){
    removed-group screen — see bootSwitch. */
 try{ bootSwitch(); }catch(e){}
 try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}   /* directory: register/refresh listing, or retry a pending removal */
+try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}   /* @username: server wins over the local copy */
 try{ if(typeof removedGroupMigrationRan!=='undefined' && removedGroupMigrationRan && typeof mediaStoreDeleteRoom==='function') mediaStoreDeleteRoom(REMOVED_GROUP_ID); }catch(e){}   /* migration: the removed group's on-device media refs go too */
 initTheme(); persistStorageOnce();     /* follows the device, unless the user picked a theme */
 try{ mediaStoreRefresh(); }catch(e){}   /* round 3b: warm the media index for the storage manager */
