@@ -49,6 +49,8 @@ const SCHEMA_UNFURL = readFileSync(new URL('../tools/server-api/schema-unfurl.sq
 const GO_PHP = readFileSync(new URL('../tools/server-api/go.php', import.meta.url), 'utf8');
 const SCHEMA_DIRECTORY = readFileSync(new URL('../tools/server-api/schema-directory.sql', import.meta.url), 'utf8');
 const SCHEMA_USERNAMES = readFileSync(new URL('../tools/server-api/schema-usernames.sql', import.meta.url), 'utf8');
+const SCHEMA_SECURITY = readFileSync(new URL('../tools/server-api/schema-security.sql', import.meta.url), 'utf8');
+const GEN_VAPID = readFileSync(new URL('../tools/server-api/gen-vapid.php', import.meta.url), 'utf8');
 const PROBE = readFileSync(new URL('../tools/probe-transports/probe.mjs', import.meta.url), 'utf8');
 /* No default group (phase 1): boot lands on Home with no room
    bound, so members explicitly join/open this real shared group —
@@ -291,8 +293,8 @@ async function main() {
     /expires_at/.test(API_PHP) &&
     /\$st->execute\(array\(\$username, \$hash\)\)/.test(API_PHP) &&
     !/\$st->execute\(array\(\$username, \$password\)\)/.test(API_PHP));
-  check('sv1e CORS allows only the two app origins (permanent x-group + legacy global-chat for old-origin clients)',
-    /https:\/\/global-chat\.is-a\.dev/.test(LIB_PHP) && /https:\/\/x-group\.is-a\.dev/.test(LIB_PHP) &&
+  check('sv1e CORS allows only the permanent app origin (legacy global-chat dropped in sv13: its registration was deleted)',
+    !/'https:\/\/global-chat\.is-a\.dev'/.test(LIB_PHP) && /https:\/\/x-group\.is-a\.dev/.test(LIB_PHP) &&
     !/\*\s*\)/.test((LIB_PHP.match(/\$ALLOWED_ORIGINS = array\(([\s\S]*?)\);/) || [])[1] || ''));
   check('sv1f the schema has the accounts, messages, push and rate-limit tables with the poll/cap indexes',
     /CREATE TABLE IF NOT EXISTS accounts/.test(SCHEMA) &&
@@ -1093,6 +1095,76 @@ async function main() {
     /GET \/usernames\/check \| 300\/min\/IP/.test(API_README) &&
     /POST \/usernames\/claim, \/change, \/release \| 10\/min\/IP \+ 10\/min\/signer pubkey/.test(API_README) &&
     /"usernames":true/.test(API_README));
+
+
+  // ---- sv13: security audit track B (13 Dec 2026) ----
+  check('sv13a publish fails closed without a verifier and refuses already-expired envelopes (no store, no push)',
+    /if \(!function_exists\('xg_verify_nostr_event'\)\) xg_error\(503, 'proof_unverifiable'/.test(API_PHP) &&
+    !/accepted on shape only/.test(API_PHP) &&
+    /expired_event/.test(API_PHP) &&
+    /duplicate ' \. \$t\[0\] \. ' tags/.test(LIB_PHP));
+  check('sv13b delete tombstones block envelope replay (feature-detected, cron-pruned, schema idempotent)',
+    /message_tombstones/.test(SCHEMA_SECURITY) &&
+    /CREATE TABLE IF NOT EXISTS message_tombstones/.test(SCHEMA_SECURITY) &&
+    /CREATE TABLE IF NOT EXISTS message_tombstones/.test(SCHEMA) &&
+    /410, 'deleted_message'/.test(API_PHP) &&
+    /INSERT IGNORE INTO message_tombstones/.test(API_PHP) &&
+    /deleted_at < \?/.test(API_PHP));
+  check('sv13c creator-admin only on first-ever message; last admin cannot be removed; delete/admins/me rate-limited',
+    /\(int\)\$mc\['c'\] === 1/.test(API_PHP) &&
+    /last_admin/.test(API_PHP) &&
+    /xg_rate_limit\('delete:ip:'/.test(API_PHP) &&
+    /xg_rate_limit\('admins:ip:'/.test(API_PHP) &&
+    /xg_rate_limit\('authme:ip:'/.test(API_PHP));
+  check('sv13d rate limit is one atomic upsert (no SELECT..FOR UPDATE race) and IPv6 limits per /64',
+    /INSERT INTO rate_limits \(k, window_start, cnt\) VALUES \(\?, \?, 1\) ON DUPLICATE KEY UPDATE cnt = cnt \+ 1/.test(LIB_PHP) &&
+    !/SELECT cnt FROM rate_limits WHERE k = \? AND window_start = \? FOR UPDATE/.test(LIB_PHP) &&
+    /\/64/.test(LIB_PHP) && /REMOTE_ADDR/.test(LIB_PHP));
+  check('sv13e CORS trusts only the permanent origin, varies on Origin; tokens never accepted in a URL',
+    /\$allowed = array\('https:\/\/x-group\.is-a\.dev'\)/.test(LIB_PHP) &&
+    !/'https:\/\/global-chat\.is-a\.dev'/.test(LIB_PHP) &&
+    /Vary: Origin/.test(LIB_PHP) &&
+    !/\$_GET\['token'\]/.test(LIB_PHP) &&
+    LIB_PHP.includes("preg_match('/^[0-9a-f]{64}$/', $token)"));
+  check('sv13f login timing equalised with a dummy bcrypt verify, per-account budget, register race is 409, password capped at bcrypt 72',
+    /hashToCheck/.test(API_PHP) && /password_verify\(\$password, \$hashToCheck\)/.test(API_PHP) &&
+    /auth:user:/.test(API_PHP) &&
+    /strlen\(\$password\) > 72/.test(API_PHP) &&
+    (API_PHP.match(/username_taken/g) || []).length >= 2);
+  check('sv13g errors never leak internals: display_errors off, generic exception handler, generic config errors, security headers on JSON',
+    /ini_set\('display_errors', '0'\)/.test(LIB_PHP) &&
+    /set_exception_handler/.test(LIB_PHP) &&
+    !/config\.php is missing \(copy/.test(LIB_PHP) &&
+    /X-Content-Type-Options: nosniff/.test(LIB_PHP) &&
+    /Content-Security-Policy: default-src 'none'; sandbox/.test(LIB_PHP));
+  check('sv13h unfurl refuses own API host + hostingersite, https downgrade, wider credential keys, and never persists the query string',
+    /hostingersite\.com/.test(UNFURL_PHP) &&
+    /xg_site_base\(\)/.test(UNFURL_PHP) &&
+    /no https -> http downgrade/.test(UNFURL_PHP) &&
+    /x-amz-/.test(UNFURL_PHP) &&
+    /xg_unfurl_redacted_url/.test(UNFURL_PHP) &&
+    !/cache_store\(\s*\$pdo, \$hash, \$normalized/.test(UNFURL_PHP) &&
+    /64:ff9b:1::/.test(UNFURL_PHP));
+  check('sv13i cron secret placeholder/short secrets refused; stale push jobs dropped; push TTL one hour',
+    /REPLACE-WITH-A-LONG-RANDOM-STRING/.test(API_PHP) &&
+    /strlen\(\$secret\) < 16/.test(API_PHP) &&
+    /hash_equals\(\$secret, \$given\)/.test(API_PHP) &&
+    /processed_at IS NULL AND created_at < DATE_SUB\(NOW\(\), INTERVAL 1 DAY\)/.test(API_PHP) &&
+    /TTL: 3600/.test(WEBPUSH_PHP));
+  check('sv13j gen-vapid is CLI-only and .htaccess denies internals even without mod_rewrite',
+    /php_sapi_name\(\) !== 'cli'/.test(GEN_VAPID) &&
+    /FilesMatch/.test(HTACCESS) && /Require all denied/.test(HTACCESS) &&
+    /Options -Indexes/.test(HTACCESS));
+  check('sv13k username proof binds fresh created_at + c=username tag; directory refuses rude codes; go.php redirects even when DB is down',
+    /proof tags do not bind this write/.test(API_PHP) &&
+    /\(\$t\[1\] \?\? ''\) === 'username'/.test(API_PHP) &&
+    /xg_code_is_rude\(\$code\)/.test(API_PHP) &&
+    /xg_db_try\(\)/.test(GO_PHP) && !/\$pdo = xg_db\(\);/.test(GO_PHP));
+  check('sv13l README documents the security update, deploy order and residual unauthenticated-read/code-squat limits',
+    /### Security update \(track B/.test(API_README) &&
+    /schema-security\.sql/.test(API_README) &&
+    /fails \*\*closed\*\*/.test(API_README) &&
+    /signed read\/subscribe proof/.test(API_README));
 
   console.log(`\nserver-api: ${pass} passed, ${fail} failed${fail ? ' — ' + failures.join(' | ') : ''}`);
   process.exit(fail ? 1 : 0);
