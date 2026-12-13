@@ -6440,6 +6440,344 @@ async function main() {
         && !c.$('homeWelcomeIdentity').textContent.includes('OldName'));
     }
 
+    /* ---- unique @usernames (ax346-ax358) ---- */
+    const unameResp=(status,json)=>({ok:status>=200&&status<300,status,json:async()=>json});
+    const unameApp=(seed,handler)=>{
+      const a=loadApp({seedLocalStorage:seed||{gc_display_name:'TestUser'}}); const c=a.ctx;
+      c.serverApiBase='https://api.example/api';
+      const calls=[];
+      c.fetch=async(url,o)=>{
+        const call={url:String(url),opts:o||{},body:o&&o.body?JSON.parse(o.body):null};
+        calls.push(call);
+        return handler(call,c);
+      };
+      return {a,c,calls};
+    };
+    const unameRouter=(opts={})=>async(call)=>{
+      const taken=opts.taken||new Set();
+      if(opts.offline&&opts.offline()) return unameResp(503,{error:'usernames_unavailable'});
+      if(call.url.includes('/usernames/check?u=')){
+        const u=decodeURIComponent(call.url.split('u=')[1]);
+        return unameResp(200,{username:u,available:!taken.has(u),reason:taken.has(u)?'taken':null});
+      }
+      if(call.url.endsWith('/usernames/check')){
+        const results={};
+        (call.body.usernames||[]).forEach((n)=>{ results[n]={available:!taken.has(n),reason:taken.has(n)?'taken':null}; });
+        return unameResp(200,{results});
+      }
+      if(call.url.endsWith('/usernames/claim')||call.url.endsWith('/usernames/change')||call.url.endsWith('/usernames/release')){
+        if(opts.claim) return opts.claim(call);
+        return unameResp(200,{ok:true,username:call.body.username});
+      }
+      if(call.url.includes('/usernames/lookup?u=')){
+        const u=decodeURIComponent(call.url.split('u=')[1]);
+        if(opts.lookup) return opts.lookup(u,call);
+        return unameResp(404,{error:'not_found'});
+      }
+      if(call.url.includes('/usernames/mine?pubkey=')){
+        if(opts.mine) return opts.mine(call);
+        return unameResp(200,{username:null});
+      }
+      return unameResp(404,{error:'unknown'});
+    };
+    const typeUname=(c,id,value)=>{ const el=c.$(id); el.value=value; el.dispatch('input'); return el; };
+
+    // ax346 validation reasons + normalisation + reserved list
+    {
+      const {c}=unameApp(null,unameRouter());
+      const v=(x)=>c.validateUsername(x);
+      const ok=c.normalizeUsername('  @Ram.Kumar ')==='ram.kumar'
+        && v('ram.kumar').ok && v('ram_kumar99').ok
+        && v('ab').reason==='too_short' && v('a'.repeat(21)).reason==='too_long'
+        && v('ram-kumar').reason==='bad_chars' && v('ram kumar').reason==='bad_chars'
+        && v('.ram').reason==='dot_start' && v('ram.').reason==='dot_end'
+        && v('ram..kumar').reason==='dot_double' && v('').reason==='empty'
+        && ['admin','xgroup','support','official','system','root','help','staff','team','security','mod','moderator']
+          .every((r)=>v(r).reason==='reserved')
+        && c.usernameFromDisplay('Ram Kumar')==='ram.kumar';
+      check('ax346 username validation: normalise @/case, 3-20, charset, dot rules, reserved list', ok);
+    }
+    // ax347 debounce + checking/green/red/amber/offline-never-green states
+    {
+      let offline=false;
+      const {a,c,calls}=unameApp(null,unameRouter({taken:new Set(['taken.name']),offline:()=>offline}));
+      c.openMyName();
+      const inp=typeUname(c,'myUsernameInput','@RAM..KUMAR');
+      const invalidOk=inp.value==='ram..kumar'
+        && c.$('myUsernameStatus').getAttribute('data-state')==='invalid'
+        && /two dots/.test(c.$('myUsernameStatus').textContent);
+      typeUname(c,'myUsernameInput','ram.kumar');
+      const checkingOk=c.$('myUsernameStatus').getAttribute('data-state')==='checking'
+        && c.$('myUsernameStatus').innerHTML.includes('uname-spinner')
+        && !calls.some((x)=>x.url.includes('u=ram.kumar'));
+      a.tick(349);
+      const debounced=!calls.some((x)=>x.url.includes('u=ram.kumar'));
+      a.tick(1); await a.flush(12);
+      const greenOk=c.$('myUsernameStatus').getAttribute('data-state')==='available'
+        && c.$('myUsernameStatus').textContent.includes('✓ Available');
+      typeUname(c,'myUsernameInput','taken.name'); a.tick(350); await a.flush(16);
+      const redOk=c.$('myUsernameStatus').getAttribute('data-state')==='taken'
+        && c.$('myUsernameStatus').textContent.includes('✗ Taken');
+      typeUname(c,'myUsernameInput','admin');
+      const amberOk=c.$('myUsernameStatus').getAttribute('data-state')==='reserved'
+        && /reserved/.test(c.$('myUsernameStatus').textContent);
+      a.tick(350); await a.flush(16);
+      offline=true;
+      typeUname(c,'myUsernameInput','free.name'); a.tick(350); await a.flush(12);
+      const offlineOk=c.$('myUsernameStatus').getAttribute('data-state')==='unknown'
+        && /Couldn’t check/.test(c.$('myUsernameStatus').textContent)
+        && !c.$('myUsernameStatus').textContent.includes('✓');
+      check('ax347 username field debounce 350ms; spinner/checking, green available, red taken, amber invalid/reserved, offline grey never green',
+        invalidOk&&checkingOk&&debounced&&greenOk&&redOk&&amberOk&&offlineOk);
+    }
+    // ax348 suggestions: generate 8-12, batch-check, 3-5 available chips, tap fills+rechecks green
+    {
+      const taken=new Set(['ram','ram.1','ram1']);
+      const {a,c,calls}=unameApp(null,unameRouter({taken}));
+      const gen=c.usernameSuggestions('ram');
+      const genOk=gen.length>=8&&gen.length<=12&&new Set(gen).size===gen.length
+        &&gen.every((n)=>c.validateUsername(n).ok);
+      c.openMyName();
+      typeUname(c,'myUsernameInput','ram'); a.tick(350); await a.flush(20);
+      const batch=calls.find((x)=>x.url.endsWith('/usernames/check')&&x.body&&Array.isArray(x.body.usernames));
+      const chips=c.$('myUsernameSuggestions').querySelectorAll('.uname-chip');
+      const chipNames=chips.map((ch)=>ch.getAttribute('data-uname-sugg'));
+      const chipsOk=!!batch&&batch.body.usernames.length>=8&&batch.body.usernames.length<=20
+        &&chips.length>=3&&chips.length<=5
+        &&chipNames.every((n)=>!taken.has(n));
+      chips[0].click(); await a.flush(16);
+      const tapOk=c.$('myUsernameInput').value===chipNames[0]
+        &&c.$('myUsernameStatus').getAttribute('data-state')==='available';
+      check('ax348 username suggestions generated 8-12, batch-checked, 3-5 available chips, tap fills and rechecks green',
+        genOk&&chipsOk&&tapOk);
+    }
+    // ax349 profile Save blocked while taken / invalid / checking
+    {
+      const {a,c}=unameApp(null,unameRouter({taken:new Set(['taken.name'])}));
+      c.openMyName();
+      typeUname(c,'myUsernameInput','taken.name'); a.tick(350); await a.flush(20);
+      const takenBlocked=c.$('myNameSaveBtn').disabled&&c.$('myNameInlineSaveBtn').disabled
+        &&c.saveMyName()===false&&c.$('myNameModalBg').classList.contains('open');
+      typeUname(c,'myUsernameInput','ab');
+      const invalidBlocked=c.$('myNameSaveBtn').disabled&&c.saveMyName()===false;
+      typeUname(c,'myUsernameInput','free.name');
+      const checkingBlocked=c.$('myUsernameStatus').getAttribute('data-state')==='checking'
+        &&c.$('myNameSaveBtn').disabled;
+      check('ax349 profile Save blocked while username taken, invalid, or checking',
+        takenBlocked&&invalidBlocked&&checkingBlocked);
+    }
+    // ax350 profile claim + change success: toast, persist, header chip
+    {
+      const {a,c,calls}=unameApp(null,unameRouter());
+      c.openMyName();
+      typeUname(c,'myUsernameInput','ram.kumar'); a.tick(350); await a.flush(12);
+      const enabled=!c.$('myNameSaveBtn').disabled;
+      c.$('myNameSaveBtn').click(); await a.flush(16);
+      const claimCall=calls.find((x)=>x.url.endsWith('/usernames/claim'));
+      const proof=claimCall&&claimCall.body.proof;
+      const proofContent=proof&&JSON.parse(proof.content);
+      const claimed=enabled&&a.ls('gc_username')==='ram.kumar'&&c.myUsername==='ram.kumar'
+        &&c.$('toast').textContent==='@ram.kumar is yours'
+        &&!c.$('myNameModalBg').classList.contains('open')
+        &&c.$('homeProfileCode').textContent.includes('@ram.kumar')
+        &&proof&&proof.kind===1&&proofContent.action==='username-claim'
+        &&proofContent.username==='ram.kumar'&&typeof proofContent.ts==='number';
+      c.openMyName();
+      const currentOk=c.$('myUsernameInput').value==='ram.kumar'
+        &&c.$('myUsernameStatus').getAttribute('data-state')==='current';
+      typeUname(c,'myUsernameInput','ram.new'); a.tick(350); await a.flush(12);
+      c.$('myNameSaveBtn').click(); await a.flush(16);
+      const changeCall=calls.find((x)=>x.url.endsWith('/usernames/change'));
+      const changeContent=changeCall&&JSON.parse(changeCall.body.proof.content);
+      const changed=a.ls('gc_username')==='ram.new'&&changeCall&&changeCall.body.username==='ram.new'
+        &&changeContent.action==='username-change'&&changeContent.username==='ram.kumar'
+        &&changeContent.newUsername==='ram.new';
+      check('ax350 profile claim then change via signed proof, toast "@name is yours", persisted, header chip shows it',
+        claimed&&currentOk&&changed);
+    }
+    // ax351 setup claim 409 race: stops with suggestions, chip then success
+    {
+      let claimTries=0;
+      const {a,c,calls}=unameApp({},unameRouter({claim:async(call)=>{
+        claimTries++;
+        return claimTries===1?unameResp(409,{error:'taken'}):unameResp(200,{ok:true,username:call.body.username});
+      }}));
+      c.showSetupSheet(); await a.flush(12);
+      c.$('setupName').value='Ram';
+      typeUname(c,'setupUsernameInput','ram.kumar'); a.tick(350); await a.flush(12);
+      await c.submitSetupForm(); await a.flush(20);
+      const raceOk=c.$('setupSheetBg').classList.contains('open')
+        &&c.$('setupUsernameStatus').getAttribute('data-state')==='taken'
+        &&c.$('setupUsernameSuggestions').querySelectorAll('.uname-chip').length>=3
+        &&!a.ls('gc_username');
+      const chip=c.$('setupUsernameSuggestions').querySelectorAll('.uname-chip')[0];
+      const chipName=chip.getAttribute('data-uname-sugg');
+      chip.click(); await a.flush(16);
+      await c.submitSetupForm(); await a.flush(16);
+      const doneOk=!c.$('setupSheetBg').classList.contains('open')
+        &&a.ls('gc_username')===chipName&&c.myName==='Ram';
+      check('ax351 setup 409 race stops with red taken + suggestions, chip claim then proceeds', raceOk&&doneOk);
+    }
+    // ax352 invite create-ID claims the @username before joining
+    {
+      const {a,c,calls}=unameApp({},unameRouter());
+      let joined=false;
+      c.inviteLanding={id:'gc-aaaaaaaaaa',exp:0,state:'ready',step:'id',name:'Grp',logo:'',memberCount:1,approveJoin:false,known:true,timer:null,parent:null,returnRoute:null};
+      c.doInviteJoin=()=>{ joined=true; return true; };
+      c.$('inviteIdName').value='Inv';
+      c.initUsernameField('invite','invitee1',{check:true}); await a.flush(12);
+      await c.submitInviteIdForm(); await a.flush(16);
+      check('ax352 invite create-ID claims @username then joins',
+        joined&&a.ls('gc_username')==='invitee1'
+        &&calls.some((x)=>x.url.endsWith('/usernames/claim')&&x.body.username==='invitee1'));
+    }
+    // ax353 server down: setup proceeds without username; server up: empty username required
+    {
+      const down=unameApp({},unameRouter({offline:()=>true}));
+      down.c.showSetupSheet(); await down.a.flush(12);
+      down.c.$('setupName').value='Ram';
+      typeUname(down.c,'setupUsernameInput','ram.kumar'); down.a.tick(350); await down.a.flush(12);
+      const unknownOk=down.c.$('setupUsernameStatus').getAttribute('data-state')==='unknown';
+      await down.c.submitSetupForm(); await down.a.flush(12);
+      const proceeded=unknownOk&&!down.c.$('setupSheetBg').classList.contains('open')
+        &&down.c.myName==='Ram'&&!down.a.ls('gc_username')
+        &&/claim your @username later/.test(down.c.$('toast').textContent);
+      const up=unameApp({},unameRouter());
+      up.c.showSetupSheet(); up.a.tick(400); await up.a.flush(16);
+      up.c.$('setupName').value='Ram';
+      typeUname(up.c,'setupUsernameInput','');
+      await up.c.submitSetupForm(); await up.a.flush(8);
+      const required=up.c.$('setupSheetBg').classList.contains('open')
+        &&/Pick an @username/.test(up.c.$('setupError').textContent);
+      check('ax353 setup offline proceeds without username + claim-later prompt; server reachable makes empty username required',
+        proceeded&&required);
+    }
+    // ax354 display everywhere + presence/profile/directory payloads
+    {
+      const {a,c}=unameApp({gc_display_name:'Ram',gc_username:'ram.kumar',
+        gc_user_code_v1:JSON.stringify({seq:1,code:'1NTP',provisional:false})},unameRouter());
+      c.renderHomeHeader(); c.renderSettings(); c.renderIdentityCard();
+      const headerOk=c.$('homeProfileCode').textContent.includes('@ram.kumar')
+        &&c.$('settingsProfileCode').textContent.includes('@ram.kumar')
+        &&c.$('settingsIdLine').textContent.includes('@ram.kumar');
+      c.Profiles._map['peer1']={id:'peer1',name:'Peer',code:'AB12',codeProv:false,country:'in',photo:'',username:'peer.name',ts:c.Date.now()};
+      c.openProfileModal('peer1');
+      const memberOk=c.$('profileCodeLine').textContent.includes('@peer.name');
+      const published=[];
+      c.publish=(topic,obj)=>{ published.push(obj); return true; };
+      c.nostrPublish=()=>Promise.resolve(true);
+      c.sendPresence();
+      const presenceOk=published.some((o)=>o&&o.username==='ram.kumar');
+      const profileOk=c.Profiles.myProfile().username==='ram.kumar';
+      const dir=c.directoryProfile();
+      const directoryOk=!!dir&&dir.username==='ram.kumar'
+        &&HTML.includes('if(prof.username) body.username=prof.username;');
+      check('ax354 @username in header chip, settings row, identity card, member profile; presence/profile/directory payloads include it',
+        headerOk&&memberOk&&presenceOk&&profileOk&&directoryOk);
+    }
+    // ax355 search: home @name lookup opens DM; find-by-ID resolves @username
+    {
+      const peerPub='ab'.repeat(32);
+      const lookup=async(u)=>u==='peer.name'
+        ? unameResp(200,{username:u,pubkey:peerPub,code:'AB12',name:'Peer'})
+        : unameResp(404,{error:'not_found'});
+      const {a,c}=unameApp(null,unameRouter({lookup}));
+      const inp=c.$('homeSearchInput'); inp.value='@peer.name'; inp.dispatch('input');
+      a.tick(350); await a.flush(20);
+      const row=c.$('homeList').querySelector('.chat-row-person');
+      const found=!!row&&c.$('homeList').innerHTML.includes('@peer.name')
+        &&c.$('homeList').innerHTML.includes('Peer');
+      if(row) c.$('homeList').dispatch('click',{target:row}); await a.flush(12);
+      const dmOk=c.dms.some((d)=>d.peerPub===peerPub&&d.username==='peer.name');
+      const f=unameApp(null,unameRouter({lookup}));
+      f.c.renderFindById('nc','dm');
+      f.c.$('ncFindIdInput').value='@peer.name';
+      const res=await f.c.runFindById('nc'); await f.a.flush(12);
+      const findOk=res&&res.ok&&f.c.$('ncFindIdResult').innerHTML.includes('@peer.name');
+      const btn=f.c.$('ncFindIdResult').querySelector('[data-find-action]');
+      if(btn) btn.click(); await f.a.flush(12);
+      const findDm=f.c.dms.some((d)=>d.peerPub===peerPub);
+      check('ax355 home search @name and find-by-ID @username resolve via lookup to a DM',
+        found&&dmOk&&findOk&&findDm);
+    }
+    // ax356 existing-user claim card: shows, snoozes 7d, hidden once claimed, Claim opens profile
+    {
+      const {a,c}=unameApp(null,unameRouter());
+      c.renderHomeList();
+      const shown=c.$('usernameClaimCard').style.display==='block'
+        &&/Claim your @username/.test(c.$('usernameClaimTitle').textContent);
+      c.$('usernameClaimDismiss').click();
+      const snooze=Number(a.ls('gc_username_card_snooze_v1')||0);
+      const snoozed=c.$('usernameClaimCard').style.display==='none'
+        &&snooze>c.Date.now()+6*24*3600*1000&&snooze<c.Date.now()+8*24*3600*1000;
+      const claimedApp=unameApp({gc_display_name:'Ram',gc_username:'ram.kumar'},unameRouter());
+      claimedApp.c.renderHomeList();
+      const hiddenWhenClaimed=claimedApp.c.$('usernameClaimCard').style.display==='none';
+      const fresh=unameApp(null,unameRouter());
+      fresh.c.renderHomeList();
+      fresh.c.$('usernameClaimBtn').click();
+      const opensProfile=fresh.c.$('myNameModalBg').classList.contains('open');
+      check('ax356 existing-user claim card shows once, Later snoozes 7 days, hidden when claimed, Claim opens profile',
+        shown&&snoozed&&hiddenWhenClaimed&&opensProfile);
+    }
+    // ax357 mine sync server-wins + offline keeps local, export includes, release, already-have
+    {
+      let mineName='new.name', mineDown=false;
+      const {a,c,calls}=unameApp({gc_display_name:'Ram',gc_username:'old.name'},
+        unameRouter({mine:async()=>mineDown?unameResp(503,{error:'usernames_unavailable'}):unameResp(200,{username:mineName})}));
+      await c.syncMyUsername(true); await a.flush(8);
+      const serverWins=c.myUsername==='new.name'&&a.ls('gc_username')==='new.name'
+        &&calls.some((x)=>x.url.includes('/usernames/mine?pubkey='));
+      mineDown=true;
+      await c.syncMyUsername(true); await a.flush(8);
+      const offlineKeeps=c.myUsername==='new.name';
+      c.E2EE={exportIdentity:()=>({v:2,kind:'x-group-identity',profile:{name:'Ram'}})};
+      const exported=JSON.parse(c.identityExportText());
+      const exportOk=exported.profile.username==='new.name'
+        &&HTML.includes("prof.username=_un")&&HTML.includes("localStorage.setItem('gc_username', _un2)");
+      const rel=await c.releaseUsername(); await a.flush(8);
+      const releaseCall=calls.find((x)=>x.url.endsWith('/usernames/release'));
+      const releaseOk=rel.ok&&!c.myUsername&&!a.ls('gc_username')
+        &&JSON.parse(releaseCall.body.proof.content).action==='username-release';
+      const have=unameApp(null,unameRouter({claim:async()=>unameResp(409,{error:'already_have_username'})}));
+      const haveRes=await have.c.claimUsername('some.name');
+      const alreadyOk=!haveRes.ok&&haveRes.error==='already_have_username';
+      check('ax357 mine sync server-wins, offline keeps local, identity export/import carries username, release + already-have handled',
+        serverWins&&offlineKeeps&&exportOk&&releaseOk&&alreadyOk);
+    }
+    // ax358 Hindi parity/render + dark/mobile CSS + ax213 (no nested modal)
+    {
+      const {a,c}=unameApp(null,unameRouter());
+      const keys=['unameLabel','unameNote','unameChecking','unameAvailable','unameTaken','unameHeld','unameReserved',
+        'unameInvalidShort','unameInvalidLong','unameInvalidChars','unameInvalidDotStart','unameInvalidDotEnd',
+        'unameInvalidDotDouble','unameInvalid','unameUnknown','unameSuggestions','unameYours','unameClaimLater',
+        'unameRequired','unameCardTitle','unameCardNote','unameClaimBtn','unameLater','unameNotFound','unameOwn',
+        'unameAlreadyHave','unameChangeFailed','unameCurrent','findIdPlaceholder'];
+      const parity=keys.every((k)=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+        &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        &&Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      c.setLanguage('hi');
+      c.openMyName();
+      typeUname(c,'myUsernameInput','ram.kumar'); a.tick(350); await a.flush(12);
+      c.renderHomeList();
+      const hindi=/[\u0900-\u097F]/.test(c.$('myUsernameLabel').textContent)
+        &&/[\u0900-\u097F]/.test(c.$('myUsernameStatus').textContent)
+        &&c.$('myUsernameStatus').textContent.includes('✓')
+        &&/[\u0900-\u097F]/.test(c.$('usernameClaimTitle').textContent);
+      const css=/--uname-ok:#7ee2a0/.test(HTML)&&/--uname-bad:#ff9aa5/.test(HTML)&&/--uname-warn:#ffd279/.test(HTML)
+        &&/\.uname-status\[data-state="available"\][^}]*color:var\(--uname-ok\)/.test(HTML)
+        &&/\.uname-status\[data-state="taken"\][^}]*color:var\(--uname-bad\)/.test(HTML)
+        &&/@media \(max-width:480px\)\{ \.uname-chip\{min-height:44px;\}/.test(HTML);
+      const noNest=[['setupSheetBg','setupUsernameInput'],['inviteLandingBg','inviteUsernameInput'],['myNameModalBg','myUsernameInput']]
+        .every(([bg,id])=>{
+          const a=HTML.indexOf('id="'+bg+'"'), b=HTML.indexOf('id="'+id+'"');
+          return a>=0&&b>a&&!HTML.slice(a,b).includes('class="modal-bg"');
+        });
+      check('ax358 username Hindi parity (EN=HI counts) + Hindi field/status/card, dark-var status colours, mobile chips, fields inside existing sheets only (ax213)',
+        parity&&hindi&&css&&noNest);
+    }
+
+
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
   process.exit(fail ? 1 : 0);
