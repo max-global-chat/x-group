@@ -41,7 +41,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
 <title>X Group</title>
-<meta name="description" content="Group chats and direct messages. No account, no phone number.">
+<meta name="description" content="Download the X Group app for group chats and direct messages. No account, no phone number.">
 <!-- Share preview (Open Graph / Twitter). Crawlers read these
      STATIC tags only. The root link previews as the app itself:
      og-image.jpg, the name "X Group" and the one-line description.
@@ -50,7 +50,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="X Group">
 <meta property="og:title" content="X Group">
-<meta property="og:description" content="Group chats and direct messages. No account, no phone number.">
+<meta property="og:description" content="Download the X Group app for group chats and direct messages. No account, no phone number.">
 <meta property="og:url" content="https://x-group.is-a.dev/">
 <meta property="og:image" content="https://x-group.is-a.dev/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -59,7 +59,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 <meta property="og:image:alt" content="X Group">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="X Group">
-<meta name="twitter:description" content="Group chats and direct messages. No account, no phone number.">
+<meta name="twitter:description" content="Download the X Group app for group chats and direct messages. No account, no phone number.">
 <meta name="twitter:image" content="https://x-group.is-a.dev/og-image.jpg">
 <style>
   :root{
@@ -406,6 +406,12 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .home-welcome .hint-x{position:absolute; top:6px; right:6px;}
   .home-welcome-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;}
   .home-welcome-actions .btn{flex:1 1 130px;}
+  /* Download-first landing: the app download is the one full-width
+     primary action on Home; creating a group / starting a chat in
+     the browser stays available underneath as the secondary path. */
+  .home-welcome-actions .home-download-btn{flex:1 1 100%; min-height:52px; font-size:16px; font-weight:800;}
+  .home-welcome-browser{flex:1 1 100%; margin:2px 0 0; color:var(--text-dim); font-size:13px;}
+  .home-empty-actions .home-download-btn{flex:1 1 100%; min-height:54px;}
   .home-empty-state{display:flex; flex-direction:column; align-items:center; gap:10px; margin:18px 16px 6px; padding:22px 16px; text-align:center; background:var(--surface-2); border:1px solid var(--border); border-radius:16px; color:var(--wa-text);}
   .home-empty-state img{width:72px; height:72px; border-radius:18px;}
   .home-empty-title{font-size:22px; font-weight:700;}
@@ -551,7 +557,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .quiet-times{display:flex; align-items:center; gap:8px; margin-top:8px;}
   .quiet-times label{flex:1 1 auto; margin:0 !important; display:flex; align-items:center; gap:6px;}
   .quiet-times input{flex:1 1 auto; min-width:0; border:1px solid var(--border); border-radius:8px; padding:9px; font-size:15px; background:var(--input-bg); color:var(--wa-text); color-scheme:light dark;}
-  .storage-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
+  .storage-row{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
   .storage-main{flex:1 1 auto; min-width:0;}
   .storage-name{font-weight:650; overflow-wrap:anywhere;}
   .storage-meta{color:var(--text-dim); font-size:13px; margin-top:2px;}
@@ -642,15 +648,15 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #app[data-view="chat"] #installBanner{opacity:0; visibility:hidden; transform:translateY(-10px); pointer-events:none;}
   /* On Home the banner stacks cleanly: reserve its height between the
      header and search/filters/welcome card instead of covering them. */
-  #app.install-banner-shown[data-view="home"] #homeSearchWrap{margin-top:78px;}
+  #app.install-banner-shown[data-view="home"] #homeSearchWrap{margin-top:92px;}
   #homeSearchWrap{transition:margin-top .25s ease;}
   html.kb-open #installBanner{opacity:0; visibility:hidden; transform:translateY(-10px);}
   .ib-icon{width:40px; height:40px; min-height:40px; border-radius:32%; background:var(--wa-green-light); color:#fff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
   img.ib-icon{background:none; object-fit:cover;}
   .ib-text{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.3;}
   .ib-text b{font-size:14.5px;}
-  .ib-text span{font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .ib-install{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--wa-green-light); background:none; border:none; cursor:pointer; padding:10px 6px; min-height:44px; font-family:inherit;}
+  .ib-text span{font-size:12.5px; color:var(--text-dim); line-height:1.35;}
+  .ib-install{flex:0 0 auto; font-size:14px; font-weight:800; color:#fff; background:var(--primary-bg); border:2px solid var(--amber); border-radius:999px; cursor:pointer; padding:10px 14px; min-height:44px; font-family:inherit; white-space:nowrap;}
   /* Profile editor: the sheet is long (photo/code/link/UPI/country),
      so Save must never sit below the fold. The modal is a flex
      column — content scrolls in .my-name-scroll, the save bar is a
@@ -714,6 +720,36 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #notifPrompt .ib-icon svg{width:20px; height:20px;}
   #notifLaterBtn{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:13px; cursor:pointer; padding:6px 8px; white-space:nowrap; min-height:44px; min-width:44px;}
   #notifLaterBtn:hover{color:var(--wa-text);}
+  /* ---------- Permissions sheet (first open / after install) ----------
+     A NON-modal bottom sheet, WhatsApp-style: the wrapper lets taps
+     through (pointer-events:none) so Home/chat behind it stays
+     usable, it never traps focus, and Skip/×/Escape always leave.
+     z 19: above Home (15), banners (17) and Settings (18) when
+     opened from Settings' Review button, below real modals (20). */
+  #permSheetWrap{position:absolute; left:0; right:0; bottom:0; z-index:19; display:flex; justify-content:center; pointer-events:none; padding:0 8px calc(8px + env(safe-area-inset-bottom, 0px));}
+  #permSheet{pointer-events:auto; display:none; width:100%; max-width:560px; max-height:min(78dvh,640px); overflow-y:auto; overscroll-behavior:contain; background:var(--modal-bg); color:var(--wa-text); border:1px solid var(--border); border-radius:18px; box-shadow:0 10px 34px rgba(0,0,0,.35); padding:16px 16px 14px; animation:sheetUp .22s ease;}
+  #permSheet.open{display:block;}
+  #permSheet::before{content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--border); margin:0 auto 10px;}
+  .perm-sheet-head{display:flex; align-items:flex-start; gap:10px;}
+  .perm-sheet-head h2{flex:1 1 auto; font-size:19px; margin:0;}
+  #permSheetClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:22px; cursor:pointer; width:44px; height:44px; min-width:44px; border-radius:50%; line-height:1; padding:0;}
+  #permSheetClose:hover{background:var(--surface-2);}
+  .perm-intro{font-size:14px; color:var(--text-dim); line-height:1.45; margin:6px 0 4px;}
+  .perm-local{font-size:13.5px; line-height:1.45; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:10px 0 4px;}
+  .perm-row{border-top:1px solid var(--border); padding:12px 0 4px; margin-top:8px;}
+  .perm-row-title{font-size:15.5px; font-weight:700;}
+  .perm-row-why{font-size:13.5px; color:var(--text-dim); line-height:1.45; margin:4px 0 0;}
+  .perm-status{font-size:13px; font-weight:600; margin:7px 0 0; overflow-wrap:anywhere;}
+  .perm-status.ok{color:var(--wa-green-light);}
+  .perm-ios{font-size:13px; color:var(--text-dim); line-height:1.45; margin:6px 0 0;}
+  .perm-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:9px;}
+  .perm-actions .btn{flex:1 1 140px;}
+  .perm-actions .btn[disabled]{opacity:.55; cursor:default;}
+  .perm-skip{flex:0 1 110px !important;}
+  .perm-sheet-foot{display:flex; gap:8px; margin-top:14px;}
+  .perm-sheet-foot .btn{flex:1 1 140px;}
+  .settings-perm-row{border-top:1px solid var(--border); padding-top:6px; margin-top:6px;}
+  @media (max-width:480px){ #permSheet{max-height:82dvh; padding:14px 14px 12px;} .perm-actions .btn{flex-basis:128px;} }
   /* ---------- Messages ---------- */
   #messages{
     /* min-height:0 is ESSENTIAL in a flex column: without it the
@@ -1847,7 +1883,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <button id="hdrMenuSearch" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search</button>
       <button id="hdrMenuNight" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark mode <span class="menu-state" id="hdrMenuNightState">Off</span></button>
       <button id="hdrMenuName" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My display name</button>
-      <button id="hdrMenuInstall" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Install app</button>
+      <button id="hdrMenuInstall" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download app</button>
     </div>
   </header>
 
@@ -1865,10 +1901,10 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 
   <!-- ===== Install banner (notification-style, not a modal) ===== -->
   <div id="installBannerWrap">
-    <div id="installBanner" role="region" aria-label="Install X Group">
+    <div id="installBanner" role="region" aria-label="Download the X Group app">
       <img class="ib-icon" src="/icons/icon-192.png" alt="">
-      <span class="ib-text"><b id="installBannerTitle">Install X Group</b><span id="installBannerNote">Add it to your home screen for quick access</span></span>
-      <button class="ib-install" id="installBannerBtn" type="button">Install</button>
+      <span class="ib-text"><b id="installBannerTitle">Download the X Group app</b><span id="installBannerNote">Notifications and one-tap access from your home screen</span></span>
+      <button class="ib-install" id="installBannerBtn" type="button">Download app</button>
       <button id="installBannerClose" type="button" aria-label="Dismiss">×</button>
     </div>
   </div>
@@ -1880,6 +1916,58 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <span class="ib-text"><b>Get notified about new messages</b><span>When someone writes in the group, you get a notification — even with the app in the background.</span></span>
       <button class="btn primary" id="notifAllowBtn" type="button">Allow</button>
       <button id="notifLaterBtn" type="button" aria-label="Not now">Not now</button>
+    </div>
+  </div>
+
+  <!-- ===== Permissions sheet (first open / after install) =====
+       Non-modal bottom sheet: every row is optional and skippable,
+       chat/Home behind it stays usable, and the same choices can be
+       changed later in Settings > Permissions. Honest web limits are
+       stated in the sheet itself (no standing gallery permission;
+       iOS notifications need the installed app). -->
+  <div id="permSheetWrap">
+    <div id="permSheet" role="dialog" aria-modal="false" aria-labelledby="permSheetTitle">
+      <div class="perm-sheet-head">
+        <h2 id="permSheetTitle">Permissions for X Group</h2>
+        <button id="permSheetClose" type="button" aria-label="Skip permissions for now">×</button>
+      </div>
+      <p class="perm-intro" id="permSheetIntro">Like WhatsApp, X Group works best with a few permissions. Each one is optional — skip any of them and keep chatting. You can change your mind later in Settings.</p>
+      <p class="perm-local" id="permSheetLocal">Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.</p>
+      <div class="perm-row">
+        <div class="perm-row-title" id="permSheetNotifTitle">Notifications</div>
+        <p class="perm-row-why" id="permSheetNotifWhy">So you know when a new message arrives, even when X Group is in the background.</p>
+        <p class="perm-status" id="permSheetNotifStatus" role="status"></p>
+        <p class="perm-ios" id="permSheetIosNote" style="display:none"></p>
+        <div class="perm-actions">
+          <button class="btn primary" id="permSheetNotifBtn" type="button">Allow notifications</button>
+          <button class="btn ghost perm-skip" id="permSheetNotifSkip" type="button">Skip</button>
+        </div>
+      </div>
+      <div class="perm-row">
+        <div class="perm-row-title" id="permSheetStorageTitle">Keep my chats on this device</div>
+        <p class="perm-row-why" id="permSheetStorageWhy">Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.</p>
+        <p class="perm-status" id="permSheetStorageStatus" role="status"></p>
+        <p class="perm-ios" id="permSheetStorageIosNote" style="display:none"></p>
+        <div class="perm-actions">
+          <button class="btn primary" id="permSheetStorageBtn" type="button">Protect storage</button>
+          <button class="btn ghost perm-skip" id="permSheetStorageSkip" type="button">Skip</button>
+        </div>
+      </div>
+      <div class="perm-row">
+        <div class="perm-row-title" id="permSheetFilesTitle">Photos, videos and files</div>
+        <p class="perm-row-why" id="permSheetFilesWhy">The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.</p>
+        <p class="perm-status" id="permSheetFilesStatus" role="status"></p>
+        <div class="perm-actions">
+          <button class="btn primary" id="permSheetFilesBtn" type="button">Choose media</button>
+          <button class="btn ghost" id="permSheetFolderBtn" type="button" style="display:none">Choose a folder</button>
+          <button class="btn ghost perm-skip" id="permSheetFilesSkip" type="button">Skip</button>
+        </div>
+      </div>
+      <input type="file" id="permMediaInput" accept="image/*,video/*,audio/*" hidden aria-label="Choose a photo, video or audio file">
+      <div class="perm-sheet-foot">
+        <button class="btn ghost" id="permSheetSkipAll" type="button">Skip for now</button>
+        <button class="btn primary" id="permSheetDone" type="button">Done</button>
+      </div>
     </div>
   </div>
 
@@ -2100,7 +2188,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <button class="btn ghost" id="metaThemeBtn">Chat theme</button>
       </div>
       <div class="row">
-        <button class="btn ghost" id="installAppBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Install app</button>
+        <button class="btn ghost" id="installAppBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download app</button>
       </div>
       <div class="row">
         <button class="btn danger" id="metaLeaveBtn" type="button">Leave group</button>
@@ -2357,7 +2445,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   <!-- ===== Install instructions (shown when no native install prompt is available) ===== -->
   <div class="modal-bg" id="installSheetBg">
     <div class="modal">
-      <h2 id="installSheetTitle">Install X Group</h2>
+      <h2 id="installSheetTitle">Download the X Group app</h2>
       <ol id="installSheetSteps"></ol>
       <div class="row">
         <button class="btn primary" id="installSheetCopyBtn">Copy link</button>
@@ -2917,9 +3005,9 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <button type="button" class="home-filter" data-home-filter="mentions" role="tab" aria-selected="false" tabindex="-1">Mentions</button>
       <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
-    <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Group chats and direct messages in your browser. No account, no phone number, no install.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
+    <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for the best experience — notifications, one-tap access from your home screen, and your chats always with you. No account, no phone number.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
     <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
-    <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">No account. No phone number. Just start.</p><p class="home-empty-line" id="homeEmptyHistory">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.</p></div>
+    <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary home-download-btn" id="homeEmptyDownload" type="button">Download app</button><button class="btn ghost" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">Download the app for notifications and one-tap access — or start a chat in your browser. No account, no phone number.</p><p class="home-empty-line" id="homeEmptyHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
     <div id="homeList" role="group" aria-label="Chats"></div>
     <div id="homeRowMenu" role="menu" aria-label="Chat options">
@@ -2987,10 +3075,43 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       </div>
       <div class="settings-sec">
         <div class="settings-label">Permissions — ask the browser for what the app needs</div>
-        <div class="settings-row">
+        <p class="small" id="permSettingsIntro">Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.</p>
+        <p class="perm-local" id="permSettingsLocal">Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.</p>
+        <div class="settings-perm-row">
+          <div class="perm-row-title" id="permSetNotifTitle">Notifications</div>
+          <p class="perm-row-why" id="permSetNotifWhy">So you know when a new message arrives, even when X Group is in the background.</p>
+          <p class="perm-status" id="permSetNotifStatus" role="status"></p>
+          <p class="perm-ios" id="permSetIosNote" style="display:none"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetNotifBtn" type="button">Allow notifications</button>
+            <button class="btn ghost perm-skip" id="permSetNotifSkip" type="button">Skip</button>
+          </div>
+        </div>
+        <div class="settings-perm-row">
+          <div class="perm-row-title" id="permSetStorageTitle">Keep my chats on this device</div>
+          <p class="perm-row-why" id="permSetStorageWhy">Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.</p>
+          <p class="perm-status" id="permSetStorageStatus" role="status"></p>
+          <p class="perm-ios" id="permSetStorageIosNote" style="display:none"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetStorageBtn" type="button">Protect storage</button>
+            <button class="btn ghost perm-skip" id="permSetStorageSkip" type="button">Skip</button>
+          </div>
+        </div>
+        <div class="settings-perm-row">
+          <div class="perm-row-title" id="permSetFilesTitle">Photos, videos and files</div>
+          <p class="perm-row-why" id="permSetFilesWhy">The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.</p>
+          <p class="perm-status" id="permSetFilesStatus" role="status"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetFilesBtn" type="button">Choose media</button>
+            <button class="btn ghost" id="permSetFolderBtn" type="button" style="display:none">Choose a folder</button>
+            <button class="btn ghost perm-skip" id="permSetFilesSkip" type="button">Skip</button>
+          </div>
+        </div>
+        <div class="settings-row settings-perm-row">
           <span class="settings-row-text"><small id="permLocState">Location: used only when you share your location in a chat</small></span>
           <button class="btn ghost" id="permLocBtn" type="button">Allow location</button>
         </div>
+        <div class="row"><button class="btn ghost" id="permReviewBtn" type="button">Review permissions</button></div>
       </div>
       <div class="settings-sec">
         <div class="settings-label">Chats</div>
@@ -3134,8 +3255,11 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <button id="dataSaverBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Data saver">Off</button>
         </div>
         <p class="small" id="settingsStorageInfo"></p>
+        <p class="small" id="settingsStorageUsage"></p>
+        <p class="small" id="settingsStorageMode"></p>
+        <div class="row" style="margin:8px 0;"><button class="btn ghost" id="settingsClearMediaCacheBtn" type="button">Clear media &amp; cache</button></div>
         <div id="settingsStorageList"></div>
-        <p class="small" id="settingsHistoryNote">Messages auto-delete after 30 days; the latest 100 per chat are kept on this device. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.</p>
+        <p class="small" id="settingsHistoryNote">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.</p>
         <div class="row" style="margin-top:12px;"><button class="btn danger" id="settingsDeleteEverythingBtn" type="button">Delete everything on this device</button></div>
         <p class="small" id="settingsDeleteEverythingNote">Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.</p>
       </div>
@@ -3143,7 +3267,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <div class="settings-label">About</div>
         <img class="about-logo" src="/icons/icon-192.png" alt="X Group">
         <p class="small" id="settingsAboutInfo"></p>
-        <p class="small">Free group chats and direct messages on the web: no account needed, no ads.</p>
+        <p class="small">Download the X Group app for group chats and direct messages: no account needed, no ads.</p>
         <p class="small">Groups hold about 5,000 known members.</p>
       </div>
     </div>
@@ -3964,7 +4088,7 @@ searchPlaceholder:'Search chats, names and codes',searchHint:'Try from:"Ram" has
 filterAll:'All',filterUnread:'Unread',filterGroups:'Groups',filterMentions:'Mentions',archived:'Archived',
 newFolder:'New folder',download:'Download',downloadToPlay:'Download to play',fullScreen:'Full screen',playVideo:'Play video',playbackSpeed:'Playback speed',pictureInPicture:'Picture in picture',shareMedia:'Share',previousMedia:'Previous',nextMedia:'Next',backToChat:'Back to chat',seekLabel:'Seek',mediaCounter:'{n} of {total}',downloadToPlayNote:'Download the file to play it here.',videoLoadFailedDownload:'Couldn’t load this video — tap Download to save it instead.',shareUnavailable:'Sharing is not available in this browser.',videoPreviewTap:'Video preview — tap to play',createFolder:'Create folder',renameFolder:'Rename folder',deleteFolder:'Delete folder',deleteFolderTitle:'Delete folder “{name}”?',deleteFolderBody:'The folder is removed from this device. Its chats are not deleted.',folderDeleted:'Folder deleted. Its chats were not deleted.',addToFolder:'Add to folder…',folderName:'Folder name',folderEmpty:'No chats in “{name}” yet. Long-press a chat and choose Add to folder…',noFoldersYet:'No folders yet. Create one to group chats here.',folderNameTaken:'A folder with that name already exists.',folderNameNeeded:'Give the folder a name first.',folderLimit:'You can have up to {n} folders.',folderChipHint:'Long-press for folder options',
 archivedCountOne:'{n} chat',archivedCountMany:'{n} chats',backArchived:'‹ Archived',newGroup:'New group',newChat:'New chat',
-settings:'Settings',onlyDevice:'Only on this device',homeWelcome:'Group chats and direct messages — no account, no phone number. Create a group, start a chat, or open an invite link.',
+settings:'Settings',onlyDevice:'Only on this device',homeWelcome:'Download the X Group app for group chats and direct messages — no account, no phone number. Or continue in your browser: create a group, start a chat, or open an invite link.',
 noChatsYet:'No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.',noArchived:'No archived chats.',
 noUnread:'No unread chats.',noGroupsYet:'No groups yet.',noMentions:'No mentions yet.',noSearchMatch:'No chats or people match “{q}”.',
 searchInvalid:'Check the search words — try has:photo or before:2026-12-01.',people:'People',messagesSection:'Messages',
@@ -3972,7 +4096,7 @@ tapStartChat:'Tap to start a 1-to-1 chat',chatLinkUnknown:'Chat link not known y
 noMessagesYet:'No messages yet',muted:'Muted',pinned:'Pinned',markedUnread:'Marked unread',pinTop:'Pin to top',unpin:'Unpin',
 archive:'Archive',unarchive:'Unarchive',markUnread:'Mark as unread',markRead:'Mark as read',share:'Share',groupInfo:'Group info',
 chatInfo:'Chat info',invitePeople:'Invite people',allChats:'All chats',search:'Search',darkMode:'Dark mode',myDisplayName:'My display name',
-installApp:'Install app',installXGroup:'Install X Group',installXGroupNote:'Add it to your home screen for quick access',installBtn:'Install',
+installApp:'Download app',installXGroup:'Download the X Group app',installXGroupNote:'Notifications and one-tap access from your home screen',installBtn:'Download app',downloadApp:'Download app',welcomeBrowserNote:'Or continue in your browser:',
 saveBtn:'Save',saveName:'Save name',saveAndSend:'Save & send',nameRule:'1–30 characters. Tap Save (or press Enter) — it changes everywhere at once.',
 nameNeeded:'Type a name first — 1 to 30 characters. Your name was not changed.',nameSaved:'Name saved — you are now “{name}”.',profileSaved:'Profile saved.',
 myNameCurrent:'Your current name is “{name}”. Pick a new one below if you like.',myNameNone:'You don’t have a username yet — pick one below. You’ll also be asked when you send your first message.',
@@ -4000,6 +4124,10 @@ alertWords:'Alert words',saveAlertWords:'Save alert words',alertWordsNote:'Up to
 quietHours:'Quiet hours',quietHoursNote:'Silence message notifications for part of every day',from:'From',to:'To',
 quietExceptions:'Allow keyword alerts and mentions',quietExceptionsNote:'Turn off for complete quiet',quietKeepNote:'Keyword alerts and mentions still notify during quiet hours.',
 permissions:'Permissions — ask the browser for what the app needs',allowLocation:'Allow location',allowed:'Allowed',
+permSheetTitle:'Permissions for X Group',permSheetIntro:'Like WhatsApp, X Group works best with a few permissions. Each one is optional — skip any of them and keep chatting. You can change your mind later in Settings.',permSettingsIntro:'Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.',permLocalFirst:'Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.',permSkip:'Skip',permSkipAll:'Skip for now',permDone:'Done',permReview:'Review permissions',permSheetClose:'Skip permissions for now',
+permNotifTitle:'Notifications',permNotifWhy:'So you know when a new message arrives, even when X Group is in the background.',permAllowNotifications:'Allow notifications',permNotifGranted:'Status: allowed',permNotifDenied:'Status: blocked — turn it on in your browser’s site settings if you want it',permNotifDefault:'Status: not asked yet',permNotifUnsupported:'Status: not available in this browser',permNotifSkipped:'Status: skipped — you can allow it later in Settings',permNotifIos:'On iPhone/iPad, notifications work only in the installed app (Add to Home Screen, iOS 16.4 or later) — not in a Safari tab.',
+permStorageTitle:'Keep my chats on this device',permStorageWhy:'Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.',permProtectStorage:'Protect storage',permStorageGranted:'Status: protected — the browser will try to keep this app’s data',permStorageNotGranted:'Status: not protected — the browser may clear this app’s data when space is low',permStorageDefault:'Status: not asked yet',permStorageUnsupported:'Status: this browser cannot protect storage',permStorageSkipped:'Status: skipped — you can protect it later in Settings',permStorageIos:'On iPhone/iPad, Safari can still clear website data, especially if the app is not installed or not used for a while. Installing X Group helps.',
+permFilesTitle:'Photos, videos and files',permFilesWhy:'The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.',permChooseMedia:'Choose media',permChooseFolder:'Choose a folder',permFilesDefault:'Status: not tried yet — you will pick each file yourself when sending',permFilesPicker:'Status: picker ready — you chose “{name}” (nothing was sent or uploaded; the browser will ask you to pick again next time)',permFilesFolder:'Status: folder chosen — “{name}” (its contents were not read or uploaded; the browser may ask again next time)',permFilesFallback:'Status: this browser has no file-access picker, so the normal picker is used — you chose “{name}” (nothing was sent or uploaded)',permFilesUnsupported:'Status: no file-access picker in this browser — the normal photo/file picker will be used when you attach something',permFilesSkipped:'Status: skipped — attaching still works, you will pick each file yourself',permFilesCancelled:'Status: cancelled — nothing was chosen, sent or uploaded',permFilePickFailed:'That file could not be opened — nothing was sent.',
 locationAllowed:'Location: allowed — you can share it from the attach menu',locationBlocked:'Location: blocked — turn it on in your browser’s site settings to share it',
 locationUsed:'Location: used only when you share your location in a chat',chatsSection:'Chats',darkModeNote:'Dark background, easier on the eyes at night',
 myWallpaper:'My wallpaper — only on this device',bubbleColour:'Bubble colour — only on this device',accessibility:'Accessibility',
@@ -4020,8 +4148,8 @@ codeLabel:'Code {code}',codeNotSet:'Code not set yet',notifBlocked:'Blocked for 
 notifNotYet:'Not turned on yet — turn the switch on to allow them.',notifUnsupported:'Notifications are not supported in this browser.',
 notifOnDevice:'On for this device',notifOffDevice:'Off for this device',e2eeOn:'Messages are end-to-end encrypted.',
 e2eeReady:'Encryption is ready on this device.',e2eeStarting:'Encryption is starting…',e2eeUnavailable:'Encryption is not available in this build.',
-storageInfo:'{n} saved message{s} (latest 100 per chat) · about {size} stored on this device.',storageRow:'{n} saved message{s} · about {size}',
-storageMore:'Showing the largest 10 of {n} chats. The total above includes all of them.',aboutInfo:'X Group — build {build}. Connection: {conn}.',
+storageInfo:'{n} saved message{s} · about {size} stored on this device.',storageRow:'{n} saved message{s} · about {size}',
+storageMore:'Showing the largest 10 of {n} chats. The total above includes all of them.',historyInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it.',historySettingsInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it. Copies on the server and relays still expire after 30 days, so a new device or a full wipe cannot restore older chats.',timerOffNoteInstalled:'Messages stay on this device until you delete them.',storageModeInstalled:'Installed app: chats are saved on your phone until you delete them.',storageModeBrowser:'Browser: saved chats refresh after 30 days. Install the app to keep them on your phone until you delete them.',storageUsage:'Device storage: about {usage} used of {available} available to this app.',storageUsageUnknown:'Device storage use could not be estimated on this browser.',clearMediaCache:'Clear media & cache',clearMediaCacheTitle:'Clear media & cache?',clearMediaCacheBody:'This removes saved photos, videos, voice notes, files and the app cache from this device. Messages stay. Media may load again only if a copy is still on the server or relays (those copies expire after 30 days).',mediaCacheCleared:'Media and cache cleared on this device.',deleteChatStorageBody:'This deletes {name} and its saved messages and media from this device. Other people keep theirs. Server and relay copies expire after 30 days, so older chats cannot be restored after this.',clearSavedBodyInstalled:'This clears saved messages for {name} on this device only. Other people keep theirs. Server and relay copies expire after 30 days, so older messages may not load again. Your identity, keys and settings stay.',aboutInfo:'X Group — build {build}. Connection: {conn}.',
 inviteFriendsTo:'Invite friends to {name}',lastOpenedChat:'Last opened chat: {name} — {n} message{s} loaded on this device.',
 currentChat:'Current chat: {name} — {n} message{s} loaded on this device.',alertWordsSavedOne:'{n} alert word saved on this device.',
 alertWordsSavedMany:'{n} alert words saved on this device.',noAlertWords:'No alert words saved.',quietTimesToast:'Quiet hours need different From and To times.',
@@ -4067,7 +4195,7 @@ splitExpense:'Split expense',expenseTitle:'Title',expenseTitlePlaceholder:'e.g. 
 removeItem:'Remove item {n}',messageNotLoaded:'That message is not loaded on this device any more.',
 scheduleTitle:'Schedule message',scheduleNote:'Sends when the app is next open.',tonight:'Tonight',tomorrowMorning:'Tomorrow morning',schedule:'Schedule',
 remindNote:'Reminds you when the app is next open.',cancelReminder:'Cancel reminder',todayAt:'today {time}',tomorrowAt:'tomorrow {time}',
-deleteMessageTitle:'Delete message?',deleteForEveryone:'Delete for everyone',deleteForMe:'Delete for me',nothingHere:'Nothing here yet.',e2eeStopped:'Encryption stopped working — please reload the app to restart it. Messages stay encrypted; nothing was sent as plaintext.',e2eeStartingRoom:'Encryption is starting… your messages will be encrypted once it is ready. Nothing is sent as plaintext while the room is encrypted.',e2eeStartingAuto:'Encryption is starting… it switches on automatically for the whole room once it is ready.',e2eeReadyAuto:'Encryption is ready on this device. It switches on automatically for the whole room.',event:'Event',file:'File',poll:'Poll',message:'Message',view:'View',finishEditing:'Finish editing first.',joinGroupText:'Join the {name} group on X Group',locationUnavailableToast:'Location is not available on this device.',locationAllowedToast:'Location allowed — you can share it from the attach menu.',locationDeniedToast:'Location was not allowed — you can still chat without it.',messageTooLong:'Message is too long — shorten it to {n} characters.',notifUnsupportedFull:'Notifications are not supported in this browser.',notifBlockedFull:'Notifications are blocked for this site — turn them on in your browser’s site settings to get them.',notifNotYetFull:'Notifications are not turned on yet — turn them on here.',pickFutureTime:'Pick a time in the future.',reminder:'Reminder',reminderBody:'Reminder: {body}',reminderCancelled:'Reminder cancelled.',reminderSet:'Reminder set for {when}.',scheduledCancelled:'Scheduled message cancelled.',scheduledFor:'Scheduled for {when} — sends when the app is next open.',stickerLabel:'Sticker: {name}',tapHiddenFirst:'Tap the hidden message to view it first.',thisGroup:'this group',thisPerson:'this person',tooManyReminders:'Too many reminders — cancel one first.',tooManyScheduled:'Too many scheduled messages — cancel one first.',typeFirstSchedule:'Type a message first, then schedule it.',aboutFree:'Free group chats and direct messages on the web: no account needed, no ads.',aboutCap:'Groups hold about 5,000 known members.',
+deleteMessageTitle:'Delete message?',deleteForEveryone:'Delete for everyone',deleteForMe:'Delete for me',nothingHere:'Nothing here yet.',e2eeStopped:'Encryption stopped working — please reload the app to restart it. Messages stay encrypted; nothing was sent as plaintext.',e2eeStartingRoom:'Encryption is starting… your messages will be encrypted once it is ready. Nothing is sent as plaintext while the room is encrypted.',e2eeStartingAuto:'Encryption is starting… it switches on automatically for the whole room once it is ready.',e2eeReadyAuto:'Encryption is ready on this device. It switches on automatically for the whole room.',event:'Event',file:'File',poll:'Poll',message:'Message',view:'View',finishEditing:'Finish editing first.',joinGroupText:'Join the {name} group on X Group',locationUnavailableToast:'Location is not available on this device.',locationAllowedToast:'Location allowed — you can share it from the attach menu.',locationDeniedToast:'Location was not allowed — you can still chat without it.',messageTooLong:'Message is too long — shorten it to {n} characters.',notifUnsupportedFull:'Notifications are not supported in this browser.',notifBlockedFull:'Notifications are blocked for this site — turn them on in your browser’s site settings to get them.',notifNotYetFull:'Notifications are not turned on yet — turn them on here.',pickFutureTime:'Pick a time in the future.',reminder:'Reminder',reminderBody:'Reminder: {body}',reminderCancelled:'Reminder cancelled.',reminderSet:'Reminder set for {when}.',scheduledCancelled:'Scheduled message cancelled.',scheduledFor:'Scheduled for {when} — sends when the app is next open.',stickerLabel:'Sticker: {name}',tapHiddenFirst:'Tap the hidden message to view it first.',thisGroup:'this group',thisPerson:'this person',tooManyReminders:'Too many reminders — cancel one first.',tooManyScheduled:'Too many scheduled messages — cancel one first.',typeFirstSchedule:'Type a message first, then schedule it.',aboutFree:'Download the X Group app for group chats and direct messages: no account needed, no ads.',aboutCap:'Groups hold about 5,000 known members.',
 thread:'Thread',threadRepliesOne:'{n} reply',threadRepliesMany:'{n} replies',inThread:'in thread',
 threadTitle:'Thread',threadPlaceholder:'Reply in thread',threadSend:'Send thread reply',threadBack:'Back to chat',
 threadEmpty:'No replies yet — start the thread below.',threadOriginalDeleted:'Original message deleted',
@@ -4086,9 +4214,9 @@ couldNotSignIn:'Could not sign in — try again.',creatingAccount:'Creating your
 accountCreated:'Account created — signed in as {name}.',usernameTaken:'That username is already taken.',
 badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Passwords need at least 4 characters.',
 couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your server account works on any device.',serverNotSignedInLine:'Not signed in. A server account is optional: it links this device to a username so you can sign in on another device.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',msgMenuHint:'Tap the arrow on a message for reply, react and more.',
-welcomeTitle:'Welcome to X Group',welcomeLine:'Group chats and direct messages in your browser. No account, no phone number, no install.',
+welcomeTitle:'Welcome to X Group',welcomeLine:'Download the X Group app for the best experience — notifications, one-tap access from your home screen, and your chats always with you. No account, no phone number.',
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
-createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No account. No phone number. Just start.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is full — about 5,000 known members. Create your own group instead.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
+createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'Download the app for notifications and one-tap access — or start a chat in your browser. No account, no phone number.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is full — about 5,000 known members. Create your own group instead.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
 lockedMessage:'Locked message — sent before this device had the key. It may unlock when the sender is online.',
 tryAgain:'Try again',joinAnyway:'Join anyway',inviteNotFoundAnywayNote:'We could not load this group\'s details — it may be quiet or the connection is slow. The link itself is valid, so you can still join.',clearSearch:'Clear search',pinnedSection:'Pinned',membersCount:'{n} members',
 scanToJoin:'Scan to join {name}',scanToChat:'Scan to chat with me',sending:'Sending…',
@@ -4100,7 +4228,7 @@ question:'Question',optionsLabel:'Options (2–12)',askQuestion:'Ask a question'
 allowMultiple:'Allow multiple answers',endTime:'End time',noEndTime:'No end time',optionN:'Option {n}',
 pollNeedQuestion:'Add a question for the poll.',pollNeedOptions:'Add at least two options.',pollOptionsDifferent:'Poll options must be different.',
 in1HourAt:'In 1 hour · {time}',tonightAt:'Tonight {time}',scheduleTomorrow:'Tomorrow {time}',pickDateTime:'Pick date and time',
-backupNote:'Export the messages loaded on this device (up to the latest 200) to a file, and import them back later. The file stays on your device — nothing is uploaded anywhere. Importing adds messages you do not already have; it never deletes anything.',
+backupNote:'Export the messages loaded on this device to a file, and import them back later. The file stays on your device — nothing is uploaded anywhere. Importing adds messages you do not already have; it never deletes anything.',
 exportChatFile:'Export this chat (file)',copyBackup:'Copy backup',chooseBackupFile:'Choose backup file…',
 importChatBackup:'Import chat backup',pasteBackup:'Or paste an exported chat backup here…',noChatOpen:'No chat open.',
 blockedNote:'Blocked people’s messages are hidden on this device only. They are not told, and they can still send. Unblocking lets their new messages through again — messages sent while they were blocked were never saved here, so they do not come back.',
@@ -4108,7 +4236,7 @@ identityNeverShare:'Strong warning: anyone with this identity file and its passw
 identityMoveNote:'To move to a new device: export the file here, open the app on the new device, and import the file there. The new device then becomes you — same name and code. Your chats stay on this device: back up each chat separately from its settings. The old device keeps working as you too until you stop using it, so only do this for a device you own.',
 pasteIdentity:'Or paste an exported identity here…',
 identityConfirm:'I understand this replaces the identity on this device — my current chats stay, but messages are sent as the imported identity from now on.',
-msgsDisappear30:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.',
+msgsDisappear30:'Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.',
 themeNote:'Wallpaper and bubble colour, your way. The group wallpaper is shared — everyone in the room sees it. Your own wallpaper and bubble colour are personal, only on this device.',
 groupWallpaper:'Group wallpaper — everyone sees this',groupWallpaperNote:'Any member can change the group wallpaper, like the group name and logo.',
 groupWallpaperName:'Group wallpaper',done:'Done',
@@ -4135,7 +4263,7 @@ findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.'
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
 safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. Turn this on to publish your name, ID code and country.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
-historyHonest:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device.',historySettings:'Messages auto-delete after 30 days; the latest 100 per chat are kept on this device. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.',ticksLegend:'Hollow dot = sending · Ring with a dot = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
+historyHonest:'Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.',historySettings:'Unlimited messages — chat as much as you like. Messages auto-delete after 30 days. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.',ticksLegend:'Hollow dot = sending · Ring with a dot = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
@@ -4202,7 +4330,7 @@ searchPlaceholder:'चैट, नाम और कोड खोजें',search
 filterAll:'सभी',filterUnread:'बिना पढ़े',filterGroups:'ग्रुप',filterMentions:'मेंशन',archived:'आर्काइव',
 newFolder:'नया फ़ोल्डर',download:'डाउनलोड',downloadToPlay:'चलाने के लिए डाउनलोड करें',fullScreen:'पूरी स्क्रीन',playVideo:'वीडियो चलाएँ',playbackSpeed:'चलने की गति',pictureInPicture:'पिक्चर इन पिक्चर',shareMedia:'शेयर',previousMedia:'पिछला',nextMedia:'अगला',backToChat:'चैट पर वापस',seekLabel:'आगे-पीछे करें',mediaCounter:'{total} में से {n}',downloadToPlayNote:'यहाँ चलाने के लिए फ़ाइल डाउनलोड करें।',videoLoadFailedDownload:'यह वीडियो लोड नहीं हुआ — सहेजने के लिए डाउनलोड दबाएँ।',shareUnavailable:'इस ब्राउज़र में शेयर उपलब्ध नहीं है।',videoPreviewTap:'वीडियो झलक — चलाने के लिए दबाएँ',createFolder:'फ़ोल्डर बनाएँ',renameFolder:'फ़ोल्डर का नाम बदलें',deleteFolder:'फ़ोल्डर मिटाएँ',deleteFolderTitle:'फ़ोल्डर “{name}” मिटाएँ?',deleteFolderBody:'फ़ोल्डर इस डिवाइस से हट जाएगा। उसकी चैट नहीं मिटेंगी।',folderDeleted:'फ़ोल्डर मिट गया। उसकी चैट नहीं मिटीं।',addToFolder:'फ़ोल्डर में जोड़ें…',folderName:'फ़ोल्डर का नाम',folderEmpty:'“{name}” में अभी कोई चैट नहीं है। किसी चैट को दबाकर रखें और फ़ोल्डर में जोड़ें चुनें…',noFoldersYet:'अभी कोई फ़ोल्डर नहीं है। चैट रखने के लिए एक बनाएँ।',folderNameTaken:'इस नाम का फ़ोल्डर पहले से है।',folderNameNeeded:'पहले फ़ोल्डर का नाम लिखें।',folderLimit:'आप {n} तक फ़ोल्डर बना सकते हैं।',folderChipHint:'फ़ोल्डर विकल्पों के लिए दबाकर रखें',
 archivedCountOne:'{n} चैट',archivedCountMany:'{n} चैट',backArchived:'‹ आर्काइव',newGroup:'नया ग्रुप',newChat:'नई चैट',
-settings:'सेटिंग',onlyDevice:'सिर्फ़ इस डिवाइस पर',homeWelcome:'ग्रुप चैट और डायरेक्ट मैसेज — कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं। ग्रुप बनाएँ, चैट शुरू करें, या इनवाइट लिंक खोलें।',
+settings:'सेटिंग',onlyDevice:'सिर्फ़ इस डिवाइस पर',homeWelcome:'ग्रुप चैट और डायरेक्ट मैसेज के लिए X Group ऐप डाउनलोड करें — कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं। या ब्राउज़र में जारी रखें: ग्रुप बनाएँ, चैट शुरू करें, या इनवाइट लिंक खोलें।',
 noChatsYet:'अभी कोई चैट नहीं है — अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से 1-to-1 चैट शुरू करें।',noArchived:'कोई आर्काइव चैट नहीं है।',
 noUnread:'कोई बिना पढ़ी चैट नहीं है।',noGroupsYet:'अभी कोई ग्रुप नहीं है।',noMentions:'अभी कोई मेंशन नहीं है।',noSearchMatch:'“{q}” से कोई चैट या व्यक्ति नहीं मिला।',
 searchInvalid:'खोज के शब्द जाँचें — has:photo या before:2026-12-01 जैसा लिखें।',people:'लोग',messagesSection:'मैसेज',
@@ -4210,7 +4338,7 @@ tapStartChat:'1-to-1 चैट शुरू करने के लिए दब
 noMessagesYet:'अभी कोई मैसेज नहीं',muted:'म्यूट',pinned:'पिन किया',markedUnread:'बिना पढ़ा दिखाया',pinTop:'ऊपर पिन करें',unpin:'पिन हटाएँ',
 archive:'आर्काइव करें',unarchive:'आर्काइव से निकालें',markUnread:'बिना पढ़ा दिखाएँ',markRead:'पढ़ा हुआ दिखाएँ',share:'शेयर',groupInfo:'ग्रुप जानकारी',
 chatInfo:'चैट जानकारी',invitePeople:'लोगों को बुलाएँ',allChats:'सभी चैट',search:'खोजें',darkMode:'डार्क मोड',myDisplayName:'मेरा दिखने वाला नाम',
-installApp:'ऐप इंस्टॉल करें',installXGroup:'X Group इंस्टॉल करें',installXGroupNote:'जल्दी खोलने के लिए इसे होम स्क्रीन पर जोड़ें',installBtn:'इंस्टॉल करें',
+installApp:'ऐप डाउनलोड करें',installXGroup:'X Group ऐप डाउनलोड करें',installXGroupNote:'नोटिफ़िकेशन और होम स्क्रीन से एक टैप में खोलें',installBtn:'ऐप डाउनलोड करें',downloadApp:'ऐप डाउनलोड करें',welcomeBrowserNote:'या ब्राउज़र में जारी रखें:',
 saveBtn:'सेव करें',saveName:'नाम सेव करें',saveAndSend:'सेव करें और भेजें',nameRule:'1–30 अक्षर। सेव दबाएँ (या Enter दबाएँ) — नाम हर जगह एक साथ बदल जाएगा।',
 nameNeeded:'पहले नाम लिखें — 1 से 30 अक्षर। आपका नाम नहीं बदला गया।',nameSaved:'नाम सेव हो गया — अब आप “{name}” हैं।',profileSaved:'प्रोफ़ाइल सेव हो गई।',
 myNameCurrent:'आपका मौजूदा नाम “{name}” है। चाहें तो नीचे नया नाम चुनें।',myNameNone:'आपका अभी कोई यूज़रनेम नहीं है — नीचे एक चुनें। पहला मैसेज भेजते समय भी पूछा जाएगा।',
@@ -4238,6 +4366,10 @@ alertWords:'अलर्ट शब्द',saveAlertWords:'अलर्ट शब
 quietHours:'शांत समय',quietHoursNote:'हर दिन कुछ समय के लिए मैसेज नोटिफ़िकेशन बंद रखें',from:'से',to:'तक',
 quietExceptions:'कीवर्ड अलर्ट और मेंशन आने दें',quietExceptionsNote:'पूरी शांति के लिए बंद करें',quietKeepNote:'शांत समय में भी कीवर्ड अलर्ट और मेंशन का नोटिफ़िकेशन आता है।',
 permissions:'अनुमति — ऐप को जो चाहिए, ब्राउज़र से माँगें',allowLocation:'लोकेशन की अनुमति दें',allowed:'अनुमति है',
+permSheetTitle:'X Group के लिए अनुमति',permSheetIntro:'WhatsApp की तरह, X Group कुछ अनुमतियों के साथ सबसे अच्छा चलता है। हर अनुमति आपकी मर्ज़ी है — किसी को भी छोड़कर चैट करते रहें। बाद में Settings में बदल सकते हैं।',permSettingsIntro:'हर अनुमति आपकी मर्ज़ी है। किसी को छोड़ने से आपकी चैट कभी नहीं रुकेगी — बाद में यहाँ से जब चाहें अनुमति दें।',permLocalFirst:'पहले आपके डिवाइस पर: आपकी चैट का इतिहास और मीडिया इसी डिवाइस पर (IndexedDB में) रहते हैं। फ़ोटो या फ़ाइल सिर्फ़ तब अपलोड होती है जब आप उसे भेजते हैं।',permSkip:'छोड़ें',permSkipAll:'अभी छोड़ें',permDone:'हो गया',permReview:'अनुमति फिर देखें',permSheetClose:'अनुमति अभी छोड़ें',
+permNotifTitle:'नोटिफ़िकेशन',permNotifWhy:'ताकि नया मैसेज आते ही पता चल जाए, X Group बैकग्राउंड में हो तब भी।',permAllowNotifications:'नोटिफ़िकेशन की अनुमति दें',permNotifGranted:'स्थिति: अनुमति है',permNotifDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें',permNotifDefault:'स्थिति: अभी नहीं पूछा गया',permNotifUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है',permNotifSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permNotifIos:'iPhone/iPad पर नोटिफ़िकेशन सिर्फ़ इंस्टॉल किए ऐप में काम करते हैं (Add to Home Screen, iOS 16.4 या बाद का) — Safari टैब में नहीं।',
+permStorageTitle:'मेरी चैट इस डिवाइस पर रखें',permStorageWhy:'ब्राउज़र से कहता है कि इस ऐप का डिवाइस-स्टोरेज सुरक्षित रखे, ताकि जगह कम होने पर आपका इतिहास और मीडिया अपने आप मिटने की संभावना कम हो।',permProtectStorage:'स्टोरेज सुरक्षित करें',permStorageGranted:'स्थिति: सुरक्षित है — ब्राउज़र इस ऐप का डेटा रखने की कोशिश करेगा',permStorageNotGranted:'स्थिति: सुरक्षित नहीं है — जगह कम होने पर ब्राउज़र इस ऐप का डेटा मिटा सकता है',permStorageDefault:'स्थिति: अभी नहीं पूछा गया',permStorageUnsupported:'स्थिति: यह ब्राउज़र स्टोरेज सुरक्षित नहीं कर सकता',permStorageSkipped:'स्थिति: छोड़ा गया — बाद में Settings में सुरक्षित कर सकते हैं',permStorageIos:'iPhone/iPad पर Safari फिर भी वेबसाइट का डेटा मिटा सकता है, ख़ासकर अगर ऐप इंस्टॉल न हो या कुछ समय से इस्तेमाल न हुआ हो। X Group इंस्टॉल करने से मदद मिलती है।',
+permFilesTitle:'फ़ोटो, वीडियो और फ़ाइलें',permFilesWhy:'वेब पर गैलरी की स्थायी अनुमति नहीं होती: ब्राउज़र हर फ़ोटो, वीडियो या फ़ोल्डर आपको खुद चुनने देता है, और X Group सिर्फ़ वही इस्तेमाल कर सकता है जो आप चुनें। यहाँ आज़माने से कुछ भी भेजा या अपलोड नहीं होता।',permChooseMedia:'मीडिया चुनें',permChooseFolder:'फ़ोल्डर चुनें',permFilesDefault:'स्थिति: अभी नहीं आज़माया — भेजते समय हर फ़ाइल आप खुद चुनेंगे',permFilesPicker:'स्थिति: पिकर तैयार है — आपने “{name}” चुना (कुछ भी भेजा या अपलोड नहीं हुआ; अगली बार ब्राउज़र फिर चुनने को कहेगा)',permFilesFolder:'स्थिति: फ़ोल्डर चुना गया — “{name}” (इसके अंदर की चीज़ें पढ़ी या अपलोड नहीं हुईं; अगली बार ब्राउज़र फिर पूछ सकता है)',permFilesFallback:'स्थिति: इस ब्राउज़र में फ़ाइल-ऐक्सेस पिकर नहीं है, इसलिए सामान्य पिकर इस्तेमाल हुआ — आपने “{name}” चुना (कुछ भी भेजा या अपलोड नहीं हुआ)',permFilesUnsupported:'स्थिति: इस ब्राउज़र में फ़ाइल-ऐक्सेस पिकर नहीं है — कुछ अटैच करते समय सामान्य फ़ोटो/फ़ाइल पिकर इस्तेमाल होगा',permFilesSkipped:'स्थिति: छोड़ा गया — अटैच फिर भी काम करेगा, हर फ़ाइल आप खुद चुनेंगे',permFilesCancelled:'स्थिति: रद्द किया गया — कुछ भी चुना, भेजा या अपलोड नहीं हुआ',permFilePickFailed:'वह फ़ाइल नहीं खुल सकी — कुछ भी नहीं भेजा गया।',
 locationAllowed:'लोकेशन: अनुमति है — अटैच मेनू से शेयर कर सकते हैं',locationBlocked:'लोकेशन: बंद है — शेयर करने के लिए ब्राउज़र की साइट सेटिंग में चालू करें',
 locationUsed:'लोकेशन: सिर्फ़ तब इस्तेमाल होती है जब आप चैट में लोकेशन शेयर करते हैं',chatsSection:'चैट',darkModeNote:'रात में आँखों के लिए गहरा बैकग्राउंड',
 myWallpaper:'मेरा वॉलपेपर — सिर्फ़ इस डिवाइस पर',bubbleColour:'बबल का रंग — सिर्फ़ इस डिवाइस पर',accessibility:'सुविधाएँ',
@@ -4258,8 +4390,8 @@ codeLabel:'कोड {code}',codeNotSet:'कोड अभी नहीं बन
 notifNotYet:'अभी चालू नहीं है — अनुमति के लिए स्विच चालू करें।',notifUnsupported:'इस ब्राउज़र में नोटिफ़िकेशन नहीं चलते।',
 notifOnDevice:'इस डिवाइस पर चालू',notifOffDevice:'इस डिवाइस पर बंद',e2eeOn:'मैसेज एंड-टू-एंड एन्क्रिप्टेड हैं।',
 e2eeReady:'इस डिवाइस पर एन्क्रिप्शन तैयार है।',e2eeStarting:'एन्क्रिप्शन शुरू हो रहा है…',e2eeUnavailable:'इस बिल्ड में एन्क्रिप्शन नहीं है।',
-storageInfo:'{n} सेव मैसेज (हर चैट के आख़िरी 100) · इस डिवाइस पर लगभग {size} सेव है।',storageRow:'{n} सेव मैसेज · लगभग {size}',
-storageMore:'{n} चैट में सबसे बड़ी 10 दिख रही हैं। ऊपर का कुल सबको मिलाकर है।',aboutInfo:'X Group — बिल्ड {build}। कनेक्शन: {conn}।',
+storageInfo:'{n} सेव मैसेज · इस डिवाइस पर लगभग {size} सेव है।',storageRow:'{n} सेव मैसेज · लगभग {size}',
+storageMore:'{n} चैट में सबसे बड़ी 10 दिख रही हैं। ऊपर का कुल सबको मिलाकर है।',historyInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ।',historySettingsInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ। सर्वर और रिले पर मौजूद कॉपी फिर भी 30 दिन बाद खत्म हो जाती हैं, इसलिए नया डिवाइस या पूरा डेटा मिटाना पुरानी चैट वापस नहीं ला सकता।',timerOffNoteInstalled:'मैसेज इस डिवाइस पर रहेंगे, जब तक आप खुद न मिटाएँ।',storageModeInstalled:'इंस्टॉल किया ऐप: चैट आपके फ़ोन पर सेव रहती हैं, जब तक आप खुद न मिटाएँ।',storageModeBrowser:'ब्राउज़र: सेव चैट 30 दिन बाद रिफ़्रेश हो जाती हैं। उन्हें फ़ोन पर अपने मिटाने तक रखने के लिए ऐप इंस्टॉल करें।',storageUsage:'डिवाइस स्टोरेज: इस ऐप के लिए उपलब्ध {available} में से लगभग {usage} इस्तेमाल हो रहा है।',storageUsageUnknown:'इस ब्राउज़र में डिवाइस स्टोरेज का अंदाज़ा नहीं लग सका।',clearMediaCache:'मीडिया और कैश साफ़ करें',clearMediaCacheTitle:'मीडिया और कैश साफ़ करें?',clearMediaCacheBody:'इससे सेव फ़ोटो, वीडियो, वॉइस नोट, फ़ाइलें और ऐप कैश इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो (वे कॉपी 30 दिन बाद खत्म हो जाती हैं)।',mediaCacheCleared:'इस डिवाइस का मीडिया और कैश साफ़ हो गया।',deleteChatStorageBody:'इससे {name} और उसके सेव मैसेज व मीडिया इस डिवाइस से मिट जाएँगे। बाकी लोगों के रहेंगे। सर्वर और रिले की कॉपी 30 दिन बाद खत्म हो जाती हैं, इसलिए इसके बाद पुरानी चैट वापस नहीं आ सकती।',clearSavedBodyInstalled:'इससे {name} के सेव मैसेज सिर्फ़ इस डिवाइस से साफ़ होंगे। बाकी लोगों के रहेंगे। सर्वर और रिले की कॉपी 30 दिन बाद खत्म हो जाती हैं, इसलिए पुराने मैसेज फिर लोड न भी हों। आपकी पहचान, चाबियाँ और सेटिंग रहेंगी।',aboutInfo:'X Group — बिल्ड {build}। कनेक्शन: {conn}।',
 inviteFriendsTo:'{name} में दोस्तों को बुलाएँ',lastOpenedChat:'आख़िरी खुली चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',
 currentChat:'अभी की चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',alertWordsSavedOne:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुआ।',
 alertWordsSavedMany:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुए।',noAlertWords:'कोई अलर्ट शब्द सेव नहीं है।',quietTimesToast:'शांत समय के लिए से और तक का समय अलग होना चाहिए।',
@@ -4305,7 +4437,7 @@ splitExpense:'ख़र्च बाँटें',expenseTitle:'शीर्ष�
 removeItem:'आइटम {n} हटाएँ',messageNotLoaded:'वह मैसेज अब इस डिवाइस पर लोड नहीं है।',
 scheduleTitle:'मैसेज बाद में भेजें',scheduleNote:'ऐप अगली बार खुलने पर भेजा जाएगा।',tonight:'आज रात',tomorrowMorning:'कल सुबह',schedule:'बाद में भेजें',
 remindNote:'ऐप अगली बार खुलने पर याद दिलाएगा।',cancelReminder:'रिमाइंडर रद्द करें',todayAt:'आज {time}',tomorrowAt:'कल {time}',
-deleteMessageTitle:'मैसेज मिटाएँ?',deleteForEveryone:'सबके लिए मिटाएँ',deleteForMe:'मेरे लिए मिटाएँ',nothingHere:'अभी यहाँ कुछ नहीं है।',e2eeStopped:'एन्क्रिप्शन काम करना बंद कर गया — ऐप फिर से लोड करें। मैसेज एन्क्रिप्ट ही रहेंगे; कुछ भी खुला नहीं भेजा गया।',e2eeStartingRoom:'एन्क्रिप्शन शुरू हो रहा है… तैयार होते ही आपके मैसेज एन्क्रिप्ट होंगे।',e2eeStartingAuto:'एन्क्रिप्शन शुरू हो रहा है… यह पूरे ग्रुप के लिए अपने आप चालू हो जाएगा।',e2eeReadyAuto:'इस डिवाइस पर एन्क्रिप्शन तैयार है। यह पूरे ग्रुप के लिए अपने आप चालू हो जाएगा।',event:'इवेंट',file:'फ़ाइल',poll:'पोल',message:'मैसेज',view:'देखें',finishEditing:'पहले बदलाव पूरा करें।',joinGroupText:'X Group पर {name} ग्रुप से जुड़ें',locationUnavailableToast:'इस डिवाइस पर लोकेशन उपलब्ध नहीं है।',locationAllowedToast:'लोकेशन की इजाज़त मिल गई — अटैच मेन्यू से साझा कर सकते हैं।',locationDeniedToast:'लोकेशन की इजाज़त नहीं मिली — बिना इसके भी चैट कर सकते हैं।',messageTooLong:'मैसेज बहुत लंबा है — {n} अक्षरों तक छोटा करें।',notifUnsupportedFull:'इस ब्राउज़र में नोटिफ़िकेशन नहीं चलते।',notifBlockedFull:'इस साइट के नोटिफ़िकेशन बंद हैं — ब्राउज़र की साइट सेटिंग से चालू करें।',notifNotYetFull:'नोटिफ़िकेशन अभी चालू नहीं हैं — यहाँ से चालू करें।',pickFutureTime:'आगे का समय चुनें।',reminder:'रिमाइंडर',reminderBody:'रिमाइंडर: {body}',reminderCancelled:'रिमाइंडर रद्द हो गया।',reminderSet:'{when} के लिए रिमाइंडर लग गया।',scheduledCancelled:'बाद वाला मैसेज रद्द हो गया।',scheduledFor:'{when} के लिए तय हो गया — ऐप अगली बार खुलने पर भेजा जाएगा।',stickerLabel:'स्टिकर: {name}',tapHiddenFirst:'पहले छिपे मैसेज को दबाकर देखें।',thisGroup:'यह ग्रुप',thisPerson:'यह व्यक्ति',tooManyReminders:'बहुत ज़्यादा रिमाइंडर हैं — पहले एक रद्द करें।',tooManyScheduled:'बहुत ज़्यादा बाद वाले मैसेज हैं — पहले एक रद्द करें।',typeFirstSchedule:'पहले मैसेज लिखें, फिर बाद के लिए तय करें।',aboutFree:'वेब पर मुफ़्त ग्रुप चैट और डायरेक्ट मैसेज: कोई अकाउंट नहीं, कोई विज्ञापन नहीं।',aboutCap:'ग्रुप में करीब 5,000 ज्ञात सदस्य हो सकते हैं।',
+deleteMessageTitle:'मैसेज मिटाएँ?',deleteForEveryone:'सबके लिए मिटाएँ',deleteForMe:'मेरे लिए मिटाएँ',nothingHere:'अभी यहाँ कुछ नहीं है।',e2eeStopped:'एन्क्रिप्शन काम करना बंद कर गया — ऐप फिर से लोड करें। मैसेज एन्क्रिप्ट ही रहेंगे; कुछ भी खुला नहीं भेजा गया।',e2eeStartingRoom:'एन्क्रिप्शन शुरू हो रहा है… तैयार होते ही आपके मैसेज एन्क्रिप्ट होंगे।',e2eeStartingAuto:'एन्क्रिप्शन शुरू हो रहा है… यह पूरे ग्रुप के लिए अपने आप चालू हो जाएगा।',e2eeReadyAuto:'इस डिवाइस पर एन्क्रिप्शन तैयार है। यह पूरे ग्रुप के लिए अपने आप चालू हो जाएगा।',event:'इवेंट',file:'फ़ाइल',poll:'पोल',message:'मैसेज',view:'देखें',finishEditing:'पहले बदलाव पूरा करें।',joinGroupText:'X Group पर {name} ग्रुप से जुड़ें',locationUnavailableToast:'इस डिवाइस पर लोकेशन उपलब्ध नहीं है।',locationAllowedToast:'लोकेशन की इजाज़त मिल गई — अटैच मेन्यू से साझा कर सकते हैं।',locationDeniedToast:'लोकेशन की इजाज़त नहीं मिली — बिना इसके भी चैट कर सकते हैं।',messageTooLong:'मैसेज बहुत लंबा है — {n} अक्षरों तक छोटा करें।',notifUnsupportedFull:'इस ब्राउज़र में नोटिफ़िकेशन नहीं चलते।',notifBlockedFull:'इस साइट के नोटिफ़िकेशन बंद हैं — ब्राउज़र की साइट सेटिंग से चालू करें।',notifNotYetFull:'नोटिफ़िकेशन अभी चालू नहीं हैं — यहाँ से चालू करें।',pickFutureTime:'आगे का समय चुनें।',reminder:'रिमाइंडर',reminderBody:'रिमाइंडर: {body}',reminderCancelled:'रिमाइंडर रद्द हो गया।',reminderSet:'{when} के लिए रिमाइंडर लग गया।',scheduledCancelled:'बाद वाला मैसेज रद्द हो गया।',scheduledFor:'{when} के लिए तय हो गया — ऐप अगली बार खुलने पर भेजा जाएगा।',stickerLabel:'स्टिकर: {name}',tapHiddenFirst:'पहले छिपे मैसेज को दबाकर देखें।',thisGroup:'यह ग्रुप',thisPerson:'यह व्यक्ति',tooManyReminders:'बहुत ज़्यादा रिमाइंडर हैं — पहले एक रद्द करें।',tooManyScheduled:'बहुत ज़्यादा बाद वाले मैसेज हैं — पहले एक रद्द करें।',typeFirstSchedule:'पहले मैसेज लिखें, फिर बाद के लिए तय करें।',aboutFree:'ग्रुप चैट और डायरेक्ट मैसेज के लिए X Group ऐप डाउनलोड करें: कोई अकाउंट नहीं, कोई विज्ञापन नहीं।',aboutCap:'ग्रुप में करीब 5,000 ज्ञात सदस्य हो सकते हैं।',
 thread:'थ्रेड',threadRepliesOne:'{n} जवाब',threadRepliesMany:'{n} जवाब',inThread:'थ्रेड में',
 threadTitle:'थ्रेड',threadPlaceholder:'थ्रेड में जवाब लिखें',threadSend:'थ्रेड जवाब भेजें',threadBack:'चैट पर वापस',
 threadEmpty:'अभी कोई जवाब नहीं है — नीचे थ्रेड शुरू करें।',threadOriginalDeleted:'असली मैसेज मिटा दिया गया',
@@ -4324,9 +4456,9 @@ couldNotSignIn:'साइन इन नहीं हो सका — फिर 
 accountCreated:'अकाउंट बन गया — {name} के रूप में साइन इन है।',usernameTaken:'यह यूज़रनेम पहले से लिया हुआ है।',
 badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ या - का होता है।',badPassword:'पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।',
 couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका सर्वर अकाउंट किसी भी डिवाइस पर चलता है।',serverNotSignedInLine:'साइन इन नहीं है। सर्वर अकाउंट वैकल्पिक है: यह इस डिवाइस को यूज़रनेम से जोड़ता है ताकि आप दूसरे डिवाइस पर साइन इन कर सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',msgMenuHint:'जवाब, रिएक्शन और बाकी विकल्पों के लिए मैसेज पर तीर दबाएँ।',
-welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'ब्राउज़र में ग्रुप चैट और डायरेक्ट मैसेज। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं, इंस्टॉल नहीं।',
+welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'सबसे अच्छे अनुभव के लिए X Group ऐप डाउनलोड करें — नोटिफ़िकेशन, होम स्क्रीन से एक टैप में खोलें, और आपकी चैट हमेशा आपके साथ। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
-createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'कोई अकाउंट नहीं। कोई फ़ोन नंबर नहीं। बस शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। इसके बजाय अपना ग्रुप बनाएँ।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
+createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'नोटिफ़िकेशन और एक टैप में खोलने के लिए ऐप डाउनलोड करें — या ब्राउज़र में चैट शुरू करें। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। इसके बजाय अपना ग्रुप बनाएँ।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
 lockedMessage:'लॉक मैसेज — यह उस समय भेजा गया था जब इस डिवाइस के पास चाबी नहीं थी। भेजने वाला ऑनलाइन आए तो खुल सकता है।',
 tryAgain:'फिर कोशिश करें',joinAnyway:'फिर भी जुड़ें',inviteNotFoundAnywayNote:'इस ग्रुप की जानकारी लोड नहीं हुई — ग्रुप शांत हो सकता है या कनेक्शन धीमा है। लिंक सही है, आप फिर भी जुड़ सकते हैं।',clearSearch:'खोज साफ़ करें',pinnedSection:'पिन किए',membersCount:'{n} सदस्य',
 scanToJoin:'{name} से जुड़ने के लिए स्कैन करें',scanToChat:'मुझसे चैट करने के लिए स्कैन करें',sending:'भेजा जा रहा है…',
@@ -4346,7 +4478,7 @@ identityNeverShare:'यह फ़ाइल कभी शेयर न करे�
 identityMoveNote:'नए डिवाइस पर जाने के लिए: यहाँ फ़ाइल एक्सपोर्ट करें, नए डिवाइस पर ऐप खोलें, और वहाँ फ़ाइल इंपोर्ट करें। नया डिवाइस फिर आप बन जाएगा — वही नाम और कोड। आपकी चैट इसी डिवाइस पर रहेंगी: हर चैट का बैकअप अलग से लें। पुराना डिवाइस भी आपके नाम से चलता रहेगा जब तक आप उसे इस्तेमाल करना बंद न करें, इसलिए यह सिर्फ़ अपने डिवाइस के लिए करें।',
 pasteIdentity:'या एक्सपोर्ट की पहचान यहाँ चिपकाएँ…',
 identityConfirm:'मैं समझता/समझती हूँ कि इससे इस डिवाइस की पहचान बदल जाएगी — मेरी चैट रहेंगी, लेकिन मैसेज अब इंपोर्ट की पहचान से भेजे जाएँगे।',
-msgsDisappear30:'मैसेज भेजने के 30 दिन बाद गायब हो जाते हैं।',
+msgsDisappear30:'असीमित मैसेज — जितना चाहें चैट करें। मैसेज 30 दिन बाद अपने आप मिट जाते हैं।',
 themeNote:'वॉलपेपर और बबल का रंग, आपके अंदाज़ में। ग्रुप वॉलपेपर साझा है — ग्रुप में सबको दिखता है। आपका अपना वॉलपेपर और बबल रंग सिर्फ़ इस डिवाइस पर है।',
 groupWallpaper:'ग्रुप वॉलपेपर — सबको दिखता है',groupWallpaperNote:'कोई भी सदस्य ग्रुप वॉलपेपर बदल सकता है, ग्रुप नाम और लोगो की तरह।',
 groupWallpaperName:'ग्रुप वॉलपेपर',done:'हो गया',
@@ -4373,7 +4505,7 @@ findById:'ID से खोजें',find:'खोजें',enterIdCode:'उन�
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका नाम, ID कोड और देश आपका कोड जानने वाला कोई भी खोज सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। नाम, ID कोड और देश प्रकाशित करने के लिए चालू करें।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
-historyHonest:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं।',historySettings:'मैसेज 30 दिन बाद अपने आप मिट जाते हैं; हर चैट के आख़िरी 100 इस डिवाइस पर रहते हैं। 30 दिन के अंदर के पुराने मैसेज चैट खोलने पर फिर लोड हो सकते हैं, लेकिन यह पक्का नहीं है।',ticksLegend:'खाली बिंदु = भेजा जा रहा है · बिंदु वाला घेरा = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
+historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। मैसेज 30 दिन बाद अपने आप मिट जाते हैं।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। मैसेज 30 दिन बाद अपने आप मिट जाते हैं। 30 दिन के अंदर के पुराने मैसेज चैट खोलने पर फिर लोड हो सकते हैं, लेकिन यह पक्का नहीं है।',ticksLegend:'खाली बिंदु = भेजा जा रहा है · बिंदु वाला घेरा = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? आपका नाम, ID कोड और देश सूची में रहेगा। आप इसे सेटिंग में कभी भी बदल सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
@@ -4520,8 +4652,8 @@ function applyStaticI18n(){
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
-    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',permLocBtn:'allowLocation',permLocState:'locationUsed',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
-    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:'historyHonest',directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:'historySettings',settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
+    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',permLocBtn:'allowLocation',permLocState:'locationUsed',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyDownload:'downloadApp',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
+    checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:historyWordingKey(),homeEmptyHistory:historyWordingKey(),directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:historySettingsKey(),settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
   try{
@@ -4609,7 +4741,7 @@ function applyStaticI18n(){
     'Tomorrow morning':'tomorrowMorning','Schedule':'schedule','Remind me':'remindMe','Reminds you when the app is next open.':'remindNote',
     'Cancel reminder':'cancelReminder','Delete message?':'deleteMessageTitle','Delete for everyone':'deleteForEveryone','Delete for me':'deleteForMe',
     'Nothing here yet.':'nothingHere','Pinned messages':'pinnedMessages','Editing':'editing','From':'from','To':'to',
-    'Free group chats and direct messages on the web: no account needed, no ads.':'aboutFree','Groups hold about 5,000 known members.':'aboutCap',
+    'Download the X Group app for group chats and direct messages: no account needed, no ads.':'aboutFree','Groups hold about 5,000 known members.':'aboutCap',
     'Cancel':'cancel','Done':'done','Close':'close','Block':'block','Chat theme':'chatTheme',
     'Wallpaper and bubble colour, your way. The group wallpaper is shared — everyone in the room sees it. Your own wallpaper and bubble colour are personal, only on this device.':'themeNote',
     'Group wallpaper — everyone sees this':'groupWallpaper','Any member can change the group wallpaper, like the group name and logo.':'groupWallpaperNote',
@@ -4689,6 +4821,7 @@ function rerenderForLanguage(){
   try{ if(typeof renderSchedBar==='function') renderSchedBar(); }catch(e){}
   try{ if(typeof renderThreadPanel==='function' && threadRootId) renderThreadPanel(); }catch(e){}
   try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
+  try{ if(typeof renderPermSheet==='function') renderPermSheet(); }catch(e){}
   try{ if(typeof renderMyProfileModal==='function' && $('myNameModalBg') && $('myNameModalBg').classList.contains('open')) renderMyProfileModal(); }catch(e){}
   try{ if(typeof renderInviteLanding==='function') renderInviteLanding(); }catch(e){}
   try{
@@ -6100,7 +6233,7 @@ function storeMessageInRoom(roomId, m){
         if(arr[i]._undecryptable && !m._undecryptable){
           if(!safetyIngressAllowed(roomId,m,arr)){ arr.splice(i,1); try{ localStorage.setItem(key, JSON.stringify(arr)); }catch(e){} return false; }
           arr[i]=strippedForStorage(m);
-          try{ localStorage.setItem(key, JSON.stringify(arr)); }catch(e){ storageFullBanner(); }
+          persistHistoryArray(key, arr, roomId);
           try{ mediaStorePut(roomId, m); }catch(e){}   /* round 3b: bytes persist on-device too */
           if(typeof currentView!=='undefined' && currentView==='home'){ try{ renderHomeList(); }catch(err){} }
           return true;
@@ -6114,11 +6247,11 @@ function storeMessageInRoom(roomId, m){
     while(j>0 && ((arr[j-1].ts||0)>ts)) j--;
     try{ applyPendingLiveUpdate(roomId, m); }catch(e){}
     arr.splice(j, 0, strippedForStorage(m));
-    if(arr.length>MAX_HISTORY){
-      var _droppedBg=arr.splice(0, arr.length-MAX_HISTORY);
+    if(arr.length>historyCap()){
+      var _droppedBg=arr.splice(0, arr.length-historyCap());
       _droppedBg.forEach(function(d){ if(d && d.id) try{ mediaStoreDelete(roomId, d.id); }catch(e){} });
     }
-    try{ localStorage.setItem(key, JSON.stringify(arr)); }catch(e){ storageFullBanner(); }
+    persistHistoryArray(key, arr, roomId);
     try{ mediaStorePut(roomId, m); }catch(e){}   /* round 3b: bytes persist on-device too */
     if(m._undecryptable && m.skm) noteBackgroundPlaceholder(roomId);
     if(m.fromId && m.fromId!==myId) noteMemberSeen(roomId, m.fromId);
@@ -7232,6 +7365,8 @@ function deleteRoomStorage(id){
     saveHomeOrg();
   }catch(e){}
   try{ pruneChatFromFolders(id); }catch(e){}
+  try{ if(typeof historyStoreDeleteRoom==='function') historyStoreDeleteRoom(id); }catch(e){}
+  try{ if(typeof mediaStoreDeleteRoom==='function') mediaStoreDeleteRoom(id); }catch(e){}
 }
 /* ---------- B-13: joining a well-formed but nonexistent group ----------
    A well-formed id (gc- + 10 chars) that no meta ever arrives for is
@@ -8176,6 +8311,12 @@ var currentView='home';
 function setView(v){
   currentView=v;
   try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
+  /* Permissions sheet is Home-only: leaving for a chat hides it
+     (undecided, not skipped), returning Home re-offers it. */
+  try{
+    if(v==='chat'){ var _ps=$('permSheet'); if(_ps) _ps.classList.remove('open'); }
+    else if(v==='home' && typeof schedulePermSheet==='function'){ _permSheetTries=0; schedulePermSheet(800); }
+  }catch(e){}
   var app=$('app'); if(app) app.setAttribute('data-view', v);
   try{ renderPhantomBanner(); }catch(e){}
   try{ updateOfflineBanner(); }catch(e){}
@@ -8611,6 +8752,7 @@ function navOnEscape(e){
   if(il && il.classList.contains('open')){ closeInviteLanding(true); return; }
   if(fsOpen){ fsCloseViaBack(); return; }
   /* Transient popups close first, without touching history. */
+  if($('permSheet') && $('permSheet').classList.contains('open')){ closePermSheet('skip-all'); return; }
   if($('msgMenu') && $('msgMenu').classList.contains('open')){ closeMsgMenu(); return; }
   if($('attachMenu') && $('attachMenu').classList.contains('open')){ closeAttachMenu(); return; }
   if($('fxPanel') && $('fxPanel').classList.contains('open')){ closeFxPanel(); return; }
@@ -11161,7 +11303,96 @@ function saveStarred(){
    View Once (see below) is the same: best-effort on honest
    clients, not a guarantee. */
 var DISAPPEAR_MS=[0, 24*60*60*1000, 7*24*60*60*1000, 90*24*60*60*1000];
-var MSG_TTL=30*24*60*60*1000;   /* 30-day retention: every message expires 30 days after it was sent (see stampExpiry / isExpired) */
+var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off this device expire 30 days after sending; the installed app keeps its on-device copy (see permanentStorageMode) */
+/* ---- Installed-app permanent storage (Track E) ----
+   Two retention modes, judged by ONE function everywhere expiry,
+   pruning, caps or wording are decided:
+   - PERMANENT: the installed/standalone PWA (display-mode
+     standalone/fullscreen/minimal-ui, iOS navigator.standalone, or
+     just installed via appinstalled), OR persistent storage granted
+     (navigator.storage.persisted() === true). On-device messages
+     and media are then saved indefinitely, WhatsApp-style, until
+     the user deletes them: no 30-day local expiry, no age/size
+     pruning, no history cap. Disappearing timers, self-destruct,
+     View Once, delete-for-everyone tombstones and the wipe cutoff
+     are still honoured exactly as before.
+   - BROWSER: everything else. The 30-day refresh stays: local
+     copies expire 30 days after sending, caps and media bound as
+     before.
+   Server and relay copies expire after 30 days in BOTH modes (the
+   NIP-40 tag is capped at sentAt + MSG_TTL, the server keeps 30
+   days), so a new device or a full wipe cannot restore older
+   chats — said plainly in Settings. Persistent-storage state is
+   async, so a granted result is cached in localStorage as a hint:
+   the first synchronous history load after a grant must not prune
+   old messages before persisted() resolves. The hint is only ever
+   written from a real persisted()/persist() result and is cleared
+   when a later check says false (and the app is not standalone),
+   after which the browser rule applies again via purgeExpired. */
+var LS_PERMANENT_HINT='gc_permanent_storage_v1';
+var _persistentGranted=null;   /* null=not checked yet, true/false from persisted()/persist() */
+function isStandaloneApp(){
+  try{
+    if(typeof pwaInstalled!=='undefined' && pwaInstalled) return true;
+    if(typeof navigator!=='undefined' && navigator && navigator.standalone===true) return true;
+    if(typeof window!=='undefined' && window && window.matchMedia){
+      if(window.matchMedia('(display-mode: standalone)').matches) return true;
+      if(window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if(window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+    }
+  }catch(e){}
+  return false;
+}
+function permanentStorageMode(){
+  if(isStandaloneApp()) return true;
+  if(_persistentGranted===true) return true;
+  if(_persistentGranted===false) return false;
+  try{ return localStorage.getItem(LS_PERMANENT_HINT)==='1'; }catch(e){ return false; }
+}
+function setPersistentGranted(v){
+  var was=permanentStorageMode();
+  _persistentGranted=!!v;
+  try{
+    if(_persistentGranted) localStorage.setItem(LS_PERMANENT_HINT,'1');
+    else localStorage.removeItem(LS_PERMANENT_HINT);
+  }catch(e){}
+  var now=permanentStorageMode();
+  if(now!==was){
+    /* Mode flipped under a running app (grant just landed, or a
+       stale hint was disproved): repaint the mode wording, and if
+       we fell back to browser mode enforce its 30-day rule now. */
+    try{ paintStorageModeWording(); }catch(e){}
+    try{ if(typeof renderSettings==='function' && $('settingsView') && $('settingsView').classList.contains('open')) renderSettings(); }catch(e){}
+    if(!now){ try{ purgeExpired(); }catch(e){} }
+  }
+  return now;
+}
+function refreshPermanentStorageMode(){
+  try{
+    if(typeof navigator==='undefined' || !navigator.storage || typeof navigator.storage.persisted!=='function')
+      return Promise.resolve(permanentStorageMode());
+    return Promise.resolve(navigator.storage.persisted()).then(function(v){
+      return setPersistentGranted(!!v);
+    }).catch(function(){ return permanentStorageMode(); });
+  }catch(e){ return Promise.resolve(permanentStorageMode()); }
+}
+/* History/media bounds by mode: permanent = no app-imposed cap
+   (the device quota is the only bound, and the storage manager is
+   how the user reclaims space); browser = the shipped bounds. */
+function historyCap(){ return permanentStorageMode() ? Infinity : MAX_HISTORY; }
+function mediaCapBytes(){ return permanentStorageMode() ? Infinity : MEDIA_MAX_BYTES; }
+/* Mode wording: one place decides which string a surface shows. */
+function historyWordingKey(){ return permanentStorageMode() ? 'historyInstalled' : 'historyHonest'; }
+function historySettingsKey(){ return permanentStorageMode() ? 'historySettingsInstalled' : 'historySettings'; }
+function paintStorageModeWording(){
+  try{
+    var hw=$('homeWelcomeHistory'); if(hw) hw.textContent=L(historyWordingKey());
+    var he=$('homeEmptyHistory'); if(he) he.textContent=L(historyWordingKey());
+    var hist=$('settingsHistoryNote'); if(hist) hist.textContent=L(historySettingsKey());
+    var mode=$('settingsStorageMode'); if(mode) mode.textContent=L(permanentStorageMode()?'storageModeInstalled':'storageModeBrowser');
+    var btn=$('settingsClearMediaCacheBtn'); if(btn) btn.textContent=L('clearMediaCache');
+  }catch(e){}
+}
 var disappearMs=0;   /* current room timer (0 = off) */
 function disappearLabel(ms){
   if(ms===DISAPPEAR_MS[1]) return L('hours24');
@@ -11229,9 +11460,9 @@ function savePendingEdits(){
 function savePendingDeletes(){
   try{ localStorage.setItem(LS_PENDING_DELETES, JSON.stringify(pendingDeletes)); }catch(e){}
 }
-var MAX_HISTORY  = 200;   /* in-memory message store cap — older messages are dropped, never kept forever */
+var MAX_HISTORY  = 2000;  /* browser-mode in-memory cap per chat, oldest dropped first; permanent mode has no cap (see historyCap) */
 var DOM_WINDOW   = 50;    /* max message bubbles kept in the DOM at once (the latest ones) */
-var LS_HISTORY_MAX = 100; /* messages persisted to localStorage */
+var LS_HISTORY_MAX = 2000; /* browser-mode persisted cap per chat; permanent mode persists all (historyCap) */
 var LS_MEDIA_MAX = 20000; /* a data URL longer than this is never written to localStorage */
 var PEER_CAP     = 500;   /* max presence peers kept in memory */
 /* Stream 4 (launch release): presence sampling — in a big room the
@@ -11287,7 +11518,7 @@ var MAX_TEXT_LEN = 4000;  /* cap on a single text message */
 var MAX_OUTBOX   = 50;    /* queued offline messages cap */
 var MAX_CHUNK_DOWNLOADS = 3; /* concurrent chunk downloads (WebRTC downloads are separate, also capped by the same counter) */
 var MAX_CHUNK_SENDERS = 3;   /* concurrent chunked file sends */
-var SEEN_IDS_MAX = 1000;  /* message ids remembered for de-dupe */
+var SEEN_IDS_MAX = 5000;  /* message ids remembered for de-dupe (covers a full 2,000-message history + backfill replays) */
 var INLINE_IMAGE_MAX = 800 * 1024;   /* 800 KB after compression */
 var INLINE_FILE_MAX  = 200 * 1024;   /* 200 KB for other files  */
 var P2P_CHUNK    = 16 * 1024;        /* 16 KB WebRTC chunks     */
@@ -11457,9 +11688,207 @@ function sanitizeMessage(m){
  if(m.type==='hosted-video-pending'){ o.uploadState=(['uploading','paused','resuming','needs-file','failed','toobig'].indexOf(m.uploadState)>=0)?m.uploadState:'uploading'; o.uploadPct=Math.round(boundedNum(m.uploadPct,0,100,0)); }
  return o;
 }
-function storageFullBanner(){ var b=$('floodBanner'); if(b){b.textContent='Storage is full on this device — older messages may not be saved. Free up space or export a chat backup.';b.style.display='block';} }
-function persistStorageOnce(){ try{ if(!window.__gcPersistAsked&&navigator.storage&&navigator.storage.persist){window.__gcPersistAsked=true;navigator.storage.persist();} }catch(e){} }
+function storageFullBanner(){ var b=$('floodBanner'); if(b){b.textContent='Storage is nearly full on this device — oldest saved media was cleared to make room. You can keep sending.';b.style.display='block';} }
+function persistStorageOnce(){ try{ var _c=JSON.parse(localStorage.getItem('gc_perm_sheet_v1')||'null'); if(!_c||_c.storage!=='granted')return; if(!window.__gcPersistAsked&&navigator.storage&&navigator.storage.persist){window.__gcPersistAsked=true; Promise.resolve(navigator.storage.persist()).then(function(v){ try{ setPersistentGranted(!!v); }catch(e){} }).catch(function(){});} }catch(e){} }
 function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playing','playFailed','_canplay','_stallChecker','_playStartedAt','_lastProgressAt','_room','_decryptedUrl','_ingress','_actorPub','_dsLoaded','_decrypting','_decryptPct','_decryptPromise','_mediaBroken'].indexOf(k)<0)c[k]=m[k]; } if(c.data&&String(c.data).length>LS_MEDIA_MAX){c.data='';c.mediaDropped=true;} if(c.thumb&&String(c.thumb).length>LS_MEDIA_MAX)c.thumb=''; return c; }
+
+/* ---------------- unlimited messaging: on-device history store ----------------
+   Sending is unlimited — there is no message quota. What is bounded
+   is only this device's copy of each chat: the latest MAX_HISTORY
+   (2,000) messages, still under the 30-day auto-delete rule. That
+   copy used to live in localStorage alone capped at 100, which read
+   as a messaging limit and could lose the whole save when the ~5 MB
+   quota filled. It now also mirrors into its OWN IndexedDB database
+   ('gc_history_v1', one record per room, same stripped shape as
+   localStorage — media bytes stay in the media store), so a full
+   localStorage never loses history and a reload restores up to
+   2,000 messages per chat. localStorage stays the synchronous
+   primary every existing reader (home list, search, storage
+   manager) already uses; the mirror merges in on room load.
+   Writes coalesce: a burst (backfill page, flood) schedules one
+   mirror write per room with the latest array, never one per
+   message. When IndexedDB is absent every call is a no-op and
+   behaviour is localStorage-only, exactly as before.
+   Storage guard (persistHistoryArray): if the localStorage write
+   hits the quota, oldest saved media is pruned FIRST — inline
+   data/thumb stripped oldest-first from the persisted copy and the
+   oldest media-store entries dropped — and only then, if it still
+   does not fit, the oldest messages leave the localStorage copy
+   (the IndexedDB mirror keeps the full 2,000). It never throws, so
+   saving can never block sending. */
+var HISTORY_DB='gc_history_v1', HISTORY_STORE='history';
+var _historyDbPromise=null, _historyQueue=Promise.resolve();
+var _historyPending={}, _historyFlushScheduled=false;
+var _historyMergeHold={}, _historyHeldWrites={}, _historyGen={};   /* merge-in-flight guard: saves during a merge must not overwrite the mirror before it is read */
+function historyOpenDb(){
+  if(_historyDbPromise) return _historyDbPromise;
+  _historyDbPromise=new Promise(function(resolve){
+    if(typeof indexedDB==='undefined'){ resolve(null); return; }
+    var req;
+    try{ req=indexedDB.open(HISTORY_DB, 1); }catch(e){ resolve(null); return; }
+    req.onupgradeneeded=function(){ try{ req.result.createObjectStore(HISTORY_STORE); }catch(e){} };
+    req.onsuccess=function(){ resolve(req.result); };
+    req.onerror=function(){ resolve(null); };
+    req.onblocked=function(){ resolve(null); };
+  });
+  return _historyDbPromise;
+}
+function historyRaw(op, key, val){
+  return historyOpenDb().then(function(db){
+    if(!db) return null;
+    return new Promise(function(res){
+      try{
+        var store=db.transaction(HISTORY_STORE, op==='get'?'readonly':'readwrite').objectStore(HISTORY_STORE);
+        var r=(op==='get')?store.get(key):(op==='put'?store.put(val, key):store.delete(key));
+        r.onsuccess=function(){ res(op==='get'?(r.result==null?null:r.result):true); };
+        r.onerror=function(){ res(null); };
+      }catch(e){ res(null); }
+    });
+  }).catch(function(){ return null; });
+}
+function historyEnqueue(fn){
+  var run=_historyQueue.then(fn, fn);
+  _historyQueue=run.then(function(){}, function(){});
+  return run;
+}
+/* Queue a mirror write for one room (latest array wins). The array
+   is snapshotted by reference to its already-stripped entries; the
+   caller never mutates those entries afterwards. */
+function historyStorePut(roomId, clean){
+  try{
+    if(!roomId || !validRoomId(roomId) || !Array.isArray(clean)) return Promise.resolve(false);
+    if(_historyMergeHold[roomId]){ _historyHeldWrites[roomId]=clean.slice(-historyCap()); return _historyQueue; }
+    _historyPending[roomId]=clean.slice(-historyCap());
+    if(!_historyFlushScheduled){
+      _historyFlushScheduled=true;
+      Promise.resolve().then(function(){ historyStoreFlush(); });
+    }
+    return _historyQueue;
+  }catch(e){ return Promise.resolve(false); }
+}
+function historyStoreFlush(){
+  _historyFlushScheduled=false;
+  var pending=_historyPending; _historyPending={};
+  var rooms=Object.keys(pending);
+  if(!rooms.length) return _historyQueue;
+  return historyEnqueue(function(){
+    var chain=Promise.resolve();
+    rooms.forEach(function(roomId){
+      chain=chain.then(function(){
+        var arr=pending[roomId];
+        /* A newer write for this room may already be pending; it
+           flushes after this one, so order is preserved. */
+        return historyRaw('put', roomId, JSON.stringify(arr));
+      });
+    });
+    return chain.then(function(){ return true; });
+  });
+}
+function historyStoreGet(roomId){
+  if(!roomId || !validRoomId(roomId)) return Promise.resolve(null);
+  /* Flush first so a read right after a save sees that save. */
+  return historyStoreFlush().then(function(){ return historyRaw('get', roomId); }).then(function(raw){
+    if(!raw) return null;
+    try{ var arr=JSON.parse(raw); return Array.isArray(arr)?arr:null; }catch(e){ return null; }
+  }).catch(function(){ return null; });
+}
+function historyStoreDeleteRoom(roomId){
+  if(!roomId) return Promise.resolve(false);
+  delete _historyPending[roomId]; delete _historyHeldWrites[roomId]; delete _historyMergeHold[roomId];
+  _historyGen[roomId]=(_historyGen[roomId]||0)+1;   /* an in-flight merge for this room must not resurrect it */
+  return historyEnqueue(function(){
+    return historyRaw('delete', roomId).then(function(){ return true; });
+  }).catch(function(){ return false; });
+}
+/* Merge the IndexedDB mirror into the open room after the
+   localStorage load: messages the localStorage copy lost (quota
+   pruning, partial clear) come back, up to MAX_HISTORY. The same
+   guards as the localStorage load apply — expired, pre-reset,
+   deleted-for-me and blocked-sender messages never resurrect — and
+   a room switch mid-read abandons the merge. Returns a promise of
+   how many messages were added. Never throws. */
+function historyMergeRoom(roomId){
+  try{
+    if(!roomId || !validRoomId(roomId)) return Promise.resolve(0);
+    _historyMergeHold[roomId]=true;
+    var gen=_historyGen[roomId]||0;
+    function releaseHold(writeHeld){
+      delete _historyMergeHold[roomId];
+      var held=_historyHeldWrites[roomId]; delete _historyHeldWrites[roomId];
+      if(writeHeld && held) historyStorePut(roomId, held);
+    }
+    return historyStoreGet(roomId).then(function(arr){
+      if((_historyGen[roomId]||0)!==gen){ releaseHold(false); return 0; }
+      if(!arr || !arr.length){ releaseHold(true); return 0; }
+      if(typeof boundRoomId==='undefined' || boundRoomId!==roomId){ releaseHold(true); return 0; }
+      var have={};
+      messages.forEach(function(m){ if(m && m.id) have[m.id]=true; });
+      var added=0;
+      arr.forEach(function(m){
+        if(!m || !m.id || have[m.id]) return;
+        if(deletedForMe[m.id] || isExpired(m) || isPreReset(m)) return;
+        if(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId)) return;
+        if(m.viewOnce && (viewOnceViewed[m.id] || isViewOnceExpired(m))) stripViewOnceMedia(m);
+        have[m.id]=true;
+        messages.push(m);
+        added++;
+      });
+      if(!added){ releaseHold(true); return 0; }
+      messages.sort(function(a,b){
+        var at=usableTs(a), bt=usableTs(b);
+        return (at===null?0:at)-(bt===null?0:bt);
+      });
+      if(messages.length>historyCap()) messages.splice(0, messages.length-historyCap());
+      messages.forEach(function(m){
+        if(m && m.id) noteSeen(m.id);
+        applyPendingEdits(m); applyPendingVotes(m); applyPendingPins(m);
+        applyPendingRsvps(m); applyPendingChecklists(m);
+      });
+      try{ mediaRefillRoom(roomId); }catch(e){}
+      releaseHold(false);   /* the merged save below supersedes any held write */
+      saveHistory();   /* re-sync the localStorage copy + mirror */
+      try{ renderAll(); }catch(e){}
+      try{ if(typeof currentView!=='undefined' && currentView==='home') renderHomeList(); }catch(e){}
+      return added;
+    }).catch(function(){ try{ releaseHold(true); }catch(e){} return 0; });
+  }catch(e){ return Promise.resolve(0); }
+}
+/* Write one room's persisted history array to localStorage with the
+   storage guard, and mirror the FULL array to IndexedDB. Quota
+   order: (1) strip inline media oldest-first from the persisted
+   copy + prune the oldest media-store entries, retrying as it
+   shrinks; (2) only then drop the oldest messages from the
+   localStorage copy in steps. The mirror always receives the
+   untouched full array. Never throws; returns how many messages
+   the localStorage copy kept (0 if even that failed). */
+function persistHistoryArray(key, clean, roomId){
+  try{ historyStorePut(roomId, clean); }catch(e){}
+  var work=clean;
+  try{ localStorage.setItem(key, JSON.stringify(work)); return work.length; }catch(e){}
+  /* (1) oldest media first: the bytes go before any message does. */
+  try{ if(typeof mediaStorePruneOldest==='function') mediaStorePruneOldest(); }catch(e){}
+  work=clean.map(function(m){ return m; });
+  for(var i=0;i<work.length;i++){
+    var m=work[i];
+    if(m && ((typeof m.data==='string' && m.data) || (typeof m.thumb==='string' && m.thumb))){
+      var c={}; for(var k in m) c[k]=m[k];
+      if(c.data){ c.data=''; c.mediaDropped=true; }
+      c.thumb='';
+      work[i]=c;
+      try{ localStorage.setItem(key, JSON.stringify(work)); return work.length; }catch(e){}
+    }
+  }
+  /* (2) still full: newest messages keep the localStorage copy;
+     the mirror above already holds the full history. */
+  var keep=work.length;
+  while(keep>0){
+    keep=(keep>100)?Math.floor(keep/2):(keep>10?10:0);
+    try{ localStorage.setItem(key, JSON.stringify(work.slice(work.length-keep))); return keep; }catch(e){}
+  }
+  try{ storageFullBanner(); }catch(e){}
+  return 0;
+}
+var _saveHistoryDefer=0, _saveHistoryDirty=false;
 
 /* ---------------- on-device media store (round 3b, audit #13) ----------------
    Inline media (photo / video / voice note / document data URLs)
@@ -11487,7 +11916,7 @@ function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playin
    decrypted message already holds on this device — nothing new
    leaves the device, ever. */
 var MEDIA_DB='gc_media_v1', MEDIA_STORE='media', MEDIA_INDEX_KEY='__index__';
-var MEDIA_MAX_BYTES=100*1024*1024;   /* ~100 MB bound, oldest pruned first */
+var MEDIA_MAX_BYTES=100*1024*1024;   /* browser-mode ~100 MB bound, oldest pruned first; permanent mode unbounded (mediaCapBytes) */
 var MEDIA_TYPES={image:1, video:1, audio:1, file:1};
 var _mediaDbPromise=null, _mediaQueue=Promise.resolve();
 var _mediaIndexCache=null;          /* null = not loaded yet */
@@ -11557,14 +11986,23 @@ function mediaPruneIndex(idx, now){
   var removed=[], keepArr=[];
   var room=(typeof boundRoomId!=='undefined' && boundRoomId) ? boundRoomId
     : (typeof currentGroupId!=='undefined' ? currentGroupId : '');
+  var permanent=permanentStorageMode();
   idx.forEach(function(e){
-    if(e.exp && e.exp<=now && e.room===room && !(typeof kept!=='undefined' && kept[e.id])) removed.push(e);
+    /* Expiry: a timer expiry deletes media in both modes. In
+       permanent mode a legacy exp of ts + 30 days (stamped when
+       this device was in browser mode) is NOT a timer and must
+       not delete the saved media; an entry with no ts cannot be
+       proved a timer either, so it is kept. Browser mode keeps
+       the shipped rule: any exp in the past goes. */
+    var timerExp=e.exp && (!permanent || (e.ts && Math.abs(e.exp-(e.ts+MSG_TTL))>60000));
+    if(timerExp && e.exp<=now && e.room===room && !(typeof kept!=='undefined' && kept[e.id])) removed.push(e);
     else keepArr.push(e);
   });
   var total=0; keepArr.forEach(function(e){ total+=e.bytes; });
-  if(total>MEDIA_MAX_BYTES){
+  var cap=mediaCapBytes();
+  if(total>cap){
     keepArr.sort(function(a,b){ return (a.ts-b.ts) || (b.bytes-a.bytes); });
-    while(keepArr.length && total>MEDIA_MAX_BYTES){
+    while(keepArr.length && total>cap){
       var old=keepArr.shift(); total-=old.bytes; removed.push(old);
     }
   }
@@ -11636,6 +12074,15 @@ function mediaStoreDeleteRoom(roomId){
     });
   }).catch(function(){ return false; });
 }
+function mediaStoreClearAll(){
+  _mediaPersisted={};
+  return mediaEnqueue(function(){
+    return mediaIndexLoad().then(function(idx){
+      _mediaIndexCache=[];
+      return mediaDeleteKeys(idx).then(function(){ return mediaIndexSave(); }).then(function(){ return idx.length; });
+    });
+  }).catch(function(){ return 0; });
+}
 function mediaStoreGet(roomId, id){
   if(!roomId || !id) return Promise.resolve(null);
   return mediaRaw('get', mediaKey(roomId, id)).then(function(raw){
@@ -11659,6 +12106,39 @@ function mediaStoreRefresh(){
         .then(function(){ return _mediaIndexCache; });
     });
   }).catch(function(){ return _mediaIndexCache||[]; });
+}
+/* Storage guard: drop the oldest half of the saved-media entries
+   (oldest first, kept-message media in the open room exempt — the
+   same exemption the expiry prune uses). Called when localStorage
+   hits its quota, before any message is dropped. */
+var _mediaPruneOldestAt=0;
+function mediaStorePruneOldest(){
+  if(permanentStorageMode()) return Promise.resolve(0);   /* saved media is kept until the user clears it */
+  /* At most once a minute: a persistently full localStorage would
+     otherwise prune another half on every save and wipe all saved
+     media in a burst. Oldest-first still progresses minute by
+     minute until the write fits. */
+  var nowMs=Date.now();
+  if(nowMs-_mediaPruneOldestAt<60000) return Promise.resolve(0);
+  _mediaPruneOldestAt=nowMs;
+  return mediaEnqueue(function(){
+    return mediaIndexLoad().then(function(idx){
+      if(!idx.length) return 0;
+      var room=(typeof boundRoomId!=='undefined' && boundRoomId) ? boundRoomId
+        : (typeof currentGroupId!=='undefined' ? currentGroupId : '');
+      var sorted=idx.slice().sort(function(a,b){ return (a.ts-b.ts) || (b.bytes-a.bytes); });
+      var target=Math.ceil(sorted.length/2), removed=[], removedKeys={};
+      for(var i=0;i<sorted.length && removed.length<target;i++){
+        var e=sorted[i];
+        if(e.room===room && typeof kept!=='undefined' && kept[e.id]) continue;
+        removed.push(e); removedKeys[e.k]=true;
+      }
+      if(!removed.length) return 0;
+      _mediaIndexCache=idx.filter(function(e){ return !removedKeys[e.k]; });
+      return mediaDeleteKeys(removed).then(function(){ return mediaIndexSave(); })
+        .then(function(){ return removed.length; });
+    });
+  }).catch(function(){ return 0; });
 }
 function mediaBytesByRoom(){
   var out={};
@@ -15292,6 +15772,8 @@ loadViewOnceViewed(); /* View Once messages I already opened — before history 
    re-run it for the new room (see loadRoomState): same body, same
    order, called once here at boot (no room bound yet). */
 function loadRoomHistory(){
+var _histRoom=(typeof boundRoomId!=='undefined' && boundRoomId && validRoomId(boundRoomId)) ? boundRoomId : '';
+if(_histRoom) _historyMergeHold[_histRoom]=true;   /* the filter-drop save below must not overwrite the mirror before the merge reads it */
 try{
   var saved = JSON.parse(localStorage.getItem(LS_MSGS) || '[]');
   if(Array.isArray(saved)){
@@ -15303,7 +15785,7 @@ try{
        the other browser had received none of them). The ✓✓ tick is
        the delivery signal, and it now means "accepted by at least
        one relay" (see nostrPublishEventToRelays), not "queued". */
-    var windowed=saved.slice(-LS_HISTORY_MAX);
+    var windowed=saved.slice(-historyCap());
     messages = windowed.filter(function(m){ return m && m.id && !deletedForMe[m.id] && !isExpired(m) && !isPreReset(m) && !(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId)); });
     /* Entries the filter just dropped (expired, older than the
        wipe cutoff, or from a blocked sender) leave localStorage
@@ -15352,20 +15834,32 @@ try{
     try{ mediaStoreRefresh(); mediaRefillRoom(_mediaRoom); }catch(e){}
   }
 }catch(e){ messages = []; }
+/* Unlimited messaging: merge the IndexedDB mirror (up to 2,000/chat)
+   over the localStorage copy — async, guarded, never blocks opening
+   the chat. */
+if(_histRoom){ try{ return historyMergeRoom(_histRoom); }catch(e){ delete _historyMergeHold[_histRoom]; } }
+return Promise.resolve(0);
 }
 loadRoomHistory();
 
 function saveHistory(){
-  /* Persist at most LS_HISTORY_MAX messages, text only: an inline
-     photo/video/audio data URL (up to ~100 KB each) would blow the
-     ~5 MB localStorage quota after a few dozen messages and then the
-     whole save throws and history is lost. Media is therefore never
-     written here — the message stays in the store with
-     mediaDropped:true, the bytes persist in the IndexedDB media
-     store (round 3b, refilled on load), and a re-delivered full
-     event still swaps the stub in addMessage as a backstop. */
+  /* Persist at most LS_HISTORY_MAX (2,000) messages per chat, text
+     only: an inline photo/video/audio data URL (up to ~100 KB each)
+     would blow the ~5 MB localStorage quota after a few dozen
+     messages. Big media is therefore never written here — the
+     message stays in the store with mediaDropped:true, the bytes
+     persist in the IndexedDB media store (round 3b, refilled on
+     load), and a re-delivered full event still swaps the stub in
+     addMessage as a backstop. The write itself goes through
+     persistHistoryArray: IndexedDB mirror + storage guard (oldest
+     media pruned first on quota), and it never throws — saving can
+     never block sending. During a backfill page the save is
+     deferred and flushed once per page (see serverBackfill), so
+     ingesting 2,000 envelopes is not 2,000 full-history writes. */
+  if(_saveHistoryDefer>0){ _saveHistoryDirty=true; return; }
+  _saveHistoryDirty=false;
   try{
-    var clean = messages.slice(-LS_HISTORY_MAX).map(function(m){
+    var clean = messages.slice(-historyCap()).map(function(m){
       /* A half-uploaded video belongs to this session only — it was
          never published, so it must never reach history: on reload
          it would be a stuck bubble with no upload behind it. */
@@ -15376,14 +15870,24 @@ function saveHistory(){
          never to a stale "couldn't load" state. */
 return strippedForStorage(m);
     }).filter(function(c){ return c; });
-    localStorage.setItem(LS_MSGS, JSON.stringify(clean));
+    var _mediaRoom=(typeof boundRoomId!=='undefined' && boundRoomId) ? boundRoomId : '';
+    persistHistoryArray(LS_MSGS, clean, _mediaRoom);
     /* Round 3b: the media bytes localStorage cannot hold persist in
        the IndexedDB media store instead (see mediaStorePut — deduped
        per session, View Once never stored), so a reload refills the
-       stub instead of depending on re-delivery. */
-    var _mediaRoom=(typeof boundRoomId!=='undefined' && boundRoomId) ? boundRoomId : '';
-    messages.forEach(function(m){ try{ mediaStorePut(_mediaRoom, m); }catch(e){} });
-  }catch(e){ storageFullBanner(); }
+       stub instead of depending on re-delivery. Only media-bearing
+       messages are offered, so a 2,000-message text history does
+       not walk the whole store through the media path per save. */
+    messages.forEach(function(m){
+      if(m && MEDIA_TYPES[m.type] && typeof m.data==='string' && m.data){
+        try{ mediaStorePut(_mediaRoom, m); }catch(e){}
+      }
+    });
+  }catch(e){ try{ storageFullBanner(); }catch(e2){} }
+}
+/* Flush a deferred saveHistory (backfill page boundary / end). */
+function flushDeferredSaveHistory(){
+  if(_saveHistoryDirty && _saveHistoryDefer===0) saveHistory();
 }
 
 /* ---------------- dark mode ("night vision") ---------------- */
@@ -15877,8 +16381,8 @@ function addMessage(m, opts){
   /* An effect animates once, on arrival — a fresh message only, so
      backfilled history never bursts into confetti on open. */
   if(m.effect && typeof m.ts==='number' && Date.now()-m.ts<120000 && m.ts<=Date.now()+300000) effectPending[m.id]=true;
-  if(messages.length>MAX_HISTORY){
-    var drop=messages.length-MAX_HISTORY;
+  if(messages.length>historyCap()){
+    var drop=messages.length-historyCap();
     var _droppedMsgs=messages.splice(0, drop);
     _droppedMsgs.forEach(function(d){ if(d && d.id) try{ mediaStoreDelete(currentGroupId, d.id); }catch(e){} });
     windowEnd=Math.max(0, windowEnd-drop);   /* indices shifted by the prune */
@@ -19370,8 +19874,9 @@ function handleNostrEvent(ev, via){
    29 Nov 2026). Each relay therefore gets its own subscription
    with its own onevent/oneose/onclose, tracked in nostrSubs, and
    the health check below re-establishes only the ones known to be
-   closed. A re-subscribe is also a fresh backfill (limit:100 per
-   channel), merged by message id in addMessage — so a relay that
+   closed. A re-subscribe is also a fresh backfill (limit:500 for
+   messages, 100 per other channel), merged by message id in
+   addMessage — so a relay that
    comes back fills the gaps instead of leaving them. */
 function nostrFilters(){
   /* The open room keeps its own 18 filters (below), untouched —
@@ -19381,7 +19886,7 @@ function nostrFilters(){
      so Home stays live. The removed group is never filtered for. */
   var filters=[];
   if(validRoomId(TOPIC_BASE) && !(typeof isSavedRoom==='function' && isSavedRoom(TOPIC_BASE))) filters=[
-    {kinds:[1], '#g':[TOPIC_BASE], '#c':['messages'], limit:100},
+    {kinds:[1], '#g':[TOPIC_BASE], '#c':['messages'], limit:500},   /* unlimited messaging: a joiner/reconnect backfills the latest 500 from relays (server pages to 2,000); relays may cap lower */
     {kinds:[1], '#g':[TOPIC_BASE], '#c':['meta'], limit:5},
     {kinds:[1], '#g':[TOPIC_BASE], '#c':['signal'], limit:20},
     /* E2EE key bundles: one per member, signed by that member's
@@ -19642,13 +20147,16 @@ function buildNostrMessageEvent(chan, obj){
     /* NIP-40: a message event carries its expiry, so a relay that
        honours expiration can drop it after 30 days (nos.lol
        advertises NIP-40; a relay that does not know the tag ignores
-       it — tags are opaque to relays). The tag is the message's own
-       expiresAt when stamped, else ts + 30 days — the same rule
-       isExpired judges by. Notices are not content and never expire,
-       so they carry no tag; the group meta must never expire either,
-       so only 'messages' gets the tag. */
+       it — tags are opaque to relays). Relay/server copies expire
+       after 30 days in BOTH retention modes, even though the
+       installed app keeps its on-device copy indefinitely: the tag
+       is the sooner of the message's timer expiry and ts + 30 days.
+       Notices are not content and never expire, so they carry no
+       tag; the group meta must never expire either, so only
+       'messages' gets the tag. */
     if(chan==='messages' && obj && obj.type!=='notice'){
-      var exp=(typeof obj.expiresAt==='number' && isFinite(obj.expiresAt)) ? obj.expiresAt : ((typeof obj.ts==='number' && isFinite(obj.ts)) ? obj.ts+MSG_TTL : null);
+      var exp=(typeof obj.expiresAt==='number' && isFinite(obj.expiresAt)) ? obj.expiresAt : null;
+      if(typeof obj.ts==='number' && isFinite(obj.ts)) exp=(exp===null)?obj.ts+MSG_TTL:Math.min(exp,obj.ts+MSG_TTL);
       if(exp!==null) tags.push(['expiration', String(Math.floor(exp/1000))]);
     }
     ev=NostrTools.finalizeEvent({kind:1, created_at:Math.floor(Date.now()/1000),
@@ -20518,12 +21026,14 @@ async function serverBackfill(room, force){
       try{ j=await resp.json(); }catch(e){ j=null; }
       if(!j || !Array.isArray(j.messages) || j.messages.length===0) break;
       var maxId=since;
+      _saveHistoryDefer++;
       for(var i=0;i<j.messages.length;i++){
         var ev=j.messages[i];
         if(!serverValidateEvent(ev)) continue;
         total++;
         try{ handleNostrEvent(ev, 'server'); }catch(err){}
       }
+      _saveHistoryDefer--; flushDeferredSaveHistory();   /* one history write per backfill page, not per envelope */
       var descending=j.messages.length>1 && j.messages[0].created_at>j.messages[j.messages.length-1].created_at;
       if(since===0 && descending && j.messages.length>=SERVER_POLL_MAX_MSGS){
         /* Server returned newest-first for since=0: older rows exist
@@ -20536,7 +21046,9 @@ async function serverBackfill(room, force){
         var bresp=null; try{ bresp=await serverFetch(burl,{},SERVER_FETCH_TIMEOUT_MS); }catch(e){}
         var bj=null; try{ bj=bresp&&bresp.ok?await bresp.json():null; }catch(e){}
         if(bj&&Array.isArray(bj.messages)&&bj.messages.length&&bj.messages[0].created_at<minCreated){
+          _saveHistoryDefer++;
           bj.messages.forEach(function(ev){ if(serverValidateEvent(ev)){total++;try{handleNostrEvent(ev,'server');}catch(err){}} });
+          _saveHistoryDefer--; flushDeferredSaveHistory();
         }
         break;
       }
@@ -23402,6 +23914,14 @@ var Notif={
     try{ if(localStorage.getItem('gc_has_sent')!=='1' && !hasAdoptedName()) return; }catch(e){}
     if(Notif.permission()!=='default') return;        /* granted or denied: never ask again */
     if(!notifPrefs.enabled) return;                   /* user switched notifications off */
+    /* The permissions sheet owns this ask now: never stack the slim
+       banner on it, and never re-nag after it was reviewed/skipped
+       (Settings > Permissions is the later path). */
+    try{
+      if(permSheetIsOpen()) return;
+      var _pc=permChoices();
+      if(_pc.doneAt || _pc.skippedAt || _pc.notifications==='skipped') return;
+    }catch(e){}
     if(Date.now()-(notifPrefs.dismissedAt||0)<24*60*60*1000) return;   /* "Not now" = quiet for a day */
     if($('installBanner') && $('installBanner').classList.contains('show')) return;   /* one slim banner at a time */
     p.classList.add('show');
@@ -23508,16 +24028,166 @@ $('notifToggleBtn').addEventListener('click', function(){
   if(Notif.permission()==='default'){ Notif.requestPermission(); return; }   /* B-3: asking grants AND enables (see requestPermission) */
   Notif.setEnabled(!notifPrefs.enabled);
 });
-/* ---- Permissions section (Settings) — the app asks the browser
-   directly for what it needs, instead of leaving it to chance.
-   Notifications live on the single Notifications toggle above
-   (the duplicate Allow button was removed in the audit fix round;
-   its dead listener briefly broke boot — see ax20). Location:
-   there is no install-time location permission on the web — the
-   browser only asks when a site actually reads the location, so
-   this button reads it once (and sends nothing) to trigger the
-   real browser prompt; sharing a location later then just works. */
+/* ---- Permissions sheet + Settings section (Track D) ----
+   WhatsApp-style, honest about the web/PWA platform:
+   - Notifications: the real Notification permission. iOS only
+     supports it in the installed PWA (16.4+), never a Safari tab,
+     and the sheet says so on iOS.
+   - Persistent storage: navigator.storage.persist()/persisted().
+     It only asks the browser not to auto-clear this origin's data
+     (IndexedDB history/media); it is not a guarantee and clearing
+     site data still deletes everything. No silent ask at boot any
+     more — only from this sheet / Settings, by choice.
+   - Files/media: there is NO standing gallery permission on the
+     web. Where supported, showOpenFilePicker/showDirectoryPicker
+     let the user pick one file/folder; the sheet records only the
+     chosen name, reads nothing, sends/uploads nothing. Elsewhere
+     (iOS, Firefox, …) the fallback is a plain file input with
+     accept="image/*,video/*,audio/*". Attaching in a chat uses
+     the same picker where supported (pickAttachFile) and falls
+     back to the file input on any non-cancel error.
+   Every row is optional/skippable, the sheet is non-modal (Home/
+   chat behind it stays usable, auto-show is Home-only so it never
+   covers a chat), choices are remembered in localStorage, and
+   Settings > Permissions shows the same status per permission
+   with the same grant/skip actions for later. Location keeps its
+   existing row: no install-time location permission exists, the
+   browser asks only when location is actually read. */
+var LS_PERM_SHEET='gc_perm_sheet_v1';
+var _permPersisted=null;   /* null=unknown, true/false, 'unsupported' */
+var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false;
+function permCleanName(v){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,80); }
+function permChoices(){
+  var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,notifications:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
+  try{
+    var o=JSON.parse(localStorage.getItem(LS_PERM_SHEET)||'null');
+    if(o && typeof o==='object'){
+      ['seenAt','showCount','doneAt','skippedAt','updatedAt'].forEach(function(k){
+        if(typeof o[k]==='number' && isFinite(o[k]) && o[k]>=0) d[k]=Math.min(o[k],4102444800000);
+      });
+      d.showCount=Math.min(99,Math.floor(d.showCount));
+      if(['granted','denied','default','unsupported','skipped'].indexOf(o.notifications)>=0) d.notifications=o.notifications;
+      if(['granted','not-granted','unsupported','skipped'].indexOf(o.storage)>=0) d.storage=o.storage;
+      if(['picker','folder','fallback','cancelled','skipped'].indexOf(o.files)>=0) d.files=o.files;
+      d.fileName=permCleanName(o.fileName); d.folderName=permCleanName(o.folderName);
+    }
+  }catch(e){}
+  return d;
+}
+function savePermChoices(c){
+  c.updatedAt=Date.now();
+  try{ localStorage.setItem(LS_PERM_SHEET,JSON.stringify(c)); }catch(e){}
+  return c;
+}
+function permSetChoice(kind,value,extra){
+  var c=permChoices(); c[kind]=value;
+  if(extra){ if(typeof extra.fileName==='string') c.fileName=permCleanName(extra.fileName);
+             if(typeof extra.folderName==='string') c.folderName=permCleanName(extra.folderName); }
+  return savePermChoices(c);
+}
+function permIsIos(){
+  try{
+    var ua=(navigator && navigator.userAgent)||'';
+    if(/iPhone|iPad|iPod/.test(ua)) return true;
+    return (typeof isIosSafari==='function') && isIosSafari();
+  }catch(e){ return false; }
+}
+function permStorageSupported(){
+  try{ return !!(navigator && navigator.storage && typeof navigator.storage.persist==='function'); }catch(e){ return false; }
+}
+function permFilePickerSupported(){
+  try{ return typeof window!=='undefined' && typeof window.showOpenFilePicker==='function'; }catch(e){ return false; }
+}
+function permFolderPickerSupported(){
+  try{ return typeof window!=='undefined' && typeof window.showDirectoryPicker==='function'; }catch(e){ return false; }
+}
+function permMediaPickerTypes(){
+  return [{description:'Photos, videos and audio',accept:{
+    'image/*':['.jpg','.jpeg','.png','.gif','.webp','.heic'],
+    'video/*':['.mp4','.mov','.webm','.mkv'],
+    'audio/*':['.mp3','.wav','.ogg','.m4a','.aac']}}];
+}
+function permNotifStatus(c){
+  var p='unsupported'; try{ p=Notif.permission(); }catch(e){}
+  if(p==='granted') return {key:'permNotifGranted',ok:true,disabled:true};
+  if(p==='denied') return {key:'permNotifDenied',ok:false,disabled:true};
+  if(p==='unsupported') return {key:'permNotifUnsupported',ok:false,disabled:true};
+  if(c.notifications==='skipped') return {key:'permNotifSkipped',ok:false,disabled:false};
+  return {key:'permNotifDefault',ok:false,disabled:false};
+}
+function permStorageStatus(c){
+  if(_permPersisted===true || c.storage==='granted' && _permPersisted!==false && permStorageSupported())
+    return {key:'permStorageGranted',ok:true,disabled:true};
+  if(!permStorageSupported() || _permPersisted==='unsupported')
+    return {key:'permStorageUnsupported',ok:false,disabled:true};
+  if(c.storage==='not-granted' || _permPersisted===false && c.storage==='granted')
+    return {key:'permStorageNotGranted',ok:false,disabled:false};
+  if(c.storage==='skipped') return {key:'permStorageSkipped',ok:false,disabled:false};
+  if(_permPersisted===false) return {key:'permStorageNotGranted',ok:false,disabled:false};
+  return {key:'permStorageDefault',ok:false,disabled:false};
+}
+function permFilesStatus(c){
+  if(c.files==='picker') return {key:'permFilesPicker',vars:{name:c.fileName||'—'},ok:true};
+  if(c.files==='folder') return {key:'permFilesFolder',vars:{name:c.folderName||'—'},ok:true};
+  if(c.files==='fallback') return {key:'permFilesFallback',vars:{name:c.fileName||'—'},ok:true};
+  if(c.files==='cancelled') return {key:'permFilesCancelled',ok:false};
+  if(c.files==='skipped') return {key:'permFilesSkipped',ok:false};
+  if(!permFilePickerSupported()) return {key:'permFilesUnsupported',ok:false};
+  return {key:'permFilesDefault',ok:false};
+}
+function permSetText(id,key,vars){ var el=$(id); if(el) el.textContent=L(key,vars); }
+function permPaintStatus(id,st){
+  var el=$(id); if(!el) return;
+  el.textContent=L(st.key,st.vars);
+  try{ el.classList.toggle('ok',!!st.ok); }catch(e){}
+}
+function paintPermSurfaces(){
+  var c=permChoices(), ios=permIsIos();
+  var ns=permNotifStatus(c), ss=permStorageStatus(c), fs=permFilesStatus(c);
+  permSetText('permSheetTitle','permSheetTitle');
+  permSetText('permSheetIntro','permSheetIntro');
+  permSetText('permSettingsIntro','permSettingsIntro');
+  permSetText('permSheetLocal','permLocalFirst');
+  permSetText('permSettingsLocal','permLocalFirst');
+  ['permSheetNotifTitle','permSetNotifTitle'].forEach(function(id){ permSetText(id,'permNotifTitle'); });
+  ['permSheetNotifWhy','permSetNotifWhy'].forEach(function(id){ permSetText(id,'permNotifWhy'); });
+  ['permSheetStorageTitle','permSetStorageTitle'].forEach(function(id){ permSetText(id,'permStorageTitle'); });
+  ['permSheetStorageWhy','permSetStorageWhy'].forEach(function(id){ permSetText(id,'permStorageWhy'); });
+  ['permSheetFilesTitle','permSetFilesTitle'].forEach(function(id){ permSetText(id,'permFilesTitle'); });
+  ['permSheetFilesWhy','permSetFilesWhy'].forEach(function(id){ permSetText(id,'permFilesWhy'); });
+  permPaintStatus('permSheetNotifStatus',ns); permPaintStatus('permSetNotifStatus',ns);
+  permPaintStatus('permSheetStorageStatus',ss); permPaintStatus('permSetStorageStatus',ss);
+  permPaintStatus('permSheetFilesStatus',fs); permPaintStatus('permSetFilesStatus',fs);
+  [['permSheetNotifBtn','permAllowNotifications',ns.disabled],['permSetNotifBtn','permAllowNotifications',ns.disabled],
+   ['permSheetStorageBtn','permProtectStorage',ss.disabled],['permSetStorageBtn','permProtectStorage',ss.disabled],
+   ['permSheetFilesBtn','permChooseMedia',false],['permSetFilesBtn','permChooseMedia',false],
+   ['permSheetFolderBtn','permChooseFolder',false],['permSetFolderBtn','permChooseFolder',false]
+  ].forEach(function(r){ var b=$(r[0]); if(b){ b.textContent=L(r[1]); b.disabled=!!r[2]; } });
+  ['permSheetNotifSkip','permSetNotifSkip','permSheetStorageSkip','permSetStorageSkip','permSheetFilesSkip','permSetFilesSkip']
+    .forEach(function(id){ var b=$(id); if(b) b.textContent=L('permSkip'); });
+  permSetText('permSheetSkipAll','permSkipAll');
+  permSetText('permSheetDone','permDone');
+  permSetText('permReviewBtn','permReview');
+  var close=$('permSheetClose'); if(close) close.setAttribute('aria-label',L('permSheetClose'));
+  ['permSheetFolderBtn','permSetFolderBtn'].forEach(function(id){
+    var b=$(id); if(b) b.style.display=permFolderPickerSupported()?'':'none';
+  });
+  [['permSheetIosNote','permNotifIos'],['permSetIosNote','permNotifIos'],
+   ['permSheetStorageIosNote','permStorageIos'],['permSetStorageIosNote','permStorageIos']
+  ].forEach(function(r){ var el=$(r[0]); if(el){ el.textContent=L(r[1]); el.style.display=ios?'block':'none'; } });
+}
+function refreshPermStorageStatus(){
+  if(!permStorageSupported()){ _permPersisted='unsupported'; return Promise.resolve(_permPersisted); }
+  if(!navigator.storage.persisted) return Promise.resolve(_permPersisted);
+  try{
+    return Promise.resolve(navigator.storage.persisted()).then(function(v){
+      _permPersisted=!!v; try{ setPersistentGranted(!!v); }catch(e){} paintPermSurfaces(); return _permPersisted;
+    }).catch(function(){ return _permPersisted; });
+  }catch(e){ return Promise.resolve(_permPersisted); }
+}
 function renderPermSection(){
+  paintPermSurfaces();
+  refreshPermStorageStatus();
   var ls=$('permLocState'); var lb=$('permLocBtn');
   if(ls && lb){
     var loc=''; try{ loc=localStorage.getItem('gc_loc_perm')||''; }catch(e){}
@@ -23526,6 +24196,181 @@ function renderPermSection(){
     else { ls.textContent=L('locationUsed'); lb.textContent=L('allowLocation'); lb.disabled=false; }
   }
 }
+function renderPermSheet(){ paintPermSurfaces(); refreshPermStorageStatus(); }
+async function requestPermNotifications(){
+  var r='unsupported';
+  try{ r=await Notif.requestPermission(); }catch(e){ r='denied'; }
+  permSetChoice('notifications',['granted','denied','default','unsupported'].indexOf(r)>=0?r:'default');
+  try{ renderNotifSection(); }catch(e){}
+  paintPermSurfaces();
+  return r;
+}
+async function requestPermStorage(){
+  if(!permStorageSupported()){ _permPersisted='unsupported'; permSetChoice('storage','unsupported'); paintPermSurfaces(); return false; }
+  var ok=false;
+  try{ ok=await navigator.storage.persist(); }catch(e){ ok=false; }
+  _permPersisted=!!ok;
+  try{ setPersistentGranted(!!ok); }catch(e){}
+  permSetChoice('storage',ok?'granted':'not-granted');
+  paintPermSurfaces();
+  return !!ok;
+}
+async function choosePermMedia(){
+  if(permFilePickerSupported()){
+    try{
+      var handles=await window.showOpenFilePicker({multiple:false,types:permMediaPickerTypes(),excludeAcceptAllOption:false});
+      var h=handles && handles[0];
+      /* Name only: the file is not read, sent or uploaded here. */
+      permSetChoice('files','picker',{fileName:h?h.name:''});
+      paintPermSurfaces(); return 'picker';
+    }catch(e){
+      if(e && e.name==='AbortError'){ permSetChoice('files','cancelled'); paintPermSurfaces(); return 'cancelled'; }
+      /* Any other picker failure falls through to the file input. */
+    }
+  }
+  var input=$('permMediaInput'); if(input) input.click();
+  return 'fallback';
+}
+async function choosePermFolder(){
+  if(!permFolderPickerSupported()) return 'unsupported';
+  try{
+    var dir=await window.showDirectoryPicker({mode:'read'});
+    /* Name only: contents are never enumerated, read or uploaded. */
+    permSetChoice('files','folder',{folderName:dir?dir.name:''});
+    paintPermSurfaces(); return 'folder';
+  }catch(e){
+    if(e && e.name==='AbortError'){ permSetChoice('files','cancelled'); paintPermSurfaces(); return 'cancelled'; }
+    return 'error';
+  }
+}
+function skipPerm(kind){ permSetChoice(kind,'skipped'); paintPermSurfaces(); }
+function permSheetIsOpen(){ var s=$('permSheet'); return !!(s && s.classList.contains('open')); }
+function showPermSheet(manual){
+  var s=$('permSheet'); if(!s) return false;
+  var c=permChoices();
+  if(!manual && !_permSheetShownThisSession){ _permSheetShownThisSession=true; c.showCount=(c.showCount||0)+1; if(!c.seenAt) c.seenAt=Date.now(); savePermChoices(c); }
+  renderPermSheet();
+  s.classList.add('open');
+  try{ Notif.hidePrompt(); }catch(e){}
+  if(manual){ var b=$('permSheetClose'); if(b && b.focus) try{ b.focus(); }catch(e){} }
+  return true;
+}
+function closePermSheet(mode){
+  var s=$('permSheet'); if(s) s.classList.remove('open');
+  var c=permChoices();
+  if(mode==='skip-all'){
+    if(!c.notifications) c.notifications='skipped';
+    if(!c.storage) c.storage='skipped';
+    if(!c.files) c.files='skipped';
+    c.skippedAt=Date.now(); savePermChoices(c);
+  }else if(mode==='done'){ c.doneAt=Date.now(); savePermChoices(c); }
+  paintPermSurfaces();
+  try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
+}
+function maybeShowPermSheet(){
+  var c=permChoices();
+  if(c.doneAt || c.skippedAt || (c.showCount||0)>=3) return false;
+  if(permSheetIsOpen()) return true;
+  var blocked=false;
+  try{
+    if(typeof currentView!=='undefined' && currentView!=='home') blocked=true;   /* never cover a chat */
+    var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
+    var ib=$('installBanner'); if(ib && ib.classList.contains('show')) blocked=true;
+    var np=$('notifPrompt'); if(np && np.classList.contains('show')) blocked=true;
+    if(document.querySelector && document.querySelector('.modal-bg.open')) blocked=true;
+  }catch(e){}
+  if(blocked){
+    if(_permSheetTries<60){ _permSheetTries++; schedulePermSheet(2000); }
+    return false;
+  }
+  _permSheetTries=0;
+  return showPermSheet(false);
+}
+function schedulePermSheet(delay){
+  if(_permSheetTimer) clearTimeout(_permSheetTimer);
+  _permSheetTimer=setTimeout(function(){ _permSheetTimer=null; maybeShowPermSheet(); },delay||2500);
+}
+function permSheetAfterInstall(){
+  var c=permChoices();
+  if(c.doneAt) return;   /* already reviewed: installing does not re-nag */
+  c.skippedAt=0; c.showCount=0; savePermChoices(c);   /* ask once in the installed app */
+  schedulePermSheet(600);
+}
+function permSheetBoot(){ try{ refreshPermanentStorageMode(); paintStorageModeWording(); }catch(e){} schedulePermSheet(2500); }
+/* Contextual prompt: sending a file/photo/video is the moment
+   storage + files access actually matter, so if either is not
+   granted yet the same perm sheet rows are offered then — once per
+   session, skippable, and NEVER blocking the send (the sheet is
+   scheduled after the send is already under way, and the chat
+   behind it stays usable). A user who skipped both rows is not
+   re-nagged; Settings > Permissions stays the grant-later path. */
+var _permSendPromptShown=false;
+function permSendPromptNeeded(){
+  var c=permChoices();
+  var storageGranted=(_permPersisted===true || c.storage==='granted');
+  var filesChosen=(c.files==='picker' || c.files==='folder' || c.files==='fallback');
+  if(storageGranted && filesChosen) return false;
+  if(c.storage==='skipped' && c.files==='skipped') return false;
+  return true;
+}
+function maybeShowPermSheetForSend(){
+  if(_permSendPromptShown || permSheetIsOpen()) return false;
+  if(!permSendPromptNeeded()) return false;
+  _permSendPromptShown=true;
+  var tries=0;
+  function attempt(){
+    tries++;
+    try{
+      if(document.querySelector && document.querySelector('.modal-bg.open') && tries<6){
+        setTimeout(attempt, 2000); return;   /* let a queued preview finish first */
+      }
+    }catch(e){}
+    showPermSheet(true);
+  }
+  setTimeout(attempt, 700);
+  return true;
+}
+/* Attach in a chat: File System Access picker where supported,
+   plain file input everywhere else (and on any picker error other
+   than the user cancelling, which must not reopen a picker). */
+async function pickAttachFile(){
+  if(permFilePickerSupported()){
+    try{
+      var opts={multiple:false};
+      if(typeof viewOnceNext!=='undefined' && viewOnceNext) opts.types=permMediaPickerTypes();
+      var handles=await window.showOpenFilePicker(opts);
+      var h=handles && handles[0];
+      if(!h){ viewOnceNext=false; docNext=false; return; }
+      var file=null;
+      try{ file=await h.getFile(); }catch(e){ viewOnceNext=false; docNext=false; showToast(L('permFilePickFailed')); return; }
+      if(file) handleFile(file);
+      return;
+    }catch(e){
+      if(e && e.name==='AbortError'){ viewOnceNext=false; docNext=false; return; }
+      /* fall through to the file input below */
+    }
+  }
+  var input=$('fileInput'); if(input) input.click();
+}
+[['permSheetNotifBtn',requestPermNotifications],['permSetNotifBtn',requestPermNotifications],
+ ['permSheetStorageBtn',requestPermStorage],['permSetStorageBtn',requestPermStorage],
+ ['permSheetFilesBtn',choosePermMedia],['permSetFilesBtn',choosePermMedia],
+ ['permSheetFolderBtn',choosePermFolder],['permSetFolderBtn',choosePermFolder]
+].forEach(function(r){ var b=$(r[0]); if(b) b.addEventListener('click',function(){ r[1](); }); });
+[['permSheetNotifSkip','notifications'],['permSetNotifSkip','notifications'],
+ ['permSheetStorageSkip','storage'],['permSetStorageSkip','storage'],
+ ['permSheetFilesSkip','files'],['permSetFilesSkip','files']
+].forEach(function(r){ var b=$(r[0]); if(b) b.addEventListener('click',function(){ skipPerm(r[1]); }); });
+var _permCloseBtn=$('permSheetClose'); if(_permCloseBtn) _permCloseBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
+var _permSkipAllBtn=$('permSheetSkipAll'); if(_permSkipAllBtn) _permSkipAllBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
+var _permDoneBtn=$('permSheetDone'); if(_permDoneBtn) _permDoneBtn.addEventListener('click',function(){ closePermSheet('done'); });
+var _permReviewBtn=$('permReviewBtn'); if(_permReviewBtn) _permReviewBtn.addEventListener('click',function(){ showPermSheet(true); });
+var _permMediaInput=$('permMediaInput');
+if(_permMediaInput) _permMediaInput.addEventListener('change',function(){
+  var f=this.files && this.files[0];
+  this.value='';
+  if(f){ permSetChoice('files','fallback',{fileName:f.name||''}); paintPermSurfaces(); }
+});
 $('permLocBtn').addEventListener('click', function(){
   if(typeof navigator==='undefined' || !navigator.geolocation){ showToast(L('locationUnavailableToast')); return; }
   navigator.geolocation.getCurrentPosition(function(){
@@ -24983,6 +25828,7 @@ async function sendAttachFile(file, vo, doc, caption){
   caption=String(caption||'').slice(0,4000);
   var _fb=safetySendBlock(currentGroupId,{type:'file'});
   if(_fb){ showToast(_fb); renderSafetyComposer(); return; }
+  try{ maybeShowPermSheetForSend(); }catch(e){}   /* contextual, skippable, never blocks this send */
   var isImage=/^image\//.test(file.type);
   /* An animated GIF must never go through compressImageToFit:
      drawing it to a canvas keeps only the first frame and
@@ -26731,7 +27577,7 @@ $('metaSaveBtn').addEventListener('click', function(){
 function renderDisappearNote(){
   var note=$('disappearNote'); if(!note) return;
   var cur=disappearMs>0 ? disappearLabel(disappearMs) : L('off');
-  note.textContent=(disappearMs>0?L('timerOnNote',{label:cur}):L('timerOffNote'))+' '+L('historyHonest');
+  note.textContent=(disappearMs>0?L('timerOnNote',{label:cur}):L(permanentStorageMode()?'timerOffNoteInstalled':'timerOffNote'))+' '+L(historyWordingKey());
 }
 $('disappearSaveBtn').addEventListener('click', function(){
   var sel=$('disappearSelect');
@@ -26848,16 +27694,7 @@ var pwaInstalled = false;   /* set on appinstalled, so the button hides at once 
 /* Installed = running from the home screen/launcher: standalone,
    fullscreen, minimal-ui, or iOS navigator.standalone. */
 function isAppInstalled(){
-  try{
-    if(pwaInstalled) return true;
-    if(navigator && navigator.standalone === true) return true;
-    if(window.matchMedia){
-      if(window.matchMedia('(display-mode: standalone)').matches) return true;
-      if(window.matchMedia('(display-mode: fullscreen)').matches) return true;
-      if(window.matchMedia('(display-mode: minimal-ui)').matches) return true;
-    }
-  }catch(e){}
-  return false;
+  return isStandaloneApp();   /* one standalone check, shared with permanentStorageMode */
 }
 function isIosSafari(){
   try{
@@ -26892,6 +27729,13 @@ function getInAppBrowser(ua){
 function updateInstallUI(){
   var btn = $('installAppBtn');
   if(btn) btn.style.display = isAppInstalled() ? 'none' : '';
+  /* Download-first Home CTAs: once the app is installed they have
+     done their job, so they (and the "continue in browser" line)
+     disappear and Create/New chat stand on their own again. */
+  var dlDisplay = isAppInstalled() ? 'none' : '';
+  ['homeWelcomeDownload','homeEmptyDownload','homeWelcomeBrowser'].forEach(function(id){
+    var el = $(id); if(el) el.style.display = dlDisplay;
+  });
   if(isAppInstalled()) hideInstallBanner();   /* never prompt someone who already installed */
   var hint = $('iosInstallHint');
   if(hint){
@@ -26912,6 +27756,8 @@ if(window.addEventListener){
     deferredInstallPrompt = null;
     pwaInstalled = true;
     updateInstallUI();
+    try{ paintStorageModeWording(); }catch(e){}   /* installed: saved on your phone until you delete it */
+    try{ permSheetAfterInstall(); }catch(e){}   /* WhatsApp-style: permissions right after install */
   });
 }
 /* Per-platform install steps. Branch order matters: in-app browsers
@@ -26922,7 +27768,7 @@ function installSheetSteps(){
   try{ ua = (navigator && navigator.userAgent) || ''; }catch(e){}
   var host = getInAppBrowser(ua);
   if(host){
-    return {title:'Install X Group', steps:[
+    return {title:'Download the X Group app', steps:[
       'You are viewing this inside <b>'+host+'</b> — apps cannot be installed from here.',
       'Tap the <b>⋮</b> or <b>···</b> menu at the top of this screen.',
       'Tap <b>Open in browser</b> (or Open in Chrome / Open in Safari).',
@@ -26931,7 +27777,7 @@ function installSheetSteps(){
     ]};
   }
   if(isIosSafari()){
-    return {title:'Install X Group', steps:[
+    return {title:'Download the X Group app', steps:[
       'Tap <b>Share</b> — the square with an arrow pointing up. (If you do not see it, tap <b>⋯ More</b> first.)',
       'Scroll down and tap <b>Add to Home Screen</b>.',
       'Leave <b>Open as Web App</b> switched on, then tap <b>Add</b>.',
@@ -26939,14 +27785,14 @@ function installSheetSteps(){
     ]};
   }
   if(/Android/i.test(ua)){
-    return {title:'Install X Group', steps:[
+    return {title:'Download the X Group app', steps:[
       'Tap the <b>⋮</b> menu (top right).',
       'Tap <b>Add to Home screen</b> — then <b>Install</b> (on some versions this says <b>Install app</b>).',
       'Tap <b>Install</b> to confirm.',
       'If you see an <b>Install</b> button in the address bar, you can tap that instead.'
     ]};
   }
-  return {title:'Install X Group', steps:[
+  return {title:'Download the X Group app', steps:[
     'Click the <b>⋮</b> menu (top right) → <b>Cast, save, and share</b> → <b>Install page as app</b>.',
     'Click <b>Install</b>.',
     'Or click the install icon in the address bar, if you see one.'
@@ -26990,6 +27836,15 @@ async function runInstallFlow(){
   showInstallSheet();
 }
 $('installAppBtn').addEventListener('click', runInstallFlow);
+/* Home download CTAs (welcome card + empty state) run the exact same
+   flow as the banner/menu: held beforeinstallprompt on Chromium,
+   per-platform instructions (incl. iOS Share → Add to Home Screen)
+   everywhere else — never a dead button. The welcome card is NOT
+   dismissed: installing is the primary path, the browser actions
+   below it remain for anyone who comes back without installing. */
+['homeWelcomeDownload','homeEmptyDownload'].forEach(function(id){
+  var el = $(id); if(el) el.addEventListener('click', runInstallFlow);
+});
 /* The sheet is a bottom sheet: tapping its backdrop dismisses it
    (via the generic nav-aware backdrop handler near the boot code). */
 /* ---------------- install banner (top notification) ----------------
@@ -27061,6 +27916,7 @@ function maybeShowInstallBanner(){
     if(openModal) blocked=true;
     var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
     var np=$('notifPrompt'); if(np && np.classList.contains('show')) blocked=true;   /* one slim banner at a time */
+    var ps=$('permSheet'); if(ps && ps.classList.contains('open')) blocked=true;   /* permissions sheet first */
   }catch(e){}
   if(blocked){ installBannerScheduleRetry(); return false; }
   positionInstallBanner();
@@ -27408,7 +28264,8 @@ function fmtSettingsBytes(n){
   if(!(n>0)) return '0 KB';
   if(n<1024) return n+' B';
   if(n<1024*1024) return (n/1024).toFixed(n<10240?1:0)+' KB';
-  return (n/(1024*1024)).toFixed(1)+' MB';
+  if(n<1024*1024*1024) return (n/(1024*1024)).toFixed(1)+' MB';
+  return (n/(1024*1024*1024)).toFixed(1)+' GB';
 }
 function storageChatName(id, homeNames){
   if(homeNames && homeNames[id]) return homeNames[id];
@@ -27467,6 +28324,7 @@ function clearChatSavedMessages(roomId){
   if(!validRoomId(roomId)) return false;
   try{ localStorage.removeItem(roomKeyFor('gc_msgs_v1',roomId)); }catch(e){ return false; }
   try{ mediaStoreDeleteRoom(roomId); }catch(e){}   /* round 3b: saved media for this chat goes too */
+  try{ historyStoreDeleteRoom(roomId); }catch(e){}   /* unlimited messaging: the IndexedDB history mirror goes too */
   if(roomId===currentGroupId){
     messages=[]; seenMsgIds={}; seenIdOrder=[]; renderQueue=[];
     windowEnd=0; atLatest=true; catchupCard=null;
@@ -27479,12 +28337,120 @@ function clearChatSavedMessages(roomId){
 function confirmClearChatSavedMessages(roomId, name){
   if(!validRoomId(roomId)) return false;
   confirmAction(L('clearSavedTitle'),
-    L('clearSavedBody',{name:name||L('thisChat')}),
+    L(permanentStorageMode()?'clearSavedBodyInstalled':'clearSavedBody',{name:name||L('thisChat')}),
     L('clearSaved'),
     function(){
       if(clearChatSavedMessages(roomId)){
         renderSettings();
         showToast(L('savedClearedToast'));
+      }
+    });
+  return true;
+}
+/* ---- Storage manager: usage estimate, clear media/cache, delete chat ----
+   Permanent mode keeps everything until the user acts here, so this
+   is the reclaim path: how much the device reports, one tap to drop
+   saved media + the app-shell cache (messages stay), and per-chat
+   delete (the chat and its saved copy leave this device). Every
+   destructive step confirms first, with the honest server/relay
+   30-day limit in the wording. */
+var _storageEstimate=null, _storageEstimateBusy=false;
+function refreshStorageUsage(){
+  var el=$('settingsStorageUsage'); if(!el) return Promise.resolve(null);
+  function paint(est){
+    if(est && typeof est.usage==='number' && typeof est.quota==='number' && est.quota>0)
+      el.textContent=L('storageUsage',{usage:fmtSettingsBytes(est.usage),available:fmtSettingsBytes(est.quota)});
+    else el.textContent=L('storageUsageUnknown');
+  }
+  if(_storageEstimate) paint(_storageEstimate);
+  try{
+    if(typeof navigator==='undefined' || !navigator.storage || typeof navigator.storage.estimate!=='function'){
+      paint(null); return Promise.resolve(null);
+    }
+    if(_storageEstimateBusy) return Promise.resolve(_storageEstimate);
+    _storageEstimateBusy=true;
+    return Promise.resolve(navigator.storage.estimate()).then(function(est){
+      _storageEstimateBusy=false;
+      _storageEstimate=(est && typeof est==='object')?{usage:est.usage,quota:est.quota}:null;
+      paint(_storageEstimate);
+      return _storageEstimate;
+    }).catch(function(){ _storageEstimateBusy=false; paint(null); return null; });
+  }catch(e){ paint(null); return Promise.resolve(null); }
+}
+function stripStoredMedia(arr){
+  var changed=false;
+  (arr||[]).forEach(function(m){
+    if(m && MEDIA_TYPES[m.type] && !m.viewOnce && (m.data || m.thumb)){
+      if(m.data){ m.data=''; m.mediaDropped=true; }
+      m.thumb=''; changed=true;
+    }
+  });
+  return changed;
+}
+async function clearMediaAndCache(){
+  /* In-memory first, so the save below cannot re-store the bytes. */
+  try{ stripStoredMedia(messages); }catch(e){}
+  try{ downloadedMedia={}; }catch(e){}
+  /* Inline media in every stored history (localStorage copy), with
+     the IndexedDB mirror re-synced to the stripped array. */
+  try{
+    var keys=[];
+    for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k && k.indexOf('gc_msgs_v1:')===0 && k!=='gc_msgs_v1:') keys.push(k); }
+    keys.forEach(function(key){
+      try{
+        var arr=JSON.parse(localStorage.getItem(key)||'[]');
+        if(Array.isArray(arr) && stripStoredMedia(arr)){
+          localStorage.setItem(key, JSON.stringify(arr));
+          try{ historyStorePut(key.slice(11), arr); }catch(e){}
+        }
+      }catch(e){}
+    });
+  }catch(e){}
+  try{ await mediaStoreClearAll(); }catch(e){}
+  /* App-shell cache: the service worker re-caches on next load. */
+  try{
+    if(typeof caches!=='undefined' && caches && caches.keys){
+      var names=await caches.keys();
+      await Promise.all(names.map(function(n){ return caches.delete(n); }));
+    }
+  }catch(e){}
+  try{ saveHistory(); }catch(e){}
+  try{ renderAll(); }catch(e){}
+  try{ renderHomeList(); }catch(e){}
+  return true;
+}
+function confirmClearMediaAndCache(){
+  confirmAction(L('clearMediaCacheTitle'), L('clearMediaCacheBody'), L('clearMediaCache'), function(){
+    clearMediaAndCache().then(function(){
+      _storageEstimate=null;
+      try{ renderSettings(); }catch(e){}
+      showToast(L('mediaCacheCleared'));
+    });
+  });
+  return true;
+}
+function deleteChatFromStorage(roomId){
+  if(!validRoomId(roomId)) return false;
+  try{
+    if(isDM(roomId)){
+      var e=(typeof dmEntryByRoom==='function')?dmEntryByRoom(roomId):null;
+      if(e && e.peerPub) return leaveDM(e.peerPub);
+      clearChatSavedMessages(roomId); deleteRoomStorage(roomId); return true;
+    }
+    if(typeof isSavedRoom==='function' && isSavedRoom(roomId)) return clearChatSavedMessages(roomId);
+    return leaveGroup(roomId);
+  }catch(err){ return false; }
+}
+function confirmDeleteChatFromStorage(roomId, name){
+  if(!validRoomId(roomId)) return false;
+  confirmAction(L('deleteChat'),
+    L('deleteChatStorageBody',{name:name||L('thisChat')}),
+    L('deleteChat'),
+    function(){
+      if(deleteChatFromStorage(roomId)){
+        try{ renderSettings(); }catch(e){}
+        try{ renderHomeList(); }catch(e){}
+        showToast(L('toastChatDeleted'));
       }
     });
   return true;
@@ -27639,7 +28605,8 @@ function renderSettings(){
       st.chats.slice(0,10).forEach(function(c){
         shtml+='<div class="storage-row"><span class="storage-main"><span class="storage-name">'+esc(c.name)+'</span>'
           +'<span class="storage-meta" style="display:block;">'+esc(L('storageRow',{n:c.messages,s:c.messages===1?'':'s',size:fmtSettingsBytes(c.bytes)}))+'</span></span>'
-          +'<button class="btn ghost storage-clear" type="button" data-storage-clear="'+esc(c.id)+'" aria-label="'+esc(L('clearSaved'))+' '+esc(c.name)+'"'+(c.bytes?'':' disabled')+'>'+esc(L('clearSaved'))+'</button></div>';
+          +'<button class="btn ghost storage-clear" type="button" data-storage-clear="'+esc(c.id)+'" aria-label="'+esc(L('clearSaved'))+' '+esc(c.name)+'"'+(c.bytes?'':' disabled')+'>'+esc(L('clearSaved'))+'</button>'
+          +'<button class="btn ghost storage-clear" type="button" data-storage-delete="'+esc(c.id)+'" aria-label="'+esc(L('deleteChat'))+' '+esc(c.name)+'">'+esc(L('deleteChat'))+'</button></div>';
       });
       if(st.chats.length>10) shtml+='<p class="small">'+esc(L('storageMore',{n:st.chats.length}))+'</p>';
       sl.innerHTML=shtml;
@@ -27673,7 +28640,8 @@ function renderSettings(){
   if(presBtn){ var hideOn=(typeof hideOnlineEnabled==='function')?hideOnlineEnabled():false; setSwitch(presBtn,hideOn,onOffLabel(hideOn)); presBtn.setAttribute('aria-label',L('hideOnline')); }
   var ssb=$('scamShieldBtn'); if(ssb){ setSwitch(ssb,scamShieldOn,onOffLabel(scamShieldOn)); ssb.setAttribute('aria-label',L('scamShield')); }
   var priv=$('settingsPrivacyNote'); if(priv) priv.textContent=L('privacyDisclosures');
-  var hist=$('settingsHistoryNote'); if(hist) hist.textContent=L('historySettings');
+  var hist=$('settingsHistoryNote'); if(hist) hist.textContent=L(historySettingsKey());
+  try{ paintStorageModeWording(); refreshStorageUsage(); }catch(e){}
   var ticks=$('settingsTicksNote'); if(ticks) ticks.textContent=L('ticksLegend');
   var delBtn=$('settingsDeleteEverythingBtn'); if(delBtn) delBtn.textContent=L('deleteEverything');
   var delNote=$('settingsDeleteEverythingNote'); if(delNote) delNote.textContent=L('deleteEverythingNote');
@@ -27777,6 +28745,14 @@ $('reduceMotionBtn').addEventListener('click', function(){
 });
 $('settingsStorageList').addEventListener('click', function(e){
   var t=e && e.target;
+  var delBtn=t && t.closest ? t.closest('[data-storage-delete]') : null;
+  if(delBtn && !delBtn.disabled){
+    var delId=delBtn.getAttribute('data-storage-delete');
+    var delRow=null;
+    try{ delRow=settingsStorageInfo().chats.filter(function(c){ return c.id===delId; })[0]||null; }catch(err){}
+    confirmDeleteChatFromStorage(delId, delRow?delRow.name:L('thisChat'));
+    return;
+  }
   var btn=t && t.closest ? t.closest('[data-storage-clear]') : null;
   if(!btn || btn.disabled) return;
   var id=btn.getAttribute('data-storage-clear');
@@ -27784,6 +28760,8 @@ $('settingsStorageList').addEventListener('click', function(e){
   try{ row=settingsStorageInfo().chats.filter(function(c){ return c.id===id; })[0]||null; }catch(err){}
   confirmClearChatSavedMessages(id, row?row.name:L('thisChat'));
 });
+var _clearMediaCacheBtn=$('settingsClearMediaCacheBtn');
+if(_clearMediaCacheBtn) _clearMediaCacheBtn.addEventListener('click', function(){ confirmClearMediaAndCache(); });
 $('settingsSafetyBtn').addEventListener('click', function(){
   var picker=$('settingsSafetyPicker');
   var open=picker && picker.style.display!=='none' && picker.style.display;
@@ -27876,6 +28854,7 @@ async function deleteEverythingOnDevice(){
   }
   try{ await clearStore('gc_e2ee_v1','kv'); }catch(e){}
   try{ await clearStore('gc_media_v1','media'); }catch(e){}
+  try{ await clearStore('gc_history_v1','history'); }catch(e){}
   try{ if(window.caches&&caches.keys){ var names=await caches.keys(); await Promise.all(names.map(function(n){return caches.delete(n);})); } }catch(e){}
   showToast(L('deleteEverythingDone'));
   try{ location.reload(); }catch(e){}
@@ -29926,18 +30905,18 @@ function openAttachMenu(x, y){
   try{ var first=menu.querySelector('button:not([disabled])'); if(first) first.focus(); }catch(e){}
 }
 function closeAttachMenu(){ var menu=$('attachMenu'); if(menu) menu.classList.remove('open'); var ab=$('attachBtn'); if(ab) ab.setAttribute('aria-expanded','false'); }
-$('attachFileBtn').addEventListener('click', function(){ closeAttachMenu(); $('fileInput').click(); });
+$('attachFileBtn').addEventListener('click', function(){ closeAttachMenu(); pickAttachFile(); });
 $('attachDocBtn').addEventListener('click', function(){
   /* Send a document: the next file picked goes as a document — as-is,
      never compressed — whatever its type (see handleFile). The flag
      is consumed by that pick. */
-  closeAttachMenu(); docNext=true; $('fileInput').click();
+  closeAttachMenu(); docNext=true; pickAttachFile();
 });
 $('attachViewOnceBtn').addEventListener('click', function(){
   /* One-shot View Once pick: the next photo/video chosen from the
      file picker is sent View Once (see handleFile). The flag is
      consumed by that pick. */
-  closeAttachMenu(); viewOnceNext=true; $('fileInput').click();
+  closeAttachMenu(); viewOnceNext=true; pickAttachFile();
 });
 $('attachPollBtn').addEventListener('click', function(){ openPollModal(); });
 $('attachDrawBtn').addEventListener('click', function(){ closeAttachMenu(); openMarkupEditor({}); });
@@ -32470,39 +33449,62 @@ $('searchCloseBtn').addEventListener('click', closeSearch);
    viewer closes (see the hook there). markViewOnceViewed strips
    the bytes from this client's store and history. */
 function stampExpiry(m){
-  /* Called for every message this client sends — sendMessage, and
-     the hosted-video completion path (which publishes directly,
-     bypassing sendMessage). The 30-day retention rule is the
-     default: expiresAt = sentAt + 30 days. The disappearing timer
-     only ever makes it sooner (24h / 7d), never later (90d loses
-     to the 30-day rule). Notices are exempt: they are about the
-     room itself, not content, and they never expire. A View Once
-     message is exempt too: it is governed by its single view
-     (and its 14-day window), never by the timer — so it carries
-     no expiresAt field at all (see vo5). It still ages out at
-     30 days: msgExpiresAt falls back to sentAt + 30 days for any
-     message without the field. */
-  if(!m || m.type==='notice' || m.type==='group-note' || m.viewOnce) return;   /* the shared note stays until edited/cleared, like group info */
+  /* Called for every message this client sends. expiresAt now
+     carries ONLY a real disappearing timer (24h / 7d / 90d — the
+     90-day timer is stamped honestly instead of losing to the
+     30-day rule), a self-destruct, or a live-location bound.
+     With the timer off there is NO expiresAt: permanent-mode
+     receivers keep the message on-device until they delete it,
+     browser-mode receivers apply sentAt + 30 days themselves
+     (msgExpiresAt), and older clients already fall back to
+     sentAt + 30 days for a message without the field — so the
+     wire stays compatible in every direction. Notices and the
+     shared note never expire; View Once is governed by its single
+     view + 14-day window, never the timer. */
+  if(!m || m.type==='notice' || m.type==='group-note' || m.viewOnce) return;
   if(m.type==='location-update'){ m.expiresAt=(typeof m.liveUntil==='number'&&isFinite(m.liveUntil)?m.liveUntil:(m.ts||Date.now()))+300000; return; }
-  var ttl=MSG_TTL;
-  if(disappearMs>0 && disappearMs<ttl) ttl=disappearMs;
-  m.expiresAt=(m.ts||Date.now())+ttl;
+  var base=(m.ts||Date.now());
+  if(disappearMs>0) m.expiresAt=base+disappearMs;
+  else delete m.expiresAt;
   /* A self-destruct timer only ever makes expiry sooner. */
   if(m.type==='text' && [10,60,3600].indexOf(m.destructSec)>=0){
-    m.destructAt=(m.ts||Date.now())+m.destructSec*1000;
-    if(m.destructAt<m.expiresAt) m.expiresAt=m.destructAt;
+    m.destructAt=base+m.destructSec*1000;
+    if(typeof m.expiresAt!=='number' || m.destructAt<m.expiresAt) m.expiresAt=m.destructAt;
   }
 }
-function msgExpiresAt(m){
-  /* When a message expires, in ms. A message stamped by this build
-     carries expiresAt; an older message without the field falls back
-     to sentAt + 30 days, so content from before this build ages out
-     under the same rule. Notices never expire (they are not content);
-     a message with no usable timestamp cannot be judged. */
+function timerExpiresAt(m){
+  /* The disappearing-timer / self-destruct expiry a message
+     carries, or null. Legacy messages stamped by older builds
+     carry expiresAt = sentAt + 30 days even with the timer off
+     (and for the 90-day timer, which used to lose): an expiresAt
+     landing on sentAt + MSG_TTL (within a minute of clock/stamp
+     slop) is that legacy default, NOT a timer, so it does not
+     delete a permanent-mode copy. Anything sooner (24h/7d timer,
+     destruct, live location) or later (a real 90-day timer) is a
+     timer and is honoured in both modes. */
   if(!m || m.type==='notice' || m.type==='group-note') return null;
   var exp=(typeof m.expiresAt==='number' && isFinite(m.expiresAt)) ? m.expiresAt : null;
-  if(exp===null){ var t=usableTs(m); exp=(t!==null) ? t+MSG_TTL : null; }
+  if(exp!==null){
+    var t=usableTs(m);
+    if(t!==null && Math.abs(exp-(t+MSG_TTL))<=60000) exp=null;
+  }
   if(typeof m.destructAt==='number' && isFinite(m.destructAt)) exp=(exp===null)?m.destructAt:Math.min(exp,m.destructAt);
+  return exp;
+}
+function msgExpiresAt(m){
+  /* When this device drops the message, in ms, or null for
+     "kept until the user deletes it". A timer expiry applies in
+     both modes. The 30-day rule is browser-mode only: permanent
+     mode (installed app / persistent storage) never ages a
+     message out locally. Notices and the shared note never
+     expire; a message with no usable timestamp cannot be judged
+     by the 30-day rule (a stamped timer still applies). */
+  if(!m || m.type==='notice' || m.type==='group-note') return null;
+  var exp=timerExpiresAt(m);
+  if(!permanentStorageMode()){
+    var t=usableTs(m);
+    if(t!==null) exp=(exp===null)?t+MSG_TTL:Math.min(exp,t+MSG_TTL);
+  }
   return exp;
 }
 function isExpired(m, now){
@@ -32546,7 +33548,7 @@ function showResetNotice(){
   try{ shown=localStorage.getItem(LS_RESET_NOTICE); }catch(e){}
   if(shown===String(roomResetAt)) return;
   try{ localStorage.setItem(LS_RESET_NOTICE, String(roomResetAt)); }catch(e){}
-  addMessage({type:'notice', id:'reset-notice-'+roomResetAt, fromId:myId, name:myName, ts:roomResetAt, text:'Chat history was cleared — messages now disappear after 30 days'});
+  addMessage({type:'notice', id:'reset-notice-'+roomResetAt, fromId:myId, name:myName, ts:roomResetAt, text:permanentStorageMode()?'Chat history was cleared — new messages are saved on your phone until you delete them':'Chat history was cleared — messages now disappear after 30 days'});
 }
 var _purgedResetAt=0;
 function purgeAllStoredHistory(){
@@ -34095,7 +35097,7 @@ try{ bootSwitch(); }catch(e){}
 try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}   /* directory: register/refresh listing, or retry a pending removal */
 try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}   /* @username: server wins over the local copy */
 try{ if(typeof removedGroupMigrationRan!=='undefined' && removedGroupMigrationRan && typeof mediaStoreDeleteRoom==='function') mediaStoreDeleteRoom(REMOVED_GROUP_ID); }catch(e){}   /* migration: the removed group's on-device media refs go too */
-initTheme(); persistStorageOnce();     /* follows the device, unless the user picked a theme */
+initTheme(); persistStorageOnce();     /* theme follows the device; storage persist only if already granted in the permissions sheet/Settings — never a silent ask */
 try{ mediaStoreRefresh(); }catch(e){}   /* round 3b: warm the media index for the storage manager */
 loadChatTheme(); applyChatTheme();   /* personal wallpaper + bubble colour, or the shared group wallpaper */
 renderHeader();
@@ -34786,6 +35788,7 @@ if(typeof window!=='undefined' && window.addEventListener){
 /* Notifications: the permission prompt (Layer 1) and the Web Push
    subscription (Layer 2) start here — never blocking the chat. */
 try{ Notif.boot(); }catch(e){}
+try{ permSheetBoot(); }catch(e){}   /* first-open permissions sheet (Home-only, non-modal, skippable) */
 try{ startTimedChecks(); }catch(e){}
 try{ renderSchedBar(); }catch(e){}
 try{ renderSafetyComposer(); }catch(e){}
