@@ -3038,8 +3038,8 @@ async function main() {
   check('ex1 boot purges messages older than 30 days (stamped expiry, or the ts + 30d fallback) and keeps a 29-day-old one',
     !exctx.messages.find((m) => m.id === 'ex-old') && !exctx.messages.find((m) => m.id === 'ex-stamped') &&
     !!exctx.messages.find((m) => m.id === 'ex-recent'));
-  check('ex1b a message with a future expiresAt survives even with an old ts (the field decides when present)',
-    !!exctx.messages.find((m) => m.id === 'ex-future-exp'));
+  check('ex1b browser mode: old-ts message purged by 30-day rule despite future legacy expiresAt',
+    !exctx.messages.find((m) => m.id === 'ex-future-exp'));
   check('ex1c the boot purge also removes the old messages from saved history',
     !JSON.parse(exBoot.ls('gc_msgs_v1:gc-aaaaaaaaaa')).find((m) => m.id === 'ex-old') &&
     !JSON.parse(exBoot.ls('gc_msgs_v1:gc-aaaaaaaaaa')).find((m) => m.id === 'ex-stamped'));
@@ -3191,8 +3191,8 @@ async function main() {
   /* sendMessage stamps the 30-day expiry on the message itself */
   const sm = { type: 'text', text: 'hello 30-day' };
   dlctx.sendMessage(sm);
-  check('ex7d sendMessage stamps expiresAt = ts + 30 days',
-    sm.expiresAt === sm.ts + 30 * DAY);
+  check('ex7d sendMessage timer-off stamps no expiresAt (installed app keeps indefinitely)',
+    !sm.expiresAt);
   /* purge: own expired items are deletion-requested; anyone else's are not */
   dlctx.nostrEventIds['ex-own1'] = 'ev-own-1';
   dlctx.nostrEventIds['ex-ownvid'] = 'ev-own-vid';
@@ -3237,7 +3237,7 @@ async function main() {
     tag(/<meta property="og:type" content="website">/) &&
     tag(/<meta property="og:site_name" content="X Group">/) &&
     tag(/<meta property="og:title" content="X Group">/) &&
-    tag(/<meta property="og:description" content="Group chats and direct messages\. No account, no phone number\.">/) &&
+    tag(/<meta property="og:description" content="Download the X Group app for group chats and direct messages\. No account, no phone number\.">/) &&
     tag(/<meta property="og:url" content="https:\/\/x-group\.is-a\.dev\/">/) &&
     tag(/<meta property="og:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/) &&
     tag(/<meta property="og:image:width" content="1200">/) &&
@@ -3247,7 +3247,7 @@ async function main() {
   check('pwa-h6 Twitter card tags present with absolute JPG image URL',
     tag(/<meta name="twitter:card" content="summary_large_image">/) &&
     tag(/<meta name="twitter:title" content="X Group">/) &&
-    tag(/<meta name="twitter:description" content="Group chats and direct messages\. No account, no phone number\.">/) &&
+    tag(/<meta name="twitter:description" content="Download the X Group app for group chats and direct messages\. No account, no phone number\.">/) &&
     tag(/<meta name="twitter:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/));
   check('pwa-h7 no og-image.png reference remains in index.html',
     !HTML.includes('og-image.png'));
@@ -3255,7 +3255,7 @@ async function main() {
   const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   check('pwa-m1 manifest name/short_name/description/start_url/scope/display/orientation/colours',
     manifest.name === 'X Group' && manifest.short_name === 'X Group' &&
-    manifest.description === 'Group chats and direct messages. No account, no phone number.' &&
+    manifest.description === 'Download the X Group app for group chats and direct messages. No account, no phone number.' &&
     manifest.id === '/' && manifest.start_url === '/?source=pwa' && manifest.scope === '/' &&
     manifest.display === 'standalone' && manifest.orientation === 'portrait' &&
     manifest.background_color === '#fffbf2' && manifest.theme_color === '#ffb020');
@@ -3297,7 +3297,7 @@ async function main() {
   /* service worker source: versioned cache, lifecycle, and the cache rules */
   const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   check('pwa-s1 SW has a versioned cache name, skipWaiting + clients.claim, and deletes old caches on activate',
-    swSrc.includes("'x-group-v14'") && swSrc.includes('skipWaiting') &&
+    swSrc.includes("'x-group-v16'") && swSrc.includes('skipWaiting') &&
     swSrc.includes('clients.claim') && swSrc.includes('caches.delete'));
   check('pwa-s2 SW passes non-GET and cross-origin requests through untouched (live chat data never cached)',
     /e\.request\.method !== 'GET'\) return;/.test(swSrc) &&
@@ -3306,7 +3306,7 @@ async function main() {
     swSrc.includes("'/flags.svg'"));
   check('pwa-s3 SW is network-first for HTML navigation (fetch first, cached shell only as fallback)',
     swSrc.includes("e.request.mode === 'navigate'") &&
-    swSrc.indexOf("mode === 'navigate'") < swSrc.indexOf('caches.match(e.request)') &&
+    swSrc.indexOf("mode === 'navigate'") < swSrc.indexOf('caches.match(url.pathname)') &&
     swSrc.includes("caches.match('/index.html')"));
   check('pwa-s4 every SW precache entry resolves to a real file on disk',
     [...swSrc.matchAll(/'(\/[^']*)'/g)].map((m) => m[1])
@@ -3318,9 +3318,9 @@ async function main() {
      chat-backup import check (old backups still import). */
   check('rename-a document title is "X Group" (phase 1: no One Room tagline)',
     tag(/<title>X Group<\/title>/) && !HTML.includes('One Room, Everyone Welcome'));
-  check('rename-b install banner and sheet say "Install X Group"',
-    HTML.includes('<b id="installBannerTitle">Install X Group</b>') && HTML.includes('aria-label="Install X Group"') &&
-    HTML.includes('<h2 id="installSheetTitle">Install X Group</h2>'));
+  check('rename-b download banner and sheet say "Download the X Group app"',
+    HTML.includes('id="installBannerTitle">Download the X Group app</b>') &&
+    HTML.includes('id="installSheetTitle">Download the X Group app</h2>'));
   check('rename-c manifest name/short_name are "X Group"/"X Group"',
     manifest.name === 'X Group' && manifest.short_name === 'X Group');
   check('rename-d About is composed as "X Group — build v9."',
@@ -3328,7 +3328,7 @@ async function main() {
   check('rename-e exactly one "Global Chat" remains in index.html: the old-backup import compat',
     HTML.split('Global Chat').length === 2 && HTML.includes("parsed.app!=='Global Chat'"));
   check('rename-f SW cache is the new "x-group-v14" name',
-    swSrc.includes("'x-group-v14'") && !swSrc.includes("'global-chat-v9'"));
+    swSrc.includes("'x-group-v16'") && !swSrc.includes("'global-chat-v9'"));
   check('rename-g Settings identity warning is the one line, and the move text is honest (no "same name, code and chats")',
     HTML.includes('Strong warning: anyone with this identity file and its password can send messages as you.') &&
     HTML.includes('back up each chat separately') &&
@@ -3451,14 +3451,14 @@ async function main() {
     tag(/<meta property="og:url" content="https:\/\/x-group\.is-a\.dev\/">/) &&
     tag(/<meta property="og:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/) &&
     tag(/<meta name="twitter:image" content="https:\/\/x-group\.is-a\.dev\/og-image\.jpg">/));
-  check('dom3 service worker cache name is x-group-v14 (and global-chat-v9 is gone)',
-    swSrc.includes("'x-group-v14'") && !swSrc.includes("'global-chat-v9'"));
+  check('dom3 service worker cache name is x-group-v16 (and global-chat-v9 is gone)',
+    swSrc.includes("'x-group-v16'") && !swSrc.includes("'global-chat-v9'"));
   check('dom4 no /global-chat/ path reference remains in index.html, manifest.webmanifest or sw.js',
     !HTML.includes('/global-chat/') && !manifestSrc.includes('/global-chat/') && !swSrc.includes('/global-chat/'));
   check('dom5 og:title and og:site_name are "X Group" (phase 1: no default group)',
     tag(/<meta property="og:site_name" content="X Group">/) &&
     tag(/<meta property="og:title" content="X Group">/) &&
-    tag(/<meta property="og:description" content="Group chats and direct messages\. No account, no phone number\.">/) &&
+    tag(/<meta property="og:description" content="Download the X Group app for group chats and direct messages\. No account, no phone number\.">/) &&
     tag(/<title>X Group<\/title>/) &&
     manifest.name === 'X Group' && manifest.short_name === 'X Group');
   /* the share payload title follows the LIVE group name, not document.title */
