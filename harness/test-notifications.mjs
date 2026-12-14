@@ -570,7 +570,7 @@ async function fireSW(sw, type, ev) {
 // --- Share location -------------------------------------------------------
 {
   const t = makeApp();
-  t.ctx.$('attachLocBtn').click();
+  t.ctx.$('attachLocBtn').click(); t.ctx.$('ctxPermAllowBtn').click();
   const m = t.ctx.messages.find((x) => x.type === 'location');
   check('n3a Share location sends a location message with coordinates', !!m && m.lat === 1.234567 && m.lng === 2.345678);
   const { frag } = t.ctx.buildMessageWrap(m, '');
@@ -585,14 +585,14 @@ async function fireSW(sw, type, ev) {
 {
   const t = makeApp();
   t.setGeoMode('denied');
-  t.ctx.$('attachLocBtn').click();
+  t.ctx.$('attachLocBtn').click(); t.ctx.$('ctxPermAllowBtn').click();
   check('n3f Denied location sends nothing', !t.ctx.messages.some((x) => x.type === 'location'));
   check('n3g Denied location shows a plain error toast', t.ctx.$('toast').textContent.includes('Could not get your location'));
 }
 {
   const t = makeApp();
   delete t.ctx.navigator.geolocation;
-  t.ctx.$('attachLocBtn').click();
+  t.ctx.$('attachLocBtn').click(); t.ctx.$('ctxPermAllowBtn').click();
   check('n3h Unavailable geolocation sends nothing, just a toast', !t.ctx.messages.some((x) => x.type === 'location') && t.ctx.$('toast').textContent.includes('not available'));
 }
 
