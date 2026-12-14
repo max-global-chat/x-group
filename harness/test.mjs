@@ -3200,7 +3200,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v19") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v20") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4366,7 +4366,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v19')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v20')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5935,7 +5935,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v19'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v20'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -6816,7 +6816,7 @@ async function main() {
         && HTML.includes('.search-msg-row .chat-avatar{width:48px; height:48px; min-width:48px; border-radius:32%;')
         && HTML.includes('width:96px; height:96px; border-radius:32%; object-fit:cover;')
         && HTML.includes('box-shadow:inset 0 -3px 0 var(--brand), inset 0 -6px 0 var(--amber);}')
-        && HTML.includes('.home-empty-state img{border-radius:50%;')
+        && HTML.includes('.home-empty-state img{border-radius:24%;')
         && HTML.includes('#installBanner{border:1.5px solid var(--brand); border-radius:20px;')
         && HTML.includes('#inviteQrCanvas{background:#fff; border-radius:18px;')
         && HTML.includes('.invite-link.official{border:1.5px solid var(--brand);')
@@ -7108,7 +7108,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v19'") && !SW_SRC.includes('x-group-v18')
+        && SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7234,7 +7234,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v19'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v20'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7654,11 +7654,11 @@ async function main() {
         return { orange: orange / total, green: green / total };
       };
       const counts = iconFiles.map(([rel]) => hueCounts(readRel(rel)));
-      check('ax417 icons orange-dominant, not green (every PNG >50% orange pixels, <1% green)',
-        counts.every((c) => c.orange > 0.5 && c.green < 0.01));
+      check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
+        counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v19 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v19'") && !SW_SRC.includes('x-group-v18')
+      check('ax418 SW cache bumped to x-group-v20 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -7956,7 +7956,7 @@ async function main() {
         && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
       const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
       let cachesDeleted=[];
-      c.caches={keys:async()=>['x-group-v19','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      c.caches={keys:async()=>['x-group-v20','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
       // cancel first: nothing cleared
       c.$('settingsClearMediaCacheBtn').click();
       const cancelBtn=c.document.querySelector('[data-confirm-no]');
@@ -7970,7 +7970,7 @@ async function main() {
       const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
       const clearOk=mediaBefore && cancelOk
         && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
-        && cachesDeleted.includes('x-group-v19')
+        && cachesDeleted.includes('x-group-v20')
         && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
         && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
         && savedAfter.some((m)=>m.id==='mgr-text');
@@ -8816,24 +8816,39 @@ async function main() {
         && HTML.includes('class="home-welcome-icon" src="/icons/icon-192.png"')
         && HTML.includes('class="about-logo" src="/icons/icon-192.png"')
         && (HTML.match(/src="\/icons\/icon-192\.png"/g)||[]).length>=4;
-      const presentation=HTML.includes('.home-welcome-icon{width:64px;height:64px;border-radius:50%;object-fit:cover;background:transparent;')
-        && HTML.includes('#installBanner .ib-icon{width:44px;height:44px;border-radius:50%;')
-        && HTML.includes('#permPointer .ib-icon{width:44px;height:44px;border-radius:50%;')
-        && HTML.includes('.about-logo{width:56px; height:56px; border-radius:50%; object-fit:cover; background:transparent;')
-        && HTML.includes('img.ib-icon{background:transparent; object-fit:cover; border-radius:50%;}');
-      check('ax451 manifest launcher-ready (name/short_name/standalone+override/scope/start_url/id/theme/background/categories/lang, any 192+512 + maskable 512 icons) and restored logo referenced everywhere with circular transparent presentation, no distortion',
+      const presentation=HTML.includes('.home-welcome-icon{width:64px;height:64px;border-radius:24%;object-fit:cover;background:transparent;')
+        && HTML.includes('#installBanner .ib-icon{width:44px;height:44px;border-radius:24%;')
+        && HTML.includes('#permPointer .ib-icon{width:44px;height:44px;border-radius:24%;')
+        && HTML.includes('.about-logo{width:56px; height:56px; border-radius:24%; object-fit:cover; background:transparent;')
+        && HTML.includes('img.ib-icon{background:transparent; object-fit:cover; border-radius:24%;}');
+      check('ax451 manifest launcher-ready (name/short_name/standalone+override/scope/start_url/id/theme/background/categories/lang, any 192+512 + maskable 512 icons) and restored logo referenced everywhere with squircle transparent presentation, no distortion',
         manifestOk && Array.isArray(manifest.display_override) && manifest.display_override[0]==='standalone'
         && logoRefs && presentation);
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v19 (v18 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v19'") && !SW_SRC.includes('x-group-v18')
+      check('ax452 SW cache x-group-v20 (v18 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
         && SW_SRC.includes("'/icons/icon-512-maskable.png'")
         && SW_SRC.includes("'/icons/favicon-32.png'"));
+    }
+
+    // ax453 user-uploaded logo squircle presentation everywhere, no distortion/white-box
+    {
+      const squircle=HTML.includes('.home-welcome-icon{width:64px;height:64px;border-radius:24%;object-fit:cover;background:transparent;')
+        && HTML.includes('#installBanner .ib-icon{width:44px;height:44px;border-radius:24%;')
+        && HTML.includes('.about-logo{width:56px; height:56px; border-radius:24%; object-fit:cover; background:transparent;')
+        && HTML.includes('.home-empty-state img{width:72px; height:72px; border-radius:24%; object-fit:cover; background:transparent;}');
+      check('ax453 uploaded logo squircle (24%) presentation welcome/banner/About/empty, object-fit cover, transparent, no white-box', squircle);
+    }
+    // ax454 SW v20 precaches new logo icons
+    {
+      check('ax454 SW cache x-group-v20 (v19 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
+        && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
