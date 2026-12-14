@@ -6,6 +6,7 @@ import { loadApp } from './harness.mjs';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const SW_SRC = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
@@ -420,7 +421,7 @@ async function main() {
   for (let i = 0; i < 150; i++) hctx.messages.push(textMsg(hctx, 'h' + i, 'x'));
   hctx.saveHistory();
   const saved = JSON.parse(histApp.ls('gc_msgs_v1:')); /* phase 1: no room bound at boot — scratch key */
-  check('h1 saveHistory caps at 100', saved.length === 100);
+  check('h1 saveHistory keeps all 150 (no 100-per-chat cap)', saved.length === 150);
   hctx.messages.push({ type: 'image', v: 1, id: 'big1', fromId: 'peer1', name: 'P', ts: hctx.Date.now(), data: 'x'.repeat(30000) });
   hctx.saveHistory();
   const saved2 = JSON.parse(histApp.ls('gc_msgs_v1:'));
@@ -492,14 +493,14 @@ async function main() {
   // prune drops the OLDEST by ts, not by array position
   const papp = loadApp();
   const pctx = papp.ctx;
-  for (let i = 0; i < 200; i++) pctx.addMessage(omsg('o-p' + i, O0 + 100 + i));
+  for (let i = 0; i < 2000; i++) pctx.messages.push(omsg('o-p' + i, O0 + 100 + i));
   pctx.addMessage(omsg('o-straggler', O0 + 50));
   check('o5 prune drops an old straggler, not a new message',
-    pctx.messages.length === 200 && !pctx.messages.some((m) => m.id === 'o-straggler') &&
+    pctx.messages.length === 2000 && !pctx.messages.some((m) => m.id === 'o-straggler') &&
     pctx.messages[0].ts === O0 + 100);
-  pctx.addMessage(omsg('o-new', O0 + 1000));
+  pctx.addMessage(omsg('o-new', O0 + 10000));
   check('o5b prune drops the oldest by ts when a new message arrives at a full store',
-    pctx.messages.length === 200 && pctx.messages[0].ts === O0 + 101 &&
+    pctx.messages.length === 2000 && pctx.messages[0].ts === O0 + 101 &&
     pctx.messages[pctx.messages.length - 1].id === 'o-new');
   // equal timestamps keep arrival order (stable insertion)
   const qapp = loadApp();
@@ -3198,8 +3199,8 @@ async function main() {
       && manifest.icons.length === 3 && manifest.id === '/' && manifest.start_url === '/?source=pwa'
       && manifest.name === 'X Group');
   }
-  check('ax176 SW: share-target stash+303, background-sync nudge, cache v14, share cache preserved on activate',
-    SW_SRC.includes("x-group-v15") && SW_SRC.includes("'/share-target'")
+  check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
+    SW_SRC.includes("x-group-v16") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -3576,7 +3577,7 @@ async function main() {
     const empty = c.$('homeEmptyState');
     const shown = !!empty && empty.style.display !== 'none'
       && c.$('homeEmptyTitle').textContent === 'Your chats'
-      && c.$('homeEmptyLine').textContent === 'No account. No phone number. Just start.'
+      && c.$('homeEmptyLine').textContent.includes('Download the app') && c.$('homeEmptyLine').textContent.includes('in your browser')
       && !!c.$('homeEmptyNewChat') && !!c.$('homeEmptyNewGroup')
       && (c.$('homeList').innerHTML || '').includes('Saved');
     c.$('homeEmptyNewGroup').click();
@@ -3602,10 +3603,10 @@ async function main() {
       HTML.includes('<title>X Group</title>')
       && HTML.includes('property="og:title" content="X Group"')
       && HTML.includes('property="og:site_name" content="X Group"')
-      && HTML.includes('property="og:description" content="Group chats and direct messages. No account, no phone number."')
+      && HTML.includes('property="og:description" content="Download the X Group app for group chats and direct messages. No account, no phone number."')
       && HTML.includes('property="og:image" content="https://x-group.is-a.dev/og-image.jpg"')
       && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-      && manifest.description === 'Group chats and direct messages. No account, no phone number.');
+      && manifest.description === 'Download the X Group app for group chats and direct messages. No account, no phone number.');
   }
   {
     const a = loadApp({ seedLocalStorage: { gc_display_name: 'HindiUser' } });
@@ -4365,7 +4366,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v15', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v15')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v16')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5933,8 +5934,8 @@ async function main() {
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
-      check('ax323 SW cache v15 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v15'") && SW_SRC.includes('pushsubscriptionchange') &&
+      check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
+        SW_SRC.includes("'x-group-v16'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -5991,7 +5992,7 @@ async function main() {
       const fresh=loadApp({withWindowEvents:true});
       fresh.tick(1200);
       const shown=fresh.ctx.currentView==='home' && fresh.ctx.$('installBanner').classList.contains('show')
-        && fresh.ctx.$('installBannerTitle').textContent.includes('Install X Group')
+        && fresh.ctx.$('installBannerTitle').textContent.includes('Download the X Group app')
         && !!fresh.ctx.$('installBannerBtn');
       const noGate=!fresh.ctx.maybeShowInstallBanner.toString().includes('gc_has_sent')
         && /#installBannerWrap\{[^}]*z-index:17/.test(HTML);
@@ -7107,10 +7108,10 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v15'") && !SW_SRC.includes('x-group-v14')
+        && SW_SRC.includes("'x-group-v16'") && !SW_SRC.includes('x-group-v15')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
-      check('ax376 manifest theme marigold/background cream, SW cache v15, name/domain/logo identity kept', ok);
+      check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
     }
 
     // ax377 install banner is Home-only: entering chat hides without snoozing, return re-shows
@@ -7233,7 +7234,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v15'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v16'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7407,6 +7408,638 @@ async function main() {
       c.applyDelete({kind:'delete',targetId:'ax404m',byId:'peer1',ts:c.Date.now(),_ingress:true});
       check('ax404 e2ee:false meta cannot downgrade room; plaintext delete event in encrypted room rejected',
         flagKept && !m.deleted);
+    }
+
+    // ---- unlimited messaging (ax405-ax410) ----
+    // ax405 on-device history cap raised to 2,000/chat; DOM window stays small
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
+      for(let i=0;i<2100;i++) c.messages.push(textMsg(c,'ax405-'+i,'m'+i));
+      c.saveHistory();
+      let saved=[]; try{ saved=JSON.parse(a.ls('gc_msgs_v1:')||'[]'); }catch(e){}
+      c.messages=c.messages.slice(-2000); c.windowEnd=c.messages.length;
+      c.addMessage(textMsg(c,'ax405-new','newest'));
+      c.renderAll();
+      const dom=c.$('messages').querySelectorAll('.msg').length;
+      check('ax405 history cap 2000/chat persisted + in memory (oldest pruned), virtualized DOM window stays <=50',
+        c.MAX_HISTORY>=2000 && c.LS_HISTORY_MAX>=2000 && c.DOM_WINDOW<=50
+        && saved.length===2000 && saved[0].id==='ax405-100' && saved[saved.length-1].id==='ax405-2099'
+        && c.messages.length===2000 && c.messages[c.messages.length-1].id==='ax405-new'
+        && !c.messages.some((m)=>m.id==='ax405-100') && dom>0 && dom<=50);
+    }
+    // ax406 IndexedDB history mirror: full history survives localStorage loss
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      await a.flush(12);
+      let merged=false, mirrored=false;
+      if(typeof c.historyStoreFlush==='function' && typeof c.historyStoreGet==='function'){
+        for(let i=0;i<300;i++) c.messages.push(textMsg(c,'ax406-'+i,'m'+i));
+        c.saveHistory();
+        await c.historyStoreFlush();
+        const rec=await c.historyStoreGet('gc-aaaaaaaaaa');
+        mirrored=Array.isArray(rec) && rec.length===300;
+        c.localStorage.removeItem('gc_msgs_v1:gc-aaaaaaaaaa');
+        c.messages=[]; c.seenMsgIds={}; c.seenIdOrder=[];
+        await c.loadRoomHistory();
+        await a.flush(12);
+        merged=c.messages.length===300 && c.messages[0].id==='ax406-0' && c.messages[299].id==='ax406-299';
+      }
+      check('ax406 IndexedDB-backed history mirror restores 300 messages after localStorage copy is gone',
+        mirrored && merged && HTML.includes("HISTORY_DB='gc_history_v1'"));
+    }
+    // ax407 wording EN+Hindi: unlimited + 30-day auto-delete, no 100-per-chat text
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const en=c.STRINGS.en, hi=c.STRINGS.hi;
+      check('ax407 unlimited-messages + 30-day wording in EN and Hindi everywhere; no "100 per chat" text remains',
+        /Unlimited messages/.test(en.historyHonest) && /30 days/.test(en.historyHonest)
+        && /Unlimited messages/.test(en.historySettings) && /Unlimited messages/.test(en.msgsDisappear30)
+        && /असीमित मैसेज/.test(hi.historyHonest) && /30 दिन/.test(hi.historyHonest)
+        && /असीमित मैसेज/.test(hi.historySettings) && /असीमित मैसेज/.test(hi.msgsDisappear30)
+        && !HTML.includes('latest 100 per chat') && !HTML.includes('आख़िरी 100')
+        && !/100/.test(en.storageInfo) && !/100/.test(hi.storageInfo)
+        && !/latest 200/.test(en.backupNote));
+    }
+    // ax408 backfill beyond 100: server pages to 2,000, relay asks 500, bg rooms keep >100
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const bg='gc-bbbbbbbbbb'; const now=c.Date.now();
+      for(let i=0;i<250;i++) c.storeMessageInRoom(bg,{type:'text',v:1,id:'ax408-'+i,fromId:'peer1',name:'Peer',ts:now-250000+i*1000,text:'m'+i});
+      let stored=[]; try{ stored=JSON.parse(a.ls('gc_msgs_v1:'+bg)||'[]'); }catch(e){}
+      const msgFilter=c.nostrFilters().find((f)=>f['#c'] && f['#c'][0]==='messages' && (f['#g']||[]).includes(c.currentGroupId));
+      check('ax408 backfill pages beyond 100 (server 20x100=2000 retained, relay limit>=500, background room keeps 250)',
+        c.SERVER_BACKFILL_MAX>=2000 && c.SERVER_POLL_MAX_MSGS*20>=2000
+        && !!msgFilter && msgFilter.limit>=500 && stored.length===250);
+    }
+    // ax409 storage guard: quota prunes oldest media first, never blocks sending
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      await a.flush(12);
+      let guarded=false, mediaPruned=false, sent=false;
+      if(typeof c.mediaStorePruneOldest==='function' && typeof c.persistHistoryArray==='function'){
+        const now=c.Date.now();
+        for(let i=0;i<4;i++) await c.mediaStorePut(c.currentGroupId,{type:'audio',v:1,id:'ax409-m'+i,fromId:'peer1',name:'Peer',ts:now+i*1000,data:'data:audio/wav;base64,'+'A'.repeat(30000),fileName:'v.wav',duration:3});
+        for(let i=0;i<8;i++) c.messages.push({type:'image',v:1,id:'ax409-img'+i,fromId:'peer1',name:'Peer',ts:now+10000+i*1000,data:'data:image/png;base64,'+'B'.repeat(600)});
+        c.messages.push(textMsg(c,'ax409-text','newest text'));
+        const origSet=c.localStorage.setItem;
+        c.localStorage.setItem=(k,v)=>{ if(String(k).indexOf('gc_msgs_v1')===0 && String(v).length>2500) throw new Error('QuotaExceededError'); return origSet(k,v); };
+        let threw=false;
+        try{ c.saveHistory(); }catch(e){ threw=true; }
+        let saved=[]; try{ saved=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]'); }catch(e){}
+        const oldest=saved.find((m)=>m.id==='ax409-img0');
+        const newestImg=saved.find((m)=>m.id==='ax409-img7');
+        guarded=!threw && saved.length===9 && !!oldest && oldest.data==='' && !!newestImg && !!newestImg.data
+          && saved.some((m)=>m.id==='ax409-text');
+        const p=c.sendMessage({type:'text',text:'still sending'});
+        sent=!!p && typeof p.then==='function' && c.messages.some((m)=>m.text==='still sending');
+        c.localStorage.setItem=origSet;
+        await a.flush(12);
+        mediaPruned=(await c.mediaStoreGet(c.currentGroupId,'ax409-m0'))===null
+          && !!(await c.mediaStoreGet(c.currentGroupId,'ax409-m3'));
+      }
+      check('ax409 storage-full guard strips oldest media first (messages kept), prunes oldest stored media, sending never blocked',
+        guarded && mediaPruned && sent);
+    }
+    // ax410 anti-spam rate limit stays, never shown as a quota
+    {
+      const a=safetyApp(); const c=a.ctx;
+      const allStrings=JSON.stringify(c.STRINGS.en)+JSON.stringify(c.STRINGS.hi);
+      check('ax410 anti-spam send rate limit stays (1s gap) with unlimited wording and no quota/limit text shown',
+        c.SEND_MIN_GAP_MS===1000 && typeof c.queuePublish==='function'
+        && /Unlimited messages/.test(c.STRINGS.en.historyHonest)
+        && !/messages left|message limit|monthly limit|quota/i.test(allStrings));
+    }
+
+    /* ---- download-first landing (ax411-ax415) ---- */
+    // ax411 welcome card: Download app is the primary CTA, browser actions secondary
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const dl=c.$('homeWelcomeDownload'), create=c.$('homeWelcomeCreate'), chat=c.$('homeWelcomeNewChat');
+      const order=HTML.indexOf('id="homeWelcomeDownload"')<HTML.indexOf('id="homeWelcomeCreate"')
+        && HTML.indexOf('id="homeWelcomeCreate"')<HTML.indexOf('id="homeWelcomeNewChat"');
+      const primary=!!dl && dl.textContent.trim()==='Download app'
+        && HTML.includes('class="btn primary home-download-btn" id="homeWelcomeDownload"')
+        && HTML.includes('class="btn ghost" id="homeWelcomeCreate"')
+        && HTML.includes('class="btn ghost" id="homeWelcomeNewChat"');
+      const copy=c.$('homeWelcomeLine').textContent.includes('Download the X Group app')
+        && !/no install/i.test(c.$('homeWelcomeLine').textContent)
+        && c.$('homeWelcomeBrowser').textContent.includes('continue in your browser');
+      dl.click(); await a.flush();
+      const flow=c.$('installSheetBg').classList.contains('open') && !a.ls('gc_welcome_dismissed');
+      check('ax411 welcome card download-first: full-width primary Download app before ghost Create/New chat, browser secondary, click runs install flow without dismissing welcome',
+        order && primary && copy && flow);
+    }
+    // ax412 empty state + banner + meta download-first; no-install/free-website copy gone
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const dl=c.$('homeEmptyDownload');
+      const emptyOk=!!dl && dl.textContent.trim()==='Download app'
+        && HTML.includes('class="btn primary home-download-btn" id="homeEmptyDownload"')
+        && HTML.indexOf('id="homeEmptyDownload"')<HTML.indexOf('id="homeEmptyNewChat"')
+        && HTML.includes('class="btn ghost" id="homeEmptyNewChat"')
+        && HTML.includes('class="btn ghost" id="homeEmptyNewGroup"')
+        && c.STRINGS.en.emptyChatsLine.includes('Download the app')
+        && c.STRINGS.en.emptyChatsLine.includes('in your browser');
+      const bannerOk=c.$('installBannerTitle').textContent.includes('Download the X Group app')
+        && c.$('installBannerBtn').textContent.trim()==='Download app'
+        && /\.ib-install\{[^}]*background:var\(--primary-bg\)[^}]*border:2px solid var\(--amber\)/.test(HTML)
+        && /\.home-welcome-actions \.home-download-btn\{flex:1 1 100%; min-height:52px/.test(HTML);
+      const metaOk=HTML.includes('<meta name="description" content="Download the X Group app')
+        && HTML.includes('property="og:description" content="Download the X Group app');
+      const gone=!HTML.includes('no install.') && !HTML.includes('इंस्टॉल नहीं')
+        && !HTML.includes('Free group chats and direct messages on the web')
+        && !HTML.includes('direct messages in your browser');
+      check('ax412 empty-state + banner + meta download-first (filled marigold CTA); no-install/free-website messaging removed',
+        emptyOk && bannerOk && metaOk && gone);
+    }
+    // ax413 held beforeinstallprompt: welcome CTA prompts once, then falls back to sheet
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      let prompts=0;
+      a.ctx.dispatchEvent({type:'beforeinstallprompt',preventDefault(){},
+        prompt:async()=>{ prompts++; }, userChoice:Promise.resolve({outcome:'accepted'})});
+      const held=!!c.deferredInstallPrompt;
+      c.$('homeWelcomeDownload').click(); await a.flush();
+      const promptedOnce=prompts===1 && !c.deferredInstallPrompt
+        && !c.$('installSheetBg').classList.contains('open');
+      c.$('homeWelcomeDownload').click(); await a.flush();
+      check('ax413 welcome Download app uses held beforeinstallprompt exactly once (one-shot), next tap falls back to instructions sheet',
+        held && promptedOnce && prompts===1 && c.$('installSheetBg').classList.contains('open'));
+    }
+    // ax414 iOS: Download app gives Share -> Add to Home Screen steps; installed hides CTAs
+    {
+      const ios=loadApp({withWindowEvents:true,
+        iosUserAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
+      ios.ctx.$('homeEmptyDownload').click(); await ios.flush();
+      const steps=ios.ctx.$('installSheetSteps').textContent;
+      const iosOk=ios.ctx.$('installSheetBg').classList.contains('open')
+        && steps.includes('Share') && steps.includes('Add to Home Screen')
+        && ios.ctx.$('installSheetTitle').textContent.includes('Download the X Group app');
+      const sa=loadApp({withWindowEvents:true,standalone:true}); sa.tick(1200);
+      const hidden=sa.ctx.$('homeWelcomeDownload').style.display==='none'
+        && sa.ctx.$('homeEmptyDownload').style.display==='none'
+        && sa.ctx.$('homeWelcomeBrowser').style.display==='none'
+        && !sa.ctx.$('installBanner').classList.contains('show');
+      check('ax414 iOS Download app opens Share/Add-to-Home-Screen instructions; installed app hides download CTAs + banner',
+        iosOk && hidden);
+    }
+    // ax415 Hindi parity/render + banner stays Home-only with 7-day dismiss
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const keys=['downloadApp','welcomeBrowserNote','installXGroup','installXGroupNote','installBtn','welcomeLine','emptyChatsLine','aboutFree'];
+      const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
+          &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
+        && Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length
+        && !c.STRINGS.hi.welcomeLine.includes('इंस्टॉल नहीं');
+      c.setLanguage('hi');
+      const hindi=/[\u0900-\u097F]/.test(c.$('homeWelcomeDownload').textContent)
+        && /[\u0900-\u097F]/.test(c.$('homeEmptyDownload').textContent)
+        && /[\u0900-\u097F]/.test(c.$('installBannerBtn').textContent)
+        && /[\u0900-\u097F]/.test(c.$('homeWelcomeLine').textContent);
+      a.tick(1200);
+      const onHome=c.$('installBanner').classList.contains('show');
+      c.setView('chat');
+      const hiddenInChat=!c.$('installBanner').classList.contains('show') && !a.ls('gc_install_banner_dismissed_v2');
+      c.setView('home');
+      const reshown=c.$('installBanner').classList.contains('show');
+      c.$('installBannerClose').click();
+      const snoozed=c.INSTALL_BANNER_DAYS===7 && !!a.ls('gc_install_banner_dismissed_v2')
+        && !c.$('installBanner').classList.contains('show');
+      check('ax415 Hindi download-first parity + render; banner Home-only, chat round-trip unsnoozed, 7-day dismiss kept',
+        parity && hindi && onHome && hiddenInChat && reshown && snoozed);
+    }
+
+
+    // ---- orange/marigold icon (ax416-ax418) ----
+    {
+      const iconFiles = [['icons/favicon-32.png', 32, 32], ['icons/icon-192.png', 192, 192],
+        ['icons/icon-512.png', 512, 512], ['icons/icon-512-maskable.png', 512, 512],
+        ['icons/apple-touch-icon-180.png', 180, 180], ['apple-touch-icon.png', 180, 180]];
+      const readRel = (rel) => { try { return readFileSync(new URL('../' + rel, import.meta.url)); } catch (e) { return null; } };
+      const pngDims = (buf) => (buf && buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47)
+        ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : null;
+      const og = readRel('og-image.jpg');
+      let ogDims = null;
+      if (og) { let i = 2; while (i < og.length - 1) { if (og[i] !== 0xFF) { i++; continue; }
+        const m = og[i + 1];
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { ogDims = { w: og.readUInt16BE(i + 7), h: og.readUInt16BE(i + 5) }; break; }
+        i += 2 + og.readUInt16BE(i + 2); } }
+      check('ax416 orange icon set exists at declared sizes (favicon/192/512/maskable/apple-touch+root) + og-image 1200x630, root apple copy identical',
+        iconFiles.every(([rel, w, h]) => { const b = readRel(rel); const d = pngDims(b); return b && b.length > 500 && d && d.w === w && d.h === h; })
+        && !!ogDims && ogDims.w === 1200 && ogDims.h === 630 && og.length < 300 * 1024
+        && readRel('apple-touch-icon.png').equals(readRel('icons/apple-touch-icon-180.png')));
+      /* Decode each PNG (8-bit RGB/RGBA, non-interlaced) and count hues:
+         orange = r>g+20 and g>b+10 (vermilion/amber), green = g dominant. */
+      const hueCounts = (buf) => {
+        let off = 8; const idat = []; let w = 0, h = 0, ct = 2;
+        while (off < buf.length) { const len = buf.readUInt32BE(off); const type = buf.toString('ascii', off + 4, off + 8);
+          if (type === 'IHDR') { w = buf.readUInt32BE(off + 8); h = buf.readUInt32BE(off + 12); ct = buf[off + 17]; }
+          if (type === 'IDAT') idat.push(buf.subarray(off + 8, off + 8 + len));
+          off += 12 + len; if (type === 'IEND') break; }
+        const bpp = ct === 6 ? 4 : 3, stride = w * bpp, raw = zlib.inflateSync(Buffer.concat(idat));
+        let orange = 0, green = 0, total = 0; const prev = new Uint8Array(stride);
+        for (let y = 0; y < h; y++) { const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)); const f = raw[y * (stride + 1)];
+          const cur = new Uint8Array(stride);
+          for (let x = 0; x < stride; x++) { const a = x >= bpp ? cur[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0; let v = row[x];
+            if (f === 1) v = (v + a) & 255; else if (f === 2) v = (v + b) & 255;
+            else if (f === 3) v = (v + ((a + b) >> 1)) & 255;
+            else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+              v = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255; }
+            cur[x] = v; }
+          prev.set(cur);
+          for (let x = 0; x < w; x += 4) { const r = cur[x * bpp], g = cur[x * bpp + 1], b = cur[x * bpp + 2]; total++;
+            if (r > g + 20 && g > b + 10) orange++; if (g > r + 20 && g > b + 20) green++; } }
+        return { orange: orange / total, green: green / total };
+      };
+      const counts = iconFiles.map(([rel]) => hueCounts(readRel(rel)));
+      check('ax417 icons orange-dominant, not green (every PNG >50% orange pixels, <1% green)',
+        counts.every((c) => c.orange > 0.5 && c.green < 0.01));
+      const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+      check('ax418 SW cache bumped to x-group-v16 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v16'") && !SW_SRC.includes('x-group-v15')
+        && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
+        && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
+        && HTML.includes('src="/icons/icon-192.png"'));
+    }
+
+    // ---- Track D: permissions sheet (ax419-ax423) ----
+    // ax419 first open (installed) shows non-modal sheet; skip is remembered; chat never covered
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermUser'}}); const c=a.ctx;
+      const before=a.tick(2600);
+      const shown=c.$('permSheet').classList.contains('open');
+      const nonModal=HTML.includes('id="permSheet" role="dialog" aria-modal="false"')
+        && /#permSheetWrap\{[^}]*pointer-events:none/.test(HTML)
+        && !HTML.includes('class="modal-bg" id="permSheet');
+      c.setView('chat');
+      const hiddenInChat=!c.$('permSheet').classList.contains('open');
+      c.setView('home'); a.tick(900);
+      const reshown=c.$('permSheet').classList.contains('open');
+      c.$('permSheetSkipAll').click();
+      const ch=c.permChoices();
+      const skipped=!c.$('permSheet').classList.contains('open') && ch.skippedAt>0
+        && ch.notifications==='skipped' && ch.storage==='skipped' && ch.files==='skipped';
+      const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(4000);
+      const noReshow=!b.ctx.$('permSheet').classList.contains('open');
+      const e=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'EscUser'}}); e.tick(2600);
+      e.ctx.navOnEscape({key:'Escape'});
+      const escSkips=!e.ctx.$('permSheet').classList.contains('open') && e.ctx.permChoices().skippedAt>0;
+      check('ax419 permissions sheet on first open (installed): non-modal/Home-only, hides in chat, Skip+Escape remembered in localStorage, no re-show on reload, appinstalled re-asks',
+        shown && nonModal && hiddenInChat && reshown && skipped && noReshow && escSkips
+        && HTML.includes('permSheetAfterInstall()') && HTML.includes("LS_PERM_SHEET='gc_perm_sheet_v1'"));
+    }
+    // ax420 notifications + persistent storage: real APIs, status per row, denied honest, Hindi parity
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermGrant'}}); const c=a.ctx;
+      let persisted=false, persistCalls=0;
+      c.Notification={permission:'default',requestPermission:async()=>{ c.Notification.permission='granted'; return 'granted'; }};
+      c.navigator.storage={persist:async()=>{ persistCalls++; persisted=true; return true; },persisted:async()=>persisted};
+      a.tick(2600);
+      const noSilentPersist=persistCalls===0;
+      c.$('permSheetNotifBtn').click(); await a.flush();
+      c.$('permSheetStorageBtn').click(); await a.flush();
+      const granted=c.$('permSheetNotifStatus').textContent===c.STRINGS.en.permNotifGranted
+        && c.$('permSheetStorageStatus').textContent===c.STRINGS.en.permStorageGranted
+        && c.permChoices().notifications==='granted' && c.permChoices().storage==='granted'
+        && c.$('permSheetNotifBtn').disabled && c.$('permSheetStorageBtn').disabled;
+      const keys=Object.keys(c.STRINGS.en).filter((k)=>k.indexOf('perm')===0);
+      const hindiParity=keys.length>=35 && keys.every((k)=>typeof c.STRINGS.hi[k]==='string'
+        && /[\u0900-\u097F]/.test(c.STRINGS.hi[k]) && c.STRINGS.hi[k]!==c.STRINGS.en[k]);
+      c.setLanguage('hi');
+      const hindiUi=c.$('permSheetTitle').textContent===c.STRINGS.hi.permSheetTitle
+        && c.$('permSheetNotifWhy').textContent===c.STRINGS.hi.permNotifWhy
+        && c.$('permSheetStorageWhy').textContent===c.STRINGS.hi.permStorageWhy
+        && c.$('permSheetFilesWhy').textContent===c.STRINGS.hi.permFilesWhy;
+      const d=loadApp({seedLocalStorage:{gc_display_name:'PermDenied'}}); const dc=d.ctx;
+      dc.Notification={permission:'denied',requestPermission:async()=>'denied'};
+      dc.navigator.storage={persist:async()=>false,persisted:async()=>false};
+      dc.showPermSheet(true); await d.flush();
+      const denied=dc.$('permSheetNotifStatus').textContent===dc.STRINGS.en.permNotifDenied
+        && dc.$('permSheetNotifBtn').disabled
+        && dc.$('permSheetStorageStatus').textContent===dc.STRINGS.en.permStorageNotGranted;
+      check('ax420 notifications + navigator.storage.persist() from sheet only (no silent boot ask), granted/denied/not-protected status shown, EN+Hindi explanation per row with parity',
+        noSilentPersist && granted && hindiParity && hindiUi && denied
+        && HTML.includes('navigator.storage.persist()') && HTML.includes('navigator.storage.persisted()'));
+    }
+    // ax421 file/media access: FSA picker + folder (name only, nothing sent), fallback input, cancel
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermFiles'}}); const c=a.ctx;
+      let pickerOpts=null, read=false;
+      c.showOpenFilePicker=async(opts)=>{ pickerOpts=opts; return [{name:'photo.jpg',getFile:async()=>{ read=true; return {name:'photo.jpg'}; }}]; };
+      c.showDirectoryPicker=async()=>({name:'Pictures'});
+      a.tick(2600);
+      const msgsBefore=c.messages.length;
+      c.$('permSheetFilesBtn').click(); await a.flush();
+      const pickerOk=c.$('permSheetFilesStatus').textContent.includes('photo.jpg')
+        && c.permChoices().files==='picker' && !read && c.messages.length===msgsBefore
+        && pickerOpts && pickerOpts.types && JSON.stringify(pickerOpts.types).includes('image/*');
+      c.$('permSheetFolderBtn').click(); await a.flush();
+      const folderOk=c.$('permSheetFilesStatus').textContent.includes('Pictures')
+        && c.permChoices().files==='folder' && c.messages.length===msgsBefore;
+      const b=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermFallback'}}); const bc=b.ctx;
+      b.tick(2600);
+      bc.$('permSheetFilesBtn').click(); await b.flush();
+      const fallbackClicked=!!bc.$('permMediaInput')._clicked;
+      bc.$('permMediaInput').files=[{name:'clip.mp4'}];
+      bc.$('permMediaInput').dispatch('change');
+      const fallbackOk=fallbackClicked && bc.$('permSheetFilesStatus').textContent.includes('clip.mp4')
+        && bc.permChoices().files==='fallback'
+        && HTML.includes('id="permMediaInput" accept="image/*,video/*,audio/*"');
+      const x=loadApp({seedLocalStorage:{gc_display_name:'PermCancel'}}); const xc=x.ctx;
+      xc.showOpenFilePicker=async()=>{ const e=new Error('cancel'); e.name='AbortError'; throw e; };
+      xc.showPermSheet(true);
+      xc.$('permSheetFilesBtn').click(); await x.flush();
+      const cancelOk=xc.permChoices().files==='cancelled' && !xc.$('permMediaInput')._clicked
+        && xc.$('permSheetFilesStatus').textContent===xc.STRINGS.en.permFilesCancelled;
+      check('ax421 File System Access showOpenFilePicker/showDirectoryPicker (chosen name only, nothing read/sent/uploaded) + fallback file input accept media + cancel stays cancelled',
+        pickerOk && folderOk && fallbackOk && cancelOk
+        && HTML.includes('window.showOpenFilePicker') && HTML.includes('window.showDirectoryPicker'));
+    }
+    // ax422 Settings grant-later section: status per permission, local-first note, iOS limits in UI
+    {
+      const seed=JSON.stringify({v:1,seenAt:1,showCount:1,skippedAt:2,notifications:'skipped',storage:'skipped',files:'skipped'});
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermSettings',gc_perm_sheet_v1:seed}}); const c=a.ctx;
+      let persisted=false;
+      c.Notification={permission:'default',requestPermission:async()=>{ c.Notification.permission='granted'; return 'granted'; }};
+      c.navigator.storage={persist:async()=>{ persisted=true; return true; },persisted:async()=>persisted};
+      c.renderSettings(); await a.flush();
+      const skippedShown=c.$('permSetNotifStatus').textContent===c.STRINGS.en.permNotifSkipped
+        && c.$('permSetStorageStatus').textContent===c.STRINGS.en.permStorageSkipped
+        && c.$('permSetFilesStatus').textContent===c.STRINGS.en.permFilesSkipped
+        && c.$('permSettingsLocal').textContent===c.STRINGS.en.permLocalFirst
+        && c.STRINGS.en.permLocalFirst.includes('IndexedDB')
+        && c.STRINGS.en.permLocalFirst.includes('uploaded only when you send it');
+      c.$('permSetNotifBtn').click(); await a.flush();
+      c.$('permSetStorageBtn').click(); await a.flush();
+      const grantedLater=c.$('permSetNotifStatus').textContent===c.STRINGS.en.permNotifGranted
+        && c.$('permSetStorageStatus').textContent===c.STRINGS.en.permStorageGranted
+        && c.permChoices().notifications==='granted' && c.permChoices().storage==='granted';
+      c.$('permReviewBtn').click();
+      const reviewOpens=c.$('permSheet').classList.contains('open');
+      const ios=loadApp({standalone:true,iosUserAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',seedLocalStorage:{gc_display_name:'PermIos'}});
+      ios.tick(2600); const ic=ios.ctx;
+      const iosHonest=ic.$('permSheet').classList.contains('open')
+        && ic.$('permSheetIosNote').style.display==='block'
+        && ic.$('permSheetIosNote').textContent.includes('installed app')
+        && ic.$('permSheetStorageIosNote').style.display==='block'
+        && ic.$('permSheetFilesStatus').textContent===ic.STRINGS.en.permFilesUnsupported
+        && ic.$('permSheetFolderBtn').style.display==='none';
+      check('ax422 Settings Permissions section grants later with per-permission status + Review sheet; local-first IndexedDB/upload-only-on-send note; iOS notification/storage/file-picker limits shown in UI',
+        skippedShown && grantedLater && reviewOpens && iosHonest);
+    }
+    // ax423 attach uses the picker/fallback; Done remembered; slim notif banner does not re-nag
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermAttach'}}); const c=a.ctx;
+      let handled=null;
+      c.showOpenFilePicker=async()=>[{name:'doc.pdf',getFile:async()=>({name:'doc.pdf',type:'application/pdf',size:3})}];
+      c.handleFile=(f)=>{ handled=f; };
+      c.$('attachFileBtn').click(); await a.flush();
+      const attachPicker=!!handled && handled.name==='doc.pdf' && !c.$('fileInput')._clicked;
+      const b=loadApp({seedLocalStorage:{gc_display_name:'PermAttachFb'}}); const bc=b.ctx;
+      bc.$('attachFileBtn').click(); await b.flush();
+      const attachFallback=!!bc.$('fileInput')._clicked;
+      const x=loadApp({seedLocalStorage:{gc_display_name:'PermAttachAbort'}}); const xc=x.ctx;
+      xc.showOpenFilePicker=async()=>{ const e=new Error('cancel'); e.name='AbortError'; throw e; };
+      xc.viewOnceNext=true; xc.docNext=true;
+      xc.$('attachFileBtn').click(); await x.flush();
+      const attachAbort=!xc.$('fileInput')._clicked && xc.viewOnceNext===false && xc.docNext===false;
+      const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermDone',gc_has_sent:'1'}}); const dc=d.ctx;
+      d.tick(2600);
+      dc.$('permSheetDone').click();
+      dc.Notification={permission:'default',requestPermission:async()=>'default'};
+      dc.Notif.maybeShowPrompt();
+      const doneOk=dc.permChoices().doneAt>0 && !dc.$('permSheet').classList.contains('open')
+        && !dc.$('notifPrompt').classList.contains('show');
+      const r=loadApp({standalone:true,seedLocalStorage:d.lsDump()}); r.tick(4000);
+      const noReshow=!r.ctx.$('permSheet').classList.contains('open');
+      check('ax423 chat attach via showOpenFilePicker with file-input fallback (cancel reopens nothing, one-shot flags cleared); Done remembered, no re-show, slim notification banner suppressed after review',
+        attachPicker && attachFallback && attachAbort && doneOk && noReshow);
+    }
+
+    // ---- Track E: installed-app permanent storage (ax424-ax429) ----
+    // ax424 mode detection + expiry split: installed/persisted keeps old, browser expires, timers honoured both
+    {
+      const day=86400000;
+      const mk=(opts)=>loadApp({seedLocalStorage:{gc_display_name:'PermStore'},...opts});
+      const inst=mk({standalone:true}); const ic=inst.ctx; const now=ic.Date.now();
+      const legacy={type:'text',id:'e-old',fromId:'peer1',name:'P',ts:now-40*day,text:'old',expiresAt:now-10*day};
+      const noStamp={type:'text',id:'e-old2',fromId:'peer1',name:'P',ts:now-40*day,text:'old2'};
+      const timer24={type:'text',id:'e-t24',fromId:'peer1',name:'P',ts:now-2*day,text:'t',expiresAt:now-day};
+      const timer90={type:'text',id:'e-t90',fromId:'peer1',name:'P',ts:now-40*day,text:'t90',expiresAt:now+50*day};
+      const timer90past={type:'text',id:'e-t90p',fromId:'peer1',name:'P',ts:now-100*day,text:'t90p',expiresAt:now-10*day};
+      const destruct={type:'text',id:'e-d',fromId:'peer1',name:'P',ts:now-3600000,text:'d',destructAt:now-1000};
+      const instOk=ic.permanentStorageMode()===true && ic.isStandaloneApp()===true
+        && !ic.isExpired(legacy) && !ic.isExpired(noStamp) && !ic.isExpired(timer90)
+        && ic.isExpired(timer24) && ic.isExpired(timer90past) && ic.isExpired(destruct)
+        && ic.msgExpiresAt(legacy)===null && ic.msgExpiresAt(timer90)===now+50*day;
+      const ios=mk({navigatorStandalone:true});
+      const iosOk=ios.ctx.permanentStorageMode()===true && !ios.ctx.isExpired(legacy);
+      // stampExpiry: timer off = no expiresAt; 90d timer stamped honestly
+      ic.disappearMs=0; const sOff={type:'text',ts:now}; ic.stampExpiry(sOff);
+      ic.disappearMs=90*day; const s90={type:'text',ts:now}; ic.stampExpiry(s90);
+      ic.disappearMs=day; const s24={type:'text',ts:now}; ic.stampExpiry(s24); ic.disappearMs=0;
+      const stampOk=!('expiresAt' in sOff) && s90.expiresAt===now+90*day && s24.expiresAt===now+day;
+      // browser control (pristine behaviour): 30-day rule caps everything
+      const br=mk({}); const bc=br.ctx;
+      const browserOk=bc.permanentStorageMode()===false && bc.isExpired(legacy) && bc.isExpired(noStamp)
+        && bc.isExpired(timer90) && bc.msgExpiresAt(timer90)===timer90.ts+30*day
+        && bc.msgExpiresAt(sOff)===now+30*day;
+      // persistent storage granted in a browser tab = permanent, hint survives reload, disproof revokes
+      const pb=mk({}); const pc=pb.ctx;
+      pc.navigator.storage={persist:async()=>true,persisted:async()=>true};
+      await pc.refreshPermanentStorageMode();
+      const grantedOk=pc.permanentStorageMode()===true && !pc.isExpired(legacy)
+        && pb.ls('gc_permanent_storage_v1')==='1';
+      const hint=loadApp({seedLocalStorage:pb.lsDump()});
+      const hintOk=hint.ctx.permanentStorageMode()===true && !hint.ctx.isExpired(legacy);
+      hint.ctx.navigator.storage={persist:async()=>false,persisted:async()=>false};
+      await hint.ctx.refreshPermanentStorageMode();
+      const revokedOk=hint.ctx.permanentStorageMode()===false && hint.ctx.isExpired(legacy);
+      check('ax424 permanent mode = standalone/iOS-standalone/persisted-granted (hint + revoke): no 30-day local expiry, legacy ts+30 stamp ignored, 24h/90d timers + destruct honoured; stampExpiry timer-off unstamped, 90d honest; browser control keeps 30-day cap',
+        instOk && iosOk && stampOk && browserOk && grantedOk && hintOk && revokedOk);
+    }
+    // ax425 load/prune/caps/media in both modes; tombstone stays deleted
+    {
+      const day=86400000;
+      const seedRoom=(a,c)=>{
+        c.ensureGroup('gc-aaaaaaaaaa','Alpha');
+        const now=c.Date.now(); const arr=[];
+        for(let i=0;i<2100;i++) arr.push({type:'text',v:1,id:'e-cap-'+i,fromId:'peer1',name:'P',ts:now-40*day+i*1000,text:'m'+i,expiresAt:now-10*day+i*1000});
+        arr.push({type:'text',v:1,id:'e-timer',fromId:'peer1',name:'P',ts:now-2*day,text:'timer',expiresAt:now-day});
+        arr.push({type:'text',v:1,id:'e-tomb',fromId:'peer1',name:'P',ts:now-40*day,text:'',deleted:true,deletedBy:'P',deletedTs:now-39*day,expiresAt:now-10*day});
+        a.ctx.localStorage.setItem('gc_msgs_v1:gc-aaaaaaaaaa',JSON.stringify(arr));
+        c.switchGroup('gc-aaaaaaaaaa');
+      };
+      const inst=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermLoad'}}); const ic=inst.ctx;
+      seedRoom(inst,ic); await inst.flush(12);
+      const loadedOld=ic.messages.some((m)=>m.id==='e-cap-0') && ic.messages.length>=2100;
+      ic.purgeExpired();
+      const tomb=ic.messages.find((m)=>m.id==='e-tomb');
+      const purgeOk=ic.messages.some((m)=>m.id==='e-cap-0')
+        && !ic.messages.some((m)=>m.id==='e-timer')
+        && !!tomb && tomb.deleted===true && tomb.text==='';
+      ic.saveHistory();
+      const savedInst=JSON.parse(inst.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
+      const capOk=ic.historyCap()===Infinity && savedInst.length>=2100
+        && savedInst.some((m)=>m.id==='e-cap-0');
+      // media prune: legacy exp + >100MB kept in permanent, timer exp removed; browser prunes both
+      const now=ic.Date.now();
+      const idx=[
+        {k:'r\nlegacy',room:'gc-aaaaaaaaaa',id:'legacy',bytes:200*1024*1024,ts:now-40*day,exp:now-10*day},
+        {k:'r\ntimer',room:'gc-aaaaaaaaaa',id:'timer',bytes:10,ts:now-2*day,exp:now-day},
+      ];
+      const prunedInst=ic.mediaPruneIndex(idx.slice(),now);
+      const mediaInstOk=prunedInst.kept.some((e)=>e.id==='legacy')
+        && prunedInst.removed.some((e)=>e.id==='timer') && ic.mediaCapBytes()===Infinity;
+      const br=loadApp({seedLocalStorage:{gc_display_name:'BrowserLoad'}}); const bc=br.ctx;
+      seedRoom(br,bc); await br.flush(12);
+      const browserOk=bc.historyCap()===2000 && !bc.messages.some((m)=>m.id==='e-cap-0')
+        && bc.messages.length<=2000;
+      const prunedBr=bc.mediaPruneIndex(idx.slice(),now);
+      const mediaBrOk=prunedBr.removed.some((e)=>e.id==='legacy')
+        && prunedBr.removed.some((e)=>e.id==='timer');
+      check('ax425 installed load/purge/save keeps 40-day history past the 2000 cap, timer message purged, delete-for-everyone tombstone stays deleted, legacy media exp + >100MB media kept; browser control caps/prunes as before',
+        loadedOld && purgeOk && capOk && mediaInstOk && browserOk && mediaBrOk);
+    }
+    // ax426 wording EN+Hindi by mode, honest server/relay limit
+    {
+      const inst=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermWords'}}); const ic=inst.ctx;
+      ic.ensureGroup('gc-aaaaaaaaaa','Alpha'); ic.switchGroup('gc-aaaaaaaaaa'); await inst.flush(8);
+      ic.renderSettings(); ic.disappearMs=0; ic.renderDisappearNote();
+      const enInst=ic.$('homeWelcomeHistory').textContent.includes('Saved on your phone until you delete it')
+        && ic.$('homeEmptyHistory').textContent.includes('Saved on your phone until you delete it')
+        && ic.$('settingsHistoryNote').textContent.includes('Saved on your phone until you delete it')
+        && ic.$('settingsHistoryNote').textContent.includes('server and relays still expire after 30 days')
+        && ic.$('settingsHistoryNote').textContent.includes('new device or a full wipe cannot restore')
+        && !ic.$('settingsHistoryNote').textContent.includes('Messages auto-delete after 30 days')
+        && ic.$('disappearNote').textContent.includes('until you delete them')
+        && ic.$('settingsStorageMode').textContent.includes('Installed app');
+      ic.setLanguage('hi'); ic.renderSettings(); ic.renderDisappearNote();
+      const hiInst=/[\u0900-\u097F]/.test(ic.$('settingsHistoryNote').textContent)
+        && ic.$('settingsHistoryNote').textContent===ic.STRINGS.hi.historySettingsInstalled
+        && ic.$('homeWelcomeHistory').textContent===ic.STRINGS.hi.historyInstalled
+        && ic.STRINGS.hi.historyInstalled.includes('फ़ोन')
+        && ic.STRINGS.hi.historySettingsInstalled.includes('30 दिन');
+      const br=loadApp({seedLocalStorage:{gc_display_name:'BrowserWords'}}); const bc=br.ctx;
+      bc.renderSettings();
+      const enBr=bc.$('homeWelcomeHistory').textContent.includes('auto-delete after 30 days')
+        && bc.$('settingsHistoryNote').textContent.includes('auto-delete after 30 days')
+        && bc.$('settingsStorageMode').textContent.includes('Browser');
+      bc.setLanguage('hi'); bc.renderSettings();
+      const hiBr=bc.$('settingsHistoryNote').textContent===bc.STRINGS.hi.historySettings
+        && bc.STRINGS.hi.historyHonest.includes('30 दिन');
+      const parity=['historyInstalled','historySettingsInstalled','timerOffNoteInstalled','storageModeInstalled','storageModeBrowser','storageUsage','clearMediaCache','deleteChatStorageBody']
+        .every((k)=>typeof ic.STRINGS.en[k]==='string' && typeof ic.STRINGS.hi[k]==='string'
+          && /[\u0900-\u097F]/.test(ic.STRINGS.hi[k]) && ic.STRINGS.hi[k]!==ic.STRINGS.en[k]);
+      check('ax426 wording by mode EN+Hindi: installed "Saved on your phone until you delete it" + server/relay 30-day + no-restore honesty, browser keeps 30-day wording, Hindi parity for new keys',
+        enInst && hiInst && enBr && hiBr && parity);
+    }
+    // ax427 storage manager: usage estimate, clear media/cache (confirm), delete chat (confirm)
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermMgr'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      const now=c.Date.now();
+      c.messages.push({type:'text',v:1,id:'mgr-text',fromId:'peer1',name:'P',ts:now,text:'keep me'});
+      c.messages.push({type:'image',v:1,id:'mgr-img',fromId:'peer1',name:'P',ts:now+1,data:'data:image/png;base64,AAAA',thumb:'data:image/png;base64,BB'});
+      c.saveHistory(); await a.flush(12);
+      c.navigator.storage={persist:async()=>true,persisted:async()=>true,
+        estimate:async()=>({usage:5*1024*1024,quota:2*1024*1024*1024})};
+      c.renderSettings(); await a.flush(12);
+      const usageOk=c.$('settingsStorageUsage').textContent.includes('5.0 MB')
+        && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
+      const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
+      let cachesDeleted=[];
+      c.caches={keys:async()=>['x-group-v16','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      // cancel first: nothing cleared
+      c.$('settingsClearMediaCacheBtn').click();
+      const cancelBtn=c.document.querySelector('[data-confirm-no]');
+      if(cancelBtn) cancelBtn.click();
+      await a.flush(12);
+      const cancelOk=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img')) && cachesDeleted.length===0;
+      c.$('settingsClearMediaCacheBtn').click();
+      const yesBtn=c.document.querySelector('[data-confirm-yes]');
+      if(yesBtn) yesBtn.click();
+      await a.flush(20);
+      const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
+      const clearOk=mediaBefore && cancelOk
+        && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
+        && cachesDeleted.includes('x-group-v16')
+        && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
+        && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
+        && savedAfter.some((m)=>m.id==='mgr-text');
+      // delete chat from the storage list (confirm), chat + saved copy go
+      c.renderSettings();
+      const delBtn=c.$('settingsStorageList').querySelector('[data-storage-delete]');
+      c.$('settingsStorageList').dispatch('click',{target:delBtn});
+      const delYes=c.document.querySelector('[data-confirm-yes]');
+      const confirmShown=!!delYes && c.document.body.textContent.includes('expire after 30 days');
+      if(delYes) delYes.click();
+      await a.flush(12);
+      const deleteOk=!!delBtn && confirmShown
+        && !c.groups.some((g)=>g.id==='gc-aaaaaaaaaa')
+        && !a.ls('gc_msgs_v1:gc-aaaaaaaaaa');
+      check('ax427 storage manager: navigator.storage.estimate usage/quota shown, clear media & cache confirms (cancel keeps, confirm drops media+cache, messages stay), delete chat confirms with 30-day honesty and removes chat + saved copy',
+        usageOk && clearOk && deleteOk);
+    }
+    // ax428 contextual permission prompt on file/photo/video send: never blocks, skippable, once
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermSend'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      const before=c.messages.length;
+      await c.sendAttachFile({name:'note.txt',type:'text/plain',size:3},false,false,'');
+      const sentFirst=c.messages.length>before
+        && c.messages.some((m)=>m.type==='file' && m.fileName==='note.txt');
+      const notBlocking=!c.$('permSheet').classList.contains('open');
+      a.tick(800); await a.flush();
+      const sheetShown=c.$('permSheet').classList.contains('open')
+        && !!c.$('permSheetStorageBtn') && !!c.$('permSheetFilesBtn');
+      c.$('permSheetSkipAll').click();
+      const skipped=!c.$('permSheet').classList.contains('open')
+        && c.permChoices().storage==='skipped' && c.permChoices().files==='skipped';
+      const videoSend=c.sendAttachFile({name:'clip.mp4',type:'video/mp4',size:3},false,false,'');
+      a.tick(800); await a.flush();
+      const sheetStillClosed=!c.$('permSheet').classList.contains('open');
+      a.tick(9000); await videoSend; await a.flush();
+      const noRenag=sheetStillClosed
+        && c.messages.some((m)=>m.fileName==='clip.mp4');
+      // granted/chosen already: no prompt at all
+      const b=loadApp({seedLocalStorage:{gc_display_name:'PermSendOk',
+        gc_perm_sheet_v1:JSON.stringify({v:1,storage:'granted',files:'picker',fileName:'x.jpg'})}});
+      const bc=b.ctx;
+      bc.ensureGroup('gc-aaaaaaaaaa','Alpha'); bc.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
+      await bc.sendAttachFile({name:'photo.jpg',type:'image/jpeg',size:3},false,true,'');
+      b.tick(800); await b.flush();
+      const grantedQuiet=!bc.$('permSheet').classList.contains('open');
+      check('ax428 sending a file/video/photo offers the perm sheet rows contextually when storage/files not granted — send proceeds first (never blocked), sheet skippable and remembered, no re-nag, quiet when already granted',
+        sentFirst && notBlocking && sheetShown && skipped && noRenag && grantedQuiet);
+    }
+    // ax429 server/relay copies still expire 30d in both modes + pristine browser control
+    {
+      const day=86400000;
+      const inst=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermRelay'}}); const ic=inst.ctx;
+      const now=ic.Date.now();
+      const expOf=(obj)=>{
+        const ev=ic.buildNostrMessageEvent('messages',obj);
+        const tag=ev && ev.tags.find((t)=>t[0]==='expiration');
+        return tag?Number(tag[1])*1000:null;
+      };
+      const relayOk=expOf({type:'text',id:'r1',ts:now,text:'x'})===Math.floor((now+30*day)/1000)*1000
+        && expOf({type:'text',id:'r2',ts:now,text:'x',expiresAt:now+90*day})===Math.floor((now+30*day)/1000)*1000
+        && expOf({type:'text',id:'r3',ts:now,text:'x',expiresAt:now+day})===Math.floor((now+day)/1000)*1000
+        && expOf({type:'notice',id:'r4',ts:now,text:'x'})===null;
+      // pristine control: a plain browser instance behaves exactly as the shipped build
+      const br=loadApp({seedLocalStorage:{gc_display_name:'PristineCtl'}}); const bc=br.ctx;
+      const old={type:'text',id:'p-old',fromId:'peer1',name:'P',ts:now-40*day,text:'old',expiresAt:now-10*day};
+      bc.messages.push(old,{type:'text',id:'p-new',fromId:'peer1',name:'P',ts:now,text:'new'});
+      bc.purgeExpired();
+      const pristineOk=bc.permanentStorageMode()===false && bc.historyCap()===2000
+        && bc.mediaCapBytes()===100*1024*1024
+        && !bc.messages.some((m)=>m.id==='p-old') && bc.messages.some((m)=>m.id==='p-new')
+        && bc.STRINGS.en.historyHonest.includes('auto-delete after 30 days');
+      check('ax429 relay/server copy expiry capped at 30 days even in permanent mode (90d timer included, sooner timer kept, notices exempt); pristine browser control unchanged (cap, media bound, purge, wording)',
+        relayOk && pristineOk && HTML.includes('permanentStorageMode()'));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
