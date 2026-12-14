@@ -562,6 +562,16 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .storage-name{font-weight:650; overflow-wrap:anywhere;}
   .storage-meta{color:var(--text-dim); font-size:13px; margin-top:2px;}
   .storage-clear{flex:0 1 auto; max-width:46%; min-height:40px; white-space:normal; text-align:center;}
+  /* Device storage dashboard (Track B): usage bar + auto-download
+     rows. Theme variables only, 44px targets, wraps on narrow phones. */
+  .storage-bar{height:12px; border:1px solid var(--border); border-radius:999px; background:var(--surface-2); overflow:hidden; margin:6px 0 2px;}
+  .storage-bar-fill{height:100%; width:0; max-width:100%; background:var(--wa-green-light); border-radius:999px; transition:width .3s ease;}
+  .storage-actions{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;}
+  .storage-actions .btn{flex:1 1 150px; min-height:44px; white-space:normal;}
+  .auto-dl-row{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border);}
+  .auto-dl-row label{flex:1 1 140px; margin:0 !important; font-size:calc(15px * var(--font-scale));}
+  .settings-sec .auto-dl-row select{flex:0 1 190px; width:auto; min-width:150px; min-height:44px; margin-top:0;}
+  .storage-main{flex-basis:180px;}
   .invite-expiry-row select{width:auto; flex:0 0 auto; max-width:52%;}
   .settings-sec select{width:100%; border:1px solid var(--border); border-radius:8px; padding:11px 12px; font-size:16px; outline:none; background:var(--input-bg); color:var(--wa-text); margin-top:8px;}
   #schedBtn svg{width:21px; height:21px;}
@@ -737,7 +747,10 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .perm-intro{font-size:14px; color:var(--text-dim); line-height:1.45; margin:6px 0 4px;}
   .perm-local{font-size:13.5px; line-height:1.45; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:10px 0 4px;}
   .perm-row{border-top:1px solid var(--border); padding:12px 0 4px; margin-top:8px;}
-  .perm-row-title{font-size:15.5px; font-weight:700;}
+  .perm-row-title{font-size:15.5px; font-weight:700; display:flex; align-items:center; gap:10px;}
+  .perm-icon{flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border); color:var(--wa-green-light); display:inline-flex; align-items:center; justify-content:center;}
+  .perm-icon svg{width:19px; height:19px;}
+  .perm-recovery{font-size:13px; line-height:1.5; white-space:pre-line; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:12px 0 4px; overflow-wrap:anywhere;}
   .perm-row-why{font-size:13.5px; color:var(--text-dim); line-height:1.45; margin:4px 0 0;}
   .perm-status{font-size:13px; font-weight:600; margin:7px 0 0; overflow-wrap:anywhere;}
   .perm-status.ok{color:var(--wa-green-light);}
@@ -750,6 +763,15 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .perm-sheet-foot .btn{flex:1 1 140px;}
   .settings-perm-row{border-top:1px solid var(--border); padding-top:6px; margin-top:6px;}
   @media (max-width:480px){ #permSheet{max-height:82dvh; padding:14px 14px 12px;} .perm-actions .btn{flex-basis:128px;} }
+  /* Contextual first-use prompt: same non-modal sheet idiom, above
+     the attach menu (30) in a chat, below the toast (40). */
+  #ctxPermWrap{position:absolute; left:0; right:0; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); z-index:32; display:flex; justify-content:center; pointer-events:none; padding:0 8px calc(8px + env(safe-area-inset-bottom, 0px));}
+  #ctxPermSheet{pointer-events:auto; display:none; width:100%; max-width:560px; max-height:min(78dvh,640px); overflow-y:auto; overscroll-behavior:contain; background:var(--modal-bg); color:var(--wa-text); border:1px solid var(--border); border-radius:18px; box-shadow:0 10px 34px rgba(0,0,0,.35); padding:16px 16px 14px; animation:sheetUp .22s ease;}
+  #ctxPermSheet.open{display:block;}
+  #ctxPermSheet::before{content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--border); margin:0 auto 10px;}
+  #ctxPermClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:22px; cursor:pointer; width:44px; height:44px; min-width:44px; border-radius:50%; line-height:1; padding:0;}
+  #ctxPermClose:hover{background:var(--surface-2);}
+  @media (max-width:480px){ #ctxPermSheet{max-height:82dvh; padding:14px 14px 12px;} }
   /* ---------- Messages ---------- */
   #messages{
     /* min-height:0 is ESSENTIAL in a flex column: without it the
@@ -1799,7 +1821,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     box-shadow:inset 0 3px 0 var(--brand), inset 0 6px 0 var(--amber), var(--shadow);}
   .home-empty-state img{border-radius:32%;
     box-shadow:0 0 0 3px var(--amber), 0 0 0 6px var(--brand);}
-  #installBanner{border:1.5px solid var(--brand); border-radius:20px;
+  #installBanner .ib-icon{width:44px;height:44px;border-radius:12px;flex:0 0 auto} .home-welcome-icon{width:64px;height:64px;border-radius:16px;display:block;margin-bottom:8px} #installBanner{border:1.5px solid var(--brand); border-radius:20px;
     box-shadow:inset 0 3px 0 var(--amber), 0 6px 24px rgba(33,21,46,.3);}
   .invite-landing .logo-preview,.invite-landing .logo-fallback{
     box-shadow:0 0 0 3px var(--amber), 0 0 0 6px var(--brand);}
@@ -1934,7 +1956,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <p class="perm-intro" id="permSheetIntro">Like WhatsApp, X Group works best with a few permissions. Each one is optional — skip any of them and keep chatting. You can change your mind later in Settings.</p>
       <p class="perm-local" id="permSheetLocal">Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.</p>
       <div class="perm-row">
-        <div class="perm-row-title" id="permSheetNotifTitle">Notifications</div>
+        <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span id="permSheetNotifTitle">Notifications</span></div>
         <p class="perm-row-why" id="permSheetNotifWhy">So you know when a new message arrives, even when X Group is in the background.</p>
         <p class="perm-status" id="permSheetNotifStatus" role="status"></p>
         <p class="perm-ios" id="permSheetIosNote" style="display:none"></p>
@@ -1944,17 +1966,34 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         </div>
       </div>
       <div class="perm-row">
-        <div class="perm-row-title" id="permSheetStorageTitle">Keep my chats on this device</div>
-        <p class="perm-row-why" id="permSheetStorageWhy">Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.</p>
-        <p class="perm-status" id="permSheetStorageStatus" role="status"></p>
-        <p class="perm-ios" id="permSheetStorageIosNote" style="display:none"></p>
+        <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span id="permSheetLocationTitle">Location</span></div>
+        <p class="perm-row-why" id="permSheetLocationWhy">Only when you share your location in a chat. Checking here reads it once, sends nothing, and does not share it.</p>
+        <p class="perm-status" id="permSheetLocationStatus" role="status"></p>
         <div class="perm-actions">
-          <button class="btn primary" id="permSheetStorageBtn" type="button">Protect storage</button>
-          <button class="btn ghost perm-skip" id="permSheetStorageSkip" type="button">Skip</button>
+          <button class="btn primary" id="permSheetLocationBtn" type="button">Allow location</button>
+          <button class="btn ghost perm-skip" id="permSheetLocationSkip" type="button">Skip</button>
         </div>
       </div>
       <div class="perm-row">
-        <div class="perm-row-title" id="permSheetFilesTitle">Photos, videos and files</div>
+        <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="permSheetCameraTitle">Camera</span></div>
+        <p class="perm-row-why" id="permSheetCameraWhy">For taking a photo or video to send. Checking here turns the camera on only for a moment, takes nothing, and sends nothing.</p>
+        <p class="perm-status" id="permSheetCameraStatus" role="status"></p>
+        <div class="perm-actions">
+          <button class="btn primary" id="permSheetCameraBtn" type="button">Allow camera</button>
+          <button class="btn ghost perm-skip" id="permSheetCameraSkip" type="button">Skip</button>
+        </div>
+      </div>
+      <div class="perm-row">
+        <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span><span id="permSheetMicTitle">Microphone</span></div>
+        <p class="perm-row-why" id="permSheetMicWhy">For voice notes. Checking here turns the microphone on only for a moment, records nothing, and sends nothing.</p>
+        <p class="perm-status" id="permSheetMicStatus" role="status"></p>
+        <div class="perm-actions">
+          <button class="btn primary" id="permSheetMicBtn" type="button">Allow microphone</button>
+          <button class="btn ghost perm-skip" id="permSheetMicSkip" type="button">Skip</button>
+        </div>
+      </div>
+      <div class="perm-row">
+        <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span id="permSheetFilesTitle">Photos, videos and files</span></div>
         <p class="perm-row-why" id="permSheetFilesWhy">The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.</p>
         <p class="perm-status" id="permSheetFilesStatus" role="status"></p>
         <div class="perm-actions">
@@ -1963,10 +2002,45 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <button class="btn ghost perm-skip" id="permSheetFilesSkip" type="button">Skip</button>
         </div>
       </div>
+      <div class="perm-row">
+        <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span><span id="permSheetStorageTitle">Keep my chats on this device</span></div>
+        <p class="perm-row-why" id="permSheetStorageWhy">Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.</p>
+        <p class="perm-status" id="permSheetStorageStatus" role="status"></p>
+        <p class="perm-ios" id="permSheetStorageIosNote" style="display:none"></p>
+        <div class="perm-actions">
+          <button class="btn primary" id="permSheetStorageBtn" type="button">Protect storage</button>
+          <button class="btn ghost perm-skip" id="permSheetStorageSkip" type="button">Skip</button>
+        </div>
+      </div>
+      <p class="perm-recovery" id="permSheetRecovery" role="note" style="display:none"></p>
       <input type="file" id="permMediaInput" accept="image/*,video/*,audio/*" hidden aria-label="Choose a photo, video or audio file">
       <div class="perm-sheet-foot">
         <button class="btn ghost" id="permSheetSkipAll" type="button">Skip for now</button>
         <button class="btn primary" id="permSheetDone" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Contextual first-use permission prompt =====
+       Plain non-modal bottom sheet shown the first time the user
+       taps camera / voice record / location / attach, explaining
+       why before the native browser prompt or picker. Allow runs
+       the original action; Not now is remembered (re-asked at most
+       twice more, at least a day apart, then the tap goes straight
+       to the native API). Denied shows guidance + a fallback.
+       Chat behind it stays usable (aria-modal=false, taps pass
+       through the wrapper). -->
+  <div id="ctxPermWrap">
+    <div id="ctxPermSheet" role="dialog" aria-modal="false" aria-labelledby="ctxPermTitle">
+      <div class="perm-sheet-head">
+        <h2 id="ctxPermTitle">Permission</h2>
+        <button id="ctxPermClose" type="button" aria-label="Not now">×</button>
+      </div>
+      <p class="perm-intro" id="ctxPermWhy"></p>
+      <div class="perm-actions">
+        <button class="btn primary" id="ctxPermAllowBtn" type="button">Allow</button>
+        <button class="btn ghost" id="ctxPermFallbackBtn" type="button" style="display:none"></button>
+        <button class="btn ghost perm-skip" id="ctxPermNotNowBtn" type="button">Not now</button>
       </div>
     </div>
   </div>
@@ -3005,7 +3079,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <button type="button" class="home-filter" data-home-filter="mentions" role="tab" aria-selected="false" tabindex="-1">Mentions</button>
       <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
-    <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for the best experience — notifications, one-tap access from your home screen, and your chats always with you. No account, no phone number.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
+    <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><img class="home-welcome-icon" src="/icons/icon-192.png" alt="X Group" width="64" height="64"><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for the best experience — notifications, one-tap access from your home screen, and your chats always with you. No account, no phone number.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
     <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
     <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary home-download-btn" id="homeEmptyDownload" type="button">Download app</button><button class="btn ghost" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">Download the app for notifications and one-tap access — or start a chat in your browser. No account, no phone number.</p><p class="home-empty-line" id="homeEmptyHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
@@ -3078,7 +3152,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <p class="small" id="permSettingsIntro">Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.</p>
         <p class="perm-local" id="permSettingsLocal">Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.</p>
         <div class="settings-perm-row">
-          <div class="perm-row-title" id="permSetNotifTitle">Notifications</div>
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span id="permSetNotifTitle">Notifications</span></div>
           <p class="perm-row-why" id="permSetNotifWhy">So you know when a new message arrives, even when X Group is in the background.</p>
           <p class="perm-status" id="permSetNotifStatus" role="status"></p>
           <p class="perm-ios" id="permSetIosNote" style="display:none"></p>
@@ -3088,17 +3162,34 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           </div>
         </div>
         <div class="settings-perm-row">
-          <div class="perm-row-title" id="permSetStorageTitle">Keep my chats on this device</div>
-          <p class="perm-row-why" id="permSetStorageWhy">Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.</p>
-          <p class="perm-status" id="permSetStorageStatus" role="status"></p>
-          <p class="perm-ios" id="permSetStorageIosNote" style="display:none"></p>
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span id="permSetLocationTitle">Location</span></div>
+          <p class="perm-row-why" id="permSetLocationWhy">Only when you share your location in a chat. Checking here reads it once, sends nothing, and does not share it.</p>
+          <p class="perm-status" id="permLocState" role="status"></p>
           <div class="perm-actions">
-            <button class="btn ghost" id="permSetStorageBtn" type="button">Protect storage</button>
-            <button class="btn ghost perm-skip" id="permSetStorageSkip" type="button">Skip</button>
+            <button class="btn ghost" id="permLocBtn" type="button">Allow location</button>
+            <button class="btn ghost perm-skip" id="permSetLocationSkip" type="button">Skip</button>
           </div>
         </div>
         <div class="settings-perm-row">
-          <div class="perm-row-title" id="permSetFilesTitle">Photos, videos and files</div>
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span id="permSetCameraTitle">Camera</span></div>
+          <p class="perm-row-why" id="permSetCameraWhy">For taking a photo or video to send. Checking here turns the camera on only for a moment, takes nothing, and sends nothing.</p>
+          <p class="perm-status" id="permSetCameraStatus" role="status"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetCameraBtn" type="button">Allow camera</button>
+            <button class="btn ghost perm-skip" id="permSetCameraSkip" type="button">Skip</button>
+          </div>
+        </div>
+        <div class="settings-perm-row">
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span><span id="permSetMicTitle">Microphone</span></div>
+          <p class="perm-row-why" id="permSetMicWhy">For voice notes. Checking here turns the microphone on only for a moment, records nothing, and sends nothing.</p>
+          <p class="perm-status" id="permSetMicStatus" role="status"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetMicBtn" type="button">Allow microphone</button>
+            <button class="btn ghost perm-skip" id="permSetMicSkip" type="button">Skip</button>
+          </div>
+        </div>
+        <div class="settings-perm-row">
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span id="permSetFilesTitle">Photos, videos and files</span></div>
           <p class="perm-row-why" id="permSetFilesWhy">The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.</p>
           <p class="perm-status" id="permSetFilesStatus" role="status"></p>
           <div class="perm-actions">
@@ -3107,10 +3198,17 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
             <button class="btn ghost perm-skip" id="permSetFilesSkip" type="button">Skip</button>
           </div>
         </div>
-        <div class="settings-row settings-perm-row">
-          <span class="settings-row-text"><small id="permLocState">Location: used only when you share your location in a chat</small></span>
-          <button class="btn ghost" id="permLocBtn" type="button">Allow location</button>
+        <div class="settings-perm-row">
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span><span id="permSetStorageTitle">Keep my chats on this device</span></div>
+          <p class="perm-row-why" id="permSetStorageWhy">Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.</p>
+          <p class="perm-status" id="permSetStorageStatus" role="status"></p>
+          <p class="perm-ios" id="permSetStorageIosNote" style="display:none"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetStorageBtn" type="button">Protect storage</button>
+            <button class="btn ghost perm-skip" id="permSetStorageSkip" type="button">Skip</button>
+          </div>
         </div>
+        <p class="perm-recovery" id="permSetRecovery" role="note" style="display:none"></p>
         <div class="row"><button class="btn ghost" id="permReviewBtn" type="button">Review permissions</button></div>
       </div>
       <div class="settings-sec">
@@ -3254,10 +3352,24 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <span class="settings-row-text">Data saver<small>Photos and videos load only when tapped. Photos you send are smaller.</small></span>
           <button id="dataSaverBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Data saver">Off</button>
         </div>
+        <p class="small" id="settingsStorageControl"></p>
         <p class="small" id="settingsStorageInfo"></p>
+        <p class="small" id="settingsStorageMedia"></p>
         <p class="small" id="settingsStorageUsage"></p>
+        <div class="storage-bar" id="settingsStorageBar" role="progressbar" aria-label="Device storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="display:none;"><div class="storage-bar-fill" id="settingsStorageBarFill"></div></div>
+        <p class="small" id="settingsStoragePct"></p>
         <p class="small" id="settingsStorageMode"></p>
-        <div class="row" style="margin:8px 0;"><button class="btn ghost" id="settingsClearMediaCacheBtn" type="button">Clear media &amp; cache</button></div>
+        <div class="storage-actions">
+          <button class="btn ghost" id="settingsStorageExportBtn" type="button">Back up this chat to a file</button>
+          <button class="btn ghost" id="settingsClearMediaCacheBtn" type="button">Clear media &amp; cache</button>
+        </div>
+        <p class="small" id="settingsStorageExportNote"></p>
+        <div class="settings-label" id="settingsAutoDlLabel" style="margin-top:14px;">Auto-download media</div>
+        <p class="small" id="settingsAutoDlNote"></p>
+        <div class="auto-dl-row"><label id="autoDlPhotosLabel" for="autoDlPhotos">Photos</label><select id="autoDlPhotos"><option value="always">Always</option><option value="wifi">Wi-Fi only</option><option value="never">Never — tap to load</option></select></div>
+        <div class="auto-dl-row"><label id="autoDlVideosLabel" for="autoDlVideos">Videos</label><select id="autoDlVideos"><option value="always">Always</option><option value="wifi">Wi-Fi only</option><option value="never">Never — tap to load</option></select></div>
+        <div class="auto-dl-row"><label id="autoDlFilesLabel" for="autoDlFiles">Files &amp; voice notes</label><select id="autoDlFiles"><option value="always">Always</option><option value="wifi">Wi-Fi only</option><option value="never">Never — tap to load</option></select></div>
+        <p class="small" id="settingsAutoDlStatus" role="status"></p>
         <div id="settingsStorageList"></div>
         <p class="small" id="settingsHistoryNote">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.</p>
         <div class="row" style="margin-top:12px;"><button class="btn danger" id="settingsDeleteEverythingBtn" type="button">Delete everything on this device</button></div>
@@ -4128,6 +4240,20 @@ permSheetTitle:'Permissions for X Group',permSheetIntro:'Like WhatsApp, X Group 
 permNotifTitle:'Notifications',permNotifWhy:'So you know when a new message arrives, even when X Group is in the background.',permAllowNotifications:'Allow notifications',permNotifGranted:'Status: allowed',permNotifDenied:'Status: blocked — turn it on in your browser’s site settings if you want it',permNotifDefault:'Status: not asked yet',permNotifUnsupported:'Status: not available in this browser',permNotifSkipped:'Status: skipped — you can allow it later in Settings',permNotifIos:'On iPhone/iPad, notifications work only in the installed app (Add to Home Screen, iOS 16.4 or later) — not in a Safari tab.',
 permStorageTitle:'Keep my chats on this device',permStorageWhy:'Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.',permProtectStorage:'Protect storage',permStorageGranted:'Status: protected — the browser will try to keep this app’s data',permStorageNotGranted:'Status: not protected — the browser may clear this app’s data when space is low',permStorageDefault:'Status: not asked yet',permStorageUnsupported:'Status: this browser cannot protect storage',permStorageSkipped:'Status: skipped — you can protect it later in Settings',permStorageIos:'On iPhone/iPad, Safari can still clear website data, especially if the app is not installed or not used for a while. Installing X Group helps.',
 permFilesTitle:'Photos, videos and files',permFilesWhy:'The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.',permChooseMedia:'Choose media',permChooseFolder:'Choose a folder',permFilesDefault:'Status: not tried yet — you will pick each file yourself when sending',permFilesPicker:'Status: picker ready — you chose “{name}” (nothing was sent or uploaded; the browser will ask you to pick again next time)',permFilesFolder:'Status: folder chosen — “{name}” (its contents were not read or uploaded; the browser may ask again next time)',permFilesFallback:'Status: this browser has no file-access picker, so the normal picker is used — you chose “{name}” (nothing was sent or uploaded)',permFilesUnsupported:'Status: no file-access picker in this browser — the normal photo/file picker will be used when you attach something',permFilesSkipped:'Status: skipped — attaching still works, you will pick each file yourself',permFilesCancelled:'Status: cancelled — nothing was chosen, sent or uploaded',permFilePickFailed:'That file could not be opened — nothing was sent.',
+permLocationTitle:'Location',permLocationWhy:'Only when you share your location in a chat. Checking here reads it once, sends nothing, and does not share it.',permAllowLocation:'Allow location',permLocationGranted:'Status: allowed — used only when you share it in a chat',permLocationDenied:'Status: blocked — turn it on in your browser’s site settings if you want it (steps below)',permLocationDefault:'Status: not asked yet',permLocationUnsupported:'Status: not available in this browser',permLocationSkipped:'Status: skipped — you can allow it later in Settings',permLocationUnavailable:'Status: could not read your location just now — it may be off or unavailable; you can try again',
+permCameraTitle:'Camera',permCameraWhy:'For taking a photo or video to send. Checking here turns the camera on only for a moment, takes nothing, and sends nothing.',permAllowCamera:'Allow camera',permCameraGranted:'Status: allowed',permCameraDenied:'Status: blocked — turn it on in your browser’s site settings if you want it (steps below)',permCameraDefault:'Status: not asked yet',permCameraUnsupported:'Status: not available in this browser — you can still pick a photo from your gallery',permCameraSkipped:'Status: skipped — you can allow it later in Settings',permCameraUnavailable:'Status: no camera could be opened just now — it may be missing or in use; you can still pick a photo',
+permMicTitle:'Microphone',permMicWhy:'For voice notes. Checking here turns the microphone on only for a moment, records nothing, and sends nothing.',permAllowMic:'Allow microphone',permMicGranted:'Status: allowed',permMicDenied:'Status: blocked — turn it on in your browser’s site settings if you want it (steps below)',permMicDefault:'Status: not asked yet',permMicUnsupported:'Status: not available in this browser — you can still type or attach an audio file',permMicSkipped:'Status: skipped — you can allow it later in Settings',permMicUnavailable:'Status: no microphone could be opened just now — it may be missing or in use; you can still type',
+permDeniedHelp:'Blocked? A web page cannot ask again or open settings for you.\nAndroid (Chrome or installed app): tap the lock/tune icon by the address bar > Permissions (or ⋮ > Settings > Site settings), choose this site and Allow. Still blocked? Phone Settings > Apps > Chrome (or X Group) > Permissions.\niPhone/iPad: in Safari tap the page menu (AA) > Website Settings and set it to Ask/Allow; or Settings > Apps > Safari > Camera / Microphone / Location. For the installed app: Settings > Notifications, or Privacy & Security > Location / Camera / Microphone.\nThen come back here — the status updates. Chat works either way.',
+ctxPermAllow:'Allow',ctxPermNotNow:'Not now',ctxPermTryAgain:'Try again',ctxPermClose:'Close',
+ctxPermCameraTitle:'Use your camera?',ctxPermCameraWhy:'X Group uses the camera only when you tap the camera button, to take a photo for this chat. Your browser will ask first. Nothing is recorded or sent until you choose to send the photo, and you can keep chatting without it.',
+ctxPermMicTitle:'Use your microphone?',ctxPermMicWhy:'X Group uses the microphone only while you record a voice note in this chat. Your browser will ask first. Recording stops when you tap stop, nothing is sent until the note is finished, and you can keep chatting by typing instead.',
+ctxPermLocationTitle:'Share your location?',ctxPermLocationWhy:'X Group reads your location only when you tap share location, so people in this chat can see where you are. Your browser will ask first. Live location stops when its time ends or you tap Stop, and nothing is shared in the background.',
+ctxPermFilesTitle:'Choose from your gallery or files?',ctxPermFilesWhy:'Your browser will let you pick one photo, video or file yourself. X Group can only use what you pick, and nothing is sent until you confirm. There is no standing gallery permission.',
+ctxPermCameraDenied:'Camera is blocked for X Group. To allow it, open your browser’s site settings for this site, turn Camera on, then tap Try again. Or choose a photo from your gallery instead — chat keeps working either way.',
+ctxPermMicDenied:'Microphone is blocked for X Group. To allow it, open your browser’s site settings for this site, turn Microphone on, then tap Try again. Or attach an audio file, or just type — chat keeps working either way.',
+ctxPermLocationDenied:'Location is blocked for X Group. To allow it, open your browser’s site settings for this site, turn Location on, then tap Try again. Or type a place name instead — chat keeps working either way.',
+ctxPermFilesDenied:'That picker could not open. You can try the file picker instead — chat keeps working either way.',
+ctxPermFallbackCamera:'Choose from gallery instead',ctxPermFallbackMic:'Attach an audio file instead',ctxPermFallbackLocation:'Type a place instead',ctxPermFallbackFiles:'Use the file picker',
 locationAllowed:'Location: allowed — you can share it from the attach menu',locationBlocked:'Location: blocked — turn it on in your browser’s site settings to share it',
 locationUsed:'Location: used only when you share your location in a chat',chatsSection:'Chats',darkModeNote:'Dark background, easier on the eyes at night',
 myWallpaper:'My wallpaper — only on this device',bubbleColour:'Bubble colour — only on this device',accessibility:'Accessibility',
@@ -4150,6 +4276,24 @@ notifOnDevice:'On for this device',notifOffDevice:'Off for this device',e2eeOn:'
 e2eeReady:'Encryption is ready on this device.',e2eeStarting:'Encryption is starting…',e2eeUnavailable:'Encryption is not available in this build.',
 storageInfo:'{n} saved message{s} · about {size} stored on this device.',storageRow:'{n} saved message{s} · about {size}',
 storageMore:'Showing the largest 10 of {n} chats. The total above includes all of them.',historyInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it.',historySettingsInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it. Copies on the server and relays still expire after 30 days, so a new device or a full wipe cannot restore older chats.',timerOffNoteInstalled:'Messages stay on this device until you delete them.',storageModeInstalled:'Installed app: chats are saved on your phone until you delete them.',storageModeBrowser:'Browser: saved chats refresh after 30 days. Install the app to keep them on your phone until you delete them.',storageUsage:'Device storage: about {usage} used of {available} available to this app.',storageUsageUnknown:'Device storage use could not be estimated on this browser.',clearMediaCache:'Clear media & cache',clearMediaCacheTitle:'Clear media & cache?',clearMediaCacheBody:'This removes saved photos, videos, voice notes, files and the app cache from this device. Messages stay. Media may load again only if a copy is still on the server or relays (those copies expire after 30 days).',mediaCacheCleared:'Media and cache cleared on this device.',deleteChatStorageBody:'This deletes {name} and its saved messages and media from this device. Other people keep theirs. Server and relay copies expire after 30 days, so older chats cannot be restored after this.',clearSavedBodyInstalled:'This clears saved messages for {name} on this device only. Other people keep theirs. Server and relay copies expire after 30 days, so older messages may not load again. Your identity, keys and settings stay.',aboutInfo:'X Group — build {build}. Connection: {conn}.',
+storageControl:'You control what stays on this device. Nothing here is deleted until you tap a clear or delete button and confirm it — clearing media never deletes your messages.',
+storagePct:'{pct}% of the space available to this app is used.',storageBarAria:'Device storage used: {pct}%',
+storageMediaTotal:'Saved media (photos, videos, voice notes and files): about {size}.',
+storageRowMedia:'{n} saved message{s} · about {size} · media {media}',
+exportBackupFile:'Back up to a file',exportThisChatFile:'Back up this chat to a file',
+storageExportNote:'The backup file is saved on your device — nothing is uploaded. It holds the messages saved here for that chat; very large media kept only in the media store may not be inside the file. Import it later from Chat backup above.',
+clearChatMedia:'Clear media',clearChatMediaTitle:'Clear media for {name}?',
+clearChatMediaBody:'This removes saved photos, videos, voice notes and files for {name} from this device. Messages stay. Media may load again only if a copy is still on the server or relays (those copies expire after 30 days).',
+chatMediaCleared:'Media cleared for this chat on this device. Messages stay.',
+autoDownload:'Auto-download media',
+autoDownloadNote:'Choose when incoming photos, videos and files load by themselves. Anything held back waits as a tap-to-load card — your tap always loads it. Small inline media may already have arrived with the message itself; this stops it loading and showing automatically until you tap. Your own media always shows.',
+autoDlPhotos:'Photos',autoDlVideos:'Videos',autoDlFiles:'Files & voice notes',
+autoDlAlways:'Always',autoDlWifi:'Wi-Fi only',autoDlNever:'Never — tap to load',
+autoDlDataSaverOn:'Data saver is on, so everything waits for your tap, whatever these say. Turn Data saver off to use them.',
+autoDlStatusWifi:'Connection now: Wi-Fi — Wi-Fi-only media loads automatically.',
+autoDlStatusCellular:'Connection now: mobile data — Wi-Fi-only media waits for your tap.',
+autoDlStatusMetered:'Connection now: data saver / metered — Wi-Fi-only media waits for your tap.',
+autoDlStatusUnknown:'This browser cannot tell whether you are on Wi-Fi, so Wi-Fi-only media waits for your tap here.',
 inviteFriendsTo:'Invite friends to {name}',lastOpenedChat:'Last opened chat: {name} — {n} message{s} loaded on this device.',
 currentChat:'Current chat: {name} — {n} message{s} loaded on this device.',alertWordsSavedOne:'{n} alert word saved on this device.',
 alertWordsSavedMany:'{n} alert words saved on this device.',noAlertWords:'No alert words saved.',quietTimesToast:'Quiet hours need different From and To times.',
@@ -4278,7 +4422,7 @@ mediaLoading:'Loading…',mediaDecrypting:'Decrypting video…',mediaDecryptingP
 mediaBrokenAudio:'This audio could not be loaded on this device.',mediaBrokenThumb:'Preview could not be loaded — the file itself may still download.',photoNotStored:'Photo — not stored on this device. It is in the shared history and loads from the live connection.',videoNotStored:'Video — not stored on this device. It is in the shared history and loads from the live connection.',voiceNotStored:'Voice note — not stored on this device. It is in the shared history and loads from the live connection.',directTransferNote:'Direct transfer — the sender must stay online while you download. For a permanent link, ask the sender to paste a Drive / Dropbox link.',
 directTransferShort:'direct transfer',previewFile:'Preview',videoUploadingAlt:'Video uploading',hostedVideoGone:'This video is no longer available — the hosted file could not be found.',hostedVideoLoadFailed:'Couldn’t load this video — tap to try again.',yourFileWaiting:'Your file — waiting for a downloader',
 downloadQueued:'Queued…',downloadConnecting:'Connecting…',downloadWaitingSender:'Waiting for sender…',downloadPctShort:'Downloading {pct}%',downloadSenderGone:'Couldn’t reach the sender — check they are still online, then tap Download again.',mediaLoadTap:'{kind} · {size} — tap to load',
-mediaLoadTapNoSize:'{kind} — tap to load',mediaKindPhoto:'Photo',mediaKindPreview:'Preview',mediaKindVideo:'Video',mediaLoadAria:'Load {kind}',downloadToPlay:'Download to play',
+mediaLoadTapNoSize:'{kind} — tap to load',mediaKindPhoto:'Photo',mediaKindPreview:'Preview',mediaKindVideo:'Video',mediaKindFile:'File',mediaLoadAria:'Load {kind}',downloadToPlay:'Download to play',
 groupNote:'Shared note',groupNoteUpdated:'Shared note updated',groupNoteHint:'One note for the whole group. Anyone here can edit it; the newest edit wins. It syncs encrypted, like messages.',
 groupNoteEmpty:'No shared note yet. Add the first one — rules, links, plans, anything everyone should see.',
 groupNoteAdd:'Add note',groupNoteEdit:'Edit note',groupNoteSave:'Save note',groupNoteCopy:'Copy',
@@ -4370,6 +4514,20 @@ permSheetTitle:'X Group के लिए अनुमति',permSheetIntro:'Wha
 permNotifTitle:'नोटिफ़िकेशन',permNotifWhy:'ताकि नया मैसेज आते ही पता चल जाए, X Group बैकग्राउंड में हो तब भी।',permAllowNotifications:'नोटिफ़िकेशन की अनुमति दें',permNotifGranted:'स्थिति: अनुमति है',permNotifDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें',permNotifDefault:'स्थिति: अभी नहीं पूछा गया',permNotifUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है',permNotifSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permNotifIos:'iPhone/iPad पर नोटिफ़िकेशन सिर्फ़ इंस्टॉल किए ऐप में काम करते हैं (Add to Home Screen, iOS 16.4 या बाद का) — Safari टैब में नहीं।',
 permStorageTitle:'मेरी चैट इस डिवाइस पर रखें',permStorageWhy:'ब्राउज़र से कहता है कि इस ऐप का डिवाइस-स्टोरेज सुरक्षित रखे, ताकि जगह कम होने पर आपका इतिहास और मीडिया अपने आप मिटने की संभावना कम हो।',permProtectStorage:'स्टोरेज सुरक्षित करें',permStorageGranted:'स्थिति: सुरक्षित है — ब्राउज़र इस ऐप का डेटा रखने की कोशिश करेगा',permStorageNotGranted:'स्थिति: सुरक्षित नहीं है — जगह कम होने पर ब्राउज़र इस ऐप का डेटा मिटा सकता है',permStorageDefault:'स्थिति: अभी नहीं पूछा गया',permStorageUnsupported:'स्थिति: यह ब्राउज़र स्टोरेज सुरक्षित नहीं कर सकता',permStorageSkipped:'स्थिति: छोड़ा गया — बाद में Settings में सुरक्षित कर सकते हैं',permStorageIos:'iPhone/iPad पर Safari फिर भी वेबसाइट का डेटा मिटा सकता है, ख़ासकर अगर ऐप इंस्टॉल न हो या कुछ समय से इस्तेमाल न हुआ हो। X Group इंस्टॉल करने से मदद मिलती है।',
 permFilesTitle:'फ़ोटो, वीडियो और फ़ाइलें',permFilesWhy:'वेब पर गैलरी की स्थायी अनुमति नहीं होती: ब्राउज़र हर फ़ोटो, वीडियो या फ़ोल्डर आपको खुद चुनने देता है, और X Group सिर्फ़ वही इस्तेमाल कर सकता है जो आप चुनें। यहाँ आज़माने से कुछ भी भेजा या अपलोड नहीं होता।',permChooseMedia:'मीडिया चुनें',permChooseFolder:'फ़ोल्डर चुनें',permFilesDefault:'स्थिति: अभी नहीं आज़माया — भेजते समय हर फ़ाइल आप खुद चुनेंगे',permFilesPicker:'स्थिति: पिकर तैयार है — आपने “{name}” चुना (कुछ भी भेजा या अपलोड नहीं हुआ; अगली बार ब्राउज़र फिर चुनने को कहेगा)',permFilesFolder:'स्थिति: फ़ोल्डर चुना गया — “{name}” (इसके अंदर की चीज़ें पढ़ी या अपलोड नहीं हुईं; अगली बार ब्राउज़र फिर पूछ सकता है)',permFilesFallback:'स्थिति: इस ब्राउज़र में फ़ाइल-ऐक्सेस पिकर नहीं है, इसलिए सामान्य पिकर इस्तेमाल हुआ — आपने “{name}” चुना (कुछ भी भेजा या अपलोड नहीं हुआ)',permFilesUnsupported:'स्थिति: इस ब्राउज़र में फ़ाइल-ऐक्सेस पिकर नहीं है — कुछ अटैच करते समय सामान्य फ़ोटो/फ़ाइल पिकर इस्तेमाल होगा',permFilesSkipped:'स्थिति: छोड़ा गया — अटैच फिर भी काम करेगा, हर फ़ाइल आप खुद चुनेंगे',permFilesCancelled:'स्थिति: रद्द किया गया — कुछ भी चुना, भेजा या अपलोड नहीं हुआ',permFilePickFailed:'वह फ़ाइल नहीं खुल सकी — कुछ भी नहीं भेजा गया।',
+permLocationTitle:'लोकेशन',permLocationWhy:'सिर्फ़ तब, जब आप चैट में अपनी लोकेशन शेयर करें। यहाँ जाँचने से लोकेशन एक बार पढ़ी जाती है, कुछ भेजा नहीं जाता और शेयर भी नहीं होती।',permAllowLocation:'लोकेशन की अनुमति दें',permLocationGranted:'स्थिति: अनुमति है — सिर्फ़ तब इस्तेमाल होगी जब आप चैट में शेयर करेंगे',permLocationDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें (तरीका नीचे है)',permLocationDefault:'स्थिति: अभी नहीं पूछा गया',permLocationUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है',permLocationSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permLocationUnavailable:'स्थिति: अभी आपकी लोकेशन नहीं पढ़ सकी — वह बंद या उपलब्ध न हो सकती है; फिर कोशिश कर सकते हैं',
+permCameraTitle:'कैमरा',permCameraWhy:'भेजने के लिए फ़ोटो या वीडियो लेने के लिए। यहाँ जाँचने से कैमरा सिर्फ़ एक पल के लिए चालू होता है, कुछ लिया नहीं जाता और कुछ भेजा नहीं जाता।',permAllowCamera:'कैमरे की अनुमति दें',permCameraGranted:'स्थिति: अनुमति है',permCameraDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें (तरीका नीचे है)',permCameraDefault:'स्थिति: अभी नहीं पूछा गया',permCameraUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है — गैलरी से फ़ोटो फिर भी चुन सकते हैं',permCameraSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permCameraUnavailable:'स्थिति: अभी कोई कैमरा नहीं खुल सका — वह न हो या इस्तेमाल में हो सकता है; फ़ोटो फिर भी चुन सकते हैं',
+permMicTitle:'माइक्रोफ़ोन',permMicWhy:'वॉइस नोट के लिए। यहाँ जाँचने से माइक्रोफ़ोन सिर्फ़ एक पल के लिए चालू होता है, कुछ रिकॉर्ड नहीं होता और कुछ भेजा नहीं जाता।',permAllowMic:'माइक्रोफ़ोन की अनुमति दें',permMicGranted:'स्थिति: अनुमति है',permMicDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें (तरीका नीचे है)',permMicDefault:'स्थिति: अभी नहीं पूछा गया',permMicUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है — टाइप करना या ऑडियो फ़ाइल जोड़ना फिर भी चलेगा',permMicSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permMicUnavailable:'स्थिति: अभी कोई माइक्रोफ़ोन नहीं खुल सका — वह न हो या इस्तेमाल में हो सकता है; टाइप फिर भी कर सकते हैं',
+permDeniedHelp:'बंद है? वेब पेज दोबारा नहीं पूछ सकता और आपकी सेटिंग भी नहीं खोल सकता।\nAndroid (Chrome या इंस्टॉल किया ऐप): एड्रेस बार के पास ताला/ट्यून आइकन दबाएँ > Permissions (या ⋮ > Settings > Site settings), यह साइट चुनकर Allow करें। फिर भी बंद है? फ़ोन की Settings > Apps > Chrome (या X Group) > Permissions देखें।\niPhone/iPad: Safari में पेज मेनू (AA) दबाएँ > Website Settings में Ask/Allow रखें; या Settings > Apps > Safari > Camera / Microphone / Location देखें। इंस्टॉल किए ऐप के लिए: Settings > Notifications, या Privacy & Security > Location / Camera / Microphone देखें।\nफिर यहाँ वापस आएँ — स्थिति बदल जाएगी। चैट दोनों हाल में चलती है।',
+ctxPermAllow:'अनुमति दें',ctxPermNotNow:'अभी नहीं',ctxPermTryAgain:'फिर कोशिश करें',ctxPermClose:'बंद करें',
+ctxPermCameraTitle:'आपका कैमरा इस्तेमाल करें?',ctxPermCameraWhy:'X Group कैमरा सिर्फ़ तब इस्तेमाल करता है जब आप कैमरा बटन दबाएँ, इस चैट के लिए फ़ोटो लेने के लिए। ब्राउज़र पहले पूछेगा। जब तक आप फ़ोटो भेजना न चुनें, कुछ भी रिकॉर्ड या भेजा नहीं जाता, और बिना इसके भी आप चैट कर सकते हैं।',
+ctxPermMicTitle:'आपका माइक इस्तेमाल करें?',ctxPermMicWhy:'X Group माइक सिर्फ़ तब इस्तेमाल करता है जब आप इस चैट में वॉइस नोट रिकॉर्ड करें। ब्राउज़र पहले पूछेगा। रोकने का बटन दबाते ही रिकॉर्डिंग रुक जाती है, नोट पूरा होने से पहले कुछ नहीं भेजा जाता, और आप लिखकर भी चैट कर सकते हैं।',
+ctxPermLocationTitle:'आपकी लोकेशन शेयर करें?',ctxPermLocationWhy:'X Group आपकी लोकेशन सिर्फ़ तब पढ़ता है जब आप लोकेशन शेयर दबाएँ, ताकि इस चैट के लोग देख सकें कि आप कहाँ हैं। ब्राउज़र पहले पूछेगा। लाइव लोकेशन समय खत्म होने या Stop दबाने पर रुक जाती है, और बैकग्राउंड में कुछ शेयर नहीं होता।',
+ctxPermFilesTitle:'गैलरी या फ़ाइलों से चुनें?',ctxPermFilesWhy:'ब्राउज़र आपको खुद एक फ़ोटो, वीडियो या फ़ाइल चुनने देगा। X Group सिर्फ़ वही इस्तेमाल कर सकता है जो आप चुनें, और पुष्टि से पहले कुछ नहीं भेजा जाता। गैलरी की कोई स्थायी अनुमति नहीं होती।',
+ctxPermCameraDenied:'X Group के लिए कैमरा बंद है। अनुमति देने के लिए ब्राउज़र की इस साइट की सेटिंग खोलकर कैमरा चालू करें, फिर “फिर कोशिश करें” दबाएँ। या गैलरी से फ़ोटो चुन लें — चैट दोनों हाल में चलती रहेगी।',
+ctxPermMicDenied:'X Group के लिए माइक बंद है। अनुमति देने के लिए ब्राउज़र की इस साइट की सेटिंग खोलकर माइक चालू करें, फिर “फिर कोशिश करें” दबाएँ। या ऑडियो फ़ाइल जोड़ लें, या लिखकर भेजें — चैट दोनों हाल में चलती रहेगी।',
+ctxPermLocationDenied:'X Group के लिए लोकेशन बंद है। अनुमति देने के लिए ब्राउज़र की इस साइट की सेटिंग खोलकर लोकेशन चालू करें, फिर “फिर कोशिश करें” दबाएँ। या जगह का नाम लिखकर भेजें — चैट दोनों हाल में चलती रहेगी।',
+ctxPermFilesDenied:'वह पिकर नहीं खुल सका। आप फ़ाइल पिकर आज़मा सकते हैं — चैट दोनों हाल में चलती रहेगी।',
+ctxPermFallbackCamera:'इसके बजाय गैलरी से चुनें',ctxPermFallbackMic:'इसके बजाय ऑडियो फ़ाइल जोड़ें',ctxPermFallbackLocation:'इसके बजाय जगह लिखें',ctxPermFallbackFiles:'फ़ाइल पिकर इस्तेमाल करें',
 locationAllowed:'लोकेशन: अनुमति है — अटैच मेनू से शेयर कर सकते हैं',locationBlocked:'लोकेशन: बंद है — शेयर करने के लिए ब्राउज़र की साइट सेटिंग में चालू करें',
 locationUsed:'लोकेशन: सिर्फ़ तब इस्तेमाल होती है जब आप चैट में लोकेशन शेयर करते हैं',chatsSection:'चैट',darkModeNote:'रात में आँखों के लिए गहरा बैकग्राउंड',
 myWallpaper:'मेरा वॉलपेपर — सिर्फ़ इस डिवाइस पर',bubbleColour:'बबल का रंग — सिर्फ़ इस डिवाइस पर',accessibility:'सुविधाएँ',
@@ -4392,6 +4550,24 @@ notifOnDevice:'इस डिवाइस पर चालू',notifOffDevice:'�
 e2eeReady:'इस डिवाइस पर एन्क्रिप्शन तैयार है।',e2eeStarting:'एन्क्रिप्शन शुरू हो रहा है…',e2eeUnavailable:'इस बिल्ड में एन्क्रिप्शन नहीं है।',
 storageInfo:'{n} सेव मैसेज · इस डिवाइस पर लगभग {size} सेव है।',storageRow:'{n} सेव मैसेज · लगभग {size}',
 storageMore:'{n} चैट में सबसे बड़ी 10 दिख रही हैं। ऊपर का कुल सबको मिलाकर है।',historyInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ।',historySettingsInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ। सर्वर और रिले पर मौजूद कॉपी फिर भी 30 दिन बाद खत्म हो जाती हैं, इसलिए नया डिवाइस या पूरा डेटा मिटाना पुरानी चैट वापस नहीं ला सकता।',timerOffNoteInstalled:'मैसेज इस डिवाइस पर रहेंगे, जब तक आप खुद न मिटाएँ।',storageModeInstalled:'इंस्टॉल किया ऐप: चैट आपके फ़ोन पर सेव रहती हैं, जब तक आप खुद न मिटाएँ।',storageModeBrowser:'ब्राउज़र: सेव चैट 30 दिन बाद रिफ़्रेश हो जाती हैं। उन्हें फ़ोन पर अपने मिटाने तक रखने के लिए ऐप इंस्टॉल करें।',storageUsage:'डिवाइस स्टोरेज: इस ऐप के लिए उपलब्ध {available} में से लगभग {usage} इस्तेमाल हो रहा है।',storageUsageUnknown:'इस ब्राउज़र में डिवाइस स्टोरेज का अंदाज़ा नहीं लग सका।',clearMediaCache:'मीडिया और कैश साफ़ करें',clearMediaCacheTitle:'मीडिया और कैश साफ़ करें?',clearMediaCacheBody:'इससे सेव फ़ोटो, वीडियो, वॉइस नोट, फ़ाइलें और ऐप कैश इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो (वे कॉपी 30 दिन बाद खत्म हो जाती हैं)।',mediaCacheCleared:'इस डिवाइस का मीडिया और कैश साफ़ हो गया।',deleteChatStorageBody:'इससे {name} और उसके सेव मैसेज व मीडिया इस डिवाइस से मिट जाएँगे। बाकी लोगों के रहेंगे। सर्वर और रिले की कॉपी 30 दिन बाद खत्म हो जाती हैं, इसलिए इसके बाद पुरानी चैट वापस नहीं आ सकती।',clearSavedBodyInstalled:'इससे {name} के सेव मैसेज सिर्फ़ इस डिवाइस से साफ़ होंगे। बाकी लोगों के रहेंगे। सर्वर और रिले की कॉपी 30 दिन बाद खत्म हो जाती हैं, इसलिए पुराने मैसेज फिर लोड न भी हों। आपकी पहचान, चाबियाँ और सेटिंग रहेंगी।',aboutInfo:'X Group — बिल्ड {build}। कनेक्शन: {conn}।',
+storageControl:'इस डिवाइस पर क्या रहेगा, यह आप तय करते हैं। यहाँ कुछ भी तब तक नहीं मिटता जब तक आप साफ़ या मिटाने का बटन दबाकर पुष्टि न करें — मीडिया साफ़ करने से आपके मैसेज कभी नहीं मिटते।',
+storagePct:'इस ऐप के लिए उपलब्ध जगह का {pct}% इस्तेमाल हो रहा है।',storageBarAria:'डिवाइस स्टोरेज इस्तेमाल: {pct}%',
+storageMediaTotal:'सेव मीडिया (फ़ोटो, वीडियो, वॉइस नोट और फ़ाइलें): लगभग {size}।',
+storageRowMedia:'{n} सेव मैसेज · लगभग {size} · मीडिया {media}',
+exportBackupFile:'फ़ाइल में बैकअप लें',exportThisChatFile:'इस चैट का फ़ाइल में बैकअप लें',
+storageExportNote:'बैकअप फ़ाइल आपके डिवाइस पर सेव होती है — कुछ भी अपलोड नहीं होता। इसमें उस चैट के यहाँ सेव मैसेज होते हैं; सिर्फ़ मीडिया स्टोर में रखा बहुत बड़ा मीडिया फ़ाइल में न भी हो। बाद में ऊपर चैट बैकअप से इंपोर्ट करें।',
+clearChatMedia:'मीडिया साफ़ करें',clearChatMediaTitle:'{name} का मीडिया साफ़ करें?',
+clearChatMediaBody:'इससे {name} के सेव फ़ोटो, वीडियो, वॉइस नोट और फ़ाइलें इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो (वे कॉपी 30 दिन बाद खत्म हो जाती हैं)।',
+chatMediaCleared:'इस डिवाइस पर इस चैट का मीडिया साफ़ हो गया। मैसेज रह गए।',
+autoDownload:'मीडिया ऑटो-डाउनलोड',
+autoDownloadNote:'चुनें कि आने वाले फ़ोटो, वीडियो और फ़ाइलें अपने आप कब लोड हों। रुका हुआ मीडिया दबाकर लोड करने वाले कार्ड के रूप में रहेगा — आपका दबाना हमेशा लोड करेगा। छोटा इनलाइन मीडिया मैसेज के साथ आ भी चुका हो सकता है; यह उसे आपके दबाने तक अपने आप लोड और दिखने से रोकता है। आपका अपना मीडिया हमेशा दिखता है।',
+autoDlPhotos:'फ़ोटो',autoDlVideos:'वीडियो',autoDlFiles:'फ़ाइलें और वॉइस नोट',
+autoDlAlways:'हमेशा',autoDlWifi:'सिर्फ़ Wi-Fi पर',autoDlNever:'कभी नहीं — दबाकर लोड करें',
+autoDlDataSaverOn:'डेटा सेवर चालू है, इसलिए सब कुछ आपके दबाने का इंतज़ार करेगा, चाहे यहाँ कुछ भी चुना हो। इन्हें इस्तेमाल करने के लिए डेटा सेवर बंद करें।',
+autoDlStatusWifi:'अभी कनेक्शन: Wi-Fi — सिर्फ़ Wi-Fi वाला मीडिया अपने आप लोड होगा।',
+autoDlStatusCellular:'अभी कनेक्शन: मोबाइल डेटा — सिर्फ़ Wi-Fi वाला मीडिया आपके दबाने का इंतज़ार करेगा।',
+autoDlStatusMetered:'अभी कनेक्शन: डेटा सेवर / मीटर वाला — सिर्फ़ Wi-Fi वाला मीडिया आपके दबाने का इंतज़ार करेगा।',
+autoDlStatusUnknown:'यह ब्राउज़र नहीं बता सकता कि आप Wi-Fi पर हैं या नहीं, इसलिए यहाँ सिर्फ़ Wi-Fi वाला मीडिया आपके दबाने का इंतज़ार करेगा।',
 inviteFriendsTo:'{name} में दोस्तों को बुलाएँ',lastOpenedChat:'आख़िरी खुली चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',
 currentChat:'अभी की चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',alertWordsSavedOne:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुआ।',
 alertWordsSavedMany:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुए।',noAlertWords:'कोई अलर्ट शब्द सेव नहीं है।',quietTimesToast:'शांत समय के लिए से और तक का समय अलग होना चाहिए।',
@@ -4520,7 +4696,7 @@ mediaLoading:'लोड हो रहा है…',mediaDecrypting:'वीड�
 mediaBrokenAudio:'यह ऑडियो इस डिवाइस पर लोड नहीं हो सका।',mediaBrokenThumb:'झलक लोड नहीं हो सकी — फ़ाइल फिर भी डाउनलोड हो सकती है।',photoNotStored:'फ़ोटो — इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होती है।',videoNotStored:'वीडियो — इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होता है।',voiceNotStored:'वॉइस नोट — इस डिवाइस पर सेव नहीं है। यह साझा इतिहास में है और लाइव कनेक्शन से लोड होता है।',directTransferNote:'सीधी ट्रांसफ़र — डाउनलोड के समय भेजने वाले को ऑनलाइन रहना होगा। स्थायी लिंक के लिए भेजने वाले से Drive / Dropbox लिंक माँगें।',
 directTransferShort:'सीधी ट्रांसफ़र',previewFile:'झलक',videoUploadingAlt:'वीडियो अपलोड हो रहा है',hostedVideoGone:'यह वीडियो अब उपलब्ध नहीं है — होस्ट की हुई फ़ाइल नहीं मिली।',hostedVideoLoadFailed:'यह वीडियो लोड नहीं हो सका — फिर कोशिश के लिए दबाएँ।',yourFileWaiting:'आपकी फ़ाइल — डाउनलोड करने वाले का इंतज़ार है',
 downloadQueued:'कतार में है…',downloadConnecting:'कनेक्ट हो रहा है…',downloadWaitingSender:'भेजने वाले का इंतज़ार है…',downloadPctShort:'डाउनलोड हो रहा है {pct}%',downloadSenderGone:'भेजने वाले तक नहीं पहुँच सके — जाँचें कि वे ऑनलाइन हैं, फिर डाउनलोड दबाएँ।',mediaLoadTap:'{kind} · {size} — लोड करने के लिए दबाएँ',
-mediaLoadTapNoSize:'{kind} — लोड करने के लिए दबाएँ',mediaKindPhoto:'फ़ोटो',mediaKindPreview:'झलक',mediaKindVideo:'वीडियो',mediaLoadAria:'{kind} लोड करें',downloadToPlay:'चलाने के लिए डाउनलोड करें',
+mediaLoadTapNoSize:'{kind} — लोड करने के लिए दबाएँ',mediaKindPhoto:'फ़ोटो',mediaKindPreview:'झलक',mediaKindVideo:'वीडियो',mediaKindFile:'फ़ाइल',mediaLoadAria:'{kind} लोड करें',downloadToPlay:'चलाने के लिए डाउनलोड करें',
 groupNote:'साझा नोट',groupNoteUpdated:'साझा नोट बदल गया',groupNoteHint:'पूरे ग्रुप के लिए एक नोट। यहाँ कोई भी इसे बदल सकता है; सबसे नया बदलाव ही रहेगा। यह मैसेज की तरह एन्क्रिप्ट होकर सिंक होता है।',
 groupNoteEmpty:'अभी कोई साझा नोट नहीं है। पहला नोट जोड़ें — नियम, लिंक, योजनाएँ, जो सबको दिखना चाहिए।',
 groupNoteAdd:'नोट जोड़ें',groupNoteEdit:'नोट बदलें',groupNoteSave:'नोट सेव करें',groupNoteCopy:'कॉपी करें',
@@ -4652,7 +4828,7 @@ function applyStaticI18n(){
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityCopyBtn:'identityCopyDisabled',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
-    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',permLocBtn:'allowLocation',permLocState:'locationUsed',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyDownload:'downloadApp',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
+    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyDownload:'downloadApp',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
     checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:historyWordingKey(),homeEmptyHistory:historyWordingKey(),directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:historySettingsKey(),settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
@@ -4822,6 +4998,7 @@ function rerenderForLanguage(){
   try{ if(typeof renderThreadPanel==='function' && threadRootId) renderThreadPanel(); }catch(e){}
   try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
   try{ if(typeof renderPermSheet==='function') renderPermSheet(); }catch(e){}
+  try{ if(typeof renderCtxPermSheet==='function') renderCtxPermSheet(); }catch(e){}
   try{ if(typeof renderMyProfileModal==='function' && $('myNameModalBg') && $('myNameModalBg').classList.contains('open')) renderMyProfileModal(); }catch(e){}
   try{ if(typeof renderInviteLanding==='function') renderInviteLanding(); }catch(e){}
   try{
@@ -5453,6 +5630,87 @@ function setDataSaver(on){
   try{ if(typeof renderAll==='function') renderAll(); }catch(e){}
   return dataSaverOn;
 }
+
+/* ---- Auto-download media (device storage dashboard, Track B) ----
+   Per-kind choice: always / Wi-Fi only / never (tap to load), for
+   photos, videos and files+voice notes. Defaults are 'always', so
+   a device that never opens these controls behaves exactly as
+   before. Data saver, when on, still wins over all three (every-
+   thing tap-to-load, as shipped). Honest limit, said in Settings:
+   small inline media arrives inside the message itself, so this
+   cannot un-download those bytes — it stops them loading/showing
+   automatically and stops preview fetches; hosted/P2P bytes are
+   already fetched only on tap. Wi-Fi is read from
+   navigator.connection.type where the browser exposes it
+   ('wifi'/'ethernet'); a metered/saveData connection and a
+   browser that cannot tell (no type — e.g. Safari, which exposes
+   at most a speed) both count as NOT Wi-Fi, so 'Wi-Fi only' never
+   spends mobile data on a guess. The user's tap always loads. */
+var LS_AUTO_DOWNLOAD='gc_auto_download_v1';
+var AUTO_DL_KINDS=['photos','videos','files'];
+var AUTO_DL_VALUES=['always','wifi','never'];
+function cleanAutoDownload(o){
+  var out={photos:'always',videos:'always',files:'always'};
+  if(o && typeof o==='object') AUTO_DL_KINDS.forEach(function(k){
+    if(AUTO_DL_VALUES.indexOf(o[k])>=0) out[k]=o[k];
+  });
+  return out;
+}
+var autoDownload={photos:'always',videos:'always',files:'always'};
+try{ autoDownload=cleanAutoDownload(JSON.parse(localStorage.getItem(LS_AUTO_DOWNLOAD)||'null')); }catch(e){}
+function autoDownloadPrefs(){
+  return {photos:autoDownload.photos, videos:autoDownload.videos, files:autoDownload.files};
+}
+function setAutoDownload(kind, value){
+  if(AUTO_DL_KINDS.indexOf(kind)<0 || AUTO_DL_VALUES.indexOf(value)<0) return autoDownloadPrefs();
+  autoDownload[kind]=value;
+  try{ localStorage.setItem(LS_AUTO_DOWNLOAD, JSON.stringify(autoDownload)); }catch(e){}
+  try{ if(typeof renderAll==='function') renderAll(); }catch(e){}
+  return autoDownloadPrefs();
+}
+function connectionKind(){
+  /* 'wifi' | 'cellular' | 'metered' | 'unknown' — see note above. */
+  try{
+    var conn=(typeof navigator!=='undefined') ? (navigator.connection||navigator.mozConnection||navigator.webkitConnection) : null;
+    if(!conn) return 'unknown';
+    if(conn.saveData) return 'metered';
+    var t=String(conn.type||'').toLowerCase();
+    if(t==='wifi' || t==='ethernet') return 'wifi';
+    if(t==='cellular' || t==='wimax') return 'cellular';
+    return 'unknown';
+  }catch(e){ return 'unknown'; }
+}
+function isWifiConnection(){ return connectionKind()==='wifi'; }
+function autoDownloadKindFor(m){
+  if(!m) return null;
+  if(m.type==='image' || m.type==='sticker') return 'photos';
+  if(m.type==='video' || m.type==='hosted-video') return 'videos';
+  if(m.type==='file' || m.type==='file-offer' || m.type==='audio') return 'files';
+  return null;
+}
+function autoDownloadAllows(m){
+  var kind=autoDownloadKindFor(m);
+  if(!kind) return true;
+  if(typeof myId!=='undefined' && m.fromId && m.fromId===myId) return true;   /* own media is already on this device */
+  var pref=autoDownload[kind]||'always';
+  if(pref==='always') return true;
+  if(pref==='never') return false;
+  return isWifiConnection();   /* wifi */
+}
+/* The one gate every media surface asks: data saver (shipped
+   behaviour, own media included) OR this kind held back by the
+   auto-download choice. A tap sets _dsLoaded and always wins. */
+function mediaAutoHides(m){
+  return !!(m && !m._dsLoaded && (dataSaverOn || !autoDownloadAllows(m)));
+}
+try{
+  var _autoDlConn=(typeof navigator!=='undefined') ? (navigator.connection||navigator.mozConnection||navigator.webkitConnection) : null;
+  if(_autoDlConn && typeof _autoDlConn.addEventListener==='function')
+    _autoDlConn.addEventListener('change', function(){
+      try{ if(typeof renderAll==='function') renderAll(); }catch(e){}
+      try{ if(typeof renderSettings==='function' && $('settingsView') && $('settingsView').classList.contains('open')) renderSettings(); }catch(e){}
+    });
+}catch(e){}
 
 /* ---- Scam Shield (on-device only) ----
    Pure local regex/scoring over an INCOMING message's text. No
@@ -8752,6 +9010,7 @@ function navOnEscape(e){
   if(il && il.classList.contains('open')){ closeInviteLanding(true); return; }
   if(fsOpen){ fsCloseViaBack(); return; }
   /* Transient popups close first, without touching history. */
+  if($('ctxPermSheet') && $('ctxPermSheet').classList.contains('open')){ ctxPermDecline(); return; }
   if($('permSheet') && $('permSheet').classList.contains('open')){ closePermSheet('skip-all'); return; }
   if($('msgMenu') && $('msgMenu').classList.contains('open')){ closeMsgMenu(); return; }
   if($('attachMenu') && $('attachMenu').classList.contains('open')){ closeAttachMenu(); return; }
@@ -15721,14 +15980,14 @@ function wireVoicePlayer(wrap, m){
   return audio;
 }
 /* ---- data saver placeholders (improvement round 3a) ---- */
-function dataSaverHides(m){ return !!(dataSaverOn && m && !m._dsLoaded); }
+function dataSaverHides(m){ return mediaAutoHides(m); }   /* data saver OR auto-download choice (Track B) */
 function mediaLoadHtml(m, kind){
   var size=(typeof m.fileSize==='number' && m.fileSize>0) ? m.fileSize
     : (m.data ? Math.round(String(m.data).length*3/4) : 0);
-  var noun=L(kind==='photo'?'mediaKindPhoto':(kind==='preview'?'mediaKindPreview':'mediaKindVideo'));
+  var noun=L(kind==='photo'?'mediaKindPhoto':(kind==='preview'?'mediaKindPreview':(kind==='file'?'mediaKindFile':'mediaKindVideo')));
   var label=size?L('mediaLoadTap',{kind:noun,size:fmtSize(size)}):L('mediaLoadTapNoSize',{kind:noun});
   return '<button type="button" class="media-load" data-load-media="'+esc(m.id)+'" aria-label="'+esc(L('mediaLoadAria',{kind:noun}))+'">'
-    + (kind==='photo'||kind==='preview'?IC.image:IC.film)+'<span>'+esc(label)+'</span></button>';
+    + (kind==='photo'||kind==='preview'?IC.image:(kind==='file'?IC.file:IC.film))+'<span>'+esc(label)+'</span></button>';
 }
 
 
@@ -16591,6 +16850,7 @@ function buildMessageWrap(m, prevDay){
   }else if(m.type==='audio'){
     if(m.mediaDropped || !m.data) html+='<div class="p2p-note">'+IC.music+' '+esc(L('voiceNotStored'))+'</div>';
     else if(m._mediaBroken) html+=mediaBrokenHtml(m,'audio');
+    else if(!dataSaverOn && mediaAutoHides(m)) html+=mediaLoadHtml(m,'file');
     else{
       html+=voicePlayerHtml(m,m.data);
       html+='<div><button class="dl-btn" data-dl="'+esc(m.id)+'">'+esc(L('fileDownload'))+'</button></div>';
@@ -16620,6 +16880,7 @@ function buildMessageWrap(m, prevDay){
        forged one) renders a plain label, never a crash. */
     var st=stickerById(m.stickerId);
     if(st) html+='<div class="sticker" role="img" aria-label="Sticker: '+esc(st.name)+'">'+st.svg+'</div>';
+    else if(m.data && /^data:image\//.test(m.data) && mediaAutoHides(m)) html+=mediaLoadHtml(m,'photo');
     else if(m.data && /^data:image\//.test(m.data)) html+='<div class="sticker"><img class="sticker-user-img" loading="lazy" decoding="async" src="'+esc(m.data)+'" alt="Sticker"></div>';
     else html+='<div class="sticker-missing">Sticker</div>';
   }else if(m.type==='file-offer'){
@@ -16726,6 +16987,9 @@ function buildMessageWrap(m, prevDay){
         html+=videoMetaHtml(m)+mediaActionsHtml(m,'data-hosted-dl');
         html+='<div class="progress" style="display:none"><div></div></div>';
       }
+    }else if(!dataSaverOn && mediaAutoHides(m)){
+      html+=mediaLoadHtml(m,'video');
+      html+=videoMetaHtml(m)+mediaActionsHtml(m,'data-hosted-dl');
     }else{
       html+='<div class="hosted-thumb-wrap" data-play-hosted="'+esc(m.id)+'">';
       if(m.thumb && !m._mediaBroken) html+='<img class="chat-img hosted-thumb" loading="lazy" decoding="async" src="'+esc(m.thumb)+'" alt="'+esc(L('videoPreview'))+'">';
@@ -24050,15 +24314,32 @@ $('notifToggleBtn').addEventListener('click', function(){
    chat behind it stays usable, auto-show is Home-only so it never
    covers a chat), choices are remembered in localStorage, and
    Settings > Permissions shows the same status per permission
-   with the same grant/skip actions for later. Location keeps its
-   existing row: no install-time location permission exists, the
-   browser asks only when location is actually read. */
+   with the same grant/skip actions for later.
+   - Location / camera / microphone (permissions centre): status
+     from navigator.permissions.query({name:'geolocation'|'camera'|
+     'microphone'|'notifications'|'persistent-storage'}) where the
+     browser supports that name (Safari has no 'persistent-storage'
+     and never fires change events; older Firefox has no camera/mic
+     query), falling back to each API's own signal (Notification.
+     permission, storage.persisted(), API presence) plus the last
+     choice remembered here. Granting uses the real API only from
+     the row's button: geolocation.getCurrentPosition (the reading
+     is discarded — nothing is shared or sent) and
+     mediaDevices.getUserMedia({video:true}|{audio:true}) with every
+     track stopped immediately (nothing captured or recorded).
+   - Denied is final for a web page: the browser will not prompt
+     again and no page can open OS/browser settings, so a blocked
+     row shows plain Android + iOS recovery steps instead of a
+     dead Allow button. In an installed PWA/TWA the OS app
+     permission is a second gate on top of the site permission.
+   Every row stays optional: skipping or blocking any of them
+   never blocks chat. */
 var LS_PERM_SHEET='gc_perm_sheet_v1';
 var _permPersisted=null;   /* null=unknown, true/false, 'unsupported' */
 var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false;
 function permCleanName(v){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,80); }
 function permChoices(){
-  var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,notifications:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
+  var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,notifications:'',location:'',camera:'',microphone:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
   try{
     var o=JSON.parse(localStorage.getItem(LS_PERM_SHEET)||'null');
     if(o && typeof o==='object'){
@@ -24067,6 +24348,10 @@ function permChoices(){
       });
       d.showCount=Math.min(99,Math.floor(d.showCount));
       if(['granted','denied','default','unsupported','skipped'].indexOf(o.notifications)>=0) d.notifications=o.notifications;
+      ['location','camera','microphone'].forEach(function(k){
+        if(['granted','denied','unsupported','skipped','unavailable'].indexOf(o[k])>=0) d[k]=o[k];
+      });
+      if(!d.location){ try{ var _lg=localStorage.getItem('gc_loc_perm'); if(_lg==='granted'||_lg==='denied') d.location=_lg; }catch(e){} }
       if(['granted','not-granted','unsupported','skipped'].indexOf(o.storage)>=0) d.storage=o.storage;
       if(['picker','folder','fallback','cancelled','skipped'].indexOf(o.files)>=0) d.files=o.files;
       d.fileName=permCleanName(o.fileName); d.folderName=permCleanName(o.folderName);
@@ -24107,16 +24392,72 @@ function permMediaPickerTypes(){
     'video/*':['.mp4','.mov','.webm','.mkv'],
     'audio/*':['.mp3','.wav','.ogg','.m4a','.aac']}}];
 }
+/* Live permission states from the Permissions API, keyed by our
+   row kind. A value is 'granted'|'denied'|'prompt' when query()
+   answered, 'unsupported-query' when this browser does not know
+   that permission name (the row then falls back to its own API),
+   and absent until first queried. */
+var _permLive={};
+var _permQueryNames={notifications:'notifications',location:'geolocation',camera:'camera',microphone:'microphone',storage:'persistent-storage'};
+function permLiveState(kind){
+  var v=_permLive[kind];
+  return (v==='granted'||v==='denied'||v==='prompt')?v:null;
+}
+function refreshPermStatuses(){
+  var canQuery=false;
+  try{ canQuery=!!(navigator && navigator.permissions && typeof navigator.permissions.query==='function'); }catch(e){}
+  if(!canQuery) return Promise.resolve(false);
+  var jobs=Object.keys(_permQueryNames).map(function(kind){
+    var res;
+    try{ res=navigator.permissions.query({name:_permQueryNames[kind]}); }catch(e){ _permLive[kind]='unsupported-query'; return null; }
+    return Promise.resolve(res).then(function(st){
+      if(st && (st.state==='granted'||st.state==='denied'||st.state==='prompt')){
+        _permLive[kind]=st.state;
+        /* React if the user flips the switch in browser settings
+           while this page is open (Safari never fires this, so we
+           also re-query on visibilitychange below). */
+        try{
+          if(!st._gcPermWired){ st._gcPermWired=true;
+            st.onchange=function(){ _permLive[kind]=st.state; paintPermSurfaces(); };
+          }
+        }catch(e){}
+      }else _permLive[kind]='unsupported-query';
+    }).catch(function(){ _permLive[kind]='unsupported-query'; });
+  });
+  return Promise.all(jobs).then(function(){ paintPermSurfaces(); return true; });
+}
+function permMediaSupported(){
+  try{ return !!(navigator && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia==='function'); }catch(e){ return false; }
+}
+function permLocationSupported(){
+  try{ return !!(navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition==='function'); }catch(e){ return false; }
+}
+/* Shared status for location/camera/microphone. The live query
+   wins over the remembered choice (a one-time grant that expired,
+   or a block the user lifted in settings, must show truthfully);
+   with no query answer the remembered choice is the fallback. */
+function permGenericStatus(c,kind,prefix,supported){
+  var live=permLiveState(kind);
+  if(!supported && live!=='granted') return {key:'perm'+prefix+'Unsupported',ok:false,disabled:true};
+  if(live==='granted' || (!live && c[kind]==='granted')) return {key:'perm'+prefix+'Granted',ok:true,disabled:true};
+  if(live==='denied' || (!live && c[kind]==='denied')) return {key:'perm'+prefix+'Denied',ok:false,disabled:true,denied:true};
+  if(c[kind]==='unavailable') return {key:'perm'+prefix+'Unavailable',ok:false,disabled:false};
+  if(c[kind]==='skipped') return {key:'perm'+prefix+'Skipped',ok:false,disabled:false};
+  return {key:'perm'+prefix+'Default',ok:false,disabled:false};
+}
 function permNotifStatus(c){
   var p='unsupported'; try{ p=Notif.permission(); }catch(e){}
-  if(p==='granted') return {key:'permNotifGranted',ok:true,disabled:true};
-  if(p==='denied') return {key:'permNotifDenied',ok:false,disabled:true};
+  var live=permLiveState('notifications');
+  if(p==='granted' || live==='granted') return {key:'permNotifGranted',ok:true,disabled:true};
+  if(p==='denied' || live==='denied') return {key:'permNotifDenied',ok:false,disabled:true,denied:true};
   if(p==='unsupported') return {key:'permNotifUnsupported',ok:false,disabled:true};
   if(c.notifications==='skipped') return {key:'permNotifSkipped',ok:false,disabled:false};
   return {key:'permNotifDefault',ok:false,disabled:false};
 }
 function permStorageStatus(c){
-  if(_permPersisted===true || c.storage==='granted' && _permPersisted!==false && permStorageSupported())
+  var live=permLiveState('storage');
+  if(_permPersisted===true || live==='granted' && _permPersisted!==false && permStorageSupported()
+     || c.storage==='granted' && live!=='denied' && _permPersisted!==false && permStorageSupported())
     return {key:'permStorageGranted',ok:true,disabled:true};
   if(!permStorageSupported() || _permPersisted==='unsupported')
     return {key:'permStorageUnsupported',ok:false,disabled:true};
@@ -24144,6 +24485,9 @@ function permPaintStatus(id,st){
 function paintPermSurfaces(){
   var c=permChoices(), ios=permIsIos();
   var ns=permNotifStatus(c), ss=permStorageStatus(c), fs=permFilesStatus(c);
+  var ls=permGenericStatus(c,'location','Location',permLocationSupported());
+  var cs=permGenericStatus(c,'camera','Camera',permMediaSupported());
+  var ms=permGenericStatus(c,'microphone','Mic',permMediaSupported());
   permSetText('permSheetTitle','permSheetTitle');
   permSetText('permSheetIntro','permSheetIntro');
   permSetText('permSettingsIntro','permSettingsIntro');
@@ -24155,15 +24499,32 @@ function paintPermSurfaces(){
   ['permSheetStorageWhy','permSetStorageWhy'].forEach(function(id){ permSetText(id,'permStorageWhy'); });
   ['permSheetFilesTitle','permSetFilesTitle'].forEach(function(id){ permSetText(id,'permFilesTitle'); });
   ['permSheetFilesWhy','permSetFilesWhy'].forEach(function(id){ permSetText(id,'permFilesWhy'); });
+  ['permSheetLocationTitle','permSetLocationTitle'].forEach(function(id){ permSetText(id,'permLocationTitle'); });
+  ['permSheetLocationWhy','permSetLocationWhy'].forEach(function(id){ permSetText(id,'permLocationWhy'); });
+  ['permSheetCameraTitle','permSetCameraTitle'].forEach(function(id){ permSetText(id,'permCameraTitle'); });
+  ['permSheetCameraWhy','permSetCameraWhy'].forEach(function(id){ permSetText(id,'permCameraWhy'); });
+  ['permSheetMicTitle','permSetMicTitle'].forEach(function(id){ permSetText(id,'permMicTitle'); });
+  ['permSheetMicWhy','permSetMicWhy'].forEach(function(id){ permSetText(id,'permMicWhy'); });
   permPaintStatus('permSheetNotifStatus',ns); permPaintStatus('permSetNotifStatus',ns);
   permPaintStatus('permSheetStorageStatus',ss); permPaintStatus('permSetStorageStatus',ss);
   permPaintStatus('permSheetFilesStatus',fs); permPaintStatus('permSetFilesStatus',fs);
+  permPaintStatus('permSheetLocationStatus',ls); permPaintStatus('permLocState',ls);
+  permPaintStatus('permSheetCameraStatus',cs); permPaintStatus('permSetCameraStatus',cs);
+  permPaintStatus('permSheetMicStatus',ms); permPaintStatus('permSetMicStatus',ms);
+  var anyDenied=!!(ns.denied||ls.denied||cs.denied||ms.denied);
+  ['permSheetRecovery','permSetRecovery'].forEach(function(id){
+    var el=$(id); if(el){ el.textContent=L('permDeniedHelp'); el.style.display=anyDenied?'block':'none'; }
+  });
   [['permSheetNotifBtn','permAllowNotifications',ns.disabled],['permSetNotifBtn','permAllowNotifications',ns.disabled],
    ['permSheetStorageBtn','permProtectStorage',ss.disabled],['permSetStorageBtn','permProtectStorage',ss.disabled],
    ['permSheetFilesBtn','permChooseMedia',false],['permSetFilesBtn','permChooseMedia',false],
+   ['permSheetLocationBtn','permAllowLocation',ls.disabled],['permLocBtn','permAllowLocation',ls.disabled],
+   ['permSheetCameraBtn','permAllowCamera',cs.disabled],['permSetCameraBtn','permAllowCamera',cs.disabled],
+   ['permSheetMicBtn','permAllowMic',ms.disabled],['permSetMicBtn','permAllowMic',ms.disabled],
    ['permSheetFolderBtn','permChooseFolder',false],['permSetFolderBtn','permChooseFolder',false]
   ].forEach(function(r){ var b=$(r[0]); if(b){ b.textContent=L(r[1]); b.disabled=!!r[2]; } });
-  ['permSheetNotifSkip','permSetNotifSkip','permSheetStorageSkip','permSetStorageSkip','permSheetFilesSkip','permSetFilesSkip']
+  ['permSheetNotifSkip','permSetNotifSkip','permSheetStorageSkip','permSetStorageSkip','permSheetFilesSkip','permSetFilesSkip',
+   'permSheetLocationSkip','permSetLocationSkip','permSheetCameraSkip','permSetCameraSkip','permSheetMicSkip','permSetMicSkip']
     .forEach(function(id){ var b=$(id); if(b) b.textContent=L('permSkip'); });
   permSetText('permSheetSkipAll','permSkipAll');
   permSetText('permSheetDone','permDone');
@@ -24185,18 +24546,8 @@ function refreshPermStorageStatus(){
     }).catch(function(){ return _permPersisted; });
   }catch(e){ return Promise.resolve(_permPersisted); }
 }
-function renderPermSection(){
-  paintPermSurfaces();
-  refreshPermStorageStatus();
-  var ls=$('permLocState'); var lb=$('permLocBtn');
-  if(ls && lb){
-    var loc=''; try{ loc=localStorage.getItem('gc_loc_perm')||''; }catch(e){}
-    if(loc==='granted'){ ls.textContent=L('locationAllowed'); lb.textContent=L('allowed'); lb.disabled=true; }
-    else if(loc==='denied'){ ls.textContent=L('locationBlocked'); lb.textContent=L('allowLocation'); lb.disabled=false; }
-    else { ls.textContent=L('locationUsed'); lb.textContent=L('allowLocation'); lb.disabled=false; }
-  }
-}
-function renderPermSheet(){ paintPermSurfaces(); refreshPermStorageStatus(); }
+function renderPermSection(){ paintPermSurfaces(); refreshPermStorageStatus(); refreshPermStatuses(); }
+function renderPermSheet(){ paintPermSurfaces(); refreshPermStorageStatus(); refreshPermStatuses(); }
 async function requestPermNotifications(){
   var r='unsupported';
   try{ r=await Notif.requestPermission(); }catch(e){ r='denied'; }
@@ -24215,6 +24566,49 @@ async function requestPermStorage(){
   paintPermSurfaces();
   return !!ok;
 }
+function requestPermLocation(){
+  if(!permLocationSupported()){ permSetChoice('location','unsupported'); paintPermSurfaces(); return Promise.resolve('unsupported'); }
+  return new Promise(function(resolve){
+    var done=false;
+    function finish(v){ if(done) return; done=true; resolve(v); }
+    try{
+      navigator.geolocation.getCurrentPosition(function(){
+        /* The reading itself is discarded: this only checks the
+           permission. Location is shared solely from a chat's
+           share-location action. */
+        _permLive.location='granted';
+        permSetChoice('location','granted');
+        try{ localStorage.setItem('gc_loc_perm','granted'); }catch(e){}
+        paintPermSurfaces(); showToast(L('locationAllowedToast')); finish('granted');
+      }, function(err){
+        var denied=!!(err && err.code===1);   /* PERMISSION_DENIED; 2/3 = unavailable/timeout */
+        if(denied){ _permLive.location='denied'; try{ localStorage.setItem('gc_loc_perm','denied'); }catch(e){} }
+        permSetChoice('location',denied?'denied':'unavailable');
+        paintPermSurfaces(); if(denied) showToast(L('locationDeniedToast'));
+        finish(denied?'denied':'unavailable');
+      }, {timeout:10000, maximumAge:60000, enableHighAccuracy:false});
+    }catch(e){ permSetChoice('location','unavailable'); paintPermSurfaces(); finish('unavailable'); }
+  });
+}
+async function requestPermMedia(kind){
+  if(!permMediaSupported()){ permSetChoice(kind,'unsupported'); paintPermSurfaces(); return 'unsupported'; }
+  var constraints=(kind==='camera')?{video:true,audio:false}:{audio:true,video:false};
+  try{
+    var stream=await navigator.mediaDevices.getUserMedia(constraints);
+    /* Permission check only: stop every track at once so the
+       camera/microphone is not left on, and nothing is captured,
+       recorded or sent. */
+    try{ (stream.getTracks?stream.getTracks():[]).forEach(function(t){ try{ t.stop(); }catch(e){} }); }catch(e){}
+    _permLive[kind]='granted';
+    permSetChoice(kind,'granted'); paintPermSurfaces(); return 'granted';
+  }catch(e){
+    var name=(e && e.name)||'';
+    var denied=(name==='NotAllowedError'||name==='SecurityError');
+    if(denied) _permLive[kind]='denied';
+    permSetChoice(kind,denied?'denied':'unavailable'); paintPermSurfaces();
+    return denied?'denied':'unavailable';
+  }
+}
 async function choosePermMedia(){
   if(permFilePickerSupported()){
     try{
@@ -24222,6 +24616,7 @@ async function choosePermMedia(){
       var h=handles && handles[0];
       /* Name only: the file is not read, sent or uploaded here. */
       permSetChoice('files','picker',{fileName:h?h.name:''});
+      ctxPermMark('files','granted');
       paintPermSurfaces(); return 'picker';
     }catch(e){
       if(e && e.name==='AbortError'){ permSetChoice('files','cancelled'); paintPermSurfaces(); return 'cancelled'; }
@@ -24260,6 +24655,9 @@ function closePermSheet(mode){
   var c=permChoices();
   if(mode==='skip-all'){
     if(!c.notifications) c.notifications='skipped';
+    if(!c.location) c.location='skipped';
+    if(!c.camera) c.camera='skipped';
+    if(!c.microphone) c.microphone='skipped';
     if(!c.storage) c.storage='skipped';
     if(!c.files) c.files='skipped';
     c.skippedAt=Date.now(); savePermChoices(c);
@@ -24297,6 +24695,205 @@ function permSheetAfterInstall(){
   schedulePermSheet(600);
 }
 function permSheetBoot(){ try{ refreshPermanentStorageMode(); paintStorageModeWording(); }catch(e){} schedulePermSheet(2500); }
+/* ---- Contextual first-use permission prompts ----
+   The first tap on camera / voice record / location share /
+   attach-gallery shows a plain pre-prompt sheet (why, Allow /
+   Not now, EN+Hindi) BEFORE the native API or picker; Allow runs
+   the original action unchanged from that tap, so user-activation
+   for pickers/getUserMedia is preserved. The sheet is non-modal
+   (taps pass through the wrapper, Escape/× = Not now) so chat is
+   never blocked — a draft can still be typed and sent behind it.
+   Remembered per kind in localStorage (gc_ctx_perm_v1):
+   - granted/used: never prompt again, tap goes straight through;
+   - denied (native NotAllowedError / geolocation code 1): tap
+     shows guidance (browser site settings) + a fallback (gallery
+     / audio file / type a place / file picker) + Try again, so
+     allowing it in settings and retrying recovers in place;
+   - Not now: counted, re-asked at most twice more and only after
+     24h; inside the cooldown or after 3 declines the explicit
+     tap goes straight to the native API/picker (no nagging, and
+     the feature is never locked away).
+   Decision is synchronous from remembered state on purpose: an
+   async permissions.query() before opening a picker can lose the
+   tap's user activation in some browsers. Honest limits: camera
+   denial is only observable via a one-time getUserMedia probe on
+   Allow (tracks stopped at once; skipped on iOS, where the
+   capture chooser is itself the native prompt and offers the
+   gallery), and the web has no standing gallery permission to
+   grant or deny — files explains the picker instead. */
+var LS_CTX_PERM='gc_ctx_perm_v1';
+var CTX_PERM_KINDS=['camera','mic','location','files'];
+var CTX_PERM_MAX_DECLINES=3;
+var CTX_PERM_REASK_MS=24*60*60*1000;
+var CTX_PERM_TEXT={
+  camera:{title:'ctxPermCameraTitle',why:'ctxPermCameraWhy',denied:'ctxPermCameraDenied',fallback:'ctxPermFallbackCamera'},
+  mic:{title:'ctxPermMicTitle',why:'ctxPermMicWhy',denied:'ctxPermMicDenied',fallback:'ctxPermFallbackMic'},
+  location:{title:'ctxPermLocationTitle',why:'ctxPermLocationWhy',denied:'ctxPermLocationDenied',fallback:'ctxPermFallbackLocation'},
+  files:{title:'ctxPermFilesTitle',why:'ctxPermFilesWhy',denied:'ctxPermFilesDenied',fallback:'ctxPermFallbackFiles'}
+};
+var _ctxPermPending=null;   /* {kind,action,mode:'prompt'|'denied'} */
+function ctxPermCleanRec(o){
+  var r={state:'',shows:0,declines:0,lastDeclineAt:0,updatedAt:0};
+  if(o && typeof o==='object'){
+    if(['granted','denied'].indexOf(o.state)>=0) r.state=o.state;
+    ['shows','declines'].forEach(function(k){
+      if(typeof o[k]==='number' && isFinite(o[k]) && o[k]>0) r[k]=Math.min(99,Math.floor(o[k]));
+    });
+    ['lastDeclineAt','updatedAt'].forEach(function(k){
+      if(typeof o[k]==='number' && isFinite(o[k]) && o[k]>0) r[k]=Math.min(o[k],4102444800000);
+    });
+  }
+  return r;
+}
+function ctxPermState(){
+  var d={v:1};
+  CTX_PERM_KINDS.forEach(function(k){ d[k]=ctxPermCleanRec(null); });
+  try{
+    var o=JSON.parse(localStorage.getItem(LS_CTX_PERM)||'null');
+    if(o && typeof o==='object') CTX_PERM_KINDS.forEach(function(k){ d[k]=ctxPermCleanRec(o[k]); });
+  }catch(e){}
+  return d;
+}
+function ctxPermRecord(kind,patch){
+  if(CTX_PERM_KINDS.indexOf(kind)<0) return null;
+  var s=ctxPermState(), r=s[kind];
+  Object.keys(patch||{}).forEach(function(k){ r[k]=patch[k]; });
+  r.updatedAt=Date.now();
+  try{ localStorage.setItem(LS_CTX_PERM,JSON.stringify(s)); }catch(e){}
+  return r;
+}
+function ctxPermMark(kind,state){
+  ctxPermRecord(kind,{state:state});
+  if(kind==='location' && (state==='granted' || state==='denied')){
+    try{ localStorage.setItem('gc_loc_perm',state); }catch(e){}
+    try{ renderPermSection(); }catch(e){}
+  }
+  if(state==='granted' && _ctxPermPending && _ctxPermPending.kind===kind) _ctxPermPending=null;
+}
+function ctxPermSheetIsOpen(){ var sh=$('ctxPermSheet'); return !!(sh && sh.classList.contains('open')); }
+function renderCtxPermSheet(){
+  var p=_ctxPermPending; if(!p) return;
+  var t=CTX_PERM_TEXT[p.kind]; if(!t) return;
+  var denied=(p.mode==='denied');
+  permSetText('ctxPermTitle',t.title);
+  permSetText('ctxPermWhy',denied?t.denied:t.why);
+  permSetText('ctxPermAllowBtn',denied?'ctxPermTryAgain':'ctxPermAllow');
+  permSetText('ctxPermNotNowBtn',denied?'ctxPermClose':'ctxPermNotNow');
+  permSetText('ctxPermFallbackBtn',t.fallback);
+  var fb=$('ctxPermFallbackBtn'); if(fb) fb.style.display=denied?'':'none';
+  var close=$('ctxPermClose');
+  if(close) close.setAttribute('aria-label',L(denied?'ctxPermClose':'ctxPermNotNow'));
+}
+function ctxPermShow(kind,action,mode){
+  _ctxPermPending={kind:kind,action:action,mode:mode};
+  renderCtxPermSheet();
+  var sh=$('ctxPermSheet'); if(sh) sh.classList.add('open');
+  var b=$('ctxPermAllowBtn'); if(b && b.focus) try{ b.focus(); }catch(e){}
+  return mode;
+}
+function ctxPermHide(){ var sh=$('ctxPermSheet'); if(sh) sh.classList.remove('open'); }
+function ctxPermDecline(){
+  var p=_ctxPermPending;
+  if(p && p.mode==='prompt'){
+    var r=ctxPermState()[p.kind];
+    ctxPermRecord(p.kind,{declines:(r.declines||0)+1,lastDeclineAt:Date.now()});
+  }
+  _ctxPermPending=null; ctxPermHide();
+}
+function ctxPermDefaultAction(kind){
+  if(kind==='camera') return function(mode){ ctxPermCameraAction(mode); };
+  if(kind==='mic') return function(){ toggleMic(); };
+  if(kind==='location') return function(){ shareLocation(); };
+  return function(){ pickAttachFile(); };
+}
+function ctxPermDenied(kind){
+  if(CTX_PERM_KINDS.indexOf(kind)<0) return;
+  ctxPermRecord(kind,{state:'denied'});
+  if(kind==='location'){
+    try{ localStorage.setItem('gc_loc_perm','denied'); }catch(e){}
+    try{ renderPermSection(); }catch(e){}
+  }
+  var action=(_ctxPermPending && _ctxPermPending.kind===kind && _ctxPermPending.action)
+    ? _ctxPermPending.action : ctxPermDefaultAction(kind);
+  ctxPermShow(kind,action,'denied');
+}
+/* Gate one explicit tap. Returns 'prompt'|'denied'|'direct';
+   action(mode) runs synchronously for 'direct', or from the
+   Allow/Try-again tap with mode 'allow'/'retry'. */
+function ctxPermGate(kind,action){
+  if(CTX_PERM_KINDS.indexOf(kind)<0 || typeof action!=='function'){
+    if(typeof action==='function') action('direct');
+    return 'direct';
+  }
+  /* A safety-blocked location send must toast, not prompt for a
+     permission it will not use (shareLocation re-checks). */
+  if(kind==='location' && typeof safetySendBlock==='function'
+     && safetySendBlock(currentGroupId,{type:'location'})){
+    action('direct'); return 'direct';
+  }
+  var r=ctxPermState()[kind];
+  if(r.state==='granted'){ action('direct'); return 'direct'; }
+  if(r.state==='denied'){ ctxPermShow(kind,action,'denied'); return 'denied'; }
+  if(r.declines>=CTX_PERM_MAX_DECLINES
+     || (r.lastDeclineAt && Date.now()-r.lastDeclineAt<CTX_PERM_REASK_MS)){
+    action('direct'); return 'direct';   /* explicit tap wins: no nag, no lock-out */
+  }
+  var already=ctxPermSheetIsOpen() && _ctxPermPending
+    && _ctxPermPending.kind===kind && _ctxPermPending.mode==='prompt';
+  ctxPermShow(kind,action,'prompt');
+  if(!already) ctxPermRecord(kind,{shows:(r.shows||0)+1});
+  return 'prompt';
+}
+/* Camera: the capture input alone cannot report denial, so the
+   Allow/Try-again path first probes getUserMedia({video}) once
+   (tracks stopped immediately, nothing recorded) and only then
+   opens the capture chooser. No camera / busy falls back to the
+   gallery picker; iOS skips the probe (its capture chooser is the
+   native prompt and already offers the gallery). Direct taps
+   (granted, or after declines) open the chooser as before. */
+function ctxPermCameraAction(mode){
+  var input=$('cameraInput');
+  function openCapture(){ if(input) input.click(); }
+  if(mode!=='allow' && mode!=='retry'){ openCapture(); return; }
+  if(permIsIos() || typeof navigator==='undefined' || !navigator.mediaDevices
+     || typeof navigator.mediaDevices.getUserMedia!=='function'){
+    openCapture(); return;
+  }
+  var gum;
+  try{ gum=navigator.mediaDevices.getUserMedia({video:true}); }
+  catch(e){ openCapture(); return; }
+  Promise.resolve(gum).then(function(stream){
+    try{ if(stream && stream.getTracks) stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); }catch(e){}
+    ctxPermMark('camera','granted');
+    openCapture();
+  },function(e){
+    if(e && (e.name==='NotAllowedError' || e.name==='SecurityError')) ctxPermDenied('camera');
+    else { var f=$('fileInput'); if(f) f.click(); }   /* no camera: gallery is the fallback */
+  });
+}
+(function(){
+  var allow=$('ctxPermAllowBtn'), notNow=$('ctxPermNotNowBtn'),
+      close=$('ctxPermClose'), fb=$('ctxPermFallbackBtn');
+  if(allow) allow.addEventListener('click',function(){
+    var p=_ctxPermPending; if(!p){ ctxPermHide(); return; }
+    var action=p.action, mode=(p.mode==='denied')?'retry':'allow';
+    ctxPermHide();
+    /* Keep the pending action while it runs so a native denial
+       can re-show this sheet in guidance mode with Try again. */
+    _ctxPermPending={kind:p.kind,action:action,mode:'prompt'};
+    if(typeof action==='function') action(mode);
+  });
+  if(notNow) notNow.addEventListener('click',ctxPermDecline);
+  if(close) close.addEventListener('click',ctxPermDecline);
+  if(fb) fb.addEventListener('click',function(){
+    var p=_ctxPermPending; _ctxPermPending=null; ctxPermHide();
+    if(p && p.kind==='location'){
+      var inp=$('msgInput'); if(inp && inp.focus) try{ inp.focus(); }catch(e){}
+    }else{
+      var f=$('fileInput'); if(f) f.click();   /* gallery / audio file / file picker */
+    }
+  });
+})();
 /* Contextual prompt: sending a file/photo/video is the moment
    storage + files access actually matter, so if either is not
    granted yet the same perm sheet rows are offered then — once per
@@ -24340,26 +24937,34 @@ async function pickAttachFile(){
       if(typeof viewOnceNext!=='undefined' && viewOnceNext) opts.types=permMediaPickerTypes();
       var handles=await window.showOpenFilePicker(opts);
       var h=handles && handles[0];
-      if(!h){ viewOnceNext=false; docNext=false; return; }
+      if(!h){ viewOnceNext=false; docNext=false; if(_ctxPermPending && _ctxPermPending.kind==='files') _ctxPermPending=null; return; }
       var file=null;
       try{ file=await h.getFile(); }catch(e){ viewOnceNext=false; docNext=false; showToast(L('permFilePickFailed')); return; }
-      if(file) handleFile(file);
+      if(file){ ctxPermMark('files','granted'); handleFile(file); }
       return;
     }catch(e){
-      if(e && e.name==='AbortError'){ viewOnceNext=false; docNext=false; return; }
+      if(e && e.name==='AbortError'){ viewOnceNext=false; docNext=false; if(_ctxPermPending && _ctxPermPending.kind==='files') _ctxPermPending=null; return; }
       /* fall through to the file input below */
     }
   }
   var input=$('fileInput'); if(input) input.click();
 }
 [['permSheetNotifBtn',requestPermNotifications],['permSetNotifBtn',requestPermNotifications],
+ ['permSheetLocationBtn',requestPermLocation],['permLocBtn',requestPermLocation],
+ ['permSheetCameraBtn',function(){ return requestPermMedia('camera'); }],
+ ['permSetCameraBtn',function(){ return requestPermMedia('camera'); }],
+ ['permSheetMicBtn',function(){ return requestPermMedia('microphone'); }],
+ ['permSetMicBtn',function(){ return requestPermMedia('microphone'); }],
  ['permSheetStorageBtn',requestPermStorage],['permSetStorageBtn',requestPermStorage],
  ['permSheetFilesBtn',choosePermMedia],['permSetFilesBtn',choosePermMedia],
  ['permSheetFolderBtn',choosePermFolder],['permSetFolderBtn',choosePermFolder]
 ].forEach(function(r){ var b=$(r[0]); if(b) b.addEventListener('click',function(){ r[1](); }); });
 [['permSheetNotifSkip','notifications'],['permSetNotifSkip','notifications'],
  ['permSheetStorageSkip','storage'],['permSetStorageSkip','storage'],
- ['permSheetFilesSkip','files'],['permSetFilesSkip','files']
+ ['permSheetFilesSkip','files'],['permSetFilesSkip','files'],
+ ['permSheetLocationSkip','location'],['permSetLocationSkip','location'],
+ ['permSheetCameraSkip','camera'],['permSetCameraSkip','camera'],
+ ['permSheetMicSkip','microphone'],['permSetMicSkip','microphone']
 ].forEach(function(r){ var b=$(r[0]); if(b) b.addEventListener('click',function(){ skipPerm(r[1]); }); });
 var _permCloseBtn=$('permSheetClose'); if(_permCloseBtn) _permCloseBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
 var _permSkipAllBtn=$('permSheetSkipAll'); if(_permSkipAllBtn) _permSkipAllBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
@@ -24369,18 +24974,18 @@ var _permMediaInput=$('permMediaInput');
 if(_permMediaInput) _permMediaInput.addEventListener('change',function(){
   var f=this.files && this.files[0];
   this.value='';
-  if(f){ permSetChoice('files','fallback',{fileName:f.name||''}); paintPermSurfaces(); }
+  if(f){ permSetChoice('files','fallback',{fileName:f.name||''}); ctxPermMark('files','granted'); paintPermSurfaces(); }
 });
-$('permLocBtn').addEventListener('click', function(){
-  if(typeof navigator==='undefined' || !navigator.geolocation){ showToast(L('locationUnavailableToast')); return; }
-  navigator.geolocation.getCurrentPosition(function(){
-    try{ localStorage.setItem('gc_loc_perm','granted'); }catch(e){}
-    renderPermSection(); showToast(L('locationAllowedToast'));
-  }, function(){
-    try{ localStorage.setItem('gc_loc_perm','denied'); }catch(e){}
-    renderPermSection(); showToast(L('locationDeniedToast'));
-  }, {timeout:10000, maximumAge:60000});
-});
+/* Returning from browser/OS settings (where a blocked permission
+   is fixed) re-queries live states; Safari fires no change events,
+   so this is also its update path. */
+try{
+  if(typeof document!=='undefined' && typeof document.addEventListener==='function'){
+    document.addEventListener('visibilitychange',function(){
+      if(!document.hidden){ refreshPermStatuses(); refreshPermStorageStatus(); }
+    });
+  }
+}catch(e){}
 /* ---- Layer 2: Web Push (closed-app wake-ups, single server VAPID) ---- */
 /* Push is now a thin facade over serverEnsurePushSub: ONE browser
    subscription under the server's VAPID key, registered for every
@@ -24466,12 +25071,14 @@ function shareLocation(){
     var lat=pos && pos.coords ? pos.coords.latitude : null;
     var lng=pos && pos.coords ? pos.coords.longitude : null;
     if(typeof lat!=='number' || typeof lng!=='number' || !isFinite(lat) || !isFinite(lng)){ showToast(L('toastLocationUnavailable')); return; }
+    ctxPermMark('location','granted');
     sendMessage({type:'location', lat:lat, lng:lng, accuracy:(pos.coords.accuracy||0)});
-  }, function(){
+  }, function(err){
+    if(err && err.code===1) ctxPermDenied('location');
     showToast(L('toastLocationDenied'));
   }, {timeout:10000, maximumAge:60000});
 }
-$('attachLocBtn').addEventListener('click', function(){ closeAttachMenu(); shareLocation(); });
+$('attachLocBtn').addEventListener('click', function(){ closeAttachMenu(); ctxPermGate('location',function(){ shareLocation(); }); });
 /* ---- Live location (timed share) + message effects + self-destruct ----
    A live share is one 'location' card carrying liveUntil, then small
    'location-update' side messages on the SAME message path — so in an
@@ -24607,7 +25214,7 @@ function startLiveLocation(mins){
       var now=Date.now();
       if(now>=ls.until){ stopLiveLocation('expiry'); return; }
       if(!ls.started){
-        ls.started=true; ls.lastLat=lat; ls.lastLng=lng; ls.lastAccuracy=(pos.coords.accuracy||0); ls.lastSentAt=now;
+        ls.started=true; ctxPermMark('location','granted'); ls.lastLat=lat; ls.lastLng=lng; ls.lastAccuracy=(pos.coords.accuracy||0); ls.lastSentAt=now;
         sendMessage({type:'location', id:ls.msgId, lat:lat, lng:lng, accuracy:ls.lastAccuracy,
           liveUntil:ls.until, liveEnded:false, liveUpdatedAt:now});
         showToast(L('liveLocStartedToast',{mins:mins}));
@@ -24624,9 +25231,11 @@ function startLiveLocation(mins){
         /* Permission denied / unavailable before anything was sent. */
         liveShare=null; if(ls.timer) clearTimeout(ls.timer);
         try{ navigator.geolocation.clearWatch(ls.watchId); }catch(e){}
+        if(err && err.code===1) ctxPermDenied('location');
         showToast(L('liveLocDeniedToast'));
       }else if(err && err.code===1){
         stopLiveLocation('denied');
+        ctxPermDenied('location');
         showToast(L('liveLocDeniedToast'));
       }
       /* Transient timeout/unavailable mid-share: keep watching; the
@@ -24638,8 +25247,8 @@ function startLiveLocation(mins){
   }
   return true;
 }
-$('attachLive15Btn').addEventListener('click', function(){ closeAttachMenu(); startLiveLocation(15); });
-$('attachLive60Btn').addEventListener('click', function(){ closeAttachMenu(); startLiveLocation(60); });
+$('attachLive15Btn').addEventListener('click', function(){ closeAttachMenu(); ctxPermGate('location',function(){ startLiveLocation(15); }); });
+$('attachLive60Btn').addEventListener('click', function(){ closeAttachMenu(); ctxPermGate('location',function(){ startLiveLocation(60); }); });
 try{ if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('pagehide', function(){ if(liveShare) stopLiveLocation('leave'); }); }catch(e){}
 /* ---- Message effect + self-destruct picker (next text only) ---- */
 function fxActive(){ return !!(fxPending && (fxPending.effect || fxPending.destructSec)); }
@@ -27073,6 +27682,7 @@ async function toggleMic(){
   }
   try{
     var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(typeof ctxPermMark==='function') ctxPermMark('mic','granted');
     audioChunks=[];
     mediaRecorder=new MediaRecorder(stream);
     mediaRecorder.ondataavailable=function(e){ if(e.data.size) audioChunks.push(e.data); };
@@ -27139,6 +27749,8 @@ async function toggleMic(){
         voiceSession.transcription.stopAndWait();
     }catch(e2){}
     activeVoiceSession=null;
+    if(e && (e.name==='NotAllowedError' || e.name==='SecurityError')
+       && typeof ctxPermDenied==='function') ctxPermDenied('mic');
     showToast(L('toastMicUnavailable'));
   }
 }
@@ -28358,9 +28970,24 @@ var _storageEstimate=null, _storageEstimateBusy=false;
 function refreshStorageUsage(){
   var el=$('settingsStorageUsage'); if(!el) return Promise.resolve(null);
   function paint(est){
-    if(est && typeof est.usage==='number' && typeof est.quota==='number' && est.quota>0)
+    var bar=$('settingsStorageBar'), fill=$('settingsStorageBarFill'), pctEl=$('settingsStoragePct');
+    if(est && typeof est.usage==='number' && typeof est.quota==='number' && est.quota>0){
       el.textContent=L('storageUsage',{usage:fmtSettingsBytes(est.usage),available:fmtSettingsBytes(est.quota)});
-    else el.textContent=L('storageUsageUnknown');
+      /* The bar is the same estimate, drawn: usage as a share of
+         the quota the browser gives this app (not of the whole
+         phone — the wording says "available to this app"). */
+      var pct=Math.max(0, Math.min(100, est.usage/est.quota*100));
+      var pctText=(pct>0 && pct<1) ? '<1' : String(Math.round(pct));
+      if(bar){ bar.style.display='block'; bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+        bar.setAttribute('aria-label', L('storageBarAria',{pct:pctText})); }
+      if(fill) fill.style.width=pct+'%';
+      if(pctEl) pctEl.textContent=L('storagePct',{pct:pctText});
+    }else{
+      el.textContent=L('storageUsageUnknown');
+      if(bar){ bar.style.display='none'; bar.setAttribute('aria-valuenow','0'); }
+      if(fill) fill.style.width='0%';
+      if(pctEl) pctEl.textContent='';
+    }
   }
   if(_storageEstimate) paint(_storageEstimate);
   try{
@@ -28427,6 +29054,38 @@ function confirmClearMediaAndCache(){
       showToast(L('mediaCacheCleared'));
     });
   });
+  return true;
+}
+/* Per-chat media clear: this chat's saved media leaves the device,
+   its messages stay. Same confirm-first rule as the global clear. */
+async function clearChatMedia(roomId){
+  if(!validRoomId(roomId)) return false;
+  if(roomId===currentGroupId){ try{ stripStoredMedia(messages); }catch(e){} }
+  try{
+    var key=roomKeyFor('gc_msgs_v1', roomId);
+    var arr=JSON.parse(localStorage.getItem(key)||'[]');
+    if(Array.isArray(arr) && stripStoredMedia(arr)){
+      localStorage.setItem(key, JSON.stringify(arr));
+      try{ historyStorePut(roomId, arr); }catch(e){}
+    }
+  }catch(e){}
+  try{ await mediaStoreDeleteRoom(roomId); }catch(e){}
+  if(roomId===currentGroupId){ try{ saveHistory(); }catch(e){} try{ renderAll(); }catch(e){} }
+  try{ renderHomeList(); }catch(e){}
+  return true;
+}
+function confirmClearChatMedia(roomId, name){
+  if(!validRoomId(roomId)) return false;
+  confirmAction(L('clearChatMediaTitle',{name:name||L('thisChat')}),
+    L('clearChatMediaBody',{name:name||L('thisChat')}),
+    L('clearChatMedia'),
+    function(){
+      clearChatMedia(roomId).then(function(){
+        _storageEstimate=null;
+        try{ renderSettings(); }catch(e){}
+        showToast(L('chatMediaCleared'));
+      });
+    });
   return true;
 }
 function deleteChatFromStorage(roomId){
@@ -28597,14 +29256,44 @@ function renderSettings(){
   var st=settingsStorageInfo();
   var si=$('settingsStorageInfo');
   if(si) si.textContent=L('storageInfo',{n:st.messages,s:st.messages===1?'':'s',size:fmtSettingsBytes(st.bytes)});
+  var sctl=$('settingsStorageControl'); if(sctl) sctl.textContent=L('storageControl');
+  var smed=$('settingsStorageMedia');
+  if(smed) smed.textContent=L('storageMediaTotal',{size:fmtSettingsBytes(st.mediaBytes)});
+  var sexp=$('settingsStorageExportBtn'); if(sexp) sexp.textContent=L('exportThisChatFile');
+  var sexpNote=$('settingsStorageExportNote'); if(sexpNote) sexpNote.textContent=L('storageExportNote');
+  var adlLabel=$('settingsAutoDlLabel'); if(adlLabel) adlLabel.textContent=L('autoDownload');
+  var adlNote=$('settingsAutoDlNote'); if(adlNote) adlNote.textContent=L('autoDownloadNote');
+  [['autoDlPhotos','photos','autoDlPhotos'],['autoDlVideos','videos','autoDlVideos'],['autoDlFiles','files','autoDlFiles']].forEach(function(cfg){
+    var sel=$(cfg[0]), lab=$(cfg[0]+'Label');
+    if(lab) lab.textContent=L(cfg[2]);
+    if(sel){
+      sel.setAttribute('aria-label', L(cfg[2]));
+      if(sel.options) for(var oi=0;oi<sel.options.length;oi++){
+        var v=sel.options[oi].value;
+        sel.options[oi].textContent=L(v==='wifi'?'autoDlWifi':(v==='never'?'autoDlNever':'autoDlAlways'));
+      }
+      if(document.activeElement!==sel) sel.value=autoDownload[cfg[1]];
+    }
+  });
+  var adlStatus=$('settingsAutoDlStatus');
+  if(adlStatus){
+    var ck=connectionKind();
+    adlStatus.textContent=(dataSaverOn ? L('autoDlDataSaverOn')+' ' : '')
+      + L(ck==='wifi'?'autoDlStatusWifi':(ck==='cellular'?'autoDlStatusCellular':(ck==='metered'?'autoDlStatusMetered':'autoDlStatusUnknown')));
+  }
   var sl=$('settingsStorageList');
   if(sl){
     if(!st.chats.length || !st.bytes){ sl.innerHTML='<p class="small">'+esc(L('noSavedMessages'))+'</p>'; }
     else{
       var shtml='';
       st.chats.slice(0,10).forEach(function(c){
+        var meta=c.mediaBytes>0
+          ? L('storageRowMedia',{n:c.messages,s:c.messages===1?'':'s',size:fmtSettingsBytes(c.bytes),media:fmtSettingsBytes(c.mediaBytes)})
+          : L('storageRow',{n:c.messages,s:c.messages===1?'':'s',size:fmtSettingsBytes(c.bytes)});
         shtml+='<div class="storage-row"><span class="storage-main"><span class="storage-name">'+esc(c.name)+'</span>'
-          +'<span class="storage-meta" style="display:block;">'+esc(L('storageRow',{n:c.messages,s:c.messages===1?'':'s',size:fmtSettingsBytes(c.bytes)}))+'</span></span>'
+          +'<span class="storage-meta" style="display:block;">'+esc(meta)+'</span></span>'
+          +'<button class="btn ghost storage-clear" type="button" data-storage-export="'+esc(c.id)+'" aria-label="'+esc(L('exportBackupFile'))+' '+esc(c.name)+'"'+(c.messages?'':' disabled')+'>'+esc(L('exportBackupFile'))+'</button>'
+          +'<button class="btn ghost storage-clear" type="button" data-storage-media="'+esc(c.id)+'" aria-label="'+esc(L('clearChatMedia'))+' '+esc(c.name)+'"'+(c.mediaBytes?'':' disabled')+'>'+esc(L('clearChatMedia'))+'</button>'
           +'<button class="btn ghost storage-clear" type="button" data-storage-clear="'+esc(c.id)+'" aria-label="'+esc(L('clearSaved'))+' '+esc(c.name)+'"'+(c.bytes?'':' disabled')+'>'+esc(L('clearSaved'))+'</button>'
           +'<button class="btn ghost storage-clear" type="button" data-storage-delete="'+esc(c.id)+'" aria-label="'+esc(L('deleteChat'))+' '+esc(c.name)+'">'+esc(L('deleteChat'))+'</button></div>';
       });
@@ -28745,6 +29434,22 @@ $('reduceMotionBtn').addEventListener('click', function(){
 });
 $('settingsStorageList').addEventListener('click', function(e){
   var t=e && e.target;
+  var expBtn=t && t.closest ? t.closest('[data-storage-export]') : null;
+  if(expBtn && !expBtn.disabled){
+    var expId=expBtn.getAttribute('data-storage-export');
+    var expRow=null;
+    try{ expRow=settingsStorageInfo().chats.filter(function(c){ return c.id===expId; })[0]||null; }catch(err){}
+    exportChatBackupFile(expId, expRow?expRow.name:'');
+    return;
+  }
+  var medBtn=t && t.closest ? t.closest('[data-storage-media]') : null;
+  if(medBtn && !medBtn.disabled){
+    var medId=medBtn.getAttribute('data-storage-media');
+    var medRow=null;
+    try{ medRow=settingsStorageInfo().chats.filter(function(c){ return c.id===medId; })[0]||null; }catch(err){}
+    confirmClearChatMedia(medId, medRow?medRow.name:L('thisChat'));
+    return;
+  }
   var delBtn=t && t.closest ? t.closest('[data-storage-delete]') : null;
   if(delBtn && !delBtn.disabled){
     var delId=delBtn.getAttribute('data-storage-delete');
@@ -28762,6 +29467,15 @@ $('settingsStorageList').addEventListener('click', function(e){
 });
 var _clearMediaCacheBtn=$('settingsClearMediaCacheBtn');
 if(_clearMediaCacheBtn) _clearMediaCacheBtn.addEventListener('click', function(){ confirmClearMediaAndCache(); });
+var _storageExportBtn=$('settingsStorageExportBtn');
+if(_storageExportBtn) _storageExportBtn.addEventListener('click', function(){
+  if(!validRoomId(currentGroupId)){ showToast(L('noChatOpen')); return; }
+  exportChatBackupFile(currentGroupId, groupName||'');
+});
+[['autoDlPhotos','photos'],['autoDlVideos','videos'],['autoDlFiles','files']].forEach(function(cfg){
+  var sel=$(cfg[0]);
+  if(sel) sel.addEventListener('change', function(){ setAutoDownload(cfg[1], this.value); renderSettings(); });
+});
 $('settingsSafetyBtn').addEventListener('click', function(){
   var picker=$('settingsSafetyPicker');
   var open=picker && picker.style.display!=='none' && picker.style.display;
@@ -28873,8 +29587,8 @@ async function deleteEverythingOnDevice(){
    backup from another room still works — the messages land in the
    chat open now, which is why the room name is shown next to the
    buttons. Nothing is uploaded anywhere; the file is the user's. */
-function buildChatBackup(){
-  var msgs=(typeof messages!=='undefined' && Array.isArray(messages)) ? messages : [];
+function buildChatBackupFor(roomId, roomName, msgsIn){
+  var msgs=Array.isArray(msgsIn) ? msgsIn : [];
   var clean=[];
   msgs.forEach(function(m){
     if(!m || !m.id) return;
@@ -28889,7 +29603,45 @@ function buildChatBackup(){
     if(c._undecryptable){ delete c.skm; delete c.dist; }
     clean.push(c);
   });
-  return {app:'X Group', kind:'chat-backup', v:1, roomId:currentGroupId, roomName:groupName, exportedAt:Date.now(), messages:clean};
+  return {app:'X Group', kind:'chat-backup', v:1, roomId:roomId, roomName:roomName, exportedAt:Date.now(), messages:clean};
+}
+function buildChatBackup(){
+  return buildChatBackupFor(currentGroupId, groupName,
+    (typeof messages!=='undefined' && Array.isArray(messages)) ? messages : []);
+}
+/* Storage dashboard export (Track B): the SAME chat-backup file the
+   Chat backup section makes, for any chat in the storage list —
+   not only the open one. Messages come from this device only:
+   the open chat's loaded history, else the saved copy merged with
+   the IndexedDB history mirror (whichever holds more). Nothing is
+   uploaded; downloadBackupFile saves it on the device, and the
+   existing import reads it back. */
+async function exportChatBackupFile(roomId, roomName){
+  if(!validRoomId(roomId)){ showToast(L('noChatOpen')); return false; }
+  var msgs=null;
+  if(roomId===currentGroupId && typeof messages!=='undefined' && Array.isArray(messages) && messages.length)
+    msgs=messages;
+  if(!msgs){
+    var saved=[];
+    try{ var arr=JSON.parse(localStorage.getItem(roomKeyFor('gc_msgs_v1', roomId))||'[]'); if(Array.isArray(arr)) saved=arr; }catch(e){}
+    var mirror=null;
+    try{ mirror=await historyStoreGet(roomId); }catch(e){}
+    if(Array.isArray(mirror) && mirror.length>saved.length){
+      var have={}; saved.forEach(function(m){ if(m && m.id) have[m.id]=true; });
+      msgs=saved.concat(mirror.filter(function(m){ return m && m.id && !have[m.id]; }))
+        .sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
+    }else msgs=saved;
+  }
+  if(!msgs || !msgs.length){ showToast(L('toastNothingExport')); return false; }
+  var backup=buildChatBackupFor(roomId, roomName||storageChatName(roomId), msgs);
+  var text=null;
+  try{ text=JSON.stringify(backup, null, 2); }catch(e){}
+  if(!text){ showToast(L('toastNothingExport')); return false; }
+  var name='x-group-backup-'+String(roomId).replace(/[^a-z0-9-]/gi, '_')+'.json';
+  var ok=false;
+  try{ ok=await downloadBackupFile(text, name); }catch(e){ ok=false; }
+  showToast(ok?L('toastChatExported'):L('identityExportFailed'));
+  return ok;
 }
 function chatBackupText(){ try{ return JSON.stringify(buildChatBackup(), null, 2); }catch(e){ return null; } }
 function importChatBackupText(text){
@@ -30905,18 +31657,18 @@ function openAttachMenu(x, y){
   try{ var first=menu.querySelector('button:not([disabled])'); if(first) first.focus(); }catch(e){}
 }
 function closeAttachMenu(){ var menu=$('attachMenu'); if(menu) menu.classList.remove('open'); var ab=$('attachBtn'); if(ab) ab.setAttribute('aria-expanded','false'); }
-$('attachFileBtn').addEventListener('click', function(){ closeAttachMenu(); pickAttachFile(); });
+$('attachFileBtn').addEventListener('click', function(){ closeAttachMenu(); ctxPermGate('files',function(){ pickAttachFile(); }); });
 $('attachDocBtn').addEventListener('click', function(){
   /* Send a document: the next file picked goes as a document — as-is,
      never compressed — whatever its type (see handleFile). The flag
      is consumed by that pick. */
-  closeAttachMenu(); docNext=true; pickAttachFile();
+  closeAttachMenu(); ctxPermGate('files',function(){ docNext=true; pickAttachFile(); });
 });
 $('attachViewOnceBtn').addEventListener('click', function(){
   /* One-shot View Once pick: the next photo/video chosen from the
      file picker is sent View Once (see handleFile). The flag is
      consumed by that pick. */
-  closeAttachMenu(); viewOnceNext=true; pickAttachFile();
+  closeAttachMenu(); ctxPermGate('files',function(){ viewOnceNext=true; pickAttachFile(); });
 });
 $('attachPollBtn').addEventListener('click', function(){ openPollModal(); });
 $('attachDrawBtn').addEventListener('click', function(){ closeAttachMenu(); openMarkupEditor({}); });
@@ -34397,16 +35149,22 @@ $('attachBtn').addEventListener('click', function(){
 });
 $('fileInput').addEventListener('change', function(){
   var files=this.files;
+  if(files && files.length) ctxPermMark('files','granted');
   for(var i=0;i<files.length;i++) handleFile(files[i]);
   this.value='';
 });
-$('cameraBtn').addEventListener('click', function(){ $('cameraInput').click(); });
-$('attachCameraBtn').addEventListener('click', function(){ closeAttachMenu(); $('cameraInput').click(); });
+$('cameraBtn').addEventListener('click', function(){ ctxPermGate('camera',function(mode){ ctxPermCameraAction(mode); }); });
+$('attachCameraBtn').addEventListener('click', function(){ closeAttachMenu(); ctxPermGate('camera',function(mode){ ctxPermCameraAction(mode); }); });
 $('attachFxBtn').addEventListener('click', function(){ closeAttachMenu(); $('fxBtn').click(); });
 $('cameraInput').addEventListener('change', function(){
-  var f=this.files && this.files[0]; if(f) handleFile(f); this.value='';
+  var f=this.files && this.files[0];
+  if(f){ ctxPermMark('camera','granted'); handleFile(f); }
+  this.value='';
 });
-$('micBtn').addEventListener('click', toggleMic);
+$('micBtn').addEventListener('click', function(){
+  if(recording){ toggleMic(); return; }   /* stopping never prompts */
+  ctxPermGate('mic',function(){ toggleMic(); });
+});
 
 /* Close modals by tapping the backdrop — through the same one-step
    back as the × button and the browser back button, so the history
@@ -35079,7 +35837,7 @@ if(typeof document!=='undefined' && document.addEventListener){
     closeAttachMenu();
     if(!currentGroupId || (typeof isSavedRoom==='function' && isSavedRoom(currentGroupId))){ showToast(L('p2pNoChat')); return; }
     if(!p2pSupported()){ showToast(L('p2pUnsupported')); return; }
-    if(input) input.click();
+    ctxPermGate('files',function(){ if(input) input.click(); });
   });
   if(input) input.addEventListener('change', function(){
     var f=this.files && this.files[0];
