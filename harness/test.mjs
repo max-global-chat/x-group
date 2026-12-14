@@ -452,7 +452,7 @@ async function main() {
   // newest messages and the prune could drop new ones instead of old ones.
   const oapp = loadApp();
   const octx = oapp.ctx;
-  /* The 30-day retention rule judges a message by its ts: a ts from
+  /* The internal retention rule judges a message by its ts: a ts from
      1970 is long expired. These ordering tests use small ts values
      only as sort keys, so base them on the (fake) now. */
   const O0 = octx.Date.now() - 100000;
@@ -743,7 +743,7 @@ async function main() {
   check('ax15 minor: deleted preview, type names, reply scrub, poll dup/date', ctx.chatPreviewText({deleted:true,type:'text'})==='This message was deleted'&&HTML.includes("x.replyTo.snippet='This message was deleted'")&&HTML.includes('Poll options must be different.'));
   check('ax16 live-test: counts labelled, plain connection, Dark mode one name, About copy', HTML.includes('online · ')&&HTML.includes("'Connected'")&&!HTML.includes('Night vision')&&HTML.includes('no account needed, no ads'));
   check('ax17 live-test: photo preview with caption, inline video + Full screen, menu scroll caps', HTML.includes('showPhotoPreview')&&HTML.includes('data-expand-hosted')&&HTML.includes('max-height:min(70vh,520px)'));
-  check('ax18 live-test: header tap edits, remove-logo disabled state, disappearing one line', HTML.includes("openMeta('edit')")&&HTML.includes('rb.disabled')&&HTML.includes('Messages are kept for 30 days, then disappear.'));
+  check('ax18 live-test: header tap edits, remove-logo disabled state, disappearing one line', HTML.includes("openMeta('edit')")&&HTML.includes('rb.disabled')&&HTML.includes('Messages stay in the downloaded app until you delete them.'));
   check('ax19 preview links stay plain app links until the preview server is confirmed live (readiness probe gates previewLinkFor; old API "unknown endpoint" keeps them off)', (function(){ var m=HTML.match(/function previewLinkFor\(id, expiresAt\)\{[\s\S]*?\n\}/); if(!m) return false; return /previewServerReady/.test(m[0]) && /function probePreviewServer\(\)\{/.test(HTML) && /unknown endpoint/.test(HTML) && /var previewServerReady=false/.test(HTML); })());
   check('ax20 boot safety: every element id referenced in JS exists in markup or is created in JS (a removed Settings button with a leftover unguarded listener killed boot live on 12 Dec — stub DOM masked it)', (function(){ var markup=HTML.replace(/<script[\s\S]*?<\/script>/g,''); var defined={}; var dm; var dre=/id="([^"]+)"/g; while((dm=dre.exec(markup))!==null) defined[dm[1]]=1; var scripts=''; var sm; var sre=/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g; while((sm=sre.exec(HTML))!==null) scripts+=sm[1]; var created={}; var cm; var cre=/id=\\?"([A-Za-z0-9_-]+)\\?"/g; while((cm=cre.exec(scripts))!==null) created[cm[1]]=1; var cre2=/\.id\s*=\s*'([A-Za-z0-9_-]+)'/g; while((cm=cre2.exec(scripts))!==null) created[cm[1]]=1; var refs={}; var rm; var rre=/\$\('([A-Za-z0-9_-]+)'\)/g; while((rm=rre.exec(scripts))!==null) refs[rm[1]]=1; var rre2=/getElementById\('([A-Za-z0-9_-]+)'\)/g; while((rm=rre2.exec(scripts))!==null) refs[rm[1]]=1; var missing=Object.keys(refs).filter(function(id){ return !defined[id] && !created[id]; }); if(missing.length) console.log('  ax20 missing ids:', missing.join(',')); return missing.length===0; })());
 
@@ -1974,7 +1974,7 @@ async function main() {
       cleared = (await c.mediaStoreGet(c.currentGroupId, 'ax93-a')) === null;
       otherKept = !!(await c.mediaStoreGet(roomB, 'ax93-b'));
     }
-    check('ax93 delete-for-me, 30-day purge and clear-saved-messages remove stored media; other chats untouched',
+    check('ax93 delete-for-me, retention purge and clear-saved-messages remove stored media; other chats untouched',
       hasR4(c) && local && purged && cleared && otherKept);
   }
   {
@@ -3200,7 +3200,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v17") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v18") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4366,7 +4366,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v17')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v18')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5935,7 +5935,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v17'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v18'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -7108,7 +7108,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v17'") && !SW_SRC.includes('x-group-v16')
+        && SW_SRC.includes("'x-group-v18'") && !SW_SRC.includes('x-group-v17')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7234,7 +7234,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v17'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v18'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7448,14 +7448,14 @@ async function main() {
       check('ax406 IndexedDB-backed history mirror restores 300 messages after localStorage copy is gone',
         mirrored && merged && HTML.includes("HISTORY_DB='gc_history_v1'"));
     }
-    // ax407 wording EN+Hindi: unlimited + 30-day auto-delete, no 100-per-chat text
+    // ax407 wording EN+Hindi: unlimited + download-to-keep, no retention-duration text, no 100-per-chat text
     {
       const a=safetyApp(); const c=a.ctx;
       const en=c.STRINGS.en, hi=c.STRINGS.hi;
-      check('ax407 unlimited-messages + 30-day wording in EN and Hindi everywhere; no "100 per chat" text remains',
-        /Unlimited messages/.test(en.historyHonest) && /30 days/.test(en.historyHonest)
+      check('ax407 unlimited-messages + download-to-keep wording in EN and Hindi everywhere; no "100 per chat" text remains',
+        /Unlimited messages/.test(en.historyHonest) && en.historyHonest.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.') && !/30 days|30-day/.test(en.historyHonest+en.historySettings+en.msgsDisappear30)
         && /Unlimited messages/.test(en.historySettings) && /Unlimited messages/.test(en.msgsDisappear30)
-        && /असीमित मैसेज/.test(hi.historyHonest) && /30 दिन/.test(hi.historyHonest)
+        && /असीमित मैसेज/.test(hi.historyHonest) && hi.historyHonest.includes('ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।') && !/30 दिन/.test(hi.historyHonest+hi.historySettings+hi.msgsDisappear30)
         && /असीमित मैसेज/.test(hi.historySettings) && /असीमित मैसेज/.test(hi.msgsDisappear30)
         && !HTML.includes('latest 100 per chat') && !HTML.includes('आख़िरी 100')
         && !/100/.test(en.storageInfo) && !/100/.test(hi.storageInfo)
@@ -7657,8 +7657,8 @@ async function main() {
       check('ax417 icons orange-dominant, not green (every PNG >50% orange pixels, <1% green)',
         counts.every((c) => c.orange > 0.5 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v17 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v17'") && !SW_SRC.includes('x-group-v16')
+      check('ax418 SW cache bumped to x-group-v18 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v18'") && !SW_SRC.includes('x-group-v17')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -7841,7 +7841,7 @@ async function main() {
       ic.disappearMs=90*day; const s90={type:'text',ts:now}; ic.stampExpiry(s90);
       ic.disappearMs=day; const s24={type:'text',ts:now}; ic.stampExpiry(s24); ic.disappearMs=0;
       const stampOk=!('expiresAt' in sOff) && s90.expiresAt===now+90*day && s24.expiresAt===now+day;
-      // browser control (pristine behaviour): 30-day rule caps everything
+      // browser control (pristine behaviour): internal retention rule caps everything
       const br=mk({}); const bc=br.ctx;
       const browserOk=bc.permanentStorageMode()===false && bc.isExpired(legacy) && bc.isExpired(noStamp)
         && bc.isExpired(timer90) && bc.msgExpiresAt(timer90)===timer90.ts+30*day
@@ -7857,7 +7857,7 @@ async function main() {
       hint.ctx.navigator.storage={persist:async()=>false,persisted:async()=>false};
       await hint.ctx.refreshPermanentStorageMode();
       const revokedOk=hint.ctx.permanentStorageMode()===false && hint.ctx.isExpired(legacy);
-      check('ax424 permanent mode = standalone/iOS-standalone/persisted-granted (hint + revoke): no 30-day local expiry, legacy ts+30 stamp ignored, 24h/90d timers + destruct honoured; stampExpiry timer-off unstamped, 90d honest; browser control keeps 30-day cap',
+      check('ax424 permanent mode = standalone/iOS-standalone/persisted-granted (hint + revoke): no local retention expiry, legacy ts+MSG_TTL stamp ignored, 24h/90d timers + destruct honoured; stampExpiry timer-off unstamped, 90d honest; browser control keeps internal retention cap',
         instOk && iosOk && stampOk && browserOk && grantedOk && hintOk && revokedOk);
     }
     // ax425 load/prune/caps/media in both modes; tombstone stays deleted
@@ -7911,9 +7911,9 @@ async function main() {
       const enInst=ic.$('homeWelcomeHistory').textContent.includes('Saved on your phone until you delete it')
         && ic.$('homeEmptyHistory').textContent.includes('Saved on your phone until you delete it')
         && ic.$('settingsHistoryNote').textContent.includes('Saved on your phone until you delete it')
-        && ic.$('settingsHistoryNote').textContent.includes('server and relays still expire after 30 days')
+        && ic.$('settingsHistoryNote').textContent.includes('keep a backup file if you want one')
         && ic.$('settingsHistoryNote').textContent.includes('new device or a full wipe cannot restore')
-        && !ic.$('settingsHistoryNote').textContent.includes('Messages auto-delete after 30 days')
+        && !/30 days|30-day/.test(ic.$('settingsHistoryNote').textContent)
         && ic.$('disappearNote').textContent.includes('until you delete them')
         && ic.$('settingsStorageMode').textContent.includes('Installed app');
       ic.setLanguage('hi'); ic.renderSettings(); ic.renderDisappearNote();
@@ -7921,19 +7921,19 @@ async function main() {
         && ic.$('settingsHistoryNote').textContent===ic.STRINGS.hi.historySettingsInstalled
         && ic.$('homeWelcomeHistory').textContent===ic.STRINGS.hi.historyInstalled
         && ic.STRINGS.hi.historyInstalled.includes('फ़ोन')
-        && ic.STRINGS.hi.historySettingsInstalled.includes('30 दिन');
+        && ic.STRINGS.hi.historySettingsInstalled.includes('बैकअप फ़ाइल') && !ic.STRINGS.hi.historySettingsInstalled.includes('30 दिन');
       const br=loadApp({seedLocalStorage:{gc_display_name:'BrowserWords'}}); const bc=br.ctx;
       bc.renderSettings();
-      const enBr=bc.$('homeWelcomeHistory').textContent.includes('auto-delete after 30 days')
-        && bc.$('settingsHistoryNote').textContent.includes('auto-delete after 30 days')
+      const enBr=bc.$('homeWelcomeHistory').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && bc.$('settingsHistoryNote').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
         && bc.$('settingsStorageMode').textContent.includes('Browser');
       bc.setLanguage('hi'); bc.renderSettings();
       const hiBr=bc.$('settingsHistoryNote').textContent===bc.STRINGS.hi.historySettings
-        && bc.STRINGS.hi.historyHonest.includes('30 दिन');
+        && bc.STRINGS.hi.historyHonest.includes('ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।') && !bc.STRINGS.hi.historyHonest.includes('30 दिन');
       const parity=['historyInstalled','historySettingsInstalled','timerOffNoteInstalled','storageModeInstalled','storageModeBrowser','storageUsage','clearMediaCache','deleteChatStorageBody']
         .every((k)=>typeof ic.STRINGS.en[k]==='string' && typeof ic.STRINGS.hi[k]==='string'
           && /[\u0900-\u097F]/.test(ic.STRINGS.hi[k]) && ic.STRINGS.hi[k]!==ic.STRINGS.en[k]);
-      check('ax426 wording by mode EN+Hindi: installed "Saved on your phone until you delete it" + server/relay 30-day + no-restore honesty, browser keeps 30-day wording, Hindi parity for new keys',
+      check('ax426 wording by mode EN+Hindi: installed "Saved on your phone until you delete it" + no-restore/backup honesty, browser shows download-to-keep wording, Hindi parity for new keys, no retention duration shown',
         enInst && hiInst && enBr && hiBr && parity);
     }
     // ax427 storage manager: usage estimate, clear media/cache (confirm), delete chat (confirm)
@@ -7951,7 +7951,7 @@ async function main() {
         && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
       const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
       let cachesDeleted=[];
-      c.caches={keys:async()=>['x-group-v17','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      c.caches={keys:async()=>['x-group-v18','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
       // cancel first: nothing cleared
       c.$('settingsClearMediaCacheBtn').click();
       const cancelBtn=c.document.querySelector('[data-confirm-no]');
@@ -7965,7 +7965,7 @@ async function main() {
       const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
       const clearOk=mediaBefore && cancelOk
         && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
-        && cachesDeleted.includes('x-group-v17')
+        && cachesDeleted.includes('x-group-v18')
         && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
         && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
         && savedAfter.some((m)=>m.id==='mgr-text');
@@ -7974,13 +7974,13 @@ async function main() {
       const delBtn=c.$('settingsStorageList').querySelector('[data-storage-delete]');
       c.$('settingsStorageList').dispatch('click',{target:delBtn});
       const delYes=c.document.querySelector('[data-confirm-yes]');
-      const confirmShown=!!delYes && c.document.body.textContent.includes('expire after 30 days');
+      const confirmShown=!!delYes && c.document.body.textContent.includes('Older chats cannot be restored after this') && !c.document.body.textContent.includes('30 days');
       if(delYes) delYes.click();
       await a.flush(12);
       const deleteOk=!!delBtn && confirmShown
         && !c.groups.some((g)=>g.id==='gc-aaaaaaaaaa')
         && !a.ls('gc_msgs_v1:gc-aaaaaaaaaa');
-      check('ax427 storage manager: navigator.storage.estimate usage/quota shown, clear media & cache confirms (cancel keeps, confirm drops media+cache, messages stay), delete chat confirms with 30-day honesty and removes chat + saved copy',
+      check('ax427 storage manager: navigator.storage.estimate usage/quota shown, clear media & cache confirms (cancel keeps, confirm drops media+cache, messages stay), delete chat confirms with no-restore honesty and removes chat + saved copy',
         usageOk && clearOk && deleteOk);
     }
     // ax428 contextual permission prompt on file/photo/video send: never blocks, skippable, once
@@ -8037,8 +8037,8 @@ async function main() {
       const pristineOk=bc.permanentStorageMode()===false && bc.historyCap()===2000
         && bc.mediaCapBytes()===100*1024*1024
         && !bc.messages.some((m)=>m.id==='p-old') && bc.messages.some((m)=>m.id==='p-new')
-        && bc.STRINGS.en.historyHonest.includes('auto-delete after 30 days');
-      check('ax429 relay/server copy expiry capped at 30 days even in permanent mode (90d timer included, sooner timer kept, notices exempt); pristine browser control unchanged (cap, media bound, purge, wording)',
+        && bc.STRINGS.en.historyHonest.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.');
+      check('ax429 relay/server copy expiry capped at the internal retention window even in permanent mode (90d timer included, sooner timer kept, notices exempt); pristine browser control unchanged (cap, media bound, purge) with download-to-keep wording',
         relayOk && pristineOk && HTML.includes('permanentStorageMode()'));
     }
 
@@ -8217,7 +8217,7 @@ async function main() {
         && c.$('permSheetFilesStatus').textContent===c.STRINGS.en.permFilesUnsupported
         && c.$('permSheetRecovery').style.display==='none';
       const pristine=c.permanentStorageMode()===false && c.historyCap()===2000
-        && c.STRINGS.en.historyHonest.includes('auto-delete after 30 days');
+        && c.STRINGS.en.historyHonest.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.');
       check('ax434 pristine control: without Permissions API statuses fall back honestly (not-asked/unsupported, no recovery box), sheet asks nothing silently at boot, browser storage/history behaviour unchanged',
         noSilentAsk && fallbacks && pristine);
     }
@@ -8406,7 +8406,7 @@ async function main() {
         && ic.$('settingsStorageExportBtn').textContent==='Back up this chat to a file'
         && ic.$('settingsAutoDlLabel').textContent==='Auto-download media'
         && ic.$('settingsHistoryNote').textContent.includes('Saved on your phone until you delete it')
-        && ic.$('settingsHistoryNote').textContent.includes('server and relays still expire after 30 days');
+        && ic.$('settingsHistoryNote').textContent.includes('keep a backup file if you want one');
       ic.setLanguage('hi'); ic.renderSettings();
       const hiOk=ic.$('settingsStorageMode').textContent===ic.STRINGS.hi.storageModeInstalled
         && ic.$('settingsStorageControl').textContent===ic.STRINGS.hi.storageControl
@@ -8421,11 +8421,11 @@ async function main() {
       bc.renderSettings(); await br.flush(8);
       const pristineOk=bc.permanentStorageMode()===false
         && bc.$('settingsStorageMode').textContent.includes('Browser')
-        && bc.$('settingsHistoryNote').textContent.includes('auto-delete after 30 days')
+        && bc.$('settingsHistoryNote').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
         && bc.autoDownloadPrefs().photos==='always' && bc.dataSaverOn===false
         && HTML.includes('id="settingsStorageBar"') && HTML.includes('id="autoDlPhotos"')
         && HTML.includes('id="settingsStorageExportBtn"');
-      check('ax439 installed permanent-storage dashboard wording EN+Hindi (user-control note, mode, export, auto-download, 30-day server honesty, Hindi parity for new keys); pristine browser control unchanged',
+      check('ax439 installed permanent-storage dashboard wording EN+Hindi (user-control note, mode, export, auto-download, no-restore/backup honesty, Hindi parity for new keys); pristine browser control shows download-to-keep wording',
         enOk && hiOk && parity && pristineOk);
     }
 
@@ -8679,6 +8679,71 @@ async function main() {
       HTML.includes('class="home-welcome-icon" src="/icons/icon-192.png"')
       && HTML.includes('class="ib-icon" src="/icons/icon-192.png"')
       && HTML.includes('.home-welcome-icon{width:64px') && HTML.includes('#installBanner .ib-icon{width:44px'));
+
+    // ---- Track A: no retention-duration wording anywhere user-facing
+    // (ax446-ax448). The internal pruning code stays; only the words go,
+    // replaced by download-to-keep wording EN + Hindi.
+    // ax446 grep proof: zero retention-duration strings in index.html
+    // (markup, meta, strings AND comments), README.md, manifest; the
+    // download sentence is present EN+Hindi, meta/manifest download-led
+    {
+      const readme=readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+      const manifest=readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8');
+      const banned=/30 days|30-day|30 दिन/;
+      check('ax446 no retention-duration text in index.html/README.md/manifest.webmanifest (meta included); download-to-keep sentence present EN+Hindi in index and EN in README; meta + manifest descriptions download-led',
+        !banned.test(HTML) && !banned.test(readme) && !banned.test(manifest)
+        && HTML.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.') && HTML.includes('ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।')
+        && readme.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && HTML.includes('name="description" content="Download the X Group app')
+        && HTML.includes('property="og:description" content="Download the X Group app')
+        && JSON.parse(manifest).description.startsWith('Download the X Group app'));
+    }
+    // ax447 rendered wording: browser + installed, EN + Hindi, group-info
+    // disappearing note, storage-mode line; user-chosen 24h/7d/90d timer
+    // options kept; Download stays the primary CTA on welcome + empty home
+    {
+      const br=loadApp({seedLocalStorage:{gc_display_name:'DlWords'}}); const bc=br.ctx;
+      bc.ensureGroup('gc-aaaaaaaaaa','Alpha'); bc.switchGroup('gc-aaaaaaaaaa'); await br.flush(8);
+      bc.renderSettings(); bc.disappearMs=0; bc.renderDisappearNote();
+      const enBr=bc.$('homeWelcomeHistory').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && bc.$('homeEmptyHistory').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && bc.$('settingsHistoryNote').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && bc.$('settingsStorageMode').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && bc.$('disappearNote').textContent.includes('Messages stay in the downloaded app until you delete them.')
+        && bc.$('disappearNote').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && !/30 days|30-day/.test(bc.$('disappearNote').textContent+bc.$('settingsHistoryNote').textContent);
+      bc.setLanguage('hi'); bc.renderSettings(); bc.renderDisappearNote();
+      const hiBr=bc.$('settingsHistoryNote').textContent.includes('ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।')
+        && bc.$('disappearNote').textContent.includes('ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।')
+        && !bc.$('disappearNote').textContent.includes('30 दिन')
+        && !bc.$('settingsHistoryNote').textContent.includes('30 दिन');
+      const timerKept=JSON.stringify(bc.DISAPPEAR_MS)==='[0,86400000,604800000,7776000000]'
+        && bc.STRINGS.en.hours24==='24 hours' && bc.STRINGS.en.days7==='7 days' && bc.STRINGS.en.days90==='90 days'
+        && bc.STRINGS.hi.hours24==='24 घंटे' && bc.STRINGS.hi.days7==='7 दिन' && bc.STRINGS.hi.days90==='90 दिन';
+      const ctaPrimary=HTML.includes('class="btn primary home-download-btn" id="homeWelcomeDownload"')
+        && HTML.indexOf('id="homeWelcomeDownload"')<HTML.indexOf('id="homeWelcomeCreate"')
+        && HTML.includes('class="btn primary home-download-btn" id="homeEmptyDownload"')
+        && HTML.indexOf('id="homeEmptyDownload"')<HTML.indexOf('id="homeEmptyNewChat"');
+      check('ax447 download-to-keep wording rendered in browser mode EN+Hindi (welcome, empty home, Settings, storage mode, group-info disappearing note), no retention duration shown, user-chosen 24h/7d/90d timer options kept EN+Hindi, Download app stays primary CTA',
+        enBr && hiBr && timerKept && ctaPrimary);
+    }
+    // ax448 internal pruning unchanged: MSG_TTL value, browser expiry,
+    // installed permanence, timer stamp — words removed, code not
+    {
+      const day=86400000;
+      const br=loadApp({seedLocalStorage:{gc_display_name:'DlPrune'}}); const bc=br.ctx;
+      const now=bc.Date.now();
+      const browserPrunes=bc.MSG_TTL===30*day
+        && bc.isExpired({type:'text',id:'dl-old',ts:now-40*day,text:'old'})
+        && !bc.isExpired({type:'text',id:'dl-new',ts:now,text:'new'});
+      const inst=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'DlPerm'}}); const ic=inst.ctx;
+      const installedKeeps=ic.permanentStorageMode()===true
+        && !ic.isExpired({type:'text',id:'dl-old2',ts:now-40*day,text:'old'});
+      ic.disappearMs=90*day; const s90={type:'text',ts:now}; ic.stampExpiry(s90); ic.disappearMs=0;
+      check('ax448 internal retention pruning unchanged (MSG_TTL value, browser expires old copies, installed app keeps on-device copy, 90d user timer still stamps) — only the user-facing words were removed',
+        browserPrunes && installedKeeps && s90.expiresAt===now+90*day);
+    }
+
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
   process.exit(fail ? 1 : 0);
