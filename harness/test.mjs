@@ -3200,7 +3200,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v18") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v19") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4366,7 +4366,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v18')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v19')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5935,7 +5935,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v18'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v19'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -6816,7 +6816,7 @@ async function main() {
         && HTML.includes('.search-msg-row .chat-avatar{width:48px; height:48px; min-width:48px; border-radius:32%;')
         && HTML.includes('width:96px; height:96px; border-radius:32%; object-fit:cover;')
         && HTML.includes('box-shadow:inset 0 -3px 0 var(--brand), inset 0 -6px 0 var(--amber);}')
-        && HTML.includes('.home-empty-state img{border-radius:32%;')
+        && HTML.includes('.home-empty-state img{border-radius:50%;')
         && HTML.includes('#installBanner{border:1.5px solid var(--brand); border-radius:20px;')
         && HTML.includes('#inviteQrCanvas{background:#fff; border-radius:18px;')
         && HTML.includes('.invite-link.official{border:1.5px solid var(--brand);')
@@ -7108,7 +7108,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v18'") && !SW_SRC.includes('x-group-v17')
+        && SW_SRC.includes("'x-group-v19'") && !SW_SRC.includes('x-group-v18')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7234,7 +7234,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v18'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v19'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7657,18 +7657,19 @@ async function main() {
       check('ax417 icons orange-dominant, not green (every PNG >50% orange pixels, <1% green)',
         counts.every((c) => c.orange > 0.5 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v18 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v18'") && !SW_SRC.includes('x-group-v17')
+      check('ax418 SW cache bumped to x-group-v19 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v19'") && !SW_SRC.includes('x-group-v18')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
     }
 
     // ---- Track D: permissions sheet (ax419-ax423) ----
-    // ax419 first open (installed) shows non-modal sheet; skip is remembered; chat never covered
+    // ax419 browser first open shows non-modal sheet; installed app never
+    // nags with the sheet — one-time Settings pointer instead (ax449)
     {
-      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermUser'}}); const c=a.ctx;
-      const before=a.tick(2600);
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermUser'}}); const c=a.ctx;
+      a.tick(2600); c.$('installBannerClose').click(); const before=a.tick(2100);
       const shown=c.$('permSheet').classList.contains('open');
       const nonModal=HTML.includes('id="permSheet" role="dialog" aria-modal="false"')
         && /#permSheetWrap\{[^}]*pointer-events:none/.test(HTML)
@@ -7681,12 +7682,13 @@ async function main() {
       const ch=c.permChoices();
       const skipped=!c.$('permSheet').classList.contains('open') && ch.skippedAt>0
         && ch.notifications==='skipped' && ch.storage==='skipped' && ch.files==='skipped';
-      const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(4000);
+      const b=loadApp({seedLocalStorage:a.lsDump()}); b.tick(4000);
       const noReshow=!b.ctx.$('permSheet').classList.contains('open');
-      const e=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'EscUser'}}); e.tick(2600);
+      const e=loadApp({seedLocalStorage:{gc_display_name:'EscUser'}}); e.tick(2600);
+      e.ctx.$('installBannerClose').click(); e.tick(2100);
       e.ctx.navOnEscape({key:'Escape'});
       const escSkips=!e.ctx.$('permSheet').classList.contains('open') && e.ctx.permChoices().skippedAt>0;
-      check('ax419 permissions sheet on first open (installed): non-modal/Home-only, hides in chat, Skip+Escape remembered in localStorage, no re-show on reload, appinstalled re-asks',
+      check('ax419 permissions sheet on browser first open: non-modal/Home-only, hides in chat, Skip+Escape remembered in localStorage, no re-show on reload, appinstalled pointer hook present',
         shown && nonModal && hiddenInChat && reshown && skipped && noReshow && escSkips
         && HTML.includes('permSheetAfterInstall()') && HTML.includes("LS_PERM_SHEET='gc_perm_sheet_v1'"));
     }
@@ -7780,7 +7782,10 @@ async function main() {
       const reviewOpens=c.$('permSheet').classList.contains('open');
       const ios=loadApp({standalone:true,iosUserAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',seedLocalStorage:{gc_display_name:'PermIos'}});
       ios.tick(2600); const ic=ios.ctx;
-      const iosHonest=ic.$('permSheet').classList.contains('open')
+      const iosPointer=!ic.$('permSheet').classList.contains('open')
+        && ic.$('permPointerWrap').style.display==='flex';
+      ic.showPermSheet(true);
+      const iosHonest=iosPointer && ic.$('permSheet').classList.contains('open')
         && ic.$('permSheetIosNote').style.display==='block'
         && ic.$('permSheetIosNote').textContent.includes('installed app')
         && ic.$('permSheetStorageIosNote').style.display==='block'
@@ -7951,7 +7956,7 @@ async function main() {
         && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
       const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
       let cachesDeleted=[];
-      c.caches={keys:async()=>['x-group-v18','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      c.caches={keys:async()=>['x-group-v19','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
       // cancel first: nothing cleared
       c.$('settingsClearMediaCacheBtn').click();
       const cancelBtn=c.document.querySelector('[data-confirm-no]');
@@ -7965,7 +7970,7 @@ async function main() {
       const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
       const clearOk=mediaBefore && cancelOk
         && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
-        && cachesDeleted.includes('x-group-v18')
+        && cachesDeleted.includes('x-group-v19')
         && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
         && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
         && savedAfter.some((m)=>m.id==='mgr-text');
@@ -8742,6 +8747,93 @@ async function main() {
       ic.disappearMs=90*day; const s90={type:'text',ts:now}; ic.stampExpiry(s90); ic.disappearMs=0;
       check('ax448 internal retention pruning unchanged (MSG_TTL value, browser expires old copies, installed app keeps on-device copy, 90d user timer still stamps) — only the user-facing words were removed',
         browserPrunes && installedKeeps && s90.expiresAt===now+90*day);
+    }
+
+    // ---- Restore user's logo + installed launcher/Settings (ax449-ax452) ----
+    // ax449 installed: no sheet nag on open/reload, one-time Settings pointer,
+    // Open Settings + dismiss work, manual Review still opens sheet
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstPerm'}}); const c=a.ctx;
+      a.tick(2600);
+      const first=!c.$('permSheet').classList.contains('open')
+        && c.$('permPointerWrap').style.display==='flex'
+        && c.$('permPointerTitle').textContent===c.STRINGS.en.permPointerTitle
+        && c.$('permPointerNote').textContent.includes('Settings > Permissions')
+        && c.permChoices().installedPointerAt>0;
+      c.$('permPointerBtn').click();
+      const openedSettings=c.$('settingsView').classList.contains('open')
+        && c.$('permPointerWrap').style.display==='none';
+      const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(6000);
+      const noNag=!b.ctx.$('permSheet').classList.contains('open')
+        && b.ctx.$('permPointerWrap').style.display!=='flex';
+      b.ctx.permSheetAfterInstall(); b.tick(2000);
+      const installNoNag=!b.ctx.$('permSheet').classList.contains('open')
+        && b.ctx.$('permPointerWrap').style.display!=='flex';
+      b.ctx.showPermSheet(true);
+      const manualReview=b.ctx.$('permSheet').classList.contains('open');
+      const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstDismiss'}}); d.tick(2600);
+      d.ctx.$('permPointerClose').click();
+      const dismissed=d.ctx.$('permPointerWrap').style.display==='none'
+        && d.ctx.permChoices().installedPointerAt>0;
+      const e=loadApp({navigatorStandalone:true,seedLocalStorage:{gc_display_name:'InstIos'}}); e.tick(2600);
+      const iosInstalled=!e.ctx.$('permSheet').classList.contains('open')
+        && e.ctx.$('permPointerWrap').style.display==='flex';
+      check('ax449 installed app: permission sheet never auto-nags on open/reload/appinstalled, one-time gentle Settings>Permissions pointer (Open Settings + dismiss, remembered), manual Review still opens sheet, iOS standalone same',
+        first && openedSettings && noNag && installNoNag && manualReview && dismissed && iosInstalled);
+    }
+    // ax450 browser control + Hindi pointer parity/render
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'BrPerm'}}); const c=a.ctx;
+      a.tick(2600); c.$('installBannerClose').click(); a.tick(2100);
+      const browserSheet=c.$('permSheet').classList.contains('open')
+        && c.$('permPointerWrap').style.display!=='flex';
+      const keys=['permPointerTitle','permPointerNote','permPointerBtn','permPointerClose'];
+      const hindiParity=keys.every((k)=>typeof c.STRINGS.hi[k]==='string'
+        && /[\u0900-\u097F]/.test(c.STRINGS.hi[k]) && c.STRINGS.hi[k]!==c.STRINGS.en[k]);
+      const h=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstHindi'}}); const hc=h.ctx;
+      h.tick(2600); hc.setLanguage('hi'); hc.paintPermSurfaces();
+      const hindiRender=hc.$('permPointerTitle').textContent===hc.STRINGS.hi.permPointerTitle
+        && hc.$('permPointerNote').textContent===hc.STRINGS.hi.permPointerNote
+        && hc.$('permPointerBtn').textContent===hc.STRINGS.hi.permPointerBtn;
+      check('ax450 browser first-open sheet unchanged (skippable, no pointer card); installed pointer EN+Hindi parity and Hindi render',
+        browserSheet && hindiParity && hindiRender);
+    }
+    // ax451 manifest launcher/installability + restored logo references/presentation
+    {
+      const manifest=JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+      const icons=manifest.icons||[];
+      const has=(purpose,sizes)=>icons.some((i)=>i.purpose===purpose && i.sizes===sizes && i.type==='image/png');
+      const manifestOk=manifest.name==='X Group' && manifest.short_name==='X Group'
+        && manifest.display==='standalone' && manifest.scope==='/' && manifest.id==='/'
+        && typeof manifest.start_url==='string' && manifest.start_url.startsWith('/')
+        && manifest.theme_color==='#ffb020' && manifest.background_color==='#fffbf2'
+        && Array.isArray(manifest.categories) && manifest.categories.includes('social')
+        && manifest.lang==='en' && manifest.prefer_related_applications===false
+        && has('any','192x192') && has('any','512x512') && has('maskable','512x512')
+        && icons.every((i)=>i.src.startsWith('/icons/'));
+      const logoRefs=HTML.includes('href="/icons/favicon-32.png"')
+        && HTML.includes('href="/icons/apple-touch-icon-180.png"')
+        && HTML.includes('class="home-welcome-icon" src="/icons/icon-192.png"')
+        && HTML.includes('class="about-logo" src="/icons/icon-192.png"')
+        && (HTML.match(/src="\/icons\/icon-192\.png"/g)||[]).length>=4;
+      const presentation=HTML.includes('.home-welcome-icon{width:64px;height:64px;border-radius:50%;object-fit:cover;background:transparent;')
+        && HTML.includes('#installBanner .ib-icon{width:44px;height:44px;border-radius:50%;')
+        && HTML.includes('#permPointer .ib-icon{width:44px;height:44px;border-radius:50%;')
+        && HTML.includes('.about-logo{width:56px; height:56px; border-radius:50%; object-fit:cover; background:transparent;')
+        && HTML.includes('img.ib-icon{background:transparent; object-fit:cover; border-radius:50%;}');
+      check('ax451 manifest launcher-ready (name/short_name/standalone+override/scope/start_url/id/theme/background/categories/lang, any 192+512 + maskable 512 icons) and restored logo referenced everywhere with circular transparent presentation, no distortion',
+        manifestOk && Array.isArray(manifest.display_override) && manifest.display_override[0]==='standalone'
+        && logoRefs && presentation);
+    }
+    // ax452 SW cache bump so phones pick restored logo; shell precaches icons
+    {
+      check('ax452 SW cache x-group-v19 (v18 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v19'") && !SW_SRC.includes('x-group-v18')
+        && SW_SRC.includes("'/manifest.webmanifest'")
+        && SW_SRC.includes("'/icons/icon-192.png'")
+        && SW_SRC.includes("'/icons/icon-512.png'")
+        && SW_SRC.includes("'/icons/icon-512-maskable.png'")
+        && SW_SRC.includes("'/icons/favicon-32.png'"));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
