@@ -3200,7 +3200,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v16") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v17") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4366,7 +4366,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v16')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v17')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5935,7 +5935,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v16'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v17'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -6254,7 +6254,7 @@ async function main() {
       let okCb=null, errCb=null, cleared=null;
       c.navigator.geolocation={watchPosition:(ok,err)=>{okCb=ok;errCb=err;return 7;},clearWatch:(id)=>{cleared=id;},
         getCurrentPosition:(ok)=>ok({coords:{latitude:1,longitude:2,accuracy:5}})};
-      c.$('attachLive15Btn').click();
+      c.$('attachLive15Btn').click(); c.$('ctxPermAllowBtn').click();
       okCb({coords:{latitude:28.6,longitude:77.2,accuracy:8}});
       const card=c.messages.find(m=>m.type==='location');
       const started=!!card && Math.abs((card.liveUntil-card.ts)-900000)<2000 && !!c.liveShare;
@@ -6274,7 +6274,7 @@ async function main() {
       d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa');
       let eCb=null;
       d.navigator.geolocation={watchPosition:(ok,err)=>{eCb=err;return 9;},clearWatch:()=>{},getCurrentPosition:(ok,err)=>err({code:1})};
-      d.$('attachLive60Btn').click(); eCb({code:1});
+      d.$('attachLive60Btn').click(); d.$('ctxPermAllowBtn').click(); eCb({code:1});
       const denied=!d.messages.some(m=>m.type==='location') && !d.liveShare
         && d.$('toast').textContent.includes('permission was denied');
       check('ax337 live sender: 15m card + countdown + map link + Stop, throttled updates move card, stop ends + clears watch, denial sends nothing with honest toast',
@@ -7108,7 +7108,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v16'") && !SW_SRC.includes('x-group-v15')
+        && SW_SRC.includes("'x-group-v17'") && !SW_SRC.includes('x-group-v16')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7234,7 +7234,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v16'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v17'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7657,8 +7657,8 @@ async function main() {
       check('ax417 icons orange-dominant, not green (every PNG >50% orange pixels, <1% green)',
         counts.every((c) => c.orange > 0.5 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v16 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v16'") && !SW_SRC.includes('x-group-v15')
+      check('ax418 SW cache bumped to x-group-v17 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v17'") && !SW_SRC.includes('x-group-v16')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -7795,15 +7795,15 @@ async function main() {
       let handled=null;
       c.showOpenFilePicker=async()=>[{name:'doc.pdf',getFile:async()=>({name:'doc.pdf',type:'application/pdf',size:3})}];
       c.handleFile=(f)=>{ handled=f; };
-      c.$('attachFileBtn').click(); await a.flush();
+      c.$('attachFileBtn').click(); c.$('ctxPermAllowBtn').click(); await a.flush();
       const attachPicker=!!handled && handled.name==='doc.pdf' && !c.$('fileInput')._clicked;
       const b=loadApp({seedLocalStorage:{gc_display_name:'PermAttachFb'}}); const bc=b.ctx;
-      bc.$('attachFileBtn').click(); await b.flush();
+      bc.$('attachFileBtn').click(); bc.$('ctxPermAllowBtn').click(); await b.flush();
       const attachFallback=!!bc.$('fileInput')._clicked;
       const x=loadApp({seedLocalStorage:{gc_display_name:'PermAttachAbort'}}); const xc=x.ctx;
       xc.showOpenFilePicker=async()=>{ const e=new Error('cancel'); e.name='AbortError'; throw e; };
       xc.viewOnceNext=true; xc.docNext=true;
-      xc.$('attachFileBtn').click(); await x.flush();
+      xc.$('attachFileBtn').click(); xc.$('ctxPermAllowBtn').click(); await x.flush();
       const attachAbort=!xc.$('fileInput')._clicked && xc.viewOnceNext===false && xc.docNext===false;
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermDone',gc_has_sent:'1'}}); const dc=d.ctx;
       d.tick(2600);
@@ -7951,7 +7951,7 @@ async function main() {
         && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
       const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
       let cachesDeleted=[];
-      c.caches={keys:async()=>['x-group-v16','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      c.caches={keys:async()=>['x-group-v17','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
       // cancel first: nothing cleared
       c.$('settingsClearMediaCacheBtn').click();
       const cancelBtn=c.document.querySelector('[data-confirm-no]');
@@ -7965,7 +7965,7 @@ async function main() {
       const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
       const clearOk=mediaBefore && cancelOk
         && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
-        && cachesDeleted.includes('x-group-v16')
+        && cachesDeleted.includes('x-group-v17')
         && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
         && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
         && savedAfter.some((m)=>m.id==='mgr-text');
@@ -8042,6 +8042,643 @@ async function main() {
         relayOk && pristineOk && HTML.includes('permanentStorageMode()'));
     }
 
+    // ---- Track A: permissions centre (ax430-ax434) ----
+    // ax430 six rows + icons on sheet AND Settings; live status via
+    // navigator.permissions.query (granted/denied/prompt), unsupported
+    // query name falls back, denied shows Android+iOS recovery steps
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermCentre'}}); const c=a.ctx;
+      const states={notifications:{state:'prompt'},geolocation:{state:'denied'},
+        camera:{state:'granted'},microphone:{state:'prompt'}};
+      const queried=[];
+      c.navigator.permissions={query:async({name})=>{ queried.push(name);
+        if(name==='persistent-storage') throw new TypeError('unsupported name');
+        return states[name]; }};
+      c.Notification={permission:'default',requestPermission:async()=>'default'};
+      c.navigator.geolocation={getCurrentPosition:()=>{}};
+      c.navigator.storage={persist:async()=>false,persisted:async()=>false};
+      c.showPermSheet(true); await a.flush();
+      const queriedAll=['notifications','geolocation','camera','microphone','persistent-storage']
+        .every((n)=>queried.includes(n));
+      const sheetOk=c.$('permSheetNotifStatus').textContent===c.STRINGS.en.permNotifDefault
+        && c.$('permSheetLocationStatus').textContent===c.STRINGS.en.permLocationDenied
+        && c.$('permSheetLocationBtn').disabled
+        && c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraGranted
+        && c.$('permSheetCameraBtn').disabled
+        && c.$('permSheetMicStatus').textContent===c.STRINGS.en.permMicDefault
+        && !c.$('permSheetMicBtn').disabled
+        && c.$('permSheetFilesStatus').textContent===c.STRINGS.en.permFilesUnsupported
+        && c.$('permSheetStorageStatus').textContent===c.STRINGS.en.permStorageNotGranted;
+      const recovery=c.$('permSheetRecovery').style.display==='block'
+        && c.$('permSheetRecovery').textContent.includes('cannot ask again')
+        && c.$('permSheetRecovery').textContent.includes('Android')
+        && c.$('permSheetRecovery').textContent.includes('Site settings')
+        && c.$('permSheetRecovery').textContent.includes('iPhone/iPad')
+        && c.$('permSheetRecovery').textContent.includes('Website Settings')
+        && c.$('permSheetRecovery').textContent.includes('Privacy & Security');
+      c.renderSettings(); await a.flush();
+      const settingsOk=c.$('permLocState').textContent===c.STRINGS.en.permLocationDenied
+        && c.$('permLocBtn').disabled
+        && c.$('permSetCameraStatus').textContent===c.STRINGS.en.permCameraGranted
+        && c.$('permSetMicStatus').textContent===c.STRINGS.en.permMicDefault
+        && c.$('permSetRecovery').style.display==='block';
+      const rowIds=['Notif','Location','Camera','Mic','Files','Storage'].every((r)=>
+        HTML.includes(`id="permSheet${r}Title"`) && HTML.includes(`id="permSet${r}Title"`)
+        && HTML.includes(`id="permSheet${r}Why"`) && HTML.includes(`id="permSet${r}Why"`));
+      const icons=(HTML.match(/class="perm-icon"/g)||[]).length>=12;
+      // live flip in browser settings (PermissionStatus.onchange) repaints
+      states.camera.state='denied';
+      if(typeof states.camera.onchange==='function') states.camera.onchange();
+      const liveFlip=c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraDenied
+        && c.$('permSetCameraStatus').textContent===c.STRINGS.en.permCameraDenied;
+      check('ax430 permissions centre: notifications/location/camera/mic/files/storage rows + icons on onboarding sheet and Settings, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied shows Android+iOS recovery steps, onchange repaints',
+        queriedAll && sheetOk && recovery && settingsOk && rowIds && icons && liveFlip
+        && HTML.includes('navigator.permissions.query({name:_permQueryNames[kind]})'));
+    }
+    // ax431 grant buttons use the real APIs; tracks stopped at once,
+    // location reading discarded, denied/unavailable/unsupported honest
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermGrant2'}}); const c=a.ctx;
+      let geoOpts=null; const gum=[]; const tracks=[];
+      c.navigator.geolocation={getCurrentPosition:(ok,err,opts)=>{ geoOpts=opts;
+        ok({coords:{latitude:1,longitude:2}}); }};
+      c.navigator.mediaDevices={getUserMedia:async(constraints)=>{ gum.push(constraints);
+        const t={kind:constraints.video?'video':'audio',stopped:false,stop(){ this.stopped=true; }};
+        tracks.push(t); return {getTracks:()=>[t]}; }};
+      c.showPermSheet(true); await a.flush();
+      const msgsBefore=c.messages.length;
+      c.$('permSheetLocationBtn').click(); await a.flush();
+      c.$('permSheetCameraBtn').click(); await a.flush();
+      c.$('permSheetMicBtn').click(); await a.flush();
+      const granted=c.permChoices().location==='granted' && c.permChoices().camera==='granted'
+        && c.permChoices().microphone==='granted'
+        && a.ls('gc_loc_perm')==='granted'
+        && geoOpts && geoOpts.timeout===10000 && geoOpts.enableHighAccuracy===false
+        && JSON.stringify(gum)==='[{"video":true,"audio":false},{"audio":true,"video":false}]'
+        && tracks.length===2 && tracks.every((t)=>t.stopped)
+        && c.messages.length===msgsBefore
+        && c.$('permSheetLocationStatus').textContent===c.STRINGS.en.permLocationGranted
+        && c.$('permSheetCameraBtn').disabled && c.$('permSheetMicBtn').disabled;
+      const d=loadApp({seedLocalStorage:{gc_display_name:'PermDeny2'}}); const dc=d.ctx;
+      dc.navigator.geolocation={getCurrentPosition:(ok,err)=>err({code:1})};
+      dc.navigator.mediaDevices={getUserMedia:async(constraints)=>{
+        const e=new Error('no'); e.name=constraints.video?'NotAllowedError':'NotFoundError'; throw e; }};
+      dc.showPermSheet(true); await d.flush();
+      dc.$('permSheetLocationBtn').click(); await d.flush();
+      dc.$('permSheetCameraBtn').click(); await d.flush();
+      dc.$('permSheetMicBtn').click(); await d.flush();
+      const denied=dc.permChoices().location==='denied' && dc.permChoices().camera==='denied'
+        && dc.permChoices().microphone==='unavailable'
+        && dc.$('permSheetLocationBtn').disabled && dc.$('permSheetCameraBtn').disabled
+        && !dc.$('permSheetMicBtn').disabled
+        && dc.$('permSheetMicStatus').textContent===dc.STRINGS.en.permMicUnavailable
+        && dc.$('permSheetRecovery').style.display==='block';
+      const u=loadApp({seedLocalStorage:{gc_display_name:'PermUnsup'}}); const uc=u.ctx;
+      uc.navigator.geolocation=undefined; uc.navigator.mediaDevices=undefined;
+      uc.showPermSheet(true); await u.flush();
+      const unsupported=uc.$('permSheetLocationStatus').textContent===uc.STRINGS.en.permLocationUnsupported
+        && uc.$('permSheetCameraStatus').textContent===uc.STRINGS.en.permCameraUnsupported
+        && uc.$('permSheetMicStatus').textContent===uc.STRINGS.en.permMicUnsupported
+        && uc.$('permSheetLocationBtn').disabled && uc.$('permSheetCameraBtn').disabled
+        && uc.$('permSheetMicBtn').disabled
+        && uc.$('permSheetRecovery').style.display==='none';
+      check('ax431 grant buttons: getCurrentPosition (reading discarded, nothing sent) + getUserMedia video/audio with every track stopped immediately, choices remembered; denied blocks re-ask with recovery, unavailable stays retryable, unsupported APIs shown honestly',
+        granted && denied && unsupported
+        && HTML.includes('navigator.geolocation.getCurrentPosition')
+        && HTML.includes('navigator.mediaDevices.getUserMedia(constraints)'));
+    }
+    // ax432 every row optional/skippable; skipping never blocks chat
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermSkip2'}}); const c=a.ctx;
+      c.navigator.geolocation={getCurrentPosition:(ok)=>ok({coords:{}})};
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      c.showPermSheet(true); await a.flush();
+      c.$('permSheetLocationSkip').click();
+      c.$('permSheetCameraSkip').click();
+      c.$('permSheetMicSkip').click();
+      const skippedRows=c.permChoices().location==='skipped' && c.permChoices().camera==='skipped'
+        && c.permChoices().microphone==='skipped'
+        && c.$('permSheetLocationStatus').textContent===c.STRINGS.en.permLocationSkipped
+        && c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraSkipped
+        && c.$('permSheetMicStatus').textContent===c.STRINGS.en.permMicSkipped
+        && !c.$('permSheetLocationBtn').disabled;
+      // chat still sends with the (non-modal) sheet open
+      const before=c.messages.length;
+      await c.sendAttachFile({name:'note.txt',type:'text/plain',size:3},false,false,'');
+      await a.flush();
+      const chatWorks=c.messages.length>before
+        && c.messages.some((m)=>m.type==='file' && m.fileName==='note.txt');
+      c.$('permSheetSkipAll').click();
+      const skipAll=!c.$('permSheet').classList.contains('open')
+        && c.permChoices().notifications==='skipped' && c.permChoices().storage==='skipped'
+        && c.permChoices().files==='skipped' && c.permChoices().skippedAt>0;
+      check('ax432 permissions centre is optional: per-row Skip remembered with skipped status, grant-later stays enabled, chat sends with sheet open, Skip-for-now remembers every row',
+        skippedRows && chatWorks && skipAll);
+    }
+    // ax433 Hindi parity + Hindi render incl. denied recovery steps
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermHindi'}}); const c=a.ctx;
+      c.navigator.geolocation={getCurrentPosition:(ok,err)=>err({code:1})};
+      c.showPermSheet(true); await a.flush();
+      c.$('permSheetLocationBtn').click(); await a.flush();
+      const keys=Object.keys(c.STRINGS.en).filter((k)=>k.indexOf('perm')===0);
+      const parity=keys.length>=60 && keys.every((k)=>typeof c.STRINGS.hi[k]==='string'
+        && /[\u0900-\u097F]/.test(c.STRINGS.hi[k]) && c.STRINGS.hi[k]!==c.STRINGS.en[k]);
+      c.setLanguage('hi'); await a.flush();
+      const hindiUi=c.$('permSheetLocationTitle').textContent===c.STRINGS.hi.permLocationTitle
+        && c.$('permSheetCameraWhy').textContent===c.STRINGS.hi.permCameraWhy
+        && c.$('permSheetMicWhy').textContent===c.STRINGS.hi.permMicWhy
+        && c.$('permSheetLocationStatus').textContent===c.STRINGS.hi.permLocationDenied
+        && c.$('permSheetRecovery').textContent===c.STRINGS.hi.permDeniedHelp
+        && c.$('permSheetRecovery').textContent.includes('Android')
+        && c.$('permSheetRecovery').textContent.includes('iPhone/iPad')
+        && /[\u0900-\u097F]/.test(c.$('permSetCameraTitle').textContent);
+      check('ax433 permissions centre Hindi parity for every perm string + Hindi titles/why/status/denied-recovery render on sheet and Settings',
+        parity && hindiUi);
+    }
+    // ax434 pristine control: no Permissions API / no geo / no storage
+    // API -> honest fallbacks, zero silent permission asks at boot,
+    // shipped browser behaviour otherwise unchanged
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermPristine'}}); const c=a.ctx;
+      let asks=0;
+      c.Notification={permission:'default',requestPermission:async()=>{ asks++; return 'default'; }};
+      c.navigator.geolocation={getCurrentPosition:()=>{ asks++; }};
+      c.navigator.mediaDevices={getUserMedia:async()=>{ asks++; throw new Error('x'); }};
+      c.navigator.storage={persist:async()=>{ asks++; return false; },persisted:async()=>false};
+      delete c.navigator.permissions;
+      a.tick(2600); await a.flush();
+      const noSilentAsk=asks===0;
+      c.showPermSheet(true); await a.flush();
+      const fallbacks=c.$('permSheet').classList.contains('open') && asks===0 && c.$('permSheetNotifStatus').textContent===c.STRINGS.en.permNotifDefault
+        && c.$('permSheetLocationStatus').textContent===c.STRINGS.en.permLocationDefault
+        && c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraDefault
+        && c.$('permSheetMicStatus').textContent===c.STRINGS.en.permMicDefault
+        && c.$('permSheetFilesStatus').textContent===c.STRINGS.en.permFilesUnsupported
+        && c.$('permSheetRecovery').style.display==='none';
+      const pristine=c.permanentStorageMode()===false && c.historyCap()===2000
+        && c.STRINGS.en.historyHonest.includes('auto-delete after 30 days');
+      check('ax434 pristine control: without Permissions API statuses fall back honestly (not-asked/unsupported, no recovery box), sheet asks nothing silently at boot, browser storage/history behaviour unchanged',
+        noSilentAsk && fallbacks && pristine);
+    }
+
+
+
+    // ---- Track B: device storage dashboard (ax435-ax439) ----
+    // ax435 usage/quota bar + per-chat sizes + media size
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'DashStore'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.ensureGroup('gc-bbbbbbbbbb','Beta');
+      c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      const now=c.Date.now();
+      c.messages.push({type:'text',v:1,id:'dash-t1',fromId:'peer1',name:'P',ts:now,text:'hello'});
+      c.messages.push({type:'image',v:1,id:'dash-img',fromId:'peer1',name:'P',ts:now+1,data:'data:image/png;base64,'+'A'.repeat(30000)});
+      c.saveHistory();
+      c.localStorage.setItem('gc_msgs_v1:gc-bbbbbbbbbb',JSON.stringify([{type:'text',v:1,id:'dash-b1',fromId:'peer1',name:'P',ts:now,text:'small'}]));
+      await c.mediaStorePut('gc-bbbbbbbbbb',{type:'audio',v:1,id:'dash-aud',fromId:'peer1',name:'P',ts:now,data:'data:audio/wav;base64,'+'B'.repeat(5000),fileName:'v.wav'});
+      await a.flush(12);
+      c.navigator.storage={persist:async()=>true,persisted:async()=>true,
+        estimate:async()=>({usage:512*1024*1024,quota:2*1024*1024*1024})};
+      c.renderSettings(); await a.flush(12);
+      const bar=c.$('settingsStorageBar'), fill=c.$('settingsStorageBarFill');
+      const barOk=bar.style.display==='block' && bar.getAttribute('aria-valuenow')==='25'
+        && fill.style.width==='25%' && c.$('settingsStoragePct').textContent.includes('25%')
+        && c.$('settingsStorageUsage').textContent.includes('512.0 MB')
+        && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
+      const info=c.settingsStorageInfo();
+      const listText=c.$('settingsStorageList').textContent;
+      const rowsOk=info.chats.length===2 && info.chats[0].id==='gc-aaaaaaaaaa' && info.mediaBytes>30000
+        && listText.indexOf('Alpha')>=0 && listText.indexOf('Alpha')<listText.indexOf('Beta')
+        && listText.includes('media ') && c.$('settingsStorageMedia').textContent.includes('Saved media')
+        && !!c.$('settingsStorageList').querySelector('[data-storage-export]')
+        && !!c.$('settingsStorageList').querySelector('[data-storage-media]')
+        && !!c.$('settingsStorageList').querySelector('[data-storage-clear]')
+        && !!c.$('settingsStorageList').querySelector('[data-storage-delete]');
+      // unknown estimate: bar hides, honest text, no crash
+      c._storageEstimate=null;
+      c.navigator.storage={persist:async()=>true,persisted:async()=>true,estimate:async()=>{throw new Error('no');}};
+      c.renderSettings(); await a.flush(12);
+      const unknownOk=c.$('settingsStorageBar').style.display==='none'
+        && c.$('settingsStorageUsage').textContent===c.STRINGS.en.storageUsageUnknown
+        && c.$('settingsStoragePct').textContent==='';
+      check('ax435 storage dashboard: estimate usage/quota bar (25%, aria, fill) + pct text, per-chat list largest-first with media size per row + total saved media, unknown estimate hides bar honestly',
+        barOk && rowsOk && unknownOk);
+    }
+    // ax436 export/backup to a device file reuses the chat-backup format
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'DashExport'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.ensureGroup('gc-bbbbbbbbbb','Beta');
+      c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      const now=c.Date.now();
+      c.messages.push({type:'text',v:1,id:'exp-t1',fromId:'peer1',name:'P',ts:now,text:'keep this'});
+      c.messages.push({type:'image',v:1,id:'exp-vo',fromId:'peer1',name:'P',ts:now+1,viewOnce:true,data:'data:image/png;base64,AAAA',mediaKey:'secret'});
+      c.saveHistory(); await a.flush(8);
+      const anchorsBefore=a.doc.createdAnchors.length;
+      c.renderSettings();
+      c.$('settingsStorageExportBtn').click(); await a.flush(12);
+      const topAnchor=a.doc.createdAnchors[a.doc.createdAnchors.length-1];
+      const topOk=a.doc.createdAnchors.length>anchorsBefore && !!topAnchor
+        && String(topAnchor.download||'').startsWith('x-group-backup-gc-aaaaaaaaaa.json');
+      // a non-open chat exports from its saved copy, same format
+      c.localStorage.setItem('gc_msgs_v1:gc-bbbbbbbbbb',JSON.stringify([{type:'text',v:1,id:'exp-b1',fromId:'peer1',name:'P',ts:now,text:'beta history'}]));
+      const betaOk=await c.exportChatBackupFile('gc-bbbbbbbbbb','Beta');
+      const betaAnchor=a.doc.createdAnchors[a.doc.createdAnchors.length-1];
+      const backup=c.buildChatBackupFor('gc-bbbbbbbbbb','Beta',JSON.parse(a.ls('gc_msgs_v1:gc-bbbbbbbbbb')));
+      const voBackup=c.buildChatBackup();
+      const formatOk=betaOk && String(betaAnchor.download||'').startsWith('x-group-backup-gc-bbbbbbbbbb.json')
+        && backup.app==='X Group' && backup.kind==='chat-backup' && backup.roomId==='gc-bbbbbbbbbb'
+        && backup.messages[0].text==='beta history'
+        && !voBackup.messages.find((m)=>m.id==='exp-vo').data
+        && !('mediaKey' in voBackup.messages.find((m)=>m.id==='exp-vo'));
+      // and the existing import reads that file back
+      const imp=c.importChatBackupText(JSON.stringify(backup));
+      const importOk=imp.imported===1 && c.messages.some((m)=>m.id==='exp-b1');
+      // empty chat: nothing exported, no file
+      c.ensureGroup('gc-cccccccccc','Empty');
+      const nAnchors=a.doc.createdAnchors.length;
+      const emptyOk=(await c.exportChatBackupFile('gc-cccccccccc','Empty'))===false
+        && a.doc.createdAnchors.length===nAnchors;
+      check('ax436 dashboard backup exports to a device file reusing chat-backup (open chat button + per-chat saved copy, view-once media/key stripped, existing import reads it back, empty chat exports nothing)',
+        topOk && formatOk && importOk && emptyOk);
+    }
+    // ax437 clear media/cache keeps messages; deleting messages needs its own confirm
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'DashClear'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      const now=c.Date.now();
+      c.messages.push({type:'text',v:1,id:'clr-t1',fromId:'peer1',name:'P',ts:now,text:'messages stay'});
+      c.messages.push({type:'image',v:1,id:'clr-img',fromId:'peer1',name:'P',ts:now+1,data:'data:image/png;base64,'+'A'.repeat(8000)});
+      c.saveHistory(); await a.flush(12);
+      c.renderSettings();
+      const medBtn=c.$('settingsStorageList').querySelector('[data-storage-media]');
+      c.$('settingsStorageList').dispatch('click',{target:medBtn});
+      const cancelBtn=c.document.querySelector('[data-confirm-no]');
+      const confirmText=c.document.body.textContent;
+      if(cancelBtn) cancelBtn.click();
+      await a.flush(12);
+      const cancelOk=!!medBtn && confirmText.includes('Messages stay')
+        && !!(await c.mediaStoreGet('gc-aaaaaaaaaa','clr-img'));
+      c.$('settingsStorageList').dispatch('click',{target:c.$('settingsStorageList').querySelector('[data-storage-media]')});
+      const yesBtn=c.document.querySelector('[data-confirm-yes]');
+      if(yesBtn) yesBtn.click();
+      await a.flush(20);
+      const saved=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
+      const clearOk=cancelOk && (await c.mediaStoreGet('gc-aaaaaaaaaa','clr-img'))===null
+        && c.messages.some((m)=>m.id==='clr-t1' && m.text==='messages stay')
+        && saved.some((m)=>m.id==='clr-t1') && saved.some((m)=>m.id==='clr-img' && !m.data);
+      // clearing saved messages is a separate, explicit confirm: cancel keeps everything
+      c.renderSettings();
+      c.$('settingsStorageList').dispatch('click',{target:c.$('settingsStorageList').querySelector('[data-storage-clear]')});
+      const cancel2=c.document.querySelector('[data-confirm-no]');
+      if(cancel2) cancel2.click();
+      await a.flush(8);
+      const msgConfirmOk=!!a.ls('gc_msgs_v1:gc-aaaaaaaaaa') && c.messages.some((m)=>m.id==='clr-t1');
+      check('ax437 per-chat clear media confirms (cancel keeps, confirm drops media only, messages stay in memory + saved copy); clearing saved messages needs its own explicit confirm',
+        clearOk && msgConfirmOk);
+    }
+    // ax438 auto-download controls + data saver integration
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'DashAuto'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      const now=c.Date.now();
+      const defaultsOk=c.autoDownloadPrefs().photos==='always' && c.autoDownloadPrefs().videos==='always'
+        && c.autoDownloadPrefs().files==='always' && c.dataSaverOn===false;
+      c.messages.push({type:'image',v:1,id:'ad-img',fromId:'peer1',name:'P',ts:now,data:'data:image/png;base64,AAAA',fileSize:2048});
+      c.messages.push(hostedMsg(c,'ad-hosted'));
+      c.messages.push({type:'audio',v:1,id:'ad-aud',fromId:'peer1',name:'P',ts:now+2,data:'data:audio/wav;base64,AAAA',fileName:'v.wav',duration:3});
+      c.renderAll();
+      const pristineOk=!!bubble(c,'ad-img').querySelector('img.chat-img')
+        && !!bubble(c,'ad-hosted').querySelector('.hosted-thumb');
+      // photos = never, chosen in Settings and persisted
+      c.renderSettings();
+      const sel=c.$('autoDlPhotos'); sel.value='never'; sel.dispatch('change',{target:sel});
+      const persisted=JSON.parse(a.ls('gc_auto_download_v1')||'{}').photos==='never';
+      const heldOk=!bubble(c,'ad-img').querySelector('img.chat-img')
+        && !!bubble(c,'ad-img').querySelector('[data-load-media]');
+      bubble(c,'ad-img').querySelector('[data-load-media]').click();
+      const tapOk=!!bubble(c,'ad-img').querySelector('img.chat-img');
+      // own photo always shows
+      c.messages.push({type:'image',v:1,id:'ad-own',fromId:c.myId,name:c.myName,ts:now+3,data:'data:image/png;base64,BBBB'});
+      c.renderAll();
+      const ownOk=!!bubble(c,'ad-own').querySelector('img.chat-img');
+      // videos = Wi-Fi only: cellular and unknown hold, Wi-Fi loads
+      c.setAutoDownload('videos','wifi');
+      c.navigator.connection={type:'cellular'};
+      c.renderAll(); c.renderSettings();
+      const cellularOk=c.connectionKind()==='cellular' && !bubble(c,'ad-hosted').querySelector('.hosted-thumb')
+        && !!bubble(c,'ad-hosted').querySelector('[data-load-media]')
+        && c.$('settingsAutoDlStatus').textContent.includes('mobile data');
+      c.navigator.connection={effectiveType:'4g'};
+      c.renderAll();
+      const unknownConnOk=c.connectionKind()==='unknown' && !bubble(c,'ad-hosted').querySelector('.hosted-thumb');
+      c.navigator.connection={type:'wifi'};
+      c.renderAll();
+      const wifiOk=c.connectionKind()==='wifi' && !!bubble(c,'ad-hosted').querySelector('.hosted-thumb');
+      c.navigator.connection={type:'wifi',saveData:true};
+      const meteredOk=c.connectionKind()==='metered' && !c.isWifiConnection();
+      // files = never holds the voice player; tap loads it
+      c.setAutoDownload('files','never'); c.renderAll();
+      const filesOk=!!bubble(c,'ad-aud').querySelector('[data-load-media]');
+      bubble(c,'ad-aud').querySelector('[data-load-media]').click();
+      const filesTapOk=!bubble(c,'ad-aud').querySelector('[data-load-media]');
+      // data saver overrides an 'always' choice, and says so
+      c.setAutoDownload('photos','always');
+      c.messages.push({type:'image',v:1,id:'ad-img2',fromId:'peer1',name:'P',ts:now+4,data:'data:image/png;base64,CCCC'});
+      c.setDataSaver(true); c.renderSettings();
+      const saverOk=!bubble(c,'ad-img2').querySelector('img.chat-img')
+        && !!bubble(c,'ad-img2').querySelector('[data-load-media]')
+        && c.$('settingsAutoDlStatus').textContent.includes('Data saver is on');
+      c.setDataSaver(false);
+      const invalidOk=c.setAutoDownload('photos','sometimes').photos==='always'
+        && c.setAutoDownload('bogus','never').photos==='always';
+      check('ax438 auto-download always/Wi-Fi-only/never per kind (defaults always = pristine, Settings select persists, tap always loads, own media shows, cellular/unknown/metered hold Wi-Fi-only, Wi-Fi loads, files holds voice notes, data saver overrides + says so, invalid values ignored)',
+        defaultsOk && pristineOk && persisted && heldOk && tapOk && ownOk && cellularOk && unknownConnOk && wifiOk && meteredOk && filesOk && filesTapOk && saverOk && invalidOk);
+    }
+    // ax439 installed permanent-storage wording EN+Hindi + pristine browser control
+    {
+      const inst=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'DashWords'}}); const ic=inst.ctx;
+      ic.ensureGroup('gc-aaaaaaaaaa','Alpha'); ic.switchGroup('gc-aaaaaaaaaa'); await inst.flush(8);
+      ic.renderSettings();
+      const enOk=ic.$('settingsStorageMode').textContent.includes('Installed app')
+        && ic.$('settingsStorageMode').textContent.includes('until you delete them')
+        && ic.$('settingsStorageControl').textContent.includes('You control what stays on this device')
+        && ic.$('settingsStorageControl').textContent.includes('clearing media never deletes your messages')
+        && ic.$('settingsStorageExportBtn').textContent==='Back up this chat to a file'
+        && ic.$('settingsAutoDlLabel').textContent==='Auto-download media'
+        && ic.$('settingsHistoryNote').textContent.includes('Saved on your phone until you delete it')
+        && ic.$('settingsHistoryNote').textContent.includes('server and relays still expire after 30 days');
+      ic.setLanguage('hi'); ic.renderSettings();
+      const hiOk=ic.$('settingsStorageMode').textContent===ic.STRINGS.hi.storageModeInstalled
+        && ic.$('settingsStorageControl').textContent===ic.STRINGS.hi.storageControl
+        && ic.$('settingsStorageExportBtn').textContent===ic.STRINGS.hi.exportThisChatFile
+        && ic.$('settingsAutoDlLabel').textContent===ic.STRINGS.hi.autoDownload
+        && ic.$('autoDlPhotosLabel').textContent===ic.STRINGS.hi.autoDlPhotos
+        && ic.$('settingsHistoryNote').textContent===ic.STRINGS.hi.historySettingsInstalled;
+      const keys=['storageControl','storagePct','storageMediaTotal','storageRowMedia','exportBackupFile','exportThisChatFile','storageExportNote','clearChatMedia','clearChatMediaBody','autoDownload','autoDownloadNote','autoDlAlways','autoDlWifi','autoDlNever','autoDlDataSaverOn','autoDlStatusWifi','autoDlStatusCellular','autoDlStatusUnknown'];
+      const parity=keys.every((k)=>typeof ic.STRINGS.en[k]==='string' && typeof ic.STRINGS.hi[k]==='string'
+        && /[\u0900-\u097F]/.test(ic.STRINGS.hi[k]) && ic.STRINGS.hi[k]!==ic.STRINGS.en[k]);
+      const br=loadApp({seedLocalStorage:{gc_display_name:'DashPristine'}}); const bc=br.ctx;
+      bc.renderSettings(); await br.flush(8);
+      const pristineOk=bc.permanentStorageMode()===false
+        && bc.$('settingsStorageMode').textContent.includes('Browser')
+        && bc.$('settingsHistoryNote').textContent.includes('auto-delete after 30 days')
+        && bc.autoDownloadPrefs().photos==='always' && bc.dataSaverOn===false
+        && HTML.includes('id="settingsStorageBar"') && HTML.includes('id="autoDlPhotos"')
+        && HTML.includes('id="settingsStorageExportBtn"');
+      check('ax439 installed permanent-storage dashboard wording EN+Hindi (user-control note, mode, export, auto-download, 30-day server honesty, Hindi parity for new keys); pristine browser control unchanged',
+        enOk && hiOk && parity && pristineOk);
+    }
+
+    // ---- Track C: contextual first-use permission prompts (ax440-ax444) ----
+    // ax440 camera: pre-prompt before native, Allow probes+opens capture, granted remembered, denied guidance+gallery fallback, chat never blocked
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CtxCam'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      c.$('cameraBtn').click();
+      const prompted=c.$('ctxPermSheet').classList.contains('open')
+        && c.$('ctxPermTitle').textContent===c.STRINGS.en.ctxPermCameraTitle
+        && c.$('ctxPermWhy').textContent.includes('only when you tap the camera button')
+        && c.$('ctxPermAllowBtn').textContent==='Allow'
+        && c.$('ctxPermNotNowBtn').textContent==='Not now'
+        && c.$('ctxPermFallbackBtn').style.display==='none'
+        && !c.$('cameraInput')._clicked && a.FakeMedia.gumCalls.length===0;
+      /* non-modal: a text message still sends behind the sheet */
+      c.$('msgInput').value='still chatting';
+      c.sendText(); await a.flush();
+      const chatFree=c.messages.some((m)=>m.type==='text'&&m.text==='still chatting')
+        && c.$('ctxPermSheet').classList.contains('open')
+        && HTML.includes('id="ctxPermSheet" role="dialog" aria-modal="false"');
+      c.$('ctxPermAllowBtn').click(); await a.flush();
+      const allowed=a.FakeMedia.gumCalls.length===1
+        && a.FakeMedia.gumCalls[0].video===true
+        && !!c.$('cameraInput')._clicked
+        && !c.$('ctxPermSheet').classList.contains('open')
+        && c.ctxPermState().camera.state==='granted';
+      c.$('cameraInput')._clicked=false;
+      c.$('attachCameraBtn').click(); await a.flush();
+      const remembered=!c.$('ctxPermSheet').classList.contains('open')
+        && !!c.$('cameraInput')._clicked && a.FakeMedia.gumCalls.length===1;
+      /* denied: guidance + gallery fallback + Try again recovers */
+      const b=loadApp({seedLocalStorage:{gc_display_name:'CtxCamDenied'}}); const d=b.ctx;
+      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
+      let deny=true;
+      d.navigator.mediaDevices={getUserMedia:async()=>{ if(deny){ const e=new Error('no'); e.name='NotAllowedError'; throw e; }
+        return {getTracks:()=>[{stop(){}}]}; }};
+      d.$('cameraBtn').click(); d.$('ctxPermAllowBtn').click(); await b.flush();
+      const guidance=d.$('ctxPermSheet').classList.contains('open')
+        && d.$('ctxPermWhy').textContent===d.STRINGS.en.ctxPermCameraDenied
+        && d.$('ctxPermWhy').textContent.includes('site settings')
+        && d.$('ctxPermAllowBtn').textContent==='Try again'
+        && d.$('ctxPermFallbackBtn').textContent===d.STRINGS.en.ctxPermFallbackCamera
+        && d.$('ctxPermFallbackBtn').style.display!=='none'
+        && !d.$('cameraInput')._clicked
+        && d.ctxPermState().camera.state==='denied';
+      d.$('ctxPermFallbackBtn').click();
+      const fallback=!!d.$('fileInput')._clicked && !d.$('ctxPermSheet').classList.contains('open');
+      deny=false;
+      d.$('cameraBtn').click();
+      const deniedTapGuidance=d.$('ctxPermSheet').classList.contains('open')
+        && d.$('ctxPermAllowBtn').textContent==='Try again';
+      d.$('ctxPermAllowBtn').click(); await b.flush();
+      const recovered=!!d.$('cameraInput')._clicked
+        && d.ctxPermState().camera.state==='granted'
+        && !d.$('ctxPermSheet').classList.contains('open');
+      check('ax440 camera first-use pre-prompt (why + Allow/Not now, native untouched, chat sends behind non-modal sheet); Allow probes getUserMedia(video) then capture and is remembered; denied shows site-settings guidance + gallery fallback, Try again recovers',
+        prompted && chatFree && allowed && remembered && guidance && fallback && deniedTapGuidance && recovered);
+    }
+    // ax441 mic: pre-prompt before getUserMedia, Allow records, stop never prompts, denied guidance+audio fallback, Hindi sheet
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CtxMic'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      class FakeMR{ constructor(){ this.mimeType='audio/webm'; } start(){ this.started=true; }
+        stop(){ if(this.ondataavailable) this.ondataavailable({data:new c.Blob(['v'],{type:'audio/webm'})}); if(this.onstop) this.onstop(); } }
+      c.MediaRecorder=FakeMR;
+      c.$('micBtn').click();
+      const prompted=c.$('ctxPermSheet').classList.contains('open')
+        && c.$('ctxPermWhy').textContent===c.STRINGS.en.ctxPermMicWhy
+        && a.FakeMedia.gumCalls.length===0 && !c.recording;
+      c.$('ctxPermAllowBtn').click(); await a.flush();
+      const recording=a.FakeMedia.gumCalls.length===1 && a.FakeMedia.gumCalls[0].audio===true
+        && c.recording===true && c.ctxPermState().mic.state==='granted';
+      c.$('micBtn').click(); await a.flush();
+      const stopped=!c.recording && !c.$('ctxPermSheet').classList.contains('open');
+      c.$('micBtn').click(); await a.flush();
+      const remembered=c.recording===true && !c.$('ctxPermSheet').classList.contains('open');
+      c.$('micBtn').click(); await a.flush();
+      /* denied + Hindi */
+      const b=loadApp({seedLocalStorage:{gc_display_name:'CtxMicDenied'}}); const d=b.ctx;
+      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
+      d.setLanguage('hi');
+      d.navigator.mediaDevices={getUserMedia:async()=>{ const e=new Error('no'); e.name='NotAllowedError'; throw e; }};
+      d.$('micBtn').click();
+      const hindiPrompt=/[\u0900-\u097F]/.test(d.$('ctxPermTitle').textContent)
+        && d.$('ctxPermTitle').textContent===d.STRINGS.hi.ctxPermMicTitle
+        && d.$('ctxPermAllowBtn').textContent===d.STRINGS.hi.ctxPermAllow
+        && d.$('ctxPermNotNowBtn').textContent===d.STRINGS.hi.ctxPermNotNow;
+      d.$('ctxPermAllowBtn').click(); await b.flush();
+      const guidance=d.$('ctxPermSheet').classList.contains('open')
+        && d.$('ctxPermWhy').textContent===d.STRINGS.hi.ctxPermMicDenied
+        && d.$('ctxPermFallbackBtn').textContent===d.STRINGS.hi.ctxPermFallbackMic
+        && d.$('toast').textContent.includes(d.STRINGS.hi.toastMicUnavailable.slice(0,12))
+        && d.ctxPermState().mic.state==='denied' && !d.recording;
+      d.$('ctxPermFallbackBtn').click();
+      const fallback=!!d.$('fileInput')._clicked && !d.$('ctxPermSheet').classList.contains('open');
+      check('ax441 voice record first-use pre-prompt before getUserMedia; Allow records (granted remembered, stop tap never prompts); denied shows Hindi guidance + attach-audio fallback with existing toast, Hindi Allow/Not now',
+        prompted && recording && stopped && remembered && hindiPrompt && guidance && fallback);
+    }
+    // ax442 location: current + live gated, Allow sends/shares, denied guidance + type-a-place fallback, Settings row stays in sync
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CtxLoc'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      let geoCalls=0, watchCalls=0;
+      c.navigator.geolocation={
+        getCurrentPosition:(ok)=>{ geoCalls++; ok({coords:{latitude:28.6,longitude:77.2,accuracy:8}}); },
+        watchPosition:(ok)=>{ watchCalls++; ok({coords:{latitude:28.6,longitude:77.2,accuracy:8}}); return 5; },
+        clearWatch:()=>{}};
+      c.$('attachLocBtn').click();
+      const prompted=c.$('ctxPermSheet').classList.contains('open')
+        && c.$('ctxPermWhy').textContent===c.STRINGS.en.ctxPermLocationWhy
+        && geoCalls===0 && !c.messages.some((m)=>m.type==='location');
+      c.$('ctxPermAllowBtn').click(); await a.flush();
+      const sent=geoCalls===1 && c.messages.some((m)=>m.type==='location'&&m.lat===28.6)
+        && c.ctxPermState().location.state==='granted' && a.ls('gc_loc_perm')==='granted';
+      c.$('attachLive15Btn').click(); await a.flush();
+      const liveDirect=!c.$('ctxPermSheet').classList.contains('open') && watchCalls===1 && !!c.liveShare;
+      c.stopLiveLocation('manual');
+      /* denied */
+      const b=loadApp({seedLocalStorage:{gc_display_name:'CtxLocDenied'}}); const d=b.ctx;
+      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
+      let geo2=0;
+      d.navigator.geolocation={
+        getCurrentPosition:(ok,err)=>{ geo2++; err({code:1}); },
+        watchPosition:(ok,err)=>{ err({code:1}); return 6; }, clearWatch:()=>{}};
+      d.$('attachLive60Btn').click();
+      const livePrompted=d.$('ctxPermSheet').classList.contains('open');
+      d.$('ctxPermAllowBtn').click(); await b.flush();
+      const guidance=d.$('ctxPermSheet').classList.contains('open')
+        && d.$('ctxPermWhy').textContent===d.STRINGS.en.ctxPermLocationDenied
+        && d.$('ctxPermFallbackBtn').textContent===d.STRINGS.en.ctxPermFallbackLocation
+        && !d.messages.some((m)=>m.type==='location') && !d.liveShare
+        && d.ctxPermState().location.state==='denied' && b.ls('gc_loc_perm')==='denied';
+      d.$('ctxPermFallbackBtn').click();
+      const fallback=!d.$('ctxPermSheet').classList.contains('open')
+        && d.document.activeElement===d.$('msgInput');
+      /* transient error (not denial) keeps the plain toast, no guidance sheet */
+      const e2=loadApp({seedLocalStorage:{gc_display_name:'CtxLocTimeout',
+        gc_ctx_perm_v1:JSON.stringify({v:1,location:{state:'granted'}})}}); const ec=e2.ctx;
+      ec.ensureGroup('gc-aaaaaaaaaa','Alpha'); ec.switchGroup('gc-aaaaaaaaaa'); await e2.flush(12);
+      ec.navigator.geolocation={getCurrentPosition:(ok,err)=>err({code:3}),watchPosition:()=>1,clearWatch:()=>{}};
+      ec.$('attachLocBtn').click(); await e2.flush();
+      const transient=!ec.$('ctxPermSheet').classList.contains('open')
+        && ec.$('toast').textContent.includes('Could not get your location')
+        && ec.ctxPermState().location.state==='granted';
+      check('ax442 location share (current + live) first-use pre-prompt before geolocation; Allow sends and syncs gc_loc_perm/Settings, granted live goes direct; denial guidance + type-a-place fallback, transient timeout keeps plain toast only',
+        prompted && sent && liveDirect && livePrompted && guidance && fallback && transient);
+    }
+    // ax443 attach/gallery: file/doc/view-once/p2p gated, flags armed only on Allow, picker success remembered, cancel does not nag
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CtxFiles'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      let handled=null;
+      c.showOpenFilePicker=async()=>[{name:'photo.jpg',getFile:async()=>({name:'photo.jpg',type:'image/jpeg',size:3})}];
+      c.handleFile=(f)=>{ handled=f; };
+      c.$('attachViewOnceBtn').click();
+      const prompted=c.$('ctxPermSheet').classList.contains('open')
+        && c.$('ctxPermWhy').textContent===c.STRINGS.en.ctxPermFilesWhy
+        && c.$('ctxPermWhy').textContent.includes('no standing gallery permission')
+        && c.viewOnceNext===false && !handled;
+      c.$('ctxPermNotNowBtn').click();
+      const declined=!c.$('ctxPermSheet').classList.contains('open')
+        && c.viewOnceNext===false && !handled
+        && c.ctxPermState().files.declines===1;
+      /* explicit re-tap inside the cooldown goes straight to the picker */
+      c.$('attachFileBtn').click(); await a.flush();
+      const directAfterDecline=!c.$('ctxPermSheet').classList.contains('open')
+        && !!handled && handled.name==='photo.jpg'
+        && c.ctxPermState().files.state==='granted';
+      handled=null;
+      c.$('attachDocBtn').click(); await a.flush();
+      const docDirect=c.docNext===true && !!handled
+        && !c.$('ctxPermSheet').classList.contains('open');
+      /* picker cancel: no guidance sheet, flags cleared, no state change */
+      const b=loadApp({seedLocalStorage:{gc_display_name:'CtxFilesCancel',
+        gc_ctx_perm_v1:JSON.stringify({v:1,files:{state:'granted'}})}}); const d=b.ctx;
+      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
+      d.showOpenFilePicker=async()=>{ const e=new Error('cancel'); e.name='AbortError'; throw e; };
+      d.$('attachViewOnceBtn').click(); await b.flush();
+      const cancelQuiet=!d.$('ctxPermSheet').classList.contains('open')
+        && d.viewOnceNext===false && !d.$('fileInput')._clicked;
+      /* fallback file input path + p2p entry share the same gate */
+      const e2=loadApp({seedLocalStorage:{gc_display_name:'CtxFilesFb'}}); const ec=e2.ctx;
+      ec.ensureGroup('gc-aaaaaaaaaa','Alpha'); ec.switchGroup('gc-aaaaaaaaaa'); await e2.flush(12);
+      ec.$('attachP2pBtn').click();
+      const p2pPrompted=ec.$('ctxPermSheet').classList.contains('open')
+        && !ec.$('p2pFileInput')._clicked;
+      ec.$('ctxPermAllowBtn').click(); await e2.flush();
+      const p2pAllowed=!!ec.$('p2pFileInput')._clicked;
+      check('ax443 attach/gallery first-use pre-prompt for file/document/view-once/direct-send (one-shot flags armed only on Allow/direct, Not now remembered, cooldown re-tap goes straight to picker, picker success remembered, cancel stays quiet)',
+        prompted && declined && directAfterDecline && docDirect && cancelQuiet && p2pPrompted && p2pAllowed);
+    }
+    // ax444 not-nag caps + pristine: decline cooldown/re-ask/max, Escape/× = Not now, granted seed untouched, EN+Hindi parity
+    {
+      const now0=1793000000000, day=86400000;
+      const seed=(rec)=>({seedLocalStorage:{gc_display_name:'CtxNag',
+        gc_ctx_perm_v1:JSON.stringify({v:1,camera:rec,mic:rec,location:rec,files:rec})}});
+      /* 3 declines: never prompt again, every tap direct */
+      const a=loadApp(seed({declines:3,lastDeclineAt:now0-30*day})); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      c.$('cameraBtn').click(); c.$('attachFileBtn').click(); await a.flush();
+      const capped=!c.$('ctxPermSheet').classList.contains('open')
+        && !!c.$('cameraInput')._clicked && !!c.$('fileInput')._clicked;
+      /* one decline yesterday: re-ask once; Escape counts as Not now */
+      const b=loadApp(seed({declines:1,lastDeclineAt:now0-day-1000})); const d=b.ctx;
+      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
+      d.$('cameraBtn').click();
+      const reasked=d.$('ctxPermSheet').classList.contains('open')
+        && d.ctxPermState().camera.shows===1;
+      d.navOnEscape({key:'Escape'});
+      const escaped=!d.$('ctxPermSheet').classList.contains('open')
+        && d.ctxPermState().camera.declines===2 && !d.$('cameraInput')._clicked;
+      d.$('cameraBtn').click();
+      const cooldownDirect=!d.$('ctxPermSheet').classList.contains('open')
+        && !!d.$('cameraInput')._clicked;
+      /* × also declines; corrupt storage falls back to a clean prompt */
+      const e2=loadApp({seedLocalStorage:{gc_display_name:'CtxNagX',gc_ctx_perm_v1:'{bad json'}});
+      const ec=e2.ctx;
+      ec.ensureGroup('gc-aaaaaaaaaa','Alpha'); ec.switchGroup('gc-aaaaaaaaaa'); await e2.flush(12);
+      ec.$('cameraBtn').click();
+      const corruptOk=ec.$('ctxPermSheet').classList.contains('open');
+      ec.$('ctxPermClose').click();
+      const xDeclines=!ec.$('ctxPermSheet').classList.contains('open')
+        && ec.ctxPermState().camera.declines===1;
+      /* pristine: all granted = shipped behaviour, no sheet anywhere */
+      const f=loadApp(seed({state:'granted'})); const fc=f.ctx;
+      fc.ensureGroup('gc-aaaaaaaaaa','Alpha'); fc.switchGroup('gc-aaaaaaaaaa'); await f.flush(12);
+      let geo=0;
+      fc.navigator.geolocation={getCurrentPosition:(ok)=>{ geo++; ok({coords:{latitude:1,longitude:2,accuracy:5}}); },
+        watchPosition:()=>1,clearWatch:()=>{}};
+      fc.$('cameraBtn').click(); fc.$('attachLocBtn').click(); fc.$('attachFileBtn').click();
+      await f.flush();
+      const pristine=!fc.$('ctxPermSheet').classList.contains('open')
+        && !!fc.$('cameraInput')._clicked && geo===1
+        && fc.messages.some((m)=>m.type==='location')
+        && !!fc.$('fileInput')._clicked && f.FakeMedia.gumCalls.length===0;
+      const keys=['ctxPermAllow','ctxPermNotNow','ctxPermTryAgain','ctxPermClose',
+        'ctxPermCameraTitle','ctxPermCameraWhy','ctxPermMicTitle','ctxPermMicWhy',
+        'ctxPermLocationTitle','ctxPermLocationWhy','ctxPermFilesTitle','ctxPermFilesWhy',
+        'ctxPermCameraDenied','ctxPermMicDenied','ctxPermLocationDenied','ctxPermFilesDenied',
+        'ctxPermFallbackCamera','ctxPermFallbackMic','ctxPermFallbackLocation','ctxPermFallbackFiles'];
+      const parity=keys.every((k)=>typeof fc.STRINGS.en[k]==='string'&&fc.STRINGS.en[k].length>0
+        && typeof fc.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(fc.STRINGS.hi[k])
+        && fc.STRINGS.hi[k]!==fc.STRINGS.en[k]);
+      check('ax444 not-nag: max 3 declines then direct forever, 24h cooldown before one re-ask, Escape/× count as Not now, corrupt state prompts cleanly; pristine granted seed behaves as shipped (no sheet, no probe); EN+Hindi parity for all contextual strings',
+        capped && reasked && escaped && cooldownDirect && corruptOk && xDeclines && pristine && parity);
+    }
+
+    check('ax445 orange app icon visible in welcome card + install banner (icon-192, sized CSS)',
+      HTML.includes('class="home-welcome-icon" src="/icons/icon-192.png"')
+      && HTML.includes('class="ib-icon" src="/icons/icon-192.png"')
+      && HTML.includes('.home-welcome-icon{width:64px') && HTML.includes('#installBanner .ib-icon{width:44px'));
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
   if (failures.length) { console.log('Failures:'); failures.forEach((f) => console.log(' - ' + f)); }
   process.exit(fail ? 1 : 0);
