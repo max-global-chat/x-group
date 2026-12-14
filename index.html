@@ -3079,9 +3079,9 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <button type="button" class="home-filter" data-home-filter="mentions" role="tab" aria-selected="false" tabindex="-1">Mentions</button>
       <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
-    <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><img class="home-welcome-icon" src="/icons/icon-192.png" alt="X Group" width="64" height="64"><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for the best experience — notifications, one-tap access from your home screen, and your chats always with you. No account, no phone number.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
+    <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><img class="home-welcome-icon" src="/icons/icon-192.png" alt="X Group" width="64" height="64"><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for the best experience — notifications, one-tap access from your home screen, and your chats always with you. No account, no phone number.</p><p id="homeWelcomeIdentity"></p><p id="homeWelcomeHistory">Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.</p><div id="directoryChoice" class="privacy-choice"><p id="directoryChoiceText">Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.</p><div class="row"><button class="btn primary" id="directoryChoiceYes" type="button">Yes, list me</button><button class="btn ghost" id="directoryChoiceNo" type="button">Don’t list me</button></div></div><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
     <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
-    <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary home-download-btn" id="homeEmptyDownload" type="button">Download app</button><button class="btn ghost" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">Download the app for notifications and one-tap access — or start a chat in your browser. No account, no phone number.</p><p class="home-empty-line" id="homeEmptyHistory">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.</p></div>
+    <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><div class="home-empty-actions"><button class="btn primary home-download-btn" id="homeEmptyDownload" type="button">Download app</button><button class="btn ghost" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div><p class="home-empty-line" id="homeEmptyLine">Download the app for notifications and one-tap access — or start a chat in your browser. No account, no phone number.</p><p class="home-empty-line" id="homeEmptyHistory">Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.</p></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
     <div id="homeList" role="group" aria-label="Chats"></div>
     <div id="homeRowMenu" role="menu" aria-label="Chat options">
@@ -3371,7 +3371,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <div class="auto-dl-row"><label id="autoDlFilesLabel" for="autoDlFiles">Files &amp; voice notes</label><select id="autoDlFiles"><option value="always">Always</option><option value="wifi">Wi-Fi only</option><option value="never">Never — tap to load</option></select></div>
         <p class="small" id="settingsAutoDlStatus" role="status"></p>
         <div id="settingsStorageList"></div>
-        <p class="small" id="settingsHistoryNote">Unlimited messages — chat as much as you like. Messages auto-delete after 30 days. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.</p>
+        <p class="small" id="settingsHistoryNote">Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.</p>
         <div class="row" style="margin-top:12px;"><button class="btn danger" id="settingsDeleteEverythingBtn" type="button">Delete everything on this device</button></div>
         <p class="small" id="settingsDeleteEverythingNote">Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.</p>
       </div>
@@ -3851,7 +3851,7 @@ var BLOSSOM_MAX     = 2 * 1024 * 1024 * 1024;         /* videos over 2 GB are ne
      sha256. New blobs are fetched, hash-verified, validated and
      fed through handleNostrEvent with via='blossom' — the exact
      same ingest as a relay event, so dedup (message id), the
-     30-day expiry, the wipe cutoff and E2EE decryption all apply
+     retention-window expiry, the wipe cutoff and E2EE decryption all apply
      unchanged, and a message that later arrives over wss too is
      deduped, not duplicated. Only the room open now is polled;
      other rooms' fallback messages arrive when opened (and via
@@ -4275,7 +4275,7 @@ notifNotYet:'Not turned on yet — turn the switch on to allow them.',notifUnsup
 notifOnDevice:'On for this device',notifOffDevice:'Off for this device',e2eeOn:'Messages are end-to-end encrypted.',
 e2eeReady:'Encryption is ready on this device.',e2eeStarting:'Encryption is starting…',e2eeUnavailable:'Encryption is not available in this build.',
 storageInfo:'{n} saved message{s} · about {size} stored on this device.',storageRow:'{n} saved message{s} · about {size}',
-storageMore:'Showing the largest 10 of {n} chats. The total above includes all of them.',historyInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it.',historySettingsInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it. Copies on the server and relays still expire after 30 days, so a new device or a full wipe cannot restore older chats.',timerOffNoteInstalled:'Messages stay on this device until you delete them.',storageModeInstalled:'Installed app: chats are saved on your phone until you delete them.',storageModeBrowser:'Browser: saved chats refresh after 30 days. Install the app to keep them on your phone until you delete them.',storageUsage:'Device storage: about {usage} used of {available} available to this app.',storageUsageUnknown:'Device storage use could not be estimated on this browser.',clearMediaCache:'Clear media & cache',clearMediaCacheTitle:'Clear media & cache?',clearMediaCacheBody:'This removes saved photos, videos, voice notes, files and the app cache from this device. Messages stay. Media may load again only if a copy is still on the server or relays (those copies expire after 30 days).',mediaCacheCleared:'Media and cache cleared on this device.',deleteChatStorageBody:'This deletes {name} and its saved messages and media from this device. Other people keep theirs. Server and relay copies expire after 30 days, so older chats cannot be restored after this.',clearSavedBodyInstalled:'This clears saved messages for {name} on this device only. Other people keep theirs. Server and relay copies expire after 30 days, so older messages may not load again. Your identity, keys and settings stay.',aboutInfo:'X Group — build {build}. Connection: {conn}.',
+storageMore:'Showing the largest 10 of {n} chats. The total above includes all of them.',historyInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it.',historySettingsInstalled:'Unlimited messages — chat as much as you like. Saved on your phone until you delete it. A new device or a full wipe cannot restore older chats, so keep a backup file if you want one.',timerOffNoteInstalled:'Messages stay on this device until you delete them.',storageModeInstalled:'Installed app: chats are saved on your phone until you delete them.',storageModeBrowser:'Browser: Download the app to keep your chats on your phone, unlimited, until you delete them.',storageUsage:'Device storage: about {usage} used of {available} available to this app.',storageUsageUnknown:'Device storage use could not be estimated on this browser.',clearMediaCache:'Clear media & cache',clearMediaCacheTitle:'Clear media & cache?',clearMediaCacheBody:'This removes saved photos, videos, voice notes, files and the app cache from this device. Messages stay. Media may load again only if a copy is still on the server or relays.',mediaCacheCleared:'Media and cache cleared on this device.',deleteChatStorageBody:'This deletes {name} and its saved messages and media from this device. Other people keep theirs. Older chats cannot be restored after this, so keep a backup file first if you want one.',clearSavedBodyInstalled:'This clears saved messages for {name} on this device only. Other people keep theirs. Older messages may not load again. Your identity, keys and settings stay.',aboutInfo:'X Group — build {build}. Connection: {conn}.',
 storageControl:'You control what stays on this device. Nothing here is deleted until you tap a clear or delete button and confirm it — clearing media never deletes your messages.',
 storagePct:'{pct}% of the space available to this app is used.',storageBarAria:'Device storage used: {pct}%',
 storageMediaTotal:'Saved media (photos, videos, voice notes and files): about {size}.',
@@ -4283,7 +4283,7 @@ storageRowMedia:'{n} saved message{s} · about {size} · media {media}',
 exportBackupFile:'Back up to a file',exportThisChatFile:'Back up this chat to a file',
 storageExportNote:'The backup file is saved on your device — nothing is uploaded. It holds the messages saved here for that chat; very large media kept only in the media store may not be inside the file. Import it later from Chat backup above.',
 clearChatMedia:'Clear media',clearChatMediaTitle:'Clear media for {name}?',
-clearChatMediaBody:'This removes saved photos, videos, voice notes and files for {name} from this device. Messages stay. Media may load again only if a copy is still on the server or relays (those copies expire after 30 days).',
+clearChatMediaBody:'This removes saved photos, videos, voice notes and files for {name} from this device. Messages stay. Media may load again only if a copy is still on the server or relays.',
 chatMediaCleared:'Media cleared for this chat on this device. Messages stay.',
 autoDownload:'Auto-download media',
 autoDownloadNote:'Choose when incoming photos, videos and files load by themselves. Anything held back waits as a tap-to-load card — your tap always loads it. Small inline media may already have arrived with the message itself; this stops it loading and showing automatically until you tap. Your own media always shows.',
@@ -4309,7 +4309,7 @@ pinnedMessages:'Pinned messages',starredMessages:'Starred messages',chatTheme:'C
 searchMembers:'Search members by name or code',showMoreMembers:'Show more members',editGroup:'Edit group',changeLogo:'Change logo',
 removeLogo:'Remove logo',groupName:'Group name',cancel:'Cancel',saveNameLogo:'Save name & logo',back:'‹ Back',makeAdmin:'Make admin',
 youSuffix:'(you)',noMembersMatch:'No members match.',unknownMembers:'{n} members whose names are not known yet are shown as one “Someone”.',
-timerOffNote:'Messages are kept for 30 days, then disappear.',timerOnNote:'New messages disappear after {label}.',hours24:'24 hours',days7:'7 days',days90:'90 days',
+timerOffNote:'Messages stay in the downloaded app until you delete them.',timerOnNote:'New messages disappear after {label}.',hours24:'24 hours',days7:'7 days',days90:'90 days',
 timerUnchanged:'Timer unchanged.',timerSaved:'Timer saved — a notice was posted in the chat.',timerAdminOnly:'Could not change the timer — once the room has admins, only admins can change it.',
 saved:'Saved.',safetyAdminOnly:'Only admins can change group safety.',hiddenWordsUnchanged:'Hidden words unchanged.',
 welcomeSaved:'Saved. Shown once to each member.',welcomeUnchanged:'Welcome unchanged.',welcomeAdminOnly:'Only admins can set the welcome message.',welcomeCleared:'Welcome cleared.',
@@ -4380,7 +4380,7 @@ identityNeverShare:'Strong warning: anyone with this identity file and its passw
 identityMoveNote:'To move to a new device: export the file here, open the app on the new device, and import the file there. The new device then becomes you — same name and code. Your chats stay on this device: back up each chat separately from its settings. The old device keeps working as you too until you stop using it, so only do this for a device you own.',
 pasteIdentity:'Or paste an exported identity here…',
 identityConfirm:'I understand this replaces the identity on this device — my current chats stay, but messages are sent as the imported identity from now on.',
-msgsDisappear30:'Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.',
+msgsDisappear30:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',
 themeNote:'Wallpaper and bubble colour, your way. The group wallpaper is shared — everyone in the room sees it. Your own wallpaper and bubble colour are personal, only on this device.',
 groupWallpaper:'Group wallpaper — everyone sees this',groupWallpaperNote:'Any member can change the group wallpaper, like the group name and logo.',
 groupWallpaperName:'Group wallpaper',done:'Done',
@@ -4407,7 +4407,7 @@ findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.'
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
 safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. Turn this on to publish your name, ID code and country.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
-historyHonest:'Unlimited messages — chat as much as you like. Messages auto-delete after 30 days.',historySettings:'Unlimited messages — chat as much as you like. Messages auto-delete after 30 days. Older messages still within 30 days may load again when you open a chat, but that is not guaranteed.',ticksLegend:'Hollow dot = sending · Ring with a dot = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
+historyHonest:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',historySettings:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',ticksLegend:'Hollow dot = sending · Ring with a dot = sent to the network, not a read receipt · ! = could not send yet and will retry. There are no read receipts.',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
@@ -4549,7 +4549,7 @@ notifNotYet:'अभी चालू नहीं है — अनुमति �
 notifOnDevice:'इस डिवाइस पर चालू',notifOffDevice:'इस डिवाइस पर बंद',e2eeOn:'मैसेज एंड-टू-एंड एन्क्रिप्टेड हैं।',
 e2eeReady:'इस डिवाइस पर एन्क्रिप्शन तैयार है।',e2eeStarting:'एन्क्रिप्शन शुरू हो रहा है…',e2eeUnavailable:'इस बिल्ड में एन्क्रिप्शन नहीं है।',
 storageInfo:'{n} सेव मैसेज · इस डिवाइस पर लगभग {size} सेव है।',storageRow:'{n} सेव मैसेज · लगभग {size}',
-storageMore:'{n} चैट में सबसे बड़ी 10 दिख रही हैं। ऊपर का कुल सबको मिलाकर है।',historyInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ।',historySettingsInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ। सर्वर और रिले पर मौजूद कॉपी फिर भी 30 दिन बाद खत्म हो जाती हैं, इसलिए नया डिवाइस या पूरा डेटा मिटाना पुरानी चैट वापस नहीं ला सकता।',timerOffNoteInstalled:'मैसेज इस डिवाइस पर रहेंगे, जब तक आप खुद न मिटाएँ।',storageModeInstalled:'इंस्टॉल किया ऐप: चैट आपके फ़ोन पर सेव रहती हैं, जब तक आप खुद न मिटाएँ।',storageModeBrowser:'ब्राउज़र: सेव चैट 30 दिन बाद रिफ़्रेश हो जाती हैं। उन्हें फ़ोन पर अपने मिटाने तक रखने के लिए ऐप इंस्टॉल करें।',storageUsage:'डिवाइस स्टोरेज: इस ऐप के लिए उपलब्ध {available} में से लगभग {usage} इस्तेमाल हो रहा है।',storageUsageUnknown:'इस ब्राउज़र में डिवाइस स्टोरेज का अंदाज़ा नहीं लग सका।',clearMediaCache:'मीडिया और कैश साफ़ करें',clearMediaCacheTitle:'मीडिया और कैश साफ़ करें?',clearMediaCacheBody:'इससे सेव फ़ोटो, वीडियो, वॉइस नोट, फ़ाइलें और ऐप कैश इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो (वे कॉपी 30 दिन बाद खत्म हो जाती हैं)।',mediaCacheCleared:'इस डिवाइस का मीडिया और कैश साफ़ हो गया।',deleteChatStorageBody:'इससे {name} और उसके सेव मैसेज व मीडिया इस डिवाइस से मिट जाएँगे। बाकी लोगों के रहेंगे। सर्वर और रिले की कॉपी 30 दिन बाद खत्म हो जाती हैं, इसलिए इसके बाद पुरानी चैट वापस नहीं आ सकती।',clearSavedBodyInstalled:'इससे {name} के सेव मैसेज सिर्फ़ इस डिवाइस से साफ़ होंगे। बाकी लोगों के रहेंगे। सर्वर और रिले की कॉपी 30 दिन बाद खत्म हो जाती हैं, इसलिए पुराने मैसेज फिर लोड न भी हों। आपकी पहचान, चाबियाँ और सेटिंग रहेंगी।',aboutInfo:'X Group — बिल्ड {build}। कनेक्शन: {conn}।',
+storageMore:'{n} चैट में सबसे बड़ी 10 दिख रही हैं। ऊपर का कुल सबको मिलाकर है।',historyInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ।',historySettingsInstalled:'असीमित मैसेज — जितना चाहें चैट करें। आपके फ़ोन पर सेव रहेगा, जब तक आप खुद न मिटाएँ। नया डिवाइस या पूरा डेटा मिटाना पुरानी चैट वापस नहीं ला सकता, इसलिए चाहें तो बैकअप फ़ाइल रख लें।',timerOffNoteInstalled:'मैसेज इस डिवाइस पर रहेंगे, जब तक आप खुद न मिटाएँ।',storageModeInstalled:'इंस्टॉल किया ऐप: चैट आपके फ़ोन पर सेव रहती हैं, जब तक आप खुद न मिटाएँ।',storageModeBrowser:'ब्राउज़र: ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',storageUsage:'डिवाइस स्टोरेज: इस ऐप के लिए उपलब्ध {available} में से लगभग {usage} इस्तेमाल हो रहा है।',storageUsageUnknown:'इस ब्राउज़र में डिवाइस स्टोरेज का अंदाज़ा नहीं लग सका।',clearMediaCache:'मीडिया और कैश साफ़ करें',clearMediaCacheTitle:'मीडिया और कैश साफ़ करें?',clearMediaCacheBody:'इससे सेव फ़ोटो, वीडियो, वॉइस नोट, फ़ाइलें और ऐप कैश इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो।',mediaCacheCleared:'इस डिवाइस का मीडिया और कैश साफ़ हो गया।',deleteChatStorageBody:'इससे {name} और उसके सेव मैसेज व मीडिया इस डिवाइस से मिट जाएँगे। बाकी लोगों के रहेंगे। इसके बाद पुरानी चैट वापस नहीं आ सकती, इसलिए चाहें तो पहले बैकअप फ़ाइल रख लें।',clearSavedBodyInstalled:'इससे {name} के सेव मैसेज सिर्फ़ इस डिवाइस से साफ़ होंगे। बाकी लोगों के रहेंगे। पुराने मैसेज फिर लोड न भी हों। आपकी पहचान, चाबियाँ और सेटिंग रहेंगी।',aboutInfo:'X Group — बिल्ड {build}। कनेक्शन: {conn}।',
 storageControl:'इस डिवाइस पर क्या रहेगा, यह आप तय करते हैं। यहाँ कुछ भी तब तक नहीं मिटता जब तक आप साफ़ या मिटाने का बटन दबाकर पुष्टि न करें — मीडिया साफ़ करने से आपके मैसेज कभी नहीं मिटते।',
 storagePct:'इस ऐप के लिए उपलब्ध जगह का {pct}% इस्तेमाल हो रहा है।',storageBarAria:'डिवाइस स्टोरेज इस्तेमाल: {pct}%',
 storageMediaTotal:'सेव मीडिया (फ़ोटो, वीडियो, वॉइस नोट और फ़ाइलें): लगभग {size}।',
@@ -4557,7 +4557,7 @@ storageRowMedia:'{n} सेव मैसेज · लगभग {size} · मी�
 exportBackupFile:'फ़ाइल में बैकअप लें',exportThisChatFile:'इस चैट का फ़ाइल में बैकअप लें',
 storageExportNote:'बैकअप फ़ाइल आपके डिवाइस पर सेव होती है — कुछ भी अपलोड नहीं होता। इसमें उस चैट के यहाँ सेव मैसेज होते हैं; सिर्फ़ मीडिया स्टोर में रखा बहुत बड़ा मीडिया फ़ाइल में न भी हो। बाद में ऊपर चैट बैकअप से इंपोर्ट करें।',
 clearChatMedia:'मीडिया साफ़ करें',clearChatMediaTitle:'{name} का मीडिया साफ़ करें?',
-clearChatMediaBody:'इससे {name} के सेव फ़ोटो, वीडियो, वॉइस नोट और फ़ाइलें इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो (वे कॉपी 30 दिन बाद खत्म हो जाती हैं)।',
+clearChatMediaBody:'इससे {name} के सेव फ़ोटो, वीडियो, वॉइस नोट और फ़ाइलें इस डिवाइस से हट जाएँगे। मैसेज रहेंगे। मीडिया फिर तभी लोड हो सकता है जब उसकी कॉपी सर्वर या रिले पर हो।',
 chatMediaCleared:'इस डिवाइस पर इस चैट का मीडिया साफ़ हो गया। मैसेज रह गए।',
 autoDownload:'मीडिया ऑटो-डाउनलोड',
 autoDownloadNote:'चुनें कि आने वाले फ़ोटो, वीडियो और फ़ाइलें अपने आप कब लोड हों। रुका हुआ मीडिया दबाकर लोड करने वाले कार्ड के रूप में रहेगा — आपका दबाना हमेशा लोड करेगा। छोटा इनलाइन मीडिया मैसेज के साथ आ भी चुका हो सकता है; यह उसे आपके दबाने तक अपने आप लोड और दिखने से रोकता है। आपका अपना मीडिया हमेशा दिखता है।',
@@ -4583,7 +4583,7 @@ pinnedMessages:'पिन किए मैसेज',starredMessages:'स्ट�
 searchMembers:'नाम या कोड से सदस्य खोजें',showMoreMembers:'और सदस्य देखें',editGroup:'ग्रुप बदलें',changeLogo:'लोगो बदलें',
 removeLogo:'लोगो हटाएँ',groupName:'ग्रुप का नाम',cancel:'रद्द करें',saveNameLogo:'नाम और लोगो सेव करें',back:'‹ वापस',makeAdmin:'एडमिन बनाएँ',
 youSuffix:'(आप)',noMembersMatch:'कोई सदस्य नहीं मिला।',unknownMembers:'{n} सदस्य जिनके नाम अभी पता नहीं हैं, एक “कोई” के रूप में दिख रहे हैं।',
-timerOffNote:'मैसेज 30 दिन रहते हैं, फिर गायब हो जाते हैं।',timerOnNote:'नए मैसेज {label} बाद गायब हो जाते हैं।',hours24:'24 घंटे',days7:'7 दिन',days90:'90 दिन',
+timerOffNote:'डाउनलोड किए ऐप में मैसेज आपके मिटाने तक रहते हैं।',timerOnNote:'नए मैसेज {label} बाद गायब हो जाते हैं।',hours24:'24 घंटे',days7:'7 दिन',days90:'90 दिन',
 timerUnchanged:'टाइमर नहीं बदला।',timerSaved:'टाइमर सेव हुआ — चैट में सूचना लग गई।',timerAdminOnly:'टाइमर नहीं बदला जा सका — ग्रुप में एडमिन होने के बाद सिर्फ़ एडमिन बदल सकते हैं।',
 saved:'सेव हो गया।',safetyAdminOnly:'सिर्फ़ एडमिन ग्रुप सुरक्षा बदल सकते हैं।',hiddenWordsUnchanged:'छिपे शब्द नहीं बदले।',
 welcomeSaved:'सेव हो गया। हर सदस्य को एक बार दिखेगा।',welcomeUnchanged:'स्वागत मैसेज नहीं बदला।',welcomeAdminOnly:'सिर्फ़ एडमिन स्वागत मैसेज लगा सकते हैं।',welcomeCleared:'स्वागत मैसेज साफ़ हो गया।',
@@ -4654,7 +4654,7 @@ identityNeverShare:'यह फ़ाइल कभी शेयर न करे�
 identityMoveNote:'नए डिवाइस पर जाने के लिए: यहाँ फ़ाइल एक्सपोर्ट करें, नए डिवाइस पर ऐप खोलें, और वहाँ फ़ाइल इंपोर्ट करें। नया डिवाइस फिर आप बन जाएगा — वही नाम और कोड। आपकी चैट इसी डिवाइस पर रहेंगी: हर चैट का बैकअप अलग से लें। पुराना डिवाइस भी आपके नाम से चलता रहेगा जब तक आप उसे इस्तेमाल करना बंद न करें, इसलिए यह सिर्फ़ अपने डिवाइस के लिए करें।',
 pasteIdentity:'या एक्सपोर्ट की पहचान यहाँ चिपकाएँ…',
 identityConfirm:'मैं समझता/समझती हूँ कि इससे इस डिवाइस की पहचान बदल जाएगी — मेरी चैट रहेंगी, लेकिन मैसेज अब इंपोर्ट की पहचान से भेजे जाएँगे।',
-msgsDisappear30:'असीमित मैसेज — जितना चाहें चैट करें। मैसेज 30 दिन बाद अपने आप मिट जाते हैं।',
+msgsDisappear30:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',
 themeNote:'वॉलपेपर और बबल का रंग, आपके अंदाज़ में। ग्रुप वॉलपेपर साझा है — ग्रुप में सबको दिखता है। आपका अपना वॉलपेपर और बबल रंग सिर्फ़ इस डिवाइस पर है।',
 groupWallpaper:'ग्रुप वॉलपेपर — सबको दिखता है',groupWallpaperNote:'कोई भी सदस्य ग्रुप वॉलपेपर बदल सकता है, ग्रुप नाम और लोगो की तरह।',
 groupWallpaperName:'ग्रुप वॉलपेपर',done:'हो गया',
@@ -4681,7 +4681,7 @@ findById:'ID से खोजें',find:'खोजें',enterIdCode:'उन�
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका नाम, ID कोड और देश आपका कोड जानने वाला कोई भी खोज सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। नाम, ID कोड और देश प्रकाशित करने के लिए चालू करें।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
-historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। मैसेज 30 दिन बाद अपने आप मिट जाते हैं।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। मैसेज 30 दिन बाद अपने आप मिट जाते हैं। 30 दिन के अंदर के पुराने मैसेज चैट खोलने पर फिर लोड हो सकते हैं, लेकिन यह पक्का नहीं है।',ticksLegend:'खाली बिंदु = भेजा जा रहा है · बिंदु वाला घेरा = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
+historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'खाली बिंदु = भेजा जा रहा है · बिंदु वाला घेरा = नेटवर्क को भेजा गया, पढ़ने की रसीद नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? आपका नाम, ID कोड और देश सूची में रहेगा। आप इसे सेटिंग में कभी भी बदल सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
@@ -4941,7 +4941,7 @@ function applyStaticI18n(){
     'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.':'identityWarning',
     'To move to a new device: export the file here, open the app on the new device, and import the file there. The new device then becomes you — same name and code. Your chats stay on this device: back up each chat separately from its settings. The old device keeps working as you too until you stop using it, so only do this for a device you own.':'identityMoveNote',
     'I understand this replaces the identity on this device — my current chats stay, but messages are sent as the imported identity from now on.':'identityConfirm',
-    'Messages disappear 30 days after they are sent.':'msgsDisappear30','No chat open.':'noChatOpen'
+    'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.':'msgsDisappear30','No chat open.':'noChatOpen'
   };
   try{
     var labelled=document.querySelectorAll ? document.querySelectorAll('.settings-label,.settings-label2,.settings-row-text,#metaModalBg label,#metaModalBg h2,#settingsView .settings-sub,#settingsView .small,#settingsView label.small,#metaModalBg .small,#schedModalBg h2,#schedModalBg .small,#schedModalBg button,#remindModalBg h2,#remindModalBg .small,#remindModalBg button,#delModalBg h2,#delModalBg button,#savedModalBg h2,#savedModalBg .small,#savedModalBg button,.reply-bar-name,#themeModalBg h2,#themeModalBg p,#themeModalBg label,#themeModalBg button,#inviteModalBg h2,#inviteModalBg p,#inviteModalBg label,#inviteModalBg button,#newChatModalBg h2,#newChatModalBg p,#newChatModalBg label,#newChatModalBg button,#dmInfoModalBg label,#dmInfoModalBg p.small,#dmInfoModalBg button,#pollModalBg h2,#pollModalBg label,#pollModalBg button,#groupsModalBg h2,#groupsModalBg p,#groupsModalBg label,#groupsModalBg button,#addPeopleModalBg h2,#addPeopleModalBg label,#voteModalBg h2,#voteModalBg button,#rsvpModalBg h2,#rsvpModalBg button,#dmInfoModalBg h2') : [];
@@ -6455,7 +6455,7 @@ function refreshBackgroundSubscriptions(){
    (never the in-memory list), dedups by id (both transports
    deliver every message, and a relay re-subscribe replays the
    backfill), inserts in ts order, caps at MAX_HISTORY, and saves.
-   The 30-day rule (isExpired) and the shipped wipe floor
+   The retention-window rule (isExpired) and the shipped wipe floor
    (isPreGlobalReset) both apply: a pre-reset message must never be
    filed for a background room either, or a wiped DM would refill
    from backfill the moment its peer came online. Returns true when
@@ -8128,7 +8128,7 @@ $('myCountrySelect').addEventListener('change', function(){
    "New group" button and a floating "+" — anyone can start a group
    of their own, no setup, no permission needed.
    A DM is a room like any other (same topics, history, E2EE,
-   notifications, disappearing timer, 30-day expiry) whose id is
+   notifications, disappearing timer, retention-window expiry) whose id is
    derived deterministically from the two device keys, so both sides
    land in the same room without any invite or server. DMs are
    ALWAYS encrypted (no meta flag to flip). There is NO global user
@@ -11545,10 +11545,10 @@ function saveStarred(){
    so it syncs like the group name/logo — retained MQTT + Nostr
    'meta' — and a new joiner sees the current setting on join.
    While it is on, the timer can make a message expire sooner than
-   the room's 30-day retention rule (see stampExpiry); changing
+   the room's retention rule (see stampExpiry); changing
    the timer never deletes messages sent before the change. The
-   30-day rule is separate and always on: every message expires
-   30 days after it was sent, timer or no timer (see MSG_TTL).
+   retention-window rule is separate and always on: every message expires
+   one retention window after it was sent, timer or no timer (see MSG_TTL).
    Kept messages are PERSONAL, like stars: kept[id] lives only on
    this device in localStorage, and a kept message is exempt from
    the purge. WhatsApp's kept messages are shared (the sender is
@@ -11562,7 +11562,7 @@ function saveStarred(){
    View Once (see below) is the same: best-effort on honest
    clients, not a guarantee. */
 var DISAPPEAR_MS=[0, 24*60*60*1000, 7*24*60*60*1000, 90*24*60*60*1000];
-var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off this device expire 30 days after sending; the installed app keeps its on-device copy (see permanentStorageMode) */
+var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off this device expire one retention window (MSG_TTL) after sending; the installed app keeps its on-device copy (see permanentStorageMode) */
 /* ---- Installed-app permanent storage (Track E) ----
    Two retention modes, judged by ONE function everywhere expiry,
    pruning, caps or wording are decided:
@@ -11571,17 +11571,17 @@ var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off 
      just installed via appinstalled), OR persistent storage granted
      (navigator.storage.persisted() === true). On-device messages
      and media are then saved indefinitely, WhatsApp-style, until
-     the user deletes them: no 30-day local expiry, no age/size
+     the user deletes them: no retention-window local expiry, no age/size
      pruning, no history cap. Disappearing timers, self-destruct,
      View Once, delete-for-everyone tombstones and the wipe cutoff
      are still honoured exactly as before.
-   - BROWSER: everything else. The 30-day refresh stays: local
-     copies expire 30 days after sending, caps and media bound as
+   - BROWSER: everything else. The retention-window refresh stays: local
+     copies expire one retention window (MSG_TTL) after sending, caps and media bound as
      before.
-   Server and relay copies expire after 30 days in BOTH modes (the
-   NIP-40 tag is capped at sentAt + MSG_TTL, the server keeps 30
-   days), so a new device or a full wipe cannot restore older
-   chats — said plainly in Settings. Persistent-storage state is
+   Server and relay copies expire after one retention window in BOTH modes (the
+   NIP-40 tag is capped at sentAt + MSG_TTL, the server keeps one
+   retention window), so a new device or a full wipe cannot restore older
+   chats — the no-restore part is said plainly in Settings. Persistent-storage state is
    async, so a granted result is cached in localStorage as a hint:
    the first synchronous history load after a grant must not prune
    old messages before persisted() resolves. The hint is only ever
@@ -11619,7 +11619,7 @@ function setPersistentGranted(v){
   if(now!==was){
     /* Mode flipped under a running app (grant just landed, or a
        stale hint was disproved): repaint the mode wording, and if
-       we fell back to browser mode enforce its 30-day rule now. */
+       we fell back to browser mode enforce its retention-window rule now. */
     try{ paintStorageModeWording(); }catch(e){}
     try{ if(typeof renderSettings==='function' && $('settingsView') && $('settingsView').classList.contains('open')) renderSettings(); }catch(e){}
     if(!now){ try{ purgeExpired(); }catch(e){} }
@@ -11954,7 +11954,7 @@ function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playin
 /* ---------------- unlimited messaging: on-device history store ----------------
    Sending is unlimited — there is no message quota. What is bounded
    is only this device's copy of each chat: the latest MAX_HISTORY
-   (2,000) messages, still under the 30-day auto-delete rule. That
+   (2,000) messages, still under the internal retention rule. That
    copy used to live in localStorage alone capped at 100, which read
    as a messaging limit and could lose the whole save when the ~5 MB
    quota filled. It now also mirrors into its OWN IndexedDB database
@@ -12236,7 +12236,7 @@ function mediaIndexLoad(){
 function mediaIndexSave(){
   return mediaRaw('put', MEDIA_INDEX_KEY, JSON.stringify(_mediaIndexCache||[]));
 }
-/* Drop index entries whose message has expired (30-day rule / timer)
+/* Drop index entries whose message has expired (retention-window rule / timer)
    and, past the size bound, the oldest entries. Expiry is judged
    for the OPEN room only, where the kept-message exemptions are
    known; other rooms' entries age out when that room is opened
@@ -12248,7 +12248,7 @@ function mediaPruneIndex(idx, now){
   var permanent=permanentStorageMode();
   idx.forEach(function(e){
     /* Expiry: a timer expiry deletes media in both modes. In
-       permanent mode a legacy exp of ts + 30 days (stamped when
+       permanent mode a legacy exp of ts + MSG_TTL (stamped when
        this device was in browser mode) is NOT a timer and must
        not delete the saved media; an entry with no ts cannot be
        proved a timer either, so it is kept. Browser mode keeps
@@ -13699,7 +13699,7 @@ var lastNameTs = 0;        /* timestamp of the last group-name change this clien
 var lastLogoTs = 0;        /* timestamp of the last group-logo change this client knows (see applyMeta) */
 var groupMemberCount = 0;  /* members known in this room, carried in the group meta (see the 5,000-member cap) */
 var lastMemberCountTs = 0; /* timestamp of the last member-count change this client knows (see applyMeta) */
-/* ---- 30-day retention + one-time history wipe (1 Dec 2026; fresh start 9 Dec 2026) ----
+/* ---- Retention window + one-time history wipe (1 Dec 2026; fresh start 9 Dec 2026) ----
    ROOM_RESET_AT is the one-time wipe: every message older than it
    is hidden and purged by every client on the new build (see
    isPreReset / purgeExpired). It is a fixed literal, the time of
@@ -20409,12 +20409,12 @@ function buildNostrMessageEvent(chan, obj){
   try{
     var tags=[['g',TOPIC_BASE],['c',chan]];
     /* NIP-40: a message event carries its expiry, so a relay that
-       honours expiration can drop it after 30 days (nos.lol
+       honours expiration can drop it after one retention window (nos.lol
        advertises NIP-40; a relay that does not know the tag ignores
        it — tags are opaque to relays). Relay/server copies expire
-       after 30 days in BOTH retention modes, even though the
+       after one retention window in BOTH retention modes, even though the
        installed app keeps its on-device copy indefinitely: the tag
-       is the sooner of the message's timer expiry and ts + 30 days.
+       is the sooner of the message's timer expiry and ts + MSG_TTL.
        Notices are not content and never expire, so they carry no
        tag; the group meta must never expire either, so only
        'messages' gets the tag. */
@@ -20444,7 +20444,7 @@ function nostrPublish(chan, obj){
    published. Only the original author's key can request a relay
    deletion, so the id must be remembered at publish time; it is
    persisted (capped at 200, oldest evicted) because expiry happens
-   ~30 days after sending — almost never in the same session. */
+   ~one retention window after sending — almost never in the same session. */
 var nostrEventIds={};
 var LS_NOSTR_EIDS='gc_nostr_eids_v1';
 function loadNostrEventIds(){
@@ -20974,7 +20974,7 @@ var SERVER_EVENT_MAX_BYTES=65536;   /* same size gate as the Blossom leg: a mess
 var SERVER_POLL_BASE_MS=30000;      /* re-poll after 30 s; resets to this on any new message */
 var SERVER_POLL_MAX_MS=60000;       /* idle backoff cap: an empty poll doubles the wait, to at most 60 s */
 var SERVER_POLL_MAX_MSGS=100;       /* at most 100 envelopes per poll round */
-var SERVER_BACKFILL_MAX=2000;      /* a new member's history backfill: at most 2,000 envelopes per open (the server keeps 30 days; a busy group can hold more, but the regular poll keeps catching up after) */
+var SERVER_BACKFILL_MAX=2000;      /* a new member's history backfill: at most 2,000 envelopes per open (the server keeps one retention window; a busy group can hold more, but the regular poll keeps catching up after) */
 var LS_SERVER_SEEN='gc_server_seen_v1';       /* {roomTag: last server row id} — the poll cursor, persisted so a reload does not re-pull history */
 var LS_SERVER_TOKEN='gc_server_token_v1';     /* account token (plaintext, this device only — the server stores only its hash) */
 var LS_SERVER_ACCOUNT='gc_server_account_v1'; /* {username} */
@@ -21261,7 +21261,7 @@ function serverValidateEvent(ev){
    via='server'), so dedup, expiry, the wipe cutoff and E2EE
    decryption all apply unchanged. Capped at SERVER_BACKFILL_MAX
    envelopes; the regular poll keeps catching up after that. The
-   server only holds 30 days, so history older than that (from
+   server only holds one retention window, so history older than that (from
    before the server backend went live) is not in this backfill —
    it depends on relay backfill. Shares the serverPollBusy flag
    with the regular poll so the two never run concurrently.
@@ -21738,11 +21738,11 @@ var E2EE = (function(){
      sender-key record is persisted after every encrypt/decrypt, so
      reusing a distribution across reloads is safe and reloads can
      no longer churn/evict the archive (30 reloads used to evict
-     30 days of history keys). Rotation still happens on join/leave
+     one retention window of history keys). Rotation still happens on join/leave
      (debounced, current room), on the 24h epoch (current room; a
      background room rotates lazily when next opened/sent in), and
      the previous key is kept for a 36h grace per room. The archive
-     is per room, bounded at 30 entries / 30 days, shared with new
+     is per room, bounded at 30 entries / one retention window, shared with new
      members of that room for full history (user-chosen trade-off:
      past keys weaken forward secrecy so new members can read old
      messages). */
@@ -25448,7 +25448,7 @@ function sendMessage(m, opts){
   setTimeout(function(){ try{ if(atLatest) scrollBottom(true); }catch(e){} }, 120);
   if(isSavedRoom(currentGroupId)){
     /* Local only: never published, never queued, auto-kept so the
-       30-day rule never eats a note. */
+       retention-window rule never eats a note. */
     try{ kept[m.id]=true; saveKept(); }catch(e){}
     try{ saveHistory(); }catch(e){}
     return Promise.resolve(true);
@@ -28183,9 +28183,9 @@ $('metaSaveBtn').addEventListener('click', function(){
    with its own Save — changing it no longer needs the name/logo
    form. setDisappearTimer publishes the meta AND posts the notice
    for everyone; the note below the button says what happened. */
-/* The timer's "Off" used to read as contradicting the always-on
-   30-day rule. The note under the select says the current setting
-   AND that messages still disappear after 30 days. */
+/* The note under the select says the current timer setting AND
+   the download-to-keep wording (historyWordingKey) — no retention
+   duration is ever shown to the user. */
 function renderDisappearNote(){
   var note=$('disappearNote'); if(!note) return;
   var cur=disappearMs>0 ? disappearLabel(disappearMs) : L('off');
@@ -28964,8 +28964,8 @@ function confirmClearChatSavedMessages(roomId, name){
    is the reclaim path: how much the device reports, one tap to drop
    saved media + the app-shell cache (messages stay), and per-chat
    delete (the chat and its saved copy leave this device). Every
-   destructive step confirms first, with the honest server/relay
-   30-day limit in the wording. */
+   destructive step confirms first, with the no-restore honesty
+   in the wording (no retention duration is shown). */
 var _storageEstimate=null, _storageEstimateBusy=false;
 function refreshStorageUsage(){
   var el=$('settingsStorageUsage'); if(!el) return Promise.resolve(null);
@@ -32088,7 +32088,7 @@ $('attachChecklistBtn').addEventListener('click', function(){ openChecklistModal
    QR encoder) in the user's own UPI app: X Group never touches
    money, holds no balance and takes no fee.
    Balances are computed from the expense/settle messages loaded in
-   the open room, so they inherit the room's history limits (30-day
+   the open room, so they inherit the room's history limits (retention-window
    expiry, latest-100 on device, backfill): an expense that has
    expired or not loaded is not counted, and deleting an expense or
    settle message removes it from the balances. Expenses are not
@@ -34169,16 +34169,16 @@ $('searchCloseBtn').addEventListener('click', closeSearch);
 
 /* ---------------- Disappearing messages + kept messages + View Once (WhatsApp parity) ----
    Disappearing: stampExpiry gives every new message an expiresAt —
-   the room's 30-day retention rule (sentAt + 30 days), or the
+   the room's retention rule (sentAt + MSG_TTL), or the
    disappearing timer's duration when that is sooner (text, media,
    polls, file offers — all of them; a system notice is the only
    exception, because a notice is about the room itself, not
    content). A View Once message carries no expiresAt — the timer never
    governs it (see vo5) — but its media still strips at 14 days /
-   on view, and the placeholder itself ages out at 30 days via
+   on view, and the placeholder itself ages out after one retention window via
    the fallback in msgExpiresAt, like everything else. Messages sent
    before this build have no expiresAt and fall back to sentAt +
-   30 days (see msgExpiresAt), so old content ages out under the
+   MSG_TTL (see msgExpiresAt), so old content ages out under the
    same rule.
    purgeExpired removes expired messages from the store and from
    history — on boot, every 60 seconds while open, and whenever a
@@ -34204,12 +34204,12 @@ function stampExpiry(m){
   /* Called for every message this client sends. expiresAt now
      carries ONLY a real disappearing timer (24h / 7d / 90d — the
      90-day timer is stamped honestly instead of losing to the
-     30-day rule), a self-destruct, or a live-location bound.
+     retention-window rule), a self-destruct, or a live-location bound.
      With the timer off there is NO expiresAt: permanent-mode
      receivers keep the message on-device until they delete it,
-     browser-mode receivers apply sentAt + 30 days themselves
+     browser-mode receivers apply sentAt + MSG_TTL themselves
      (msgExpiresAt), and older clients already fall back to
-     sentAt + 30 days for a message without the field — so the
+     sentAt + MSG_TTL for a message without the field — so the
      wire stays compatible in every direction. Notices and the
      shared note never expire; View Once is governed by its single
      view + 14-day window, never the timer. */
@@ -34227,7 +34227,7 @@ function stampExpiry(m){
 function timerExpiresAt(m){
   /* The disappearing-timer / self-destruct expiry a message
      carries, or null. Legacy messages stamped by older builds
-     carry expiresAt = sentAt + 30 days even with the timer off
+     carry expiresAt = sentAt + MSG_TTL even with the timer off
      (and for the 90-day timer, which used to lose): an expiresAt
      landing on sentAt + MSG_TTL (within a minute of clock/stamp
      slop) is that legacy default, NOT a timer, so it does not
@@ -34246,11 +34246,11 @@ function timerExpiresAt(m){
 function msgExpiresAt(m){
   /* When this device drops the message, in ms, or null for
      "kept until the user deletes it". A timer expiry applies in
-     both modes. The 30-day rule is browser-mode only: permanent
+     both modes. The retention-window rule is browser-mode only: permanent
      mode (installed app / persistent storage) never ages a
      message out locally. Notices and the shared note never
      expire; a message with no usable timestamp cannot be judged
-     by the 30-day rule (a stamped timer still applies). */
+     by the retention-window rule (a stamped timer still applies). */
   if(!m || m.type==='notice' || m.type==='group-note') return null;
   var exp=timerExpiresAt(m);
   if(!permanentStorageMode()){
@@ -34290,7 +34290,7 @@ function isPreGlobalReset(m){
 var LS_RESET_NOTICE='gc_reset_notice_v1';
 function showResetNotice(){
   /* The one-time wipe notice: a centred system chip saying the
-     history was cleared and messages now disappear after 30 days.
+     history was cleared, with the download-to-keep wording.
      Local only — never published, so every device shows exactly
      one, and the flag (keyed by the reset cutoff) means it is
      never posted twice, even across reloads. */
@@ -34300,7 +34300,7 @@ function showResetNotice(){
   try{ shown=localStorage.getItem(LS_RESET_NOTICE); }catch(e){}
   if(shown===String(roomResetAt)) return;
   try{ localStorage.setItem(LS_RESET_NOTICE, String(roomResetAt)); }catch(e){}
-  addMessage({type:'notice', id:'reset-notice-'+roomResetAt, fromId:myId, name:myName, ts:roomResetAt, text:permanentStorageMode()?'Chat history was cleared — new messages are saved on your phone until you delete them':'Chat history was cleared — messages now disappear after 30 days'});
+  addMessage({type:'notice', id:'reset-notice-'+roomResetAt, fromId:myId, name:myName, ts:roomResetAt, text:permanentStorageMode()?'Chat history was cleared — new messages are saved on your phone until you delete them':'Chat history was cleared. Download the app to keep your chats on your phone, unlimited, until you delete them.'});
 }
 var _purgedResetAt=0;
 function purgeAllStoredHistory(){
@@ -34379,13 +34379,13 @@ function purgeExpired(){
        14-day strip below would otherwise leave the placeholder
        behind forever). */
     if(isPreReset(m)){ dropMessage(i); continue; }
-    /* Past the 30-day retention (or the sooner timer expiry) the
+    /* Past the retention window (or the sooner timer expiry) the
        whole message goes — a View Once placeholder included, so
-       nothing lingers past 30 days. */
+       nothing lingers past the retention window. */
     if(isExpired(m, now)){ dropMessage(i); continue; }
     if(m.viewOnce && !viewOnceViewed[m.id] && isViewOnceExpired(m, now)){
       /* Unopened View Once past its 14-day window, still inside
-         the 30-day window: the media is gone, the placeholder
+         the retention window: the media is gone, the placeholder
          stays as "Expired" (see viewOnceHtml). Nothing is removed
          from the store yet. */
       if(m.data || m.url || m.thumb){ stripViewOnceMedia(m); removed=true; }
@@ -35952,7 +35952,7 @@ try{ updateOfflineBanner(); }catch(e){}
    sendMessage special-case it: no transports are joined, nothing
    is published, no server poll/backfill runs. It exists only on
    this device (documented in its Group-info note). Messages are
-   auto-kept so the 30-day rule never eats a note. */
+   auto-kept so the retention-window rule never eats a note. */
 function isSavedRoom(id){ return id===SAVED_ROOM_ID; }  /* SAVED_ROOM_ID is declared with the home list, before boot renders it */
 
 /* ---- Wake Lock: keep the screen on while recording / uploading.
