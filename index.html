@@ -659,11 +659,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   /* On Home the banner stacks cleanly: reserve its height between the
      header and search/filters/welcome card instead of covering them. */
   #app.install-banner-shown[data-view="home"] #homeSearchWrap{margin-top:92px;}
-  #permPointerWrap{position:absolute; left:0; right:0; top:var(--banner-top, calc(68px + env(safe-area-inset-top, 0px))); z-index:17; display:flex; justify-content:center; pointer-events:none; padding:0 8px;}
-  #app[data-view="chat"] #permPointer{opacity:0; visibility:hidden; pointer-events:none;}
-  #permPointer{pointer-events:auto; display:flex; align-items:center; gap:10px; width:100%; max-width:560px; background:var(--modal-bg); color:var(--wa-text); border:1.5px solid var(--brand); border-radius:20px; box-shadow:inset 0 3px 0 var(--amber), 0 6px 24px rgba(33,21,46,.3); padding:10px 12px;}
-  #permPointer .ib-icon{width:44px;height:44px;border-radius:24%;flex:0 0 auto}
-  #permPointerClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:22px; cursor:pointer; width:44px; height:44px; min-width:44px; border-radius:50%; line-height:1; padding:0;}
   #homeSearchWrap{transition:margin-top .25s ease;}
   html.kb-open #installBanner{opacity:0; visibility:hidden; transform:translateY(-10px);}
   .ib-icon{width:40px; height:40px; min-height:40px; border-radius:32%; background:var(--wa-green-light); color:#fff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
@@ -752,6 +747,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .perm-intro{font-size:14px; color:var(--text-dim); line-height:1.45; margin:6px 0 4px;}
   .perm-local{font-size:13.5px; line-height:1.45; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:10px 0 4px;}
   .perm-row{border-top:1px solid var(--border); padding:12px 0 4px; margin-top:8px;}
+  .perm-row-first{border:1.5px solid var(--brand); border-radius:14px; padding:12px 12px 10px; margin-top:12px; box-shadow:inset 0 3px 0 var(--amber);}
   .perm-row-title{font-size:15.5px; font-weight:700; display:flex; align-items:center; gap:10px;}
   .perm-icon{flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border); color:var(--wa-green-light); display:inline-flex; align-items:center; justify-content:center;}
   .perm-icon svg{width:19px; height:19px;}
@@ -1936,18 +1932,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     </div>
   </div>
 
-  <!-- ===== Installed app: one-time gentle pointer to Settings > Permissions.
-       In the installed app permissions are approved directly in Settings,
-       so no permission sheet nags on open; this card shows once. ===== -->
-  <div id="permPointerWrap" style="display:none">
-    <div id="permPointer" role="region" aria-label="Permissions in Settings">
-      <img class="ib-icon" src="/icons/icon-192.png" alt="">
-      <span class="ib-text"><b id="permPointerTitle">Permissions live in Settings</b><span id="permPointerNote">Approve notifications, camera, location and files anytime in Settings &gt; Permissions — nothing is asked here.</span></span>
-      <button class="ib-install" id="permPointerBtn" type="button">Open Settings</button>
-      <button id="permPointerClose" type="button" aria-label="Dismiss">×</button>
-    </div>
-  </div>
-
   <!-- ===== Notification permission prompt (slim banner, never a modal) ===== -->
   <div id="notifPromptWrap">
     <div id="notifPrompt" role="dialog" aria-label="Notifications">
@@ -1958,7 +1942,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     </div>
   </div>
 
-  <!-- ===== Permissions sheet (browser first open; installed app uses Settings) =====
+  <!-- ===== Permissions sheet (browser first open; installed app asks once on first open / right after install, notifications first) =====
        Non-modal bottom sheet: every row is optional and skippable,
        chat/Home behind it stays usable, and the same choices can be
        changed later in Settings > Permissions. Honest web limits are
@@ -1972,7 +1956,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       </div>
       <p class="perm-intro" id="permSheetIntro">Like WhatsApp, X Group works best with a few permissions. Each one is optional — skip any of them and keep chatting. You can change your mind later in Settings.</p>
       <p class="perm-local" id="permSheetLocal">Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.</p>
-      <div class="perm-row">
+      <div class="perm-row perm-row-first" data-perm-kind="notifications">
         <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span id="permSheetNotifTitle">Notifications</span></div>
         <p class="perm-row-why" id="permSheetNotifWhy">So you know when a new message arrives, even when X Group is in the background.</p>
         <p class="perm-status" id="permSheetNotifStatus" role="status"></p>
@@ -4253,7 +4237,7 @@ alertWords:'Alert words',saveAlertWords:'Save alert words',alertWordsNote:'Up to
 quietHours:'Quiet hours',quietHoursNote:'Silence message notifications for part of every day',from:'From',to:'To',
 quietExceptions:'Allow keyword alerts and mentions',quietExceptionsNote:'Turn off for complete quiet',quietKeepNote:'Keyword alerts and mentions still notify during quiet hours.',
 permissions:'Permissions — ask the browser for what the app needs',allowLocation:'Allow location',allowed:'Allowed',
-permSheetTitle:'Permissions for X Group',permSheetIntro:'Like WhatsApp, X Group works best with a few permissions. Each one is optional — skip any of them and keep chatting. You can change your mind later in Settings.',permSettingsIntro:'Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.',permLocalFirst:'Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.',permSkip:'Skip',permSkipAll:'Skip for now',permDone:'Done',permReview:'Review permissions',permSheetClose:'Skip permissions for now',permPointerTitle:'Permissions live in Settings',permPointerNote:'Approve notifications, camera, location and files anytime in Settings > Permissions — nothing is asked here.',permPointerBtn:'Open Settings',permPointerClose:'Dismiss',
+permSheetTitle:'Permissions for X Group',permSheetIntro:'Like WhatsApp, X Group works best with a few permissions. Each one is optional — skip any of them and keep chatting. You can change your mind later in Settings.',permSettingsIntro:'Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.',permLocalFirst:'Local-first: your chat history and media are kept on this device (in IndexedDB). A photo or file is uploaded only when you send it.',permSkip:'Skip',permSkipAll:'Skip for now',permDone:'Done',permReview:'Review permissions',permSheetClose:'Skip permissions for now',permSheetIntroInstalled:'Welcome to the X Group app. Like a native app, it works best with a few permissions — notifications first, so you never miss a message. Each one is optional: skip any of them and keep chatting. You can change your mind later in Settings > Permissions.',
 permNotifTitle:'Notifications',permNotifWhy:'So you know when a new message arrives, even when X Group is in the background.',permAllowNotifications:'Allow notifications',permNotifGranted:'Status: allowed',permNotifDenied:'Status: blocked — turn it on in your browser’s site settings if you want it',permNotifDefault:'Status: not asked yet',permNotifUnsupported:'Status: not available in this browser',permNotifSkipped:'Status: skipped — you can allow it later in Settings',permNotifIos:'On iPhone/iPad, notifications work only in the installed app (Add to Home Screen, iOS 16.4 or later) — not in a Safari tab.',
 permStorageTitle:'Keep my chats on this device',permStorageWhy:'Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.',permProtectStorage:'Protect storage',permStorageGranted:'Status: protected — the browser will try to keep this app’s data',permStorageNotGranted:'Status: not protected — the browser may clear this app’s data when space is low',permStorageDefault:'Status: not asked yet',permStorageUnsupported:'Status: this browser cannot protect storage',permStorageSkipped:'Status: skipped — you can protect it later in Settings',permStorageIos:'On iPhone/iPad, Safari can still clear website data, especially if the app is not installed or not used for a while. Installing X Group helps.',
 permFilesTitle:'Photos, videos and files',permFilesWhy:'The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.',permChooseMedia:'Choose media',permChooseFolder:'Choose a folder',permFilesDefault:'Status: not tried yet — you will pick each file yourself when sending',permFilesPicker:'Status: picker ready — you chose “{name}” (nothing was sent or uploaded; the browser will ask you to pick again next time)',permFilesFolder:'Status: folder chosen — “{name}” (its contents were not read or uploaded; the browser may ask again next time)',permFilesFallback:'Status: this browser has no file-access picker, so the normal picker is used — you chose “{name}” (nothing was sent or uploaded)',permFilesUnsupported:'Status: no file-access picker in this browser — the normal photo/file picker will be used when you attach something',permFilesSkipped:'Status: skipped — attaching still works, you will pick each file yourself',permFilesCancelled:'Status: cancelled — nothing was chosen, sent or uploaded',permFilePickFailed:'That file could not be opened — nothing was sent.',
@@ -4527,7 +4511,7 @@ alertWords:'अलर्ट शब्द',saveAlertWords:'अलर्ट शब
 quietHours:'शांत समय',quietHoursNote:'हर दिन कुछ समय के लिए मैसेज नोटिफ़िकेशन बंद रखें',from:'से',to:'तक',
 quietExceptions:'कीवर्ड अलर्ट और मेंशन आने दें',quietExceptionsNote:'पूरी शांति के लिए बंद करें',quietKeepNote:'शांत समय में भी कीवर्ड अलर्ट और मेंशन का नोटिफ़िकेशन आता है।',
 permissions:'अनुमति — ऐप को जो चाहिए, ब्राउज़र से माँगें',allowLocation:'लोकेशन की अनुमति दें',allowed:'अनुमति है',
-permSheetTitle:'X Group के लिए अनुमति',permSheetIntro:'WhatsApp की तरह, X Group कुछ अनुमतियों के साथ सबसे अच्छा चलता है। हर अनुमति आपकी मर्ज़ी है — किसी को भी छोड़कर चैट करते रहें। बाद में Settings में बदल सकते हैं।',permSettingsIntro:'हर अनुमति आपकी मर्ज़ी है। किसी को छोड़ने से आपकी चैट कभी नहीं रुकेगी — बाद में यहाँ से जब चाहें अनुमति दें।',permLocalFirst:'पहले आपके डिवाइस पर: आपकी चैट का इतिहास और मीडिया इसी डिवाइस पर (IndexedDB में) रहते हैं। फ़ोटो या फ़ाइल सिर्फ़ तब अपलोड होती है जब आप उसे भेजते हैं।',permSkip:'छोड़ें',permSkipAll:'अभी छोड़ें',permDone:'हो गया',permReview:'अनुमति फिर देखें',permSheetClose:'अनुमति अभी छोड़ें',permPointerTitle:'अनुमति Settings में है',permPointerNote:'नोटिफ़िकेशन, कैमरा, लोकेशन और फ़ाइलों की अनुमति कभी भी Settings > Permissions में दें — यहाँ कुछ नहीं पूछा जाएगा।',permPointerBtn:'Settings खोलें',permPointerClose:'बंद करें',
+permSheetTitle:'X Group के लिए अनुमति',permSheetIntro:'WhatsApp की तरह, X Group कुछ अनुमतियों के साथ सबसे अच्छा चलता है। हर अनुमति आपकी मर्ज़ी है — किसी को भी छोड़कर चैट करते रहें। बाद में Settings में बदल सकते हैं।',permSettingsIntro:'हर अनुमति आपकी मर्ज़ी है। किसी को छोड़ने से आपकी चैट कभी नहीं रुकेगी — बाद में यहाँ से जब चाहें अनुमति दें।',permLocalFirst:'पहले आपके डिवाइस पर: आपकी चैट का इतिहास और मीडिया इसी डिवाइस पर (IndexedDB में) रहते हैं। फ़ोटो या फ़ाइल सिर्फ़ तब अपलोड होती है जब आप उसे भेजते हैं।',permSkip:'छोड़ें',permSkipAll:'अभी छोड़ें',permDone:'हो गया',permReview:'अनुमति फिर देखें',permSheetClose:'अनुमति अभी छोड़ें',permSheetIntroInstalled:'X Group ऐप में आपका स्वागत है। किसी असली ऐप की तरह, यह कुछ अनुमतियों के साथ सबसे अच्छा चलता है — सबसे पहले नोटिफ़िकेशन, ताकि कोई संदेश छूटे नहीं। हर अनुमति आपकी मर्ज़ी है: किसी को भी छोड़कर चैट करते रहें। बाद में Settings > Permissions में बदल सकते हैं।',
 permNotifTitle:'नोटिफ़िकेशन',permNotifWhy:'ताकि नया मैसेज आते ही पता चल जाए, X Group बैकग्राउंड में हो तब भी।',permAllowNotifications:'नोटिफ़िकेशन की अनुमति दें',permNotifGranted:'स्थिति: अनुमति है',permNotifDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें',permNotifDefault:'स्थिति: अभी नहीं पूछा गया',permNotifUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है',permNotifSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permNotifIos:'iPhone/iPad पर नोटिफ़िकेशन सिर्फ़ इंस्टॉल किए ऐप में काम करते हैं (Add to Home Screen, iOS 16.4 या बाद का) — Safari टैब में नहीं।',
 permStorageTitle:'मेरी चैट इस डिवाइस पर रखें',permStorageWhy:'ब्राउज़र से कहता है कि इस ऐप का डिवाइस-स्टोरेज सुरक्षित रखे, ताकि जगह कम होने पर आपका इतिहास और मीडिया अपने आप मिटने की संभावना कम हो।',permProtectStorage:'स्टोरेज सुरक्षित करें',permStorageGranted:'स्थिति: सुरक्षित है — ब्राउज़र इस ऐप का डेटा रखने की कोशिश करेगा',permStorageNotGranted:'स्थिति: सुरक्षित नहीं है — जगह कम होने पर ब्राउज़र इस ऐप का डेटा मिटा सकता है',permStorageDefault:'स्थिति: अभी नहीं पूछा गया',permStorageUnsupported:'स्थिति: यह ब्राउज़र स्टोरेज सुरक्षित नहीं कर सकता',permStorageSkipped:'स्थिति: छोड़ा गया — बाद में Settings में सुरक्षित कर सकते हैं',permStorageIos:'iPhone/iPad पर Safari फिर भी वेबसाइट का डेटा मिटा सकता है, ख़ासकर अगर ऐप इंस्टॉल न हो या कुछ समय से इस्तेमाल न हुआ हो। X Group इंस्टॉल करने से मदद मिलती है।',
 permFilesTitle:'फ़ोटो, वीडियो और फ़ाइलें',permFilesWhy:'वेब पर गैलरी की स्थायी अनुमति नहीं होती: ब्राउज़र हर फ़ोटो, वीडियो या फ़ोल्डर आपको खुद चुनने देता है, और X Group सिर्फ़ वही इस्तेमाल कर सकता है जो आप चुनें। यहाँ आज़माने से कुछ भी भेजा या अपलोड नहीं होता।',permChooseMedia:'मीडिया चुनें',permChooseFolder:'फ़ोल्डर चुनें',permFilesDefault:'स्थिति: अभी नहीं आज़माया — भेजते समय हर फ़ाइल आप खुद चुनेंगे',permFilesPicker:'स्थिति: पिकर तैयार है — आपने “{name}” चुना (कुछ भी भेजा या अपलोड नहीं हुआ; अगली बार ब्राउज़र फिर चुनने को कहेगा)',permFilesFolder:'स्थिति: फ़ोल्डर चुना गया — “{name}” (इसके अंदर की चीज़ें पढ़ी या अपलोड नहीं हुईं; अगली बार ब्राउज़र फिर पूछ सकता है)',permFilesFallback:'स्थिति: इस ब्राउज़र में फ़ाइल-ऐक्सेस पिकर नहीं है, इसलिए सामान्य पिकर इस्तेमाल हुआ — आपने “{name}” चुना (कुछ भी भेजा या अपलोड नहीं हुआ)',permFilesUnsupported:'स्थिति: इस ब्राउज़र में फ़ाइल-ऐक्सेस पिकर नहीं है — कुछ अटैच करते समय सामान्य फ़ोटो/फ़ाइल पिकर इस्तेमाल होगा',permFilesSkipped:'स्थिति: छोड़ा गया — अटैच फिर भी काम करेगा, हर फ़ाइल आप खुद चुनेंगे',permFilesCancelled:'स्थिति: रद्द किया गया — कुछ भी चुना, भेजा या अपलोड नहीं हुआ',permFilePickFailed:'वह फ़ाइल नहीं खुल सकी — कुछ भी नहीं भेजा गया।',
@@ -24353,14 +24337,14 @@ $('notifToggleBtn').addEventListener('click', function(){
    never blocks chat. */
 var LS_PERM_SHEET='gc_perm_sheet_v1';
 var _permPersisted=null;   /* null=unknown, true/false, 'unsupported' */
-var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false;
+var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false, _permInstalledAskThisSession=false;
 function permCleanName(v){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,80); }
 function permChoices(){
-  var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,installedPointerAt:0,notifications:'',location:'',camera:'',microphone:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
+  var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,installedSheetAt:0,installedDoneAt:0,notifications:'',location:'',camera:'',microphone:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
   try{
     var o=JSON.parse(localStorage.getItem(LS_PERM_SHEET)||'null');
     if(o && typeof o==='object'){
-      ['seenAt','showCount','doneAt','skippedAt','installedPointerAt','updatedAt'].forEach(function(k){
+      ['seenAt','showCount','doneAt','skippedAt','installedSheetAt','installedDoneAt','updatedAt'].forEach(function(k){
         if(typeof o[k]==='number' && isFinite(o[k]) && o[k]>=0) d[k]=Math.min(o[k],4102444800000);
       });
       d.showCount=Math.min(99,Math.floor(d.showCount));
@@ -24506,7 +24490,7 @@ function paintPermSurfaces(){
   var cs=permGenericStatus(c,'camera','Camera',permMediaSupported());
   var ms=permGenericStatus(c,'microphone','Mic',permMediaSupported());
   permSetText('permSheetTitle','permSheetTitle');
-  permSetText('permSheetIntro','permSheetIntro');
+  permSetText('permSheetIntro',permInstalledMode()?'permSheetIntroInstalled':'permSheetIntro');
   permSetText('permSettingsIntro','permSettingsIntro');
   permSetText('permSheetLocal','permLocalFirst');
   permSetText('permSettingsLocal','permLocalFirst');
@@ -24546,10 +24530,6 @@ function paintPermSurfaces(){
   permSetText('permSheetSkipAll','permSkipAll');
   permSetText('permSheetDone','permDone');
   permSetText('permReviewBtn','permReview');
-  permSetText('permPointerTitle','permPointerTitle');
-  permSetText('permPointerNote','permPointerNote');
-  permSetText('permPointerBtn','permPointerBtn');
-  var _ppc=$('permPointerClose'); if(_ppc) _ppc.setAttribute('aria-label',L('permPointerClose'));
   var close=$('permSheetClose'); if(close) close.setAttribute('aria-label',L('permSheetClose'));
   ['permSheetFolderBtn','permSetFolderBtn'].forEach(function(id){
     var b=$(id); if(b) b.style.display=permFolderPickerSupported()?'':'none';
@@ -24664,7 +24644,22 @@ function permSheetIsOpen(){ var s=$('permSheet'); return !!(s && s.classList.con
 function showPermSheet(manual){
   var s=$('permSheet'); if(!s) return false;
   var c=permChoices();
-  if(!manual && !_permSheetShownThisSession){ _permSheetShownThisSession=true; c.showCount=(c.showCount||0)+1; if(!c.seenAt) c.seenAt=Date.now(); savePermChoices(c); }
+  if(!manual && permInstalledMode() && !_permInstalledAskThisSession){
+    /* Installed ask is tracked separately from the browser sheet:
+       shown once here, never auto-asked again on a later open. This
+       marks even if the browser sheet already showed this session
+       before appinstalled fired. */
+    _permInstalledAskThisSession=true;
+    _permSheetShownThisSession=true;
+    if(!c.installedSheetAt) c.installedSheetAt=Date.now();
+    if(!c.seenAt) c.seenAt=Date.now();
+    savePermChoices(c);
+  }else if(!manual && !permInstalledMode() && !_permSheetShownThisSession){
+    _permSheetShownThisSession=true;
+    c.showCount=(c.showCount||0)+1;
+    if(!c.seenAt) c.seenAt=Date.now();
+    savePermChoices(c);
+  }
   renderPermSheet();
   s.classList.add('open');
   try{ Notif.hidePrompt(); }catch(e){}
@@ -24682,45 +24677,32 @@ function closePermSheet(mode){
     if(!c.storage) c.storage='skipped';
     if(!c.files) c.files='skipped';
     c.skippedAt=Date.now(); savePermChoices(c);
-  }else if(mode==='done'){ c.doneAt=Date.now(); savePermChoices(c); }
+  }else if(mode==='done'){ c.doneAt=Date.now(); }
+  if(permInstalledMode()) c.installedDoneAt=Date.now();   /* Done/Skip/×/Escape in the installed app: the one installed ask is complete */
+  savePermChoices(c);
   paintPermSurfaces();
   try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
 }
 function permInstalledMode(){
   try{ return (typeof isStandaloneApp==='function') && isStandaloneApp(); }catch(e){ return false; }
 }
-function hidePermPointer(){ var w=$('permPointerWrap'); if(w) w.style.display='none'; }
-function dismissPermPointer(){
-  var c=permChoices(); if(!c.installedPointerAt){ c.installedPointerAt=Date.now(); savePermChoices(c); }
-  hidePermPointer();
-}
-function maybeShowInstalledPermPointer(){
-  /* Installed app: permissions are approved directly in Settings >
-     Permissions, so opening the app never nags with the sheet. One
-     gentle pointer card, once ever, then silence. */
+function maybeShowPermSheet(){
+  var installed=permInstalledMode();
   var c=permChoices();
-  if(c.installedPointerAt) return false;
-  var blocked=false;
-  try{
-    if(typeof currentView!=='undefined' && currentView!=='home') blocked=true;
-    var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
-    if(document.querySelector && document.querySelector('.modal-bg.open')) blocked=true;
-  }catch(e){}
-  if(blocked){
-    if(_permSheetTries<60){ _permSheetTries++; schedulePermSheet(2000); }
+  if(installed){
+    /* Installed/standalone first open (or right after appinstalled):
+       ask ONCE, like a native app, notifications first — even if the
+       sheet was skipped/done/shown 3x in the browser before install.
+       installedSheetAt marks that one ask; installedDoneAt marks its
+       completion. Either one from a previous session means silence on
+       later opens; Settings > Permissions / Review is the re-ask path.
+       Within the session that first showed it, returning Home from a
+       chat re-offers it (same as the browser sheet). */
+    if(c.installedDoneAt) return false;
+    if(c.installedSheetAt && !_permInstalledAskThisSession) return false;
+  }else if(c.doneAt || c.skippedAt || (c.showCount||0)>=3){
     return false;
   }
-  _permSheetTries=0;
-  paintPermSurfaces();
-  var w=$('permPointerWrap'); if(!w) return false;
-  w.style.display='flex';
-  c.installedPointerAt=Date.now(); savePermChoices(c);   /* once ever, even if ignored */
-  return true;
-}
-function maybeShowPermSheet(){
-  if(permInstalledMode()) return maybeShowInstalledPermPointer();
-  var c=permChoices();
-  if(c.doneAt || c.skippedAt || (c.showCount||0)>=3) return false;
   if(permSheetIsOpen()) return true;
   var blocked=false;
   try{
@@ -24742,12 +24724,13 @@ function schedulePermSheet(delay){
   _permSheetTimer=setTimeout(function(){ _permSheetTimer=null; maybeShowPermSheet(); },delay||2500);
 }
 function permSheetAfterInstall(){
-  /* Just installed: do not pop the permission sheet. Permissions are
-     approved directly in Settings > Permissions; the one-time gentle
-     pointer (installed mode) says so, once. */
+  /* Just installed: ask for permissions once, like a native app
+     (notifications first), unless the installed ask already
+     happened. A browser-era skip/done does not cancel this ask. */
   var c=permChoices();
-  if(c.installedPointerAt) return;
-  schedulePermSheet(600);   /* installed-mode branch shows the pointer */
+  if(c.installedDoneAt || (c.installedSheetAt && !_permInstalledAskThisSession)) return;
+  _permSheetTries=0;
+  schedulePermSheet(600);
 }
 function permSheetBoot(){ try{ refreshPermanentStorageMode(); paintStorageModeWording(); }catch(e){} schedulePermSheet(2500); }
 /* ---- Contextual first-use permission prompts ----
@@ -25025,8 +25008,6 @@ var _permCloseBtn=$('permSheetClose'); if(_permCloseBtn) _permCloseBtn.addEventL
 var _permSkipAllBtn=$('permSheetSkipAll'); if(_permSkipAllBtn) _permSkipAllBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
 var _permDoneBtn=$('permSheetDone'); if(_permDoneBtn) _permDoneBtn.addEventListener('click',function(){ closePermSheet('done'); });
 var _permReviewBtn=$('permReviewBtn'); if(_permReviewBtn) _permReviewBtn.addEventListener('click',function(){ showPermSheet(true); });
-var _permPointerBtn=$('permPointerBtn'); if(_permPointerBtn) _permPointerBtn.addEventListener('click',function(){ dismissPermPointer(); if(typeof openSettings==='function') openSettings(); });
-var _permPointerClose=$('permPointerClose'); if(_permPointerClose) _permPointerClose.addEventListener('click',function(){ dismissPermPointer(); });
 var _permMediaInput=$('permMediaInput');
 if(_permMediaInput) _permMediaInput.addEventListener('change',function(){
   var f=this.files && this.files[0];
