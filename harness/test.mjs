@@ -3200,7 +3200,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v20") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v21") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4366,7 +4366,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v20')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v21')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5935,7 +5935,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v20'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v21'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -7108,7 +7108,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
+        && SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7234,7 +7234,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v20'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v21'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7657,16 +7657,16 @@ async function main() {
       check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
         counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v20 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
+      check('ax418 SW cache bumped to x-group-v21 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
     }
 
     // ---- Track D: permissions sheet (ax419-ax423) ----
-    // ax419 browser first open shows non-modal sheet; installed app never
-    // nags with the sheet — one-time Settings pointer instead (ax449)
+    // ax419 browser first open shows non-modal sheet; installed app asks
+    // once with the same sheet on first open instead (ax449)
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'PermUser'}}); const c=a.ctx;
       a.tick(2600); c.$('installBannerClose').click(); const before=a.tick(2100);
@@ -7688,7 +7688,7 @@ async function main() {
       e.ctx.$('installBannerClose').click(); e.tick(2100);
       e.ctx.navOnEscape({key:'Escape'});
       const escSkips=!e.ctx.$('permSheet').classList.contains('open') && e.ctx.permChoices().skippedAt>0;
-      check('ax419 permissions sheet on browser first open: non-modal/Home-only, hides in chat, Skip+Escape remembered in localStorage, no re-show on reload, appinstalled pointer hook present',
+      check('ax419 permissions sheet on browser first open: non-modal/Home-only, hides in chat, Skip+Escape remembered in localStorage, no re-show on reload, appinstalled sheet hook present',
         shown && nonModal && hiddenInChat && reshown && skipped && noReshow && escSkips
         && HTML.includes('permSheetAfterInstall()') && HTML.includes("LS_PERM_SHEET='gc_perm_sheet_v1'"));
     }
@@ -7782,10 +7782,9 @@ async function main() {
       const reviewOpens=c.$('permSheet').classList.contains('open');
       const ios=loadApp({standalone:true,iosUserAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',seedLocalStorage:{gc_display_name:'PermIos'}});
       ios.tick(2600); const ic=ios.ctx;
-      const iosPointer=!ic.$('permSheet').classList.contains('open')
-        && ic.$('permPointerWrap').style.display==='flex';
-      ic.showPermSheet(true);
-      const iosHonest=iosPointer && ic.$('permSheet').classList.contains('open')
+      const iosAsks=ic.$('permSheet').classList.contains('open')
+        && !HTML.includes('permPointer') && ic.permChoices().installedSheetAt>0;
+      const iosHonest=iosAsks && ic.$('permSheet').classList.contains('open')
         && ic.$('permSheetIosNote').style.display==='block'
         && ic.$('permSheetIosNote').textContent.includes('installed app')
         && ic.$('permSheetStorageIosNote').style.display==='block'
@@ -7956,7 +7955,7 @@ async function main() {
         && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
       const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
       let cachesDeleted=[];
-      c.caches={keys:async()=>['x-group-v20','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      c.caches={keys:async()=>['x-group-v21','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
       // cancel first: nothing cleared
       c.$('settingsClearMediaCacheBtn').click();
       const cancelBtn=c.document.querySelector('[data-confirm-no]');
@@ -7970,7 +7969,7 @@ async function main() {
       const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
       const clearOk=mediaBefore && cancelOk
         && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
-        && cachesDeleted.includes('x-group-v20')
+        && cachesDeleted.includes('x-group-v21')
         && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
         && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
         && savedAfter.some((m)=>m.id==='mgr-text');
@@ -8750,53 +8749,84 @@ async function main() {
     }
 
     // ---- Restore user's logo + installed launcher/Settings (ax449-ax452) ----
-    // ax449 installed: no sheet nag on open/reload, one-time Settings pointer,
-    // Open Settings + dismiss work, manual Review still opens sheet
+    // ax449 installed: sheet auto-asks ONCE on first open (no pointer card),
+    // reload/appinstalled silent after completion, manual Review re-opens,
+    // appinstalled asks if not yet asked, iOS standalone same
     {
       const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstPerm'}}); const c=a.ctx;
       a.tick(2600);
-      const first=!c.$('permSheet').classList.contains('open')
-        && c.$('permPointerWrap').style.display==='flex'
-        && c.$('permPointerTitle').textContent===c.STRINGS.en.permPointerTitle
-        && c.$('permPointerNote').textContent.includes('Settings > Permissions')
-        && c.permChoices().installedPointerAt>0;
-      c.$('permPointerBtn').click();
-      const openedSettings=c.$('settingsView').classList.contains('open')
-        && c.$('permPointerWrap').style.display==='none';
+      const first=c.$('permSheet').classList.contains('open')
+        && !HTML.includes('permPointer') && !HTML.includes('installedPointerAt')
+        && c.$('permSheetIntro').textContent===c.STRINGS.en.permSheetIntroInstalled
+        && c.$('permSheetTitle').textContent===c.STRINGS.en.permSheetTitle
+        && c.permChoices().installedSheetAt>0 && !c.permChoices().installedDoneAt
+        && c.permChoices().showCount===0;
+      c.setView('chat');
+      const hiddenInChat=!c.$('permSheet').classList.contains('open');
+      c.setView('home'); a.tick(900);
+      const reshownSameSession=c.$('permSheet').classList.contains('open');
+      c.$('permSheetClose').click();
+      const closed=c.permChoices().installedDoneAt>0
+        && !c.$('permSheet').classList.contains('open');
       const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(6000);
-      const noNag=!b.ctx.$('permSheet').classList.contains('open')
-        && b.ctx.$('permPointerWrap').style.display!=='flex';
+      const noReask=!b.ctx.$('permSheet').classList.contains('open');
       b.ctx.permSheetAfterInstall(); b.tick(2000);
-      const installNoNag=!b.ctx.$('permSheet').classList.contains('open')
-        && b.ctx.$('permPointerWrap').style.display!=='flex';
-      b.ctx.showPermSheet(true);
+      const installNoReask=!b.ctx.$('permSheet').classList.contains('open');
+      b.ctx.$('permReviewBtn').click();
       const manualReview=b.ctx.$('permSheet').classList.contains('open');
-      const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstDismiss'}}); d.tick(2600);
-      d.ctx.$('permPointerClose').click();
-      const dismissed=d.ctx.$('permPointerWrap').style.display==='none'
-        && d.ctx.permChoices().installedPointerAt>0;
+      b.ctx.$('permSheetDone').click();
+      const manualClosed=!b.ctx.$('permSheet').classList.contains('open')
+        && b.ctx.permChoices().installedDoneAt>0;
+      // appinstalled in the browser tab asks if the installed ask never happened
+      const seed=JSON.stringify({v:1,seenAt:1,showCount:1,skippedAt:2,notifications:'skipped'});
+      const ai=loadApp({withWindowEvents:true,seedLocalStorage:{gc_display_name:'InstAi',gc_perm_sheet_v1:seed}});
+      ai.tick(2600);
+      const browserQuiet=!ai.ctx.$('permSheet').classList.contains('open');
+      ai.ctx.dispatchEvent({type:'appinstalled'}); ai.tick(700);
+      const appInstalledAsks=browserQuiet && ai.ctx.$('permSheet').classList.contains('open')
+        && ai.ctx.permChoices().installedSheetAt>0
+        && ai.ctx.$('permSheetIntro').textContent===ai.ctx.STRINGS.en.permSheetIntroInstalled;
+      const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstSkip'}}); d.tick(2600);
+      d.ctx.$('permSheetSkipAll').click();
+      const skipped=d.ctx.permChoices().installedDoneAt>0
+        && d.ctx.permChoices().skippedAt>0
+        && !d.ctx.$('permSheet').classList.contains('open');
       const e=loadApp({navigatorStandalone:true,seedLocalStorage:{gc_display_name:'InstIos'}}); e.tick(2600);
-      const iosInstalled=!e.ctx.$('permSheet').classList.contains('open')
-        && e.ctx.$('permPointerWrap').style.display==='flex';
-      check('ax449 installed app: permission sheet never auto-nags on open/reload/appinstalled, one-time gentle Settings>Permissions pointer (Open Settings + dismiss, remembered), manual Review still opens sheet, iOS standalone same',
-        first && openedSettings && noNag && installNoNag && manualReview && dismissed && iosInstalled);
+      const iosInstalled=e.ctx.$('permSheet').classList.contains('open')
+        && e.ctx.permChoices().installedSheetAt>0 && !HTML.includes('permPointer');
+      check('ax449 installed app: permission sheet auto-asks once on first open (installed intro, no pointer card, chat hides + Home re-offers same session, × completes), reload/appinstalled never re-ask, manual Review re-opens, appinstalled asks if not yet asked, Skip completes, iOS standalone same',
+        first && hiddenInChat && reshownSameSession && closed && noReask && installNoReask
+        && manualReview && manualClosed && appInstalledAsks && skipped && iosInstalled);
     }
-    // ax450 browser control + Hindi pointer parity/render
+    // ax450 browser control unchanged + Hindi installed sheet parity/render
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'BrPerm'}}); const c=a.ctx;
       a.tick(2600); c.$('installBannerClose').click(); a.tick(2100);
       const browserSheet=c.$('permSheet').classList.contains('open')
-        && c.$('permPointerWrap').style.display!=='flex';
-      const keys=['permPointerTitle','permPointerNote','permPointerBtn','permPointerClose'];
-      const hindiParity=keys.every((k)=>typeof c.STRINGS.hi[k]==='string'
-        && /[\u0900-\u097F]/.test(c.STRINGS.hi[k]) && c.STRINGS.hi[k]!==c.STRINGS.en[k]);
+        && !HTML.includes('permPointer')
+        && c.$('permSheetIntro').textContent===c.STRINGS.en.permSheetIntro
+        && c.permChoices().installedSheetAt===0 && c.permChoices().showCount===1;
+      c.$('permSheetSkipAll').click();
+      const browserSkip=c.permChoices().skippedAt>0 && c.permChoices().installedDoneAt===0;
+      const r=loadApp({seedLocalStorage:a.lsDump()}); r.tick(6000);
+      const browserNoReshow=!r.ctx.$('permSheet').classList.contains('open');
+      const keys=Object.keys(c.STRINGS.en).filter((k)=>k.indexOf('perm')===0);
+      const hindiParity=keys.length>=35 && keys.every((k)=>typeof c.STRINGS.hi[k]==='string'
+        && /[\u0900-\u097F]/.test(c.STRINGS.hi[k]) && c.STRINGS.hi[k]!==c.STRINGS.en[k])
+        && typeof c.STRINGS.en.permSheetIntroInstalled==='string'
+        && !('permPointerTitle' in c.STRINGS.en) && !('permPointerTitle' in c.STRINGS.hi)
+        && Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
       const h=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstHindi'}}); const hc=h.ctx;
-      h.tick(2600); hc.setLanguage('hi'); hc.paintPermSurfaces();
-      const hindiRender=hc.$('permPointerTitle').textContent===hc.STRINGS.hi.permPointerTitle
-        && hc.$('permPointerNote').textContent===hc.STRINGS.hi.permPointerNote
-        && hc.$('permPointerBtn').textContent===hc.STRINGS.hi.permPointerBtn;
-      check('ax450 browser first-open sheet unchanged (skippable, no pointer card); installed pointer EN+Hindi parity and Hindi render',
-        browserSheet && hindiParity && hindiRender);
+      h.tick(2600);
+      const hindiAsks=hc.$('permSheet').classList.contains('open');
+      hc.setLanguage('hi'); hc.paintPermSurfaces();
+      const hindiRender=hindiAsks
+        && hc.$('permSheetTitle').textContent===hc.STRINGS.hi.permSheetTitle
+        && hc.$('permSheetIntro').textContent===hc.STRINGS.hi.permSheetIntroInstalled
+        && hc.$('permSheetNotifTitle').textContent===hc.STRINGS.hi.permNotifTitle
+        && hc.$('permSheetNotifBtn').textContent===hc.STRINGS.hi.permAllowNotifications;
+      check('ax450 browser first-open sheet unchanged (browser intro, showCount, Skip remembered, no installed flags, no pointer card, no re-show); installed sheet EN+Hindi parity and Hindi render',
+        browserSheet && browserSkip && browserNoReshow && hindiParity && hindiRender);
     }
     // ax451 manifest launcher/installability + restored logo references/presentation
     {
@@ -8818,7 +8848,7 @@ async function main() {
         && (HTML.match(/src="\/icons\/icon-192\.png"/g)||[]).length>=4;
       const presentation=HTML.includes('.home-welcome-icon{width:64px;height:64px;border-radius:24%;object-fit:cover;background:transparent;')
         && HTML.includes('#installBanner .ib-icon{width:44px;height:44px;border-radius:24%;')
-        && HTML.includes('#permPointer .ib-icon{width:44px;height:44px;border-radius:24%;')
+        && !HTML.includes('permPointer')
         && HTML.includes('.about-logo{width:56px; height:56px; border-radius:24%; object-fit:cover; background:transparent;')
         && HTML.includes('img.ib-icon{background:transparent; object-fit:cover; border-radius:24%;}');
       check('ax451 manifest launcher-ready (name/short_name/standalone+override/scope/start_url/id/theme/background/categories/lang, any 192+512 + maskable 512 icons) and restored logo referenced everywhere with squircle transparent presentation, no distortion',
@@ -8827,8 +8857,8 @@ async function main() {
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v20 (v18 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
+      check('ax452 SW cache x-group-v21 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
@@ -8846,9 +8876,102 @@ async function main() {
     }
     // ax454 SW v20 precaches new logo icons
     {
-      check('ax454 SW cache x-group-v20 (v19 gone) precaches new logo icons',
-        SW_SRC.includes("'x-group-v20'") && !SW_SRC.includes('x-group-v19')
+      check('ax454 SW cache x-group-v21 (v20 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
         && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
+    }
+
+    // ---- Installed permission ASK (ax455-ax458) ----
+    // ax455 pre-install browser skip/done/showCount (and legacy pointer
+    // flag) never cancels the one installed ask
+    {
+      const skippedSeed=JSON.stringify({v:1,seenAt:1,showCount:3,doneAt:0,skippedAt:2,installedPointerAt:3,notifications:'skipped',location:'skipped',camera:'skipped',microphone:'skipped',storage:'skipped',files:'skipped'});
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreSkip',gc_perm_sheet_v1:skippedSeed}});
+      a.tick(2600);
+      const asksAfterSkip=a.ctx.$('permSheet').classList.contains('open')
+        && a.ctx.permChoices().installedSheetAt>0 && !a.ctx.permChoices().installedDoneAt;
+      a.ctx.$('permSheetDone').click();
+      const done=a.ctx.permChoices().installedDoneAt>0;
+      const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(6000);
+      const noReask=!b.ctx.$('permSheet').classList.contains('open');
+      const doneSeed=JSON.stringify({v:1,seenAt:1,showCount:1,doneAt:2,notifications:'granted',storage:'granted'});
+      const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreDone',gc_perm_sheet_v1:doneSeed}});
+      d.tick(2600);
+      const asksAfterDone=d.ctx.$('permSheet').classList.contains('open')
+        && d.ctx.permChoices().installedSheetAt>0;
+      // corrupt installed timestamps are sanitized, ask still happens cleanly
+      const badSeed=JSON.stringify({v:1,installedSheetAt:'yes',installedDoneAt:-5,skippedAt:2});
+      const x=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreBad',gc_perm_sheet_v1:badSeed}});
+      x.tick(2600);
+      const corruptOk=x.ctx.$('permSheet').classList.contains('open')
+        && x.ctx.permChoices().installedSheetAt>0;
+      check('ax455 pre-install skipped/done/showCount=3 (incl. legacy installedPointerAt) still asks once in installed mode, completion then silent on reload; corrupt installed timestamps sanitized',
+        asksAfterSkip && done && noReask && asksAfterDone && corruptOk);
+    }
+    // ax456 completion (and a shown-but-ignored ask) remembered across reload
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstDone'}});
+      a.tick(2600);
+      const asked=a.ctx.$('permSheet').classList.contains('open');
+      a.ctx.$('permSheetDone').click();
+      const dump=a.lsDump();
+      const saved=JSON.parse(dump.gc_perm_sheet_v1||'{}');
+      const b=loadApp({standalone:true,seedLocalStorage:dump}); b.tick(6000);
+      const remembered=asked && saved.installedSheetAt>0 && saved.installedDoneAt>0
+        && !b.ctx.$('permSheet').classList.contains('open')
+        && b.ctx.permChoices().installedDoneAt===saved.installedDoneAt;
+      b.ctx.showPermSheet(true);
+      const manualStillWorks=b.ctx.$('permSheet').classList.contains('open');
+      // shown once but ignored (no close): reload stays silent too
+      const ig=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstIgnore'}});
+      ig.tick(2600);
+      const igAsked=ig.ctx.$('permSheet').classList.contains('open')
+        && ig.ctx.permChoices().installedSheetAt>0 && !ig.ctx.permChoices().installedDoneAt;
+      const ig2=loadApp({standalone:true,seedLocalStorage:ig.lsDump()}); ig2.tick(6000);
+      const igSilent=!ig2.ctx.$('permSheet').classList.contains('open');
+      ig2.ctx.$('permReviewBtn').click();
+      const igManual=ig2.ctx.$('permSheet').classList.contains('open');
+      check('ax456 installed completion remembered across reload via lsDump (installedSheetAt+installedDoneAt persisted, silent reload, manual Review still works); shown-but-ignored ask also never auto-repeats',
+        remembered && manualStillWorks && igAsked && igSilent && igManual);
+    }
+    // ax457 sheet rows: notifications first + prominent, all six kinds present
+    {
+      const sheet=HTML.slice(HTML.indexOf('id="permSheet"'), HTML.indexOf('id="ctxPermWrap"'));
+      const order=['permSheetNotifTitle','permSheetLocationTitle','permSheetCameraTitle','permSheetMicTitle','permSheetFilesTitle','permSheetStorageTitle']
+        .map((id)=>sheet.indexOf('id="'+id+'"'));
+      const ordered=order.every((v)=>v>=0) && order.every((v,i)=>i===0||v>order[i-1]);
+      const sixRows=(sheet.match(/class="perm-row[ "]/g)||[]).length===6;
+      const prominent=sheet.includes('<div class="perm-row perm-row-first" data-perm-kind="notifications">')
+        && sheet.indexOf('perm-row-first')<sheet.indexOf('permSheetLocationTitle')
+        && sheet.includes('<button class="btn primary" id="permSheetNotifBtn"')
+        && HTML.includes('.perm-row-first{border:1.5px solid var(--brand);');
+      const buttons=['permSheetNotifBtn','permSheetLocationBtn','permSheetCameraBtn','permSheetMicBtn','permSheetFilesBtn','permSheetStorageBtn',
+        'permSheetNotifSkip','permSheetLocationSkip','permSheetCameraSkip','permSheetMicSkip','permSheetFilesSkip','permSheetStorageSkip',
+        'permSheetSkipAll','permSheetDone','permSheetClose']
+        .every((id)=>sheet.includes('id="'+id+'"'));
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstRows'}}); a.tick(2600);
+      const rendered=a.ctx.$('permSheet').classList.contains('open')
+        && a.ctx.$('permSheetNotifTitle').textContent===a.ctx.STRINGS.en.permNotifTitle
+        && a.ctx.$('permSheetNotifBtn').textContent===a.ctx.STRINGS.en.permAllowNotifications;
+      check('ax457 permission sheet rows in order notifications/location/camera/microphone/files/storage, exactly six rows, notifications first + prominent (perm-row-first, primary Allow), every Allow/Skip/Done present',
+        ordered && sixRows && prominent && buttons && rendered);
+    }
+    // ax458 installed ask never covers chat/settings: blocked, retries to Home
+    {
+      const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstBlocked'}}); const c=a.ctx;
+      c.setView('chat'); a.tick(2600);
+      const notInChat=!c.$('permSheet').classList.contains('open')
+        && c.permChoices().installedSheetAt===0;
+      c.setView('home'); a.tick(900);
+      const asksOnHome=c.$('permSheet').classList.contains('open')
+        && c.permChoices().installedSheetAt>0;
+      const b=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstSettings'}}); const bc=b.ctx;
+      bc.openSettings(); b.tick(2600);
+      const notOverSettings=!bc.$('permSheet').classList.contains('open');
+      bc.closeSettings(); b.tick(2100);
+      const asksAfterSettings=bc.$('permSheet').classList.contains('open');
+      check('ax458 installed ask is skippable/non-blocking: never covers chat or Settings, retries and asks once back on Home',
+        notInChat && asksOnHome && notOverSettings && asksAfterSettings);
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
