@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "dev.xgroup.app",
-        "sha256_cert_fingerprints": ["39:CF:B3:24:62:DE:50:AD:71:7E:63:87:9B:D9:B1:85:45:4E:09:A8:D3:8B:B3:2E:9E:84:BC:70:E8:5F:76:89"]
+        "sha256_cert_fingerprints": ["33:D3:02:81:47:A7:3B:D2:BF:A5:E6:91:E1:E6:AA:E1:BA:D3:53:4B:D5:6E:09:6E:AB:7F:0D:5E:9C:CE:06:CF"]
       }
     }]
