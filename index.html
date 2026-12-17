@@ -1968,7 +1968,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     #voiceBar .btn{padding:8px 10px;}
   }
   @media (max-width:380px){ .msg{max-width:92%;} #homeTitle{font-size:19px;} }
-  /* ---- superpowers / toolkit / coach hints (discoverability) ---- */
+  /* ---- superpowers / toolkit (discoverability) ---- */
   .super-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px;}
   .super-card{display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:left; padding:14px; min-height:104px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); color:var(--wa-text); cursor:pointer; font-family:inherit; transition:transform .12s ease, border-color .12s ease;}
   .super-card:hover{border-color:var(--amber); transform:translateY(-1px);}
@@ -1976,9 +1976,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .super-card b{font-size:15px;}
   .super-card small{color:var(--text-dim); font-size:12.5px; line-height:1.4;}
   .super-sec{display:block; width:100%; grid-column:1 / -1; margin:18px 0 0; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim);}
-  #coachHint{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(92px + env(safe-area-inset-bottom)); z-index:15; display:none; align-items:center; gap:10px; max-width:min(92%,440px); padding:10px 12px 10px 16px; border-radius:999px; background:var(--ink); color:var(--cream); font-size:13.5px; line-height:1.4; box-shadow:0 6px 20px rgba(0,0,0,.28);}
-  #coachHint.open{display:flex;}
-  #coachHint button{flex:0 0 auto; width:36px; height:36px; border:none; border-radius:50%; background:rgba(255,255,255,.16); color:inherit; font-size:16px; cursor:pointer;}
   .catchup-jump{margin-top:8px; min-height:44px;}
   /* ---- desktop two-pane >=1024px ---- */
   #desktopPlaceholder{display:none;}
@@ -3236,7 +3233,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <div class="row" style="margin-top:16px;"><button class="btn ghost" id="superCloseBtn" type="button">Close</button></div>
     </div>
   </div>
-  <div id="coachHint" role="status"><span id="coachHintText"></span><button id="coachHintClose" type="button" aria-label="Dismiss hint">×</button></div>
 
   <!-- ===== Settings (WhatsApp-style, personal only — this device) =====
        A proper screen in the nav system (route o:'settings'), not a
@@ -4334,7 +4330,7 @@ var LS_LANG='gc_lang_v1';
 var STRINGS={
 en:{
 language:'Language',languageNote:'Only on this device',chats:'Chats',chatOne:'{n} chat',chatMany:'{n} chats',
-searchPlaceholder:'Search chats, names and codes',searchHint:'Name, @username, code · has:photo',superTitle:'What can I do?',superSub:'Tap anything to try it. Everything is free and end-to-end encrypted.',toolkitTitle:'Group toolkit',toolkitSub:'Tools built into this group — no other app needed.',superFabDesc:'Polls, expenses, catch-up & more',spCatchup:'While you were away',spCatchupD:'A summary card when you return to a busy chat',spCatchupToast:'It appears automatically when you return to a busy chat.',spPollD:'Decide together, votes stay live',spChecklistD:'Shared to-do list everyone can tick',spExpenseD:'Split a bill and see who owes whom',spEventD:'Plan a meetup with RSVPs',spNote:'Shared note',spNoteD:'One note the whole group can edit',spTopicsD:'Sub-rooms inside this group, each with its own link',spSavedD:'Your private pocket for links and notes',spStarredD:'Messages you starred, in one place',spPinnedD:'Important messages pinned for everyone',spScheduleD:'Write now, send at the right time',spRemind:'Reminders',spRemindD:'Long-press any message → Remind me',spTranslate:'Translate',spTranslateD:'Long-press a message → Translate, on this device',spVoice:'Voice notes that type themselves',spVoiceD:'Record, preview, send — with a transcript',spScamD:'On-device warnings about likely scams',spQr:'Invite by QR',spQrD:'Show a code, friends scan and join',spFxD:'Confetti, hearts, or a message that self-destructs',spOpenChatFirst:'Open a chat first, then tap this again.',spCollections:'Collections',spTogether:'Do together',spSmart:'Smart helpers',coachLongpress:'Tip: long-press any message for reply, react, remind, translate and more.',coachAttach:'Tip: tap + for polls, checklists, expenses, events and more.',coachFab:'Tip: tap + to start a group — or explore “What can I do?”',catchupJump:'Jump to first new',toolkitBtn:'Toolkit',
+searchPlaceholder:'Search chats, names and codes',searchHint:'Name, @username, code · has:photo',superTitle:'What can I do?',superSub:'Tap anything to try it. Everything is free and end-to-end encrypted.',toolkitTitle:'Group toolkit',toolkitSub:'Tools built into this group — no other app needed.',superFabDesc:'Polls, expenses, catch-up & more',spCatchup:'While you were away',spCatchupD:'A summary card when you return to a busy chat',spCatchupToast:'It appears automatically when you return to a busy chat.',spPollD:'Decide together, votes stay live',spChecklistD:'Shared to-do list everyone can tick',spExpenseD:'Split a bill and see who owes whom',spEventD:'Plan a meetup with RSVPs',spNote:'Shared note',spNoteD:'One note the whole group can edit',spTopicsD:'Sub-rooms inside this group, each with its own link',spSavedD:'Your private pocket for links and notes',spStarredD:'Messages you starred, in one place',spPinnedD:'Important messages pinned for everyone',spScheduleD:'Write now, send at the right time',spRemind:'Reminders',spRemindD:'Long-press any message → Remind me',spTranslate:'Translate',spTranslateD:'Long-press a message → Translate, on this device',spVoice:'Voice notes that type themselves',spVoiceD:'Record, preview, send — with a transcript',spScamD:'On-device warnings about likely scams',spQr:'Invite by QR',spQrD:'Show a code, friends scan and join',spFxD:'Confetti, hearts, or a message that self-destructs',spOpenChatFirst:'Open a chat first, then tap this again.',spCollections:'Collections',spTogether:'Do together',spSmart:'Smart helpers',catchupJump:'Jump to first new',toolkitBtn:'Toolkit',
 filterAll:'All',filterUnread:'Unread',filterGroups:'Groups',filterMentions:'Mentions',archived:'Archived',
 newFolder:'New folder',download:'Download',downloadToPlay:'Download to play',fullScreen:'Full screen',playVideo:'Play video',playbackSpeed:'Playback speed',pictureInPicture:'Picture in picture',shareMedia:'Share',previousMedia:'Previous',nextMedia:'Next',backToChat:'Back to chat',seekLabel:'Seek',mediaCounter:'{n} of {total}',downloadToPlayNote:'Download the file to play it here.',videoLoadFailedDownload:'Couldn’t load this video — tap Download to save it instead.',shareUnavailable:'Sharing is not available in this browser.',videoPreviewTap:'Video preview — tap to play',createFolder:'Create folder',renameFolder:'Rename folder',deleteFolder:'Delete folder',deleteFolderTitle:'Delete folder “{name}”?',deleteFolderBody:'The folder is removed from this device. Its chats are not deleted.',folderDeleted:'Folder deleted. Its chats were not deleted.',addToFolder:'Add to folder…',folderName:'Folder name',folderEmpty:'No chats in “{name}” yet. Long-press a chat and choose Add to folder…',noFoldersYet:'No folders yet. Create one to group chats here.',folderNameTaken:'A folder with that name already exists.',folderNameNeeded:'Give the folder a name first.',folderLimit:'You can have up to {n} folders.',folderChipHint:'Long-press for folder options',
 archivedCountOne:'{n} chat',archivedCountMany:'{n} chats',backArchived:'‹ Archived',newGroup:'New group',newChat:'New chat',
@@ -4495,7 +4491,7 @@ signedInAs:'Signed in as {name}.',wrongUserPass:'Wrong username or password.',se
 couldNotSignIn:'Could not sign in — try again.',creatingAccount:'Creating your account…',
 accountCreated:'Account created — signed in as {name}.',usernameTaken:'That username is already taken.',
 badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Passwords need at least 4 characters.',
-couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your server account works on any device.',serverNotSignedInLine:'Not signed in. A server account is optional: it links this device to a username so you can sign in on another device.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',msgMenuHint:'Tap the arrow on a message for reply, react and more.',
+couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your server account works on any device.',serverNotSignedInLine:'Not signed in. A server account is optional: it links this device to a username so you can sign in on another device.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',
 welcomeTitle:'Welcome to X Group',welcomeLine:'Download the X Group app for notifications and one-tap access. No account, no phone number.',
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
 createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is full — about 5,000 known members. Create your own group instead.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
@@ -4608,7 +4604,7 @@ unameCurrent:'Your @username is @{name}. Change it below if you like.',findIdPla
 },
 hi:{
 language:'भाषा',languageNote:'सिर्फ़ इस डिवाइस पर',chats:'चैट',chatOne:'{n} चैट',chatMany:'{n} चैट',
-searchPlaceholder:'चैट, नाम और कोड खोजें',searchHint:'ऐसे खोजें: नाम या कोड · has:photo',superTitle:'मैं क्या-क्या कर सकता हूँ?',superSub:'किसी पर भी टैप करके आज़माएँ। सब मुफ़्त और एंड-टू-एंड एन्क्रिप्टेड है।',toolkitTitle:'ग्रुप टूलकिट',toolkitSub:'इस ग्रुप में बने-बनाए टूल — किसी और ऐप की ज़रूरत नहीं।',superFabDesc:'पोल, खर्च, कैच-अप और बहुत कुछ',spCatchup:'जब आप दूर थे',spCatchupD:'व्यस्त चैट में लौटने पर सारांश कार्ड',spCatchupToast:'व्यस्त चैट में लौटने पर यह अपने आप दिखता है।',spPollD:'साथ मिलकर तय करें, वोट लाइव रहते हैं',spChecklistD:'साझा सूची जिसे सब टिक कर सकते हैं',spExpenseD:'बिल बाँटें और देखें किसे कितना देना है',spEventD:'RSVP के साथ मुलाक़ात तय करें',spNote:'साझा नोट',spNoteD:'एक नोट जिसे पूरा ग्रुप बदल सकता है',spTopicsD:'इस ग्रुप के अंदर छोटे कमरे, हर एक का अपना लिंक',spSavedD:'लिंक और नोट के लिए आपकी निजी जेब',spStarredD:'स्टार किए मैसेज, एक ही जगह',spPinnedD:'सबके लिए पिन किए ज़रूरी मैसेज',spScheduleD:'अभी लिखें, सही समय पर भेजें',spRemind:'रिमाइंडर',spRemindD:'किसी मैसेज को देर तक दबाएँ → मुझे याद दिलाएँ',spTranslate:'अनुवाद',spTranslateD:'मैसेज को देर तक दबाएँ → अनुवाद, इसी डिवाइस पर',spVoice:'वॉइस नोट जो खुद टाइप हो जाते हैं',spVoiceD:'रिकॉर्ड करें, सुनें, भेजें — लिखे हुए शब्दों के साथ',spScamD:'संभावित धोखाधड़ी की डिवाइस पर ही चेतावनी',spQr:'QR से बुलाएँ',spQrD:'कोड दिखाएँ, दोस्त स्कैन करके जुड़ें',spFxD:'कन्फ़ेटी, दिल, या खुद मिटने वाला मैसेज',spOpenChatFirst:'पहले कोई चैट खोलें, फिर फिर से टैप करें।',spCollections:'कलेक्शन',spTogether:'साथ मिलकर करें',spSmart:'स्मार्ट मददगार',coachLongpress:'टिप: किसी मैसेज को देर तक दबाएँ — जवाब, रिएक्शन, रिमाइंडर, अनुवाद और बहुत कुछ।',coachAttach:'टिप: पोल, चेकलिस्ट, खर्च, इवेंट के लिए + दबाएँ।',coachFab:'टिप: ग्रुप शुरू करने के लिए + दबाएँ — या “मैं क्या-क्या कर सकता हूँ?” देखें।',catchupJump:'पहले नए मैसेज पर जाएँ',toolkitBtn:'टूलकिट',
+searchPlaceholder:'चैट, नाम और कोड खोजें',searchHint:'ऐसे खोजें: नाम या कोड · has:photo',superTitle:'मैं क्या-क्या कर सकता हूँ?',superSub:'किसी पर भी टैप करके आज़माएँ। सब मुफ़्त और एंड-टू-एंड एन्क्रिप्टेड है।',toolkitTitle:'ग्रुप टूलकिट',toolkitSub:'इस ग्रुप में बने-बनाए टूल — किसी और ऐप की ज़रूरत नहीं।',superFabDesc:'पोल, खर्च, कैच-अप और बहुत कुछ',spCatchup:'जब आप दूर थे',spCatchupD:'व्यस्त चैट में लौटने पर सारांश कार्ड',spCatchupToast:'व्यस्त चैट में लौटने पर यह अपने आप दिखता है।',spPollD:'साथ मिलकर तय करें, वोट लाइव रहते हैं',spChecklistD:'साझा सूची जिसे सब टिक कर सकते हैं',spExpenseD:'बिल बाँटें और देखें किसे कितना देना है',spEventD:'RSVP के साथ मुलाक़ात तय करें',spNote:'साझा नोट',spNoteD:'एक नोट जिसे पूरा ग्रुप बदल सकता है',spTopicsD:'इस ग्रुप के अंदर छोटे कमरे, हर एक का अपना लिंक',spSavedD:'लिंक और नोट के लिए आपकी निजी जेब',spStarredD:'स्टार किए मैसेज, एक ही जगह',spPinnedD:'सबके लिए पिन किए ज़रूरी मैसेज',spScheduleD:'अभी लिखें, सही समय पर भेजें',spRemind:'रिमाइंडर',spRemindD:'किसी मैसेज को देर तक दबाएँ → मुझे याद दिलाएँ',spTranslate:'अनुवाद',spTranslateD:'मैसेज को देर तक दबाएँ → अनुवाद, इसी डिवाइस पर',spVoice:'वॉइस नोट जो खुद टाइप हो जाते हैं',spVoiceD:'रिकॉर्ड करें, सुनें, भेजें — लिखे हुए शब्दों के साथ',spScamD:'संभावित धोखाधड़ी की डिवाइस पर ही चेतावनी',spQr:'QR से बुलाएँ',spQrD:'कोड दिखाएँ, दोस्त स्कैन करके जुड़ें',spFxD:'कन्फ़ेटी, दिल, या खुद मिटने वाला मैसेज',spOpenChatFirst:'पहले कोई चैट खोलें, फिर फिर से टैप करें।',spCollections:'कलेक्शन',spTogether:'साथ मिलकर करें',spSmart:'स्मार्ट मददगार',catchupJump:'पहले नए मैसेज पर जाएँ',toolkitBtn:'टूलकिट',
 filterAll:'सभी',filterUnread:'बिना पढ़े',filterGroups:'ग्रुप',filterMentions:'मेंशन',archived:'आर्काइव',
 newFolder:'नया फ़ोल्डर',download:'डाउनलोड',downloadToPlay:'चलाने के लिए डाउनलोड करें',fullScreen:'पूरी स्क्रीन',playVideo:'वीडियो चलाएँ',playbackSpeed:'चलने की गति',pictureInPicture:'पिक्चर इन पिक्चर',shareMedia:'शेयर',previousMedia:'पिछला',nextMedia:'अगला',backToChat:'चैट पर वापस',seekLabel:'आगे-पीछे करें',mediaCounter:'{total} में से {n}',downloadToPlayNote:'यहाँ चलाने के लिए फ़ाइल डाउनलोड करें।',videoLoadFailedDownload:'यह वीडियो लोड नहीं हुआ — सहेजने के लिए डाउनलोड दबाएँ।',shareUnavailable:'इस ब्राउज़र में शेयर उपलब्ध नहीं है।',videoPreviewTap:'वीडियो झलक — चलाने के लिए दबाएँ',createFolder:'फ़ोल्डर बनाएँ',renameFolder:'फ़ोल्डर का नाम बदलें',deleteFolder:'फ़ोल्डर मिटाएँ',deleteFolderTitle:'फ़ोल्डर “{name}” मिटाएँ?',deleteFolderBody:'फ़ोल्डर इस डिवाइस से हट जाएगा। उसकी चैट नहीं मिटेंगी।',folderDeleted:'फ़ोल्डर मिट गया। उसकी चैट नहीं मिटीं।',addToFolder:'फ़ोल्डर में जोड़ें…',folderName:'फ़ोल्डर का नाम',folderEmpty:'“{name}” में अभी कोई चैट नहीं है। किसी चैट को दबाकर रखें और फ़ोल्डर में जोड़ें चुनें…',noFoldersYet:'अभी कोई फ़ोल्डर नहीं है। चैट रखने के लिए एक बनाएँ।',folderNameTaken:'इस नाम का फ़ोल्डर पहले से है।',folderNameNeeded:'पहले फ़ोल्डर का नाम लिखें।',folderLimit:'आप {n} तक फ़ोल्डर बना सकते हैं।',folderChipHint:'फ़ोल्डर विकल्पों के लिए दबाकर रखें',
 archivedCountOne:'{n} चैट',archivedCountMany:'{n} चैट',backArchived:'‹ आर्काइव',newGroup:'नया ग्रुप',newChat:'नई चैट',
@@ -4769,7 +4765,7 @@ signedInAs:'{name} के रूप में साइन इन है।',wro
 couldNotSignIn:'साइन इन नहीं हो सका — फिर कोशिश करें।',creatingAccount:'आपका अकाउंट बन रहा है…',
 accountCreated:'अकाउंट बन गया — {name} के रूप में साइन इन है।',usernameTaken:'यह यूज़रनेम पहले से लिया हुआ है।',
 badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ या - का होता है।',badPassword:'पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।',
-couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका सर्वर अकाउंट किसी भी डिवाइस पर चलता है।',serverNotSignedInLine:'साइन इन नहीं है। सर्वर अकाउंट वैकल्पिक है: यह इस डिवाइस को यूज़रनेम से जोड़ता है ताकि आप दूसरे डिवाइस पर साइन इन कर सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',msgMenuHint:'जवाब, रिएक्शन और बाकी विकल्पों के लिए मैसेज पर तीर दबाएँ।',
+couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका सर्वर अकाउंट किसी भी डिवाइस पर चलता है।',serverNotSignedInLine:'साइन इन नहीं है। सर्वर अकाउंट वैकल्पिक है: यह इस डिवाइस को यूज़रनेम से जोड़ता है ताकि आप दूसरे डिवाइस पर साइन इन कर सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',
 welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'नोटिफ़िकेशन और एक टैप में खोलने के लिए X Group ऐप डाउनलोड करें। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
 createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। इसके बजाय अपना ग्रुप बनाएँ।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
@@ -7515,8 +7511,12 @@ function clearInviteLanding(){
 }
 function closeInviteLanding(goHome){
   var back=inviteLanding && inviteLanding.returnRoute ? inviteLanding.returnRoute : null;
+  var pushed=!!(inviteLanding && inviteLanding._pushed);
   clearInviteLanding();
-  if(goHome){ try{ navReplace(back||{v:'home'}); }catch(e){} }
+  if(goHome){
+    if(pushed && navOverlay()==='inviteLanding'){ navBack(); }
+    else { try{ navReplace(back||{v:'home'}); }catch(e){} }
+  }
 }
 function openInviteLanding(inv, opts){
   opts=opts||{};
@@ -7527,7 +7527,7 @@ function openInviteLanding(inv, opts){
     /* Already a member: open the group directly, no landing. */
     clearInviteLanding();
     var opened=joinGroupById(inv.id);
-    if(opened && !opts.boot){ try{ navReplace({v:'chat', r:inv.id}); }catch(e){} }
+    if(opened && !opts.boot){ try{ navSeedHomeThenChat({v:'chat', r:inv.id}); }catch(e){} }
     return opened;
   }
   if(inviteLanding && inviteLanding.id===inv.id){
@@ -7542,9 +7542,11 @@ function openInviteLanding(inv, opts){
   if(inviteLanding.state==='loading' && inviteLanding.known) inviteLanding.state='ready';
   if(inviteLanding.known && inviteLanding.memberCount>=5000 && inviteLanding.state!=='expired') inviteLanding.state='full';
   if(!opts.boot){
-    /* Landing sits over Home (closing any sheet that was open);
-       the invite hash is restored right after, for reload. */
-    try{ navReplace({v:'home'}); }catch(e){}
+    /* Landing gets its own history entry over the current screen,
+       so Back closes the landing instead of popping the route
+       underneath (or exiting); invite hash restored for reload. */
+    inviteLanding._pushed=true;
+    try{ navGo({v:'home', o:'inviteLanding', d:inv.id}); }catch(e){}
   }
   renderInviteLanding();
   setInviteHash();
@@ -7583,7 +7585,7 @@ function doInviteJoin(){
   var ok=joinGroupById(id, seed);
   if(ok){
     clearInviteLanding();
-    try{ navReplace({v:'chat', r:id}); }catch(e){}
+    try{ navSeedHomeThenChat({v:'chat', r:id}); }catch(e){}
   }else{
     renderInviteLanding();
   }
@@ -8724,14 +8726,12 @@ var currentView='home';
 function setView(v){
   currentView=v;
   try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
-  /* Permissions sheet is Home-only: leaving for a chat hides it
-     (undecided, not skipped), returning Home re-offers it. */
+  /* Permissions sheet is asked ONCE ever (boot/install only):
+     leaving for a chat hides it, returning Home never re-offers. */
   try{
     if(v==='chat'){ var _ps=$('permSheet'); if(_ps) _ps.classList.remove('open'); }
-    else if(v==='home' && typeof schedulePermSheet==='function'){ _permSheetTries=0; schedulePermSheet(800); }
   }catch(e){}
   var app=$('app'); if(app) app.setAttribute('data-view', v);
-  try{ if(typeof showCoachHint==='function') showCoachHint(); }catch(e){}
   try{ renderPhantomBanner(); }catch(e){}
   try{ updateOfflineBanner(); }catch(e){}
   /* Blossom fallback (resilience #5): a chat just opened (or the
@@ -8889,13 +8889,6 @@ function readLastPlace(){
   }catch(e){}
   return null;
 }
-function maybeShowMsgMenuHint(){
-  try{
-    if(localStorage.getItem('gc_msg_hint_seen')==='1') return;
-    localStorage.setItem('gc_msg_hint_seen','1');
-  }catch(e){ return; }
-  setTimeout(function(){ try{ showToast(L('msgMenuHint')); }catch(e){} }, 600);
-}
 function positionChatOnOpen(){
   var box=$('messages');
   if(typeof catchupCard!=='undefined' && catchupCard && catchupCard.roomId===currentGroupId){
@@ -8935,6 +8928,7 @@ function navGo(route, force){
     for(var k in navLastRoute){ if(navLastRoute.hasOwnProperty(k)) from[k]=navLastRoute[k]; }
     route.from=from;
   }
+  route._d=(navLastRoute && typeof navLastRoute._d==='number' ? navLastRoute._d : 0)+1;
   var pushed=false;
   if(window.history && window.history.pushState){
     try{ window.history.pushState(route, '', navUrlFor(route)); pushed=true; }catch(e){}
@@ -8944,15 +8938,30 @@ function navGo(route, force){
 }
 function navReplace(route){
   route=navFromState(route);
+  if(typeof route._d!=='number') route._d=(navLastRoute && typeof navLastRoute._d==='number') ? navLastRoute._d : 0;
   if(window.history && window.history.replaceState){
     try{ window.history.replaceState(route, '', navUrlFor(route)); }catch(e){}
   }
   navRender(route);
 }
+/* Seed a home entry UNDER a chat that would otherwise replace the
+   sole entry (invite join/member open): current entry becomes
+   home (depth 0), chat is pushed above it, so the first Back —
+   arrow, Android or browser — lands on Home, never exits. */
+function navSeedHomeThenChat(route){
+  route=navFromState(route);
+  try{ if(window.history && window.history.replaceState) window.history.replaceState({v:'home',_d:0}, '', navUrlFor({v:'home'})); }catch(e){}
+  navLastRoute={v:'home',_d:0};
+  return navGo(route);
+}
 function navBack(){
   var cur=navLastRoute;
   if(!cur || (cur.v==='home' && !cur.o)) return;   /* at the root: nothing to pop */
   if(navBackPending) return;   /* a back is already in flight */
+  /* A non-home screen at depth 0 has no seeded entry below it
+     (legacy sole entry): history.back() would leave the app, so
+     go to the parent in place instead. */
+  if(cur._d===0){ navReplace(navParentOf(cur)); return; }
   if(window.history && typeof window.history.back==='function'){
     navBackPending=true;
     try{ window.history.back(); }catch(e){ navBackPending=false; navRender(navParentOf(cur)); }
@@ -8962,7 +8971,7 @@ function navBack(){
        a screen whose Back did nothing. */
     setTimeout(function(){
       if(navBackPending){ navBackPending=false; navRender(navParentOf(navLastRoute)); }
-    }, 100);
+    }, 600);   /* generous: a slow traversal must land first, or this render would rewrite the entry mid-flight */
   }else{
     navRender(navParentOf(cur));
   }
@@ -9017,7 +9026,6 @@ function navRender(route){
         try{ noteChatOpened(route.r); }catch(e){}
         if(!route.o){
           try{ positionChatOnOpen(); }catch(e){}
-          try{ maybeShowMsgMenuHint(); }catch(e){}
         }
       } else {
         try{ markRoomRead(route.r); }catch(e){}
@@ -9107,7 +9115,14 @@ if(window.addEventListener){
     navBackPending=false;
     if(fsPoppedByClose){ fsPoppedByClose=false; fsClosing=false; navLastRoute=navFromState(e && e.state); return; }
     if(fsOpen){ closeFsPlayer(); }
-    navRender(navFromState(e && e.state));
+    var landed=navFromState(e && e.state);
+    /* Non-routed sheets must not float over the landed route after
+       Back: close them as part of this one step. */
+    try{ if(landed.o!=='inviteLanding' && typeof inviteLanding!=='undefined' && inviteLanding && inviteLandingOpen()) clearInviteLanding(); }catch(err){}
+    try{ if(landed.o!=='removed') closeRemovedGroup(); }catch(err){}
+    try{ var _sup=$('superModalBg'); if(_sup && _sup.classList.contains('open')) closeSuperSheet(); }catch(err){}
+    try{ var _ps2=$('permSheet'); if(_ps2) _ps2.classList.remove('open'); }catch(err){}
+    navRender(landed);
   });
   /* A deep link opened in a tab that already has the app loaded:
      navigating from the app's own URL to a #g= / #d= link changes
@@ -9171,7 +9186,7 @@ function navOnEscape(e){
   if(fsOpen){ fsCloseViaBack(); return; }
   /* Transient popups close first, without touching history. */
   if($('ctxPermSheet') && $('ctxPermSheet').classList.contains('open')){ ctxPermDecline(); return; }
-  if($('permSheet') && $('permSheet').classList.contains('open')){ closePermSheet('skip-all'); return; }
+  if($('permSheet') && $('permSheet').classList.contains('open')){ closePermSheet(typeof _permSheetManualOpen!=='undefined' && _permSheetManualOpen ? 'manual-close' : 'skip-all'); return; }
   if($('msgMenu') && $('msgMenu').classList.contains('open')){ closeMsgMenu(); return; }
   if($('attachMenu') && $('attachMenu').classList.contains('open')){ closeAttachMenu(); return; }
   if($('fxPanel') && $('fxPanel').classList.contains('open')){ closeFxPanel(); return; }
@@ -9194,6 +9209,8 @@ function navOnEscape(e){
      a persistent element). While the mention picker is open the
      composer's own Escape handler owns the key (stopPropagation)
      and this handler is never reached. */
+  var rgb=$('removedGroupBg');
+  if(rgb && rgb.classList.contains('open')){ if(navOverlay()==='removed'){ navBack(); } else { closeRemovedGroup(); } return; }
   if(navLastRoute && navLastRoute.o){ navBack(); return; }
   /* Otherwise: one step back — never off the home root. */
   navBack();
@@ -18428,7 +18445,6 @@ function renderAll(){
   /* Desktop two-pane: the chat list stays visible beside the chat,
      so keep its previews/unread fresh while chatting. */
   try{ if(window.innerWidth>=1024 && currentView==='chat' && typeof renderHomeList==='function') renderHomeList(); }catch(e){}
-  try{ if(typeof showCoachHint==='function') showCoachHint(); }catch(e){}
 }
 $('loadOlderBtn').addEventListener('click', loadOlder);
 $('messages').addEventListener('click', function(e){
@@ -24633,7 +24649,7 @@ $('notifToggleBtn').addEventListener('click', function(){
    never blocks chat. */
 var LS_PERM_SHEET='gc_perm_sheet_v1';
 var _permPersisted=null;   /* null=unknown, true/false, 'unsupported' */
-var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false, _permInstalledAskThisSession=false, _permSheetCountedThisSession=false;
+var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false, _permInstalledAskThisSession=false, _permSheetCountedThisSession=false, _permSheetManualOpen=false;
 function permCleanName(v){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,80); }
 function permChoices(){
   var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,installedSheetAt:0,installedDoneAt:0,notifications:'',location:'',camera:'',microphone:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
@@ -24654,13 +24670,42 @@ function permChoices(){
       d.fileName=permCleanName(o.fileName); d.folderName=permCleanName(o.folderName);
     }
   }catch(e){}
+  /* Mirror wins for the ask-once stamps if localStorage lost them. */
+  try{
+    var m=_permMirrorCache;
+    if(m && typeof m==='object'){
+      ['seenAt','doneAt','skippedAt','installedSheetAt','installedDoneAt'].forEach(function(k){
+        if(typeof m[k]==='number' && m[k]>d[k]) d[k]=m[k];
+      });
+      if(!d.notifications && ['granted','denied','skipped','unsupported'].indexOf(m.notifications)>=0) d.notifications=m.notifications;
+    }
+  }catch(e){}
   return d;
 }
+var _permMirrorCache=null; /* IndexedDB mirror of the ask-once stamp: localStorage alone can silently refuse (quota) or be partially cleared, which used to resurrect the ask */
 function savePermChoices(c){
   c.updatedAt=Date.now();
-  try{ localStorage.setItem(LS_PERM_SHEET,JSON.stringify(c)); }catch(e){}
+  var text=JSON.stringify(c);
+  try{ localStorage.setItem(LS_PERM_SHEET,text); }catch(e){}
+  _permMirrorCache=c;
+  try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet(LS_PERM_SHEET,text); }catch(e){}
   return c;
 }
+(function permRestoreMirror(){
+  try{
+    if(typeof mirrorIdbGet!=='function') return;
+    mirrorIdbGet(LS_PERM_SHEET).then(function(text){
+      if(!text) return;
+      var o=null; try{ o=JSON.parse(text); }catch(e){ return; }
+      if(!o || typeof o!=='object') return;
+      _permMirrorCache=o;
+      /* Heal localStorage if it lost the stamp; the boot sheet is
+         scheduled 2.5s out, after this merge normally lands, and
+         maybeShowPermSheet also consults the mirror directly. */
+      try{ if(!localStorage.getItem(LS_PERM_SHEET)) localStorage.setItem(LS_PERM_SHEET,text); }catch(e){}
+    }).catch(function(){});
+  }catch(e){}
+})();
 function permSetChoice(kind,value,extra){
   var c=permChoices(); c[kind]=value;
   if(extra){ if(typeof extra.fileName==='string') c.fileName=permCleanName(extra.fileName);
@@ -25014,11 +25059,15 @@ function skipPerm(kind){ permSetChoice(kind,'skipped'); paintPermSurfaces(); }
 function permSheetIsOpen(){ var s=$('permSheet'); return !!(s && s.classList.contains('open')); }
 function showPermSheet(manual){
   var s=$('permSheet'); if(!s) return false;
-  /* M1: showing stamps NOTHING persistently. Only completion
-     (Done/Skip/×/Escape in closePermSheet) records the ask, so
-     an app killed / tab closed with the sheet up asks again on
-     the next open instead of counting as asked. Session flags
-     still stop loops within this open. */
+  _permSheetManualOpen=!!manual;
+  /* Asked ONCE, ever: the auto ask stamps itself the moment it is
+     shown. Answering a row, navigating to a chat, reloading or
+     the app being killed mid-sheet never brings it back — after
+     this, Settings > Permissions (Open system settings) only. */
+  if(!manual){
+    var _pc=permChoices();
+    if(!_pc.seenAt){ _pc.seenAt=Date.now(); if(permInstalledMode() && !_pc.installedSheetAt) _pc.installedSheetAt=Date.now(); savePermChoices(_pc); }
+  }
   if(!manual && permInstalledMode() && !_permInstalledAskThisSession){
     _permInstalledAskThisSession=true;
     _permSheetShownThisSession=true;
@@ -25033,6 +25082,8 @@ function showPermSheet(manual){
 }
 function closePermSheet(mode){
   var s=$('permSheet'); if(s) s.classList.remove('open');
+  /* Manual Review closed with ×/Escape: not an answer, consumes nothing. */
+  if(mode==='manual-close'){ _permSheetManualOpen=false; paintPermSurfaces(); return; }
   var c=permChoices();
   /* M1 completion stamp: this is the only place the ask is
      recorded. A manual Review close does not consume the
@@ -25052,7 +25103,8 @@ function closePermSheet(mode){
     if(!c.files) c.files='skipped';
     c.skippedAt=Date.now(); savePermChoices(c);
   }else if(mode==='done'){ c.doneAt=Date.now(); }
-  if(permInstalledMode()) c.installedDoneAt=Date.now();   /* Done/Skip/×/Escape in the installed app: the one installed ask is complete */
+  if(permInstalledMode()) c.installedDoneAt=Date.now();   /* explicit Done/Skip in the installed app completes the one ask */
+  _permSheetManualOpen=false;
   savePermChoices(c);
   paintPermSurfaces();
   try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
@@ -25062,12 +25114,14 @@ function permInstalledMode(){
 }
 function maybeShowPermSheet(){
   var c=permChoices();
-  /* Asked ONCE, ever (browser or installed): after Done/Skip/× the
-     sheet never auto-shows again — not on Home return, not after
-     install, not on send. Settings > Permissions / Review is the
-     only later path. Shown-but-never-completed (killed mid-sheet)
-     may show on next open, since no answer was given. */
-  if(c.doneAt || c.skippedAt || c.installedDoneAt) return false;
+  /* Asked ONCE, ever (browser or installed): the first auto show
+     stamps seenAt, so it never auto-shows again — not on Home
+     return, reload, install, send or after a row answer. Settings
+     > Permissions / Review is the only later path. */
+  if(c.seenAt || c.doneAt || c.skippedAt || c.installedDoneAt) return false;
+  if(_permSheetShownThisSession || _permInstalledAskThisSession) return false;
+  if(['granted','denied','skipped','unsupported'].indexOf(c.notifications)>=0) return false;
+  try{ var _np2=Notif.permission(); if(_np2==='granted' || _np2==='denied') return false; }catch(e){}   /* already decided in system settings: never ask */
   if(permSheetIsOpen()) return true;
   var blocked=false;
   try{
@@ -25357,7 +25411,7 @@ async function pickAttachFile(){
  ['permSheetCameraSkip','camera'],['permSetCameraSkip','camera'],
  ['permSheetMicSkip','microphone'],['permSetMicSkip','microphone']
 ].forEach(function(r){ var b=$(r[0]); if(b) b.addEventListener('click',function(){ skipPerm(r[1]); }); });
-var _permCloseBtn=$('permSheetClose'); if(_permCloseBtn) _permCloseBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
+var _permCloseBtn=$('permSheetClose'); if(_permCloseBtn) _permCloseBtn.addEventListener('click',function(){ closePermSheet(_permSheetManualOpen?'manual-close':'skip-all'); });
 var _permSkipAllBtn=$('permSheetSkipAll'); if(_permSkipAllBtn) _permSkipAllBtn.addEventListener('click',function(){ closePermSheet('skip-all'); });
 var _permDoneBtn=$('permSheetDone'); if(_permDoneBtn) _permDoneBtn.addEventListener('click',function(){ closePermSheet('done'); });
 var _permReviewBtn=$('permReviewBtn'); if(_permReviewBtn) _permReviewBtn.addEventListener('click',function(){ showPermSheet(true); });
@@ -26202,11 +26256,8 @@ function confirmReminder(dueAt){
   var item=addReminder(m, dueAt);
   if(item){
     showToast(L('reminderSet',{when:fmtWhen(dueAt)}));
-    try{
-      if(typeof Notif!=='undefined' && Notif.permission && Notif.permission()==='default' && Notif.requestPermission){
-        Notif.requestPermission();
-      }
-    }catch(e){}
+    /* No native prompt here: notification permission is asked once
+       only; Settings > Permissions is the later path. */
   }
 }
 function fileToDataUrl(file){ return new Promise(function(res, rej){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.onerror=rej; r.readAsDataURL(file); }); }
@@ -36391,8 +36442,8 @@ var _bootDeep=!!((_bootHashId && validGroupId(_bootHashId) && currentGroupId===_
   (dmPubFromHash() && isDM(currentGroupId)));
 var _bootPlace=readLastPlace();
 navReplace({v:'home'});
-if(typeof bootRemovedGroup!=='undefined' && bootRemovedGroup) showRemovedGroup();
-else if(typeof bootInviteLanding!=='undefined' && bootInviteLanding && inviteLandingOpen()){ renderInviteLanding(); setInviteHash(); }
+if(typeof bootRemovedGroup!=='undefined' && bootRemovedGroup){ showRemovedGroup(); try{ navGo({v:'home', o:'removed'}); }catch(e){} }
+else if(typeof bootInviteLanding!=='undefined' && bootInviteLanding && inviteLandingOpen()){ if(inviteLanding) inviteLanding._pushed=true; try{ navGo({v:'home', o:'inviteLanding', d:inviteLanding?inviteLanding.id:''}); }catch(e){} renderInviteLanding(); setInviteHash(); }
 else if(_bootDeep) showChatView();
 else{
   /* Reload keeps your place in a REAL room: a plain load restores
@@ -36596,11 +36647,11 @@ function checkShareLanding(){
               }).catch(function(){ openSharePicker(payload); });
           }else openSharePicker(payload);
         }).catch(function(){});
-      try{ history.replaceState(null,'',location.pathname); }catch(e){}
+      try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname); }catch(e){}
       return;
     }
     if(joined){
-      try{ history.replaceState(null,'',location.pathname); }catch(e){}
+      try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname); }catch(e){}
       openSharePicker({text:joined, file:null});
     }
   }catch(e){}
@@ -37021,8 +37072,8 @@ try{
 }catch(e){}
 
 
-/* ---- Track U discoverability: superpowers sheet, group toolkit,
-   coach hints. One sheet, two modes: "What can I do?" everywhere,
+/* ---- Track U discoverability: superpowers sheet, group toolkit.
+   One sheet, two modes: "What can I do?" everywhere,
    "Group toolkit" from Group info. Every card runs the real feature
    (or teaches the gesture in one line) — no dead showcase. ---- */
 var SUPER_ICONS={
@@ -37089,7 +37140,6 @@ function openSuperSheet(mode){
   if(gridOpen) html+='</div>';
   grid.innerHTML=html;
   bg.classList.add('open');
-  try{ markCoachSeen('fab'); }catch(e){}
 }
 function closeSuperSheet(){ var bg=$('superModalBg'); if(bg) bg.classList.remove('open'); }
 function superNeedChat(){ showToast(L('spOpenChatFirst')); }
@@ -37159,107 +37209,6 @@ function runSuperAction(id){
     openSuperSheet('super');
   });
 })();
-/* Coach hints: at most three, one at a time, dismissible, remembered.
-   They teach gestures that have no visible button — nothing else. */
-var LS_COACH='gc_coach_v1';
-var COACH_IDS=['fab','longpress','attach'];
-var _coachSeenCache=[]; /* merged seen set: localStorage + IndexedDB mirror */
-function coachClean(list){
-  var out=[];
-  (Array.isArray(list)?list:[]).forEach(function(id){
-    if(COACH_IDS.indexOf(id)>=0 && out.indexOf(id)<0) out.push(id);
-  });
-  return out;
-}
-function coachSeen(){
-  var stored=[];
-  try{ stored=coachClean(JSON.parse(localStorage.getItem(LS_COACH)||'[]')); }catch(e){}
-  _coachSeenCache=coachClean(_coachSeenCache.concat(stored));
-  return _coachSeenCache.slice();
-}
-function coachPersist(seen){
-  var text=JSON.stringify(coachClean(seen));
-  /* localStorage can silently refuse (quota full of chat history) —
-     that is how a dismissed tip came back after reload live. Write
-     both stores; either one surviving is enough, and the boot merge
-     below heals whichever was lost. */
-  try{ localStorage.setItem(LS_COACH,text); }catch(e){}
-  try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet(LS_COACH,text); }catch(e){}
-}
-function markCoachSeen(id){
-  _coachSessionDone=true;
-  var seen=coachSeen();
-  if(seen.indexOf(id)<0) seen.push(id);
-  _coachSeenCache=coachClean(seen);
-  coachPersist(_coachSeenCache);
-  var el=$('coachHint'); if(el && el.getAttribute('data-coach')===id) el.classList.remove('open');
-}
-/* Boot merge: if localStorage lost the dismissal (quota, partial
-   clear) but the IndexedDB mirror kept it, restore it before the
-   tip can reappear — and hide it if it already slipped on screen. */
-(function coachRestoreSeen(){
-  try{
-    if(typeof mirrorIdbGet!=='function') return;
-    mirrorIdbGet(LS_COACH).then(function(text){
-      if(!text) return;
-      var fromMirror=[];
-      try{ fromMirror=coachClean(JSON.parse(text)); }catch(e){ return; }
-      if(!fromMirror.length) return;
-      var before=_coachSeenCache.length;
-      _coachSeenCache=coachClean(_coachSeenCache.concat(fromMirror));
-      coachPersist(_coachSeenCache);
-      var el=$('coachHint');
-      if(el && el.classList.contains('open') && _coachSeenCache.indexOf(el.getAttribute('data-coach'))>=0){
-        coachClearTimer();
-        el.classList.remove('open');
-        _coachCurrent='';
-        _coachSessionDone=true; /* dismissed on an earlier load: no chained tip either */
-      } else if(_coachSeenCache.length!==before && typeof showCoachHint==='function'){
-        showCoachHint();
-      }
-    }).catch(function(){});
-  }catch(e){}
-})();
-var _coachCurrent='';
-var _coachTimer=null;
-var _coachSessionDone=false; /* one tip per page load: dismissing must stay dismissed, never chain the next tip in its place */
-function coachClearTimer(){ if(_coachTimer){ try{ clearTimeout(_coachTimer); }catch(e){} _coachTimer=null; } }
-function showCoachHint(){
-  var el=$('coachHint'); if(!el) return;
-  if(_coachSessionDone){ el.classList.remove('open'); return; }
-  var seen=coachSeen();
-  var id='', key='';
-  if(typeof currentView!=='undefined' && currentView==='chat' && currentGroupId){
-    if(seen.indexOf('longpress')<0 && typeof messages!=='undefined' && messages.length>0){ id='longpress'; key='coachLongpress'; }
-    else if(seen.indexOf('attach')<0 && seen.indexOf('longpress')>=0){ id='attach'; key='coachAttach'; }
-  } else if(typeof currentView!=='undefined' && currentView==='home'){
-    var dismissed=false;
-    try{ dismissed=localStorage.getItem('gc_welcome_dismissed')==='1'; }catch(e){}
-    if(dismissed && seen.indexOf('fab')<0){ id='fab'; key='coachFab'; }
-  }
-  if(!id){ coachClearTimer(); el.classList.remove('open'); _coachCurrent=''; return; }
-  if(_coachCurrent===id && el.classList.contains('open')) return; /* already showing: don't restart its clock */
-  coachClearTimer();
-  _coachCurrent=id;
-  el.setAttribute('data-coach',id);
-  var tx=$('coachHintText'); if(tx) tx.textContent=L(key);
-  el.classList.add('open');
-  /* A tip is shown once, briefly — never a persistent banner.
-     Auto-dismiss after 9s and remember it as seen. */
-  _coachTimer=setTimeout(function(){ _coachTimer=null; if(_coachCurrent===id) markCoachSeen(id); }, 9000);
-}
-(function wireCoach(){
-  var c=$('coachHintClose');
-  if(c) c.addEventListener('click', function(ev){
-    if(ev && ev.stopPropagation) ev.stopPropagation();
-    coachClearTimer();
-    var el=$('coachHint');
-    var id=_coachCurrent || (el && el.getAttribute('data-coach')) || '';
-    if(id) markCoachSeen(id); else { _coachSessionDone=true; if(el) el.classList.remove('open'); }
-    _coachCurrent='';
-  });
-})();
-
 /* ---- Track U delight: settings category nav, drag-drop, shortcuts ---- */
 (function(){
   /* Drag-drop files onto an open chat (desktop). Overlay only while
@@ -37301,7 +37250,7 @@ function showCoachHint(){
             else openNewChat(sc==='new-group'?'group':'chat');
           }catch(e){}
         },600);
-        try{ history.replaceState(null,'',location.pathname); }catch(e){}
+        try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname); }catch(e){}
       }
     }
   }catch(e){}
