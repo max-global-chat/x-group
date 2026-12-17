@@ -2058,6 +2058,36 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 </head>
 <body>
 <div id="app">
+<script>/* Early view decision (true-app reopen): set data-view from the
+   stored last place / deep link BEFORE the rest of the markup is
+   parsed or painted, so reopening in a chat never flashes Home
+   first. Boot re-validates everything (deleted/left rooms repair
+   to Home); this only picks the first paint. */
+try{
+  var _evChat=false, _evHash=location.hash||'';
+  var _evGid=(/^#g=(gc-[a-z0-9]{10})/.exec(_evHash)||[])[1];
+  if(/^#d=[0-9a-f]{64}/.test(_evHash)) _evChat=true;
+  else if(_evGid){
+    /* A member's own group link paints chat; an invite to a group
+       not yet joined paints Home under the Join Now landing. */
+    var _evGs=JSON.parse(localStorage.getItem('gc_groups_v1')||'[]');
+    _evChat=Array.isArray(_evGs)&&_evGs.some(function(g){return g&&g.id===_evGid;});
+  }
+  else{
+    var _evLp=JSON.parse(localStorage.getItem('gc_last_place_v1')||'null');
+    if(_evLp&&_evLp.v==='chat'&&/^gc-[a-z0-9]{10}$/.test(_evLp.r||'')){
+      if(_evLp.r==='gc-savedmsgs1') _evChat=true;
+      else{
+        var _evG=JSON.parse(localStorage.getItem('gc_groups_v1')||'[]');
+        var _evD=JSON.parse(localStorage.getItem('gc_dms_v1')||'[]');
+        _evChat=(Array.isArray(_evG)&&_evG.some(function(g){return g&&g.id===_evLp.r;}))
+          ||(Array.isArray(_evD)&&_evD.some(function(d){return d&&d.roomId===_evLp.r;}));
+      }
+    }
+  }
+  document.getElementById('app').setAttribute('data-view',_evChat?'chat':'home');
+}catch(e){ try{ document.getElementById('app').setAttribute('data-view','home'); }catch(e2){} }
+</script>
 
   <!-- ===== Header ===== -->
   <header>
@@ -9246,6 +9276,12 @@ function setView(v){
     else if(v==='home' && typeof schedulePermSheet==='function') schedulePermSheet(600);
   }catch(e){}
   var app=$('app'); if(app) app.setAttribute('data-view', v);
+  /* The sign-in card lives on Home only: it must never cover or
+     block a restored chat (desktop two-pane included). */
+  try{
+    if(v==='chat'){ var _sic=$('homeSigninCard'); if(_sic) _sic.style.display='none'; }
+    else if(v==='home' && typeof renderHomeSigninCard==='function') renderHomeSigninCard();
+  }catch(e){}
   try{ renderPhantomBanner(); }catch(e){}
   try{ updateOfflineBanner(); }catch(e){}
   /* Blossom fallback (resilience #5): a chat just opened (or the
@@ -9270,9 +9306,17 @@ function showChatView(opts){
   navGo(r);
 }
 function goHome(){
-  /* The header back arrow: exactly one step back, through history —
-     the same thing the browser/Android back button does. */
-  navBack();
+  /* The header back arrow is a true-app Home button, NOT one step:
+     modal/panel first, then a routed overlay steps back to its
+     chat, and from a plain chat/group/DM/Saved/topic it lands on
+     Home directly even on a deep stack (home -> chat A -> DM B:
+     the arrow lands Home, skipping A). System/browser Back stays
+     one step at a time (see navBack). */
+  if(closeTopNonRouted()){ try{ navModalGuardSync(); }catch(e){} return; }
+  var cur=navLastRoute;
+  if(!cur || cur.v==='home') return;
+  if(cur.o){ navBack(); return; }   /* overlay -> its chat */
+  navCollapseToHome();
 }
 
 /* ---------------- Navigation: browser history is the single source of truth ----------------
@@ -9321,6 +9365,10 @@ function goHome(){
 var navLastRoute=null;     /* the route the UI currently shows */
 var navRendering=false;    /* true while navRender drives the UI: open/close functions then do UI work only and never touch history */
 var navBackPending=false;  /* a history.back() is in flight — a second one while it is pending would pop an extra entry */
+var navSaveSuppressed=false; /* boot anchor render must not overwrite the stored last place before the restore decision / IDB read */
+var navCollapsePending=false; /* header-arrow collapse to Home is traversing; on landing, forward entries are truncated */
+var _navModalGuardActive=false; /* a sentinel entry sits above the route while a non-routed modal sheet is open, so system Back closes the sheet first */
+var _navGuardPopSwallow=false; /* we popped the sentinel ourselves (sheet closed via UI): swallow that popstate */
 function navFromState(st){
   if(st && typeof st==='object'){
     if(st.v==='home' || st.v==='chat') return st;
@@ -9497,20 +9545,154 @@ function navUrlFor(route){
   try{ path=location.pathname||'/'; search=location.search||''; }catch(e){}
   return path+search+navHashFor(route);
 }
-function saveLastPlace(route){
+/* Last place (true-app reopen): the plain route under any overlay
+   (chat/group/DM/Saved/topic, or Home), timestamped, in BOTH
+   localStorage and the IndexedDB identity mirror ('nav:lastPlace'
+   in the same gc_e2ee_v1/kv store as the 'id:' keys). Either store
+   alone can restore it — a partial clear that wipes one still
+   reopens exactly where the user left off. The newer timestamp
+   wins when both exist. */
+var LS_HOME_SCROLL='gc_home_scroll_v1';
+function parseLastPlace(raw){
   try{
-    route=navFromState(route);
-    localStorage.setItem(LS_LAST_PLACE, JSON.stringify({v:route.v, r:route.r||'', p:route.p||''}));
-  }catch(e){}
-}
-function readLastPlace(){
-  try{
-    var o=JSON.parse(localStorage.getItem(LS_LAST_PLACE)||'null');
-    if(!o || typeof o!=='object') return null;
-    if(o.v==='home') return {v:'home'};
-    if(o.v==='chat' && validRoomId(o.r)) return {v:'chat', r:o.r, p:(typeof o.p==='string'?o.p:'')};
+    var o=(typeof raw==='string') ? JSON.parse(raw||'null') : raw;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return null;
+    var ts=(typeof o.ts==='number' && isFinite(o.ts) && o.ts>=0) ? o.ts : 0;
+    if(o.v==='home') return {v:'home', r:'', p:'', ts:ts};
+    if(o.v==='chat' && validRoomId(o.r))
+      return {v:'chat', r:o.r, p:(typeof o.p==='string' && /^[0-9a-f]{64}$/.test(o.p)?o.p:''), ts:ts};
   }catch(e){}
   return null;
+}
+function saveLastPlace(route){
+  if(navSaveSuppressed) return;
+  try{
+    route=navFromState(route);
+    var rec={v:route.v, r:(route.v==='chat'?route.r||'':''), p:(route.v==='chat'?route.p||'':''), ts:Date.now()};
+    if(rec.v==='chat' && !validRoomId(rec.r)) rec={v:'home', r:'', p:'', ts:rec.ts};
+    var text=JSON.stringify(rec);
+    try{ localStorage.setItem(LS_LAST_PLACE, text); }catch(e){}
+    try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('nav:lastPlace', text); }catch(e){}
+  }catch(e){}
+}
+/* A deleted/left/unknown chat is forgotten for good: the stored
+   place becomes Home in both stores, so it can never resurrect. */
+function clearLastPlace(){ saveLastPlace({v:'home'}); }
+function readLastPlace(){
+  try{ return parseLastPlace(localStorage.getItem(LS_LAST_PLACE)); }catch(e){ return null; }
+}
+/* ---- Home list scroll: saved (throttled while scrolling, forced
+   on leaving Home / pagehide) and restored when returning Home or
+   reopening to Home — only for the same list context (filter /
+   archived / search text), clamped to the list, so it never fights
+   a search or filter change. Mirrored to IndexedDB like the place. */
+var _homeScrollState=null, _homeScrollSaveAt=0, _homeScrollUserMoved=false;
+function homeScrollCtx(){
+  var q='';
+  try{ q=(($('homeSearchInput')&&$('homeSearchInput').value)||'').trim().toLowerCase(); }catch(e){}
+  var f='all', arch=false;
+  try{ f=(typeof homeFilter==='string'&&homeFilter)?homeFilter:'all'; }catch(e){}
+  try{ arch=!!homeShowArchived; }catch(e){}
+  return f+'|'+(arch?'archived':'main')+'|'+q;
+}
+function parseHomeScroll(raw){
+  try{
+    var o=(typeof raw==='string') ? JSON.parse(raw||'null') : raw;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return null;
+    if(typeof o.y!=='number' || !isFinite(o.y) || o.y<0 || o.y>10000000) return null;
+    if(typeof o.ctx!=='string' || o.ctx.length>200) return null;
+    return {y:o.y, ctx:o.ctx, ts:(typeof o.ts==='number'&&isFinite(o.ts)&&o.ts>=0)?o.ts:0};
+  }catch(e){}
+  return null;
+}
+function readHomeScroll(){
+  if(_homeScrollState) return _homeScrollState;
+  try{ _homeScrollState=parseHomeScroll(localStorage.getItem(LS_HOME_SCROLL)); }catch(e){}
+  return _homeScrollState;
+}
+function saveHomeScroll(force){
+  try{
+    if(typeof currentView!=='undefined' && currentView!=='home') return;
+    var el=$('homeList'); if(!el || typeof el.scrollTop!=='number') return;
+    var now=Date.now();
+    if(!force && now-_homeScrollSaveAt<250) return;
+    _homeScrollSaveAt=now;
+    var rec={y:Math.max(0,el.scrollTop||0), ctx:homeScrollCtx(), ts:now};
+    if(_homeScrollState && _homeScrollState.y===rec.y && _homeScrollState.ctx===rec.ctx && !force) return;
+    _homeScrollState=rec;
+    var text=JSON.stringify(rec);
+    try{ localStorage.setItem(LS_HOME_SCROLL, text); }catch(e){}
+    try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('nav:homeScroll', text); }catch(e){}
+  }catch(e){}
+}
+function restoreHomeScroll(){
+  try{
+    var rec=readHomeScroll(); if(!rec) return false;
+    if(rec.ctx!==homeScrollCtx()) return false;   /* different search/filter: never fight it */
+    var el=$('homeList'); if(!el) return false;
+    var max=(typeof el.scrollHeight==='number' && typeof el.clientHeight==='number'
+      && el.scrollHeight>0 && el.clientHeight>0) ? Math.max(0, el.scrollHeight-el.clientHeight) : rec.y;
+    el.scrollTop=Math.max(0, Math.min(rec.y, max));
+    return true;
+  }catch(e){ return false; }
+}
+/* Async IndexedDB restore, after the synchronous boot decision.
+   Runs only when the mirror holds a NEWER place than localStorage
+   did at boot (or localStorage had none), no deep link / invite /
+   removed / share override won, and the user has not navigated
+   since boot (route signature unchanged) — so it can never yank
+   someone who already tapped somewhere. */
+function navRouteSig(route){
+  if(!route) return '';
+  return [route.v||'',route.r||'',route.o||'',route.d||'',route.p||''].join('|');
+}
+function restorePlaceFromIdb(bootLsPlace, bootSig, override, idbPromise){
+  var done=function(){ try{ saveLastPlace(navLastRoute||{v:'home'}); }catch(e){} };
+  if(override || typeof mirrorIdbGet!=='function'){ done(); return Promise.resolve(false); }
+  var placeP=idbPromise || mirrorIdbGet('nav:lastPlace').catch(function(){ return null; });
+  var scrollP=mirrorIdbGet('nav:homeScroll').catch(function(){ return null; });
+  return Promise.all([placeP, scrollP]).then(function(vals){
+    /* Home scroll from the mirror only fills a gap, and only while
+       the user is still on Home and has not scrolled themselves. */
+    try{
+      var hs=parseHomeScroll(vals[1]);
+      if(hs && !readHomeScroll()){
+        _homeScrollState=hs;
+        try{ localStorage.setItem(LS_HOME_SCROLL, JSON.stringify(hs)); }catch(e){}
+        if(currentView==='home' && !_homeScrollUserMoved) restoreHomeScroll();
+      }
+    }catch(e){}
+    var place=parseLastPlace(vals[0]);
+    if(!place || place.ts<=(bootLsPlace?bootLsPlace.ts||0:0)){ done(); return false; }
+    if(navRouteSig(navLastRoute)!==bootSig){ return false; }   /* user already navigated: never yank */
+    try{
+      var search='';
+      try{ search=String(location.search||''); }catch(e){}
+      if(/[?&](share|share_title|share_text|share_url|title|text|url)=/.test(search)) return false;
+      if(typeof _sharePending!=='undefined' && _sharePending) return false;
+      var sp=$('sharePickerBg'); if(sp && sp.classList && sp.classList.contains('open')) return false;
+    }catch(e){}
+    if(place.v==='home'){
+      if(navLastRoute && navLastRoute.v==='chat') navReplace({v:'home'});
+      else done();
+      return true;
+    }
+    if(!navRoomKnown(place.r) || isRemovedGroupId(place.r)){
+      clearLastPlace();   /* stale mirror entry: forget it, stay Home */
+      return true;
+    }
+    if(isDM(place.r)){
+      var e=dmEntryByRoom(place.r);
+      if(!e){ clearLastPlace(); return true; }
+      if(navLastRoute && navLastRoute.v==='chat') navSeedHomeThenChat({v:'chat', r:place.r, p:e.peerPub});
+      else navGo({v:'chat', r:place.r, p:e.peerPub});
+    }else if(navLastRoute && navLastRoute.v==='chat'){
+      navSeedHomeThenChat({v:'chat', r:place.r});
+    }else{
+      navGo({v:'chat', r:place.r});
+    }
+    return true;
+  }).catch(function(){ done(); return false; });
 }
 function positionChatOnOpen(){
   var box=$('messages');
@@ -9551,10 +9733,20 @@ function navGo(route, force){
     for(var k in navLastRoute){ if(navLastRoute.hasOwnProperty(k)) from[k]=navLastRoute[k]; }
     route.from=from;
   }
-  route._d=(navLastRoute && typeof navLastRoute._d==='number' ? navLastRoute._d : 0)+1;
   var pushed=false;
-  if(window.history && window.history.pushState){
-    try{ window.history.pushState(route, '', navUrlFor(route)); pushed=true; }catch(e){}
+  if(_navModalGuardActive && window.history && window.history.replaceState){
+    /* Navigating out of a non-routed sheet (e.g. profile -> Message):
+       the sheet's sentinel entry BECOMES the new route instead of
+       sitting under it as a swallowed Back step. Depth is the
+       sentinel's, so Back lands on the screen under the sheet. */
+    route._d=(navLastRoute && typeof navLastRoute._d==='number') ? navLastRoute._d : 1;
+    _navModalGuardActive=false;
+    try{ window.history.replaceState(route, '', navUrlFor(route)); pushed=true; }catch(e){}
+  }else{
+    route._d=(navLastRoute && typeof navLastRoute._d==='number' ? navLastRoute._d : 0)+1;
+    if(window.history && window.history.pushState){
+      try{ window.history.pushState(route, '', navUrlFor(route)); pushed=true; }catch(e){}
+    }
   }
   navRender(route);
   return pushed;
@@ -9572,13 +9764,91 @@ function navReplace(route){
    home (depth 0), chat is pushed above it, so the first Back —
    arrow, Android or browser — lands on Home, never exits. */
 function navSeedHomeThenChat(route){
+  _navModalGuardActive=false;
   route=navFromState(route);
   try{ if(window.history && window.history.replaceState) window.history.replaceState({v:'home',_d:0}, '', navUrlFor({v:'home'})); }catch(e){}
   navLastRoute={v:'home',_d:0};
   return navGo(route);
 }
+/* ---- Non-routed modal sheets and system Back ----
+   A modal sheet (profile, confirm, share picker, …) holds no route,
+   so without help Android/browser Back would pop the screen UNDER
+   it. While such a sheet is open a sentinel entry (same route,
+   _mg:1, depth+1) sits on top: system Back pops the sentinel and
+   the popstate handler closes only the sheet. Closing the sheet
+   via its own UI pops the sentinel ourselves (swallowed popstate).
+   Navigating out of the sheet replaces the sentinel (navGo).
+   Panels/menus (emoji, attach, header menu) get no sentinel —
+   in-app Back/Escape still close them first; system Back from a
+   panel pops the route and the render closes the panel. */
+function navNonRoutedModalOpen(){
+  try{
+    var routed={metaModalBg:1,groupsModalBg:1,themeModalBg:1,myNameModalBg:1,
+      inviteModalBg:1,installSheetBg:1,addPeopleModalBg:1,newChatModalBg:1,
+      dmInfoModalBg:1,rxnModalBg:1,savedModalBg:1,pollModalBg:1,
+      checklistModalBg:1,groupNoteModalBg:1,voteModalBg:1,eventModalBg:1,
+      rsvpModalBg:1,inviteLandingBg:1,removedGroupBg:1};
+    var open=document.querySelectorAll ? document.querySelectorAll('.modal-bg.open') : [];
+    for(var i=0;i<open.length;i++){ if(open[i].id && !routed[open[i].id]) return true; }
+  }catch(e){}
+  return false;
+}
+function navModalGuardSync(){
+  try{
+    if(navRendering || !navLastRoute) return;
+    if(!window.history || !window.history.pushState) return;
+    var open=navNonRoutedModalOpen();
+    if(open && !_navModalGuardActive){
+      var guard={};
+      for(var k in navLastRoute){ if(navLastRoute.hasOwnProperty(k)) guard[k]=navLastRoute[k]; }
+      guard._d=(typeof navLastRoute._d==='number'?navLastRoute._d:0)+1;
+      guard._mg=1;
+      window.history.pushState(guard, '', navUrlFor(navLastRoute));
+      navLastRoute=guard;
+      _navModalGuardActive=true;
+    }else if(!open && _navModalGuardActive){
+      _navModalGuardActive=false;
+      var st=null;
+      try{ st=window.history.state; }catch(e){}
+      if(st && st._mg && typeof window.history.back==='function'){
+        _navGuardPopSwallow=true;
+        try{ window.history.back(); }catch(e){ _navGuardPopSwallow=false; }
+        setTimeout(function(){ _navGuardPopSwallow=false; }, 600);
+      }
+    }
+  }catch(e){}
+}
+/* Header-arrow collapse: traverse straight to the seeded Home
+   anchor (depth 0) however deep the chat stack is, then truncate
+   the forward entries with a fresh Home entry so Forward cannot
+   resurrect an intermediate chat. That fresh entry sits above the
+   old anchor (also Home), so Back at Home stays Home and a further
+   Back leaves naturally — the app never traps the user at root.
+   Watchdog: no popstate (no history.go, swallowed traversal) ->
+   render Home in place; never exit from a chat. */
+function navCollapseToHome(){
+  var cur=navLastRoute;
+  if(!cur || cur.v==='home') return;
+  if(navBackPending) return;
+  var depth=(typeof cur._d==='number') ? cur._d : 0;
+  if(depth<=0){ navReplace({v:'home', _d:0}); return; }
+  if(depth===1){ navBack(); return; }   /* already one step above Home */
+  if(window.history && typeof window.history.go==='function'){
+    navBackPending=true; navCollapsePending=true;
+    try{ window.history.go(-depth); }
+    catch(e){ navBackPending=false; navCollapsePending=false; navReplace({v:'home', _d:0}); return; }
+    setTimeout(function(){
+      if(navCollapsePending){
+        navCollapsePending=false; navBackPending=false;
+        if(navLastRoute && navLastRoute.v!=='home') navReplace({v:'home', _d:0});
+      }
+    }, 600);
+  }else{
+    navReplace({v:'home', _d:0});
+  }
+}
 function navBack(){
-  if(closeTopNonRouted()) return;   /* a non-routed sheet/panel is the top layer */
+  if(closeTopNonRouted()){ navModalGuardSync(); return; }   /* a non-routed sheet/panel is the top layer */
   var cur=navLastRoute;
   if(!cur || (cur.v==='home' && !cur.o)) return;   /* at the root: nothing to pop */
   if(navBackPending) return;   /* a back is already in flight */
@@ -9618,6 +9888,11 @@ function navRender(route){
     return;
   }
   var prev=navLastRoute||{v:null};
+  /* A route render supersedes any modal sentinel: the render's
+     replaceState below rewrites the current entry to this route. */
+  _navModalGuardActive=false;
+  /* Leaving Home: capture the list scroll before the view changes. */
+  if(prev.v==='home' && route.v!=='home'){ try{ saveHomeScroll(true); }catch(e){} }
   /* Non-routed sheets/panels never survive a route render. */
   try{ closeAllNonRouted(); }catch(e){}
   navRendering=true;
@@ -9656,9 +9931,14 @@ function navRender(route){
       } else {
         try{ markRoomRead(route.r); }catch(e){}
       }
-    }else if(prev.v!=='home'){
+    }else if(prev.v!=='home' || prev.o){
+      /* Entering Home (from a chat, or an overlay closing over it):
+         re-render the list and put the scroll back where it was.
+         A plain Home->Home render (overlay opening) is excluded by
+         prev.o being set only on the way back down. */
       setView('home');
       renderHomeList();
+      try{ restoreHomeScroll(); }catch(e){}
     }
     /* --- overlays: exactly the route's one is visible --- */
     var o=route.o||null;
@@ -9761,12 +10041,53 @@ if(window.addEventListener){
      reopened in the meantime. */
   window.addEventListener('popstate', function(e){
     navBackPending=false;
+    var landed0=navFromState(e && e.state);
+    if(_navGuardPopSwallow){
+      /* We popped the modal sentinel ourselves after the sheet was
+         closed via its UI: the screen underneath never changed. */
+      _navGuardPopSwallow=false; _navModalGuardActive=false;
+      navLastRoute=landed0;
+      return;
+    }
+    if(_navModalGuardActive && !(e && e.state && e.state._mg)){
+      /* System/Android/browser Back with a non-routed modal sheet
+         open: it popped the sentinel — close ONLY the sheet, stay
+         on the screen underneath (modal > overlay > chat > home). */
+      _navModalGuardActive=false;
+      try{ closeTopNonRouted(); }catch(err){}
+      navLastRoute=landed0;
+      saveLastPlace(landed0);
+      return;
+    }
+    if(e && e.state && e.state._mg){
+      /* Forward into a sentinel whose sheet is gone: show the route
+         under it, never resurrect the sheet. */
+      _navModalGuardActive=false;
+      var clean={};
+      for(var k in landed0){ if(landed0.hasOwnProperty(k) && k!=='_mg') clean[k]=landed0[k]; }
+      if(typeof clean._d==='number' && clean._d>0) clean._d-=1;
+      navRender(clean);
+      return;
+    }
     if(fsPoppedByClose){ fsPoppedByClose=false; fsClosing=false; navLastRoute=navFromState(e && e.state); return; }
     if(fsOpen){ closeFsPlayer(); }
-    var landed=navFromState(e && e.state);
+    var landed=landed0;
     /* navRender closes every non-routed sheet/panel and reopens
        invite-landing/removed entries landed on via Forward. */
     navRender(landed);
+    if(navCollapsePending){
+      navCollapsePending=false;
+      if(landed.v==='home' && window.history && window.history.pushState){
+        /* Truncate the forward stack the collapse jumped over, so
+           Forward cannot resurrect an intermediate chat. The fresh
+           Home entry sits above the old Home anchor. */
+        try{
+          window.history.pushState({v:'home',_d:0}, '', navUrlFor({v:'home'}));
+          navLastRoute={v:'home',_d:0};
+          saveLastPlace(navLastRoute);
+        }catch(err){}
+      }
+    }
   });
   /* A deep link opened in a tab that already has the app loaded:
      navigating from the app's own URL to a #g= / #d= link changes
@@ -9812,7 +10133,7 @@ function navOnEscape(e){
      closes it before touching the screen/history underneath. */
   var il=$('inviteLandingBg');
   if(il && il.classList.contains('open')){ closeInviteLanding(true); return; }
-  if(closeTopNonRouted()) return;
+  if(closeTopNonRouted()){ navModalGuardSync(); return; }
   if(fsOpen){ fsCloseViaBack(); return; }
   var rgb=$('removedGroupBg');
   if(rgb && rgb.classList.contains('open')){ if(navOverlay()==='removed'){ navBack(); } else { closeRemovedGroup(); } return; }
@@ -9826,6 +10147,61 @@ if(window.addEventListener){
 if(document.addEventListener){
   document.addEventListener('keydown', navOnEscape);
 }
+/* Persist the place + Home scroll the moment the app is hidden or
+   closed (exit while in a chat reopens exactly there), not only on
+   navigation. Boot-suppressed saves are skipped so an instant
+   close during boot cannot overwrite the stored place with the
+   Home anchor. */
+function navPersistOnHide(){
+  try{ saveHomeScroll(true); }catch(e){}
+  try{ if(navLastRoute) saveLastPlace(navLastRoute); }catch(e){}
+}
+if(typeof document!=='undefined' && document.addEventListener){
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden || document.visibilityState==='hidden') navPersistOnHide();
+  });
+}
+if(window.addEventListener){
+  window.addEventListener('pagehide', navPersistOnHide);
+}
+/* Home scroll capture: throttled while scrolling on Home. */
+try{
+  var _homeListEl=$('homeList');
+  if(_homeListEl && _homeListEl.addEventListener){
+    _homeListEl.addEventListener('scroll', function(){
+      _homeScrollUserMoved=true;
+      saveHomeScroll(false);
+    }, {passive:true});
+  }
+}catch(e){}
+/* Modal sentinel upkeep: watch only modal-sheet class/child
+   changes, never the whole app's churn. Feature-detected — where
+   MutationObserver is absent, in-app Back/Escape remain
+   modal-first and system Back pops the route (sheet closed by
+   the render), exactly as before. */
+try{
+  if(typeof MutationObserver!=='undefined' && document.body){
+    var _navMo=new MutationObserver(function(records){
+      for(var i=0;i<records.length;i++){
+        var r=records[i], relevant=false;
+        try{
+          if(r.target && r.target.classList && r.target.classList.contains('modal-bg')) relevant=true;
+          if(!relevant && r.addedNodes) for(var a=0;a<r.addedNodes.length;a++){
+            var an=r.addedNodes[a];
+            if(an && an.classList && (an.classList.contains('modal-bg') ||
+              (an.querySelector && an.querySelector('.modal-bg')))){ relevant=true; break; }
+          }
+          if(!relevant && r.removedNodes) for(var b=0;b<r.removedNodes.length;b++){
+            var rn=r.removedNodes[b];
+            if(rn && rn.classList && rn.classList.contains('modal-bg')){ relevant=true; break; }
+          }
+        }catch(e){}
+        if(relevant){ navModalGuardSync(); return; }
+      }
+    });
+    _navMo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['class']});
+  }
+}catch(e){}
 
 /* ---------- Home list ---------- */
 function chatPreviewText(m,roomId){
@@ -23691,6 +24067,9 @@ function attachPwWrap(wrapId, anchorId){
 }
 function renderHomeSigninCard(){
   var card=$('homeSigninCard'); if(!card) return;
+  /* Home only: never cover/block a restored chat. Returning Home
+     re-renders it via setView/renderHomeList. */
+  if(typeof currentView!=='undefined' && currentView!=='home'){ card.style.display='none'; return; }
   var dismissed=false;
   try{ dismissed=localStorage.getItem(LS_SIGNIN_DISMISSED)==='1'; }catch(e){}
   var show=!serverAccountName() && !dismissed;
@@ -33769,7 +34148,7 @@ $('hdrMenuInvite').addEventListener('click', function(){ closeHdrMenu(); openInv
 $('hdrMenuSearch').addEventListener('click', function(){ closeHdrMenu(); toggleSearchBar(); });
 $('hdrMenuNight').addEventListener('click', function(){ closeHdrMenu(); toggleTheme(); });
 $('hdrMenuName').addEventListener('click', function(){ closeHdrMenu(); openMyName(); });
-$('hdrMenuGroups').addEventListener('click', function(){ closeHdrMenu(); navBack(); });   /* one step back to the home list — showHome() here used to leave a stale chat entry below home */
+$('hdrMenuGroups').addEventListener('click', function(){ closeHdrMenu(); goHome(); });   /* All chats = Home directly, collapsing any deep chat stack — showHome() here used to leave a stale chat entry below home */
 $('hdrMenuInstall').addEventListener('click', function(){ closeHdrMenu(); runInstallFlow(); });
 /* Escape is handled by the single central handler in the
    Navigation section (popups first, then the player, then one
@@ -39916,22 +40295,43 @@ var _bootHashId=groupIdFromHash();
 var _bootDeep=!!((_bootHashId && validGroupId(_bootHashId) && currentGroupId===_bootHashId) ||
   (dmPubFromHash() && isDM(currentGroupId)));
 var _bootPlace=readLastPlace();
+/* Capture the IndexedDB mirror BEFORE the Home anchor render, and
+   suppress place-saving until the restore decision is made, so
+   the anchor can never overwrite the stored place in either store
+   (the async mirror restore below then compares timestamps). */
+var _bootIdbPlaceP=null;
+try{ if(typeof mirrorIdbGet==='function') _bootIdbPlaceP=mirrorIdbGet('nav:lastPlace').catch(function(){ return null; }); }catch(e){}
+navSaveSuppressed=true;
 navReplace({v:'home'});
-if(typeof bootRemovedGroup!=='undefined' && bootRemovedGroup){ showRemovedGroup(); try{ navGo({v:'home', o:'removed'}); }catch(e){} }
-else if(typeof bootInviteLanding!=='undefined' && bootInviteLanding && inviteLandingOpen()){ if(inviteLanding) inviteLanding._pushed=true; try{ navGo({v:'home', o:'inviteLanding', d:inviteLanding?inviteLanding.id:''}); }catch(e){} renderInviteLanding(); setInviteHash(); }
-else if(_bootDeep) showChatView();
+var _bootOverride=false, _bootStalePlace=false;
+if(typeof bootRemovedGroup!=='undefined' && bootRemovedGroup){ _bootOverride=true; showRemovedGroup(); try{ navGo({v:'home', o:'removed'}); }catch(e){} }
+else if(typeof bootInviteLanding!=='undefined' && bootInviteLanding && inviteLandingOpen()){ _bootOverride=true; if(inviteLanding) inviteLanding._pushed=true; try{ navGo({v:'home', o:'inviteLanding', d:inviteLanding?inviteLanding.id:''}); }catch(e){} renderInviteLanding(); setInviteHash(); }
+else if(_bootDeep){ _bootOverride=true; showChatView(); }
 else{
-  /* Reload keeps your place in a REAL room: a plain load restores
-     the last-open group/DM (deep links above win; first-ever load,
-     a Home last place, or a removed-group last place — deleted by
-     the migration — lands on Home). The home entry anchored above
-     means Back from the restored chat goes Home. */
+  /* Reload/reopen keeps your place in a REAL room: a plain load
+     restores the last-open group/DM/Saved/topic exactly (deep
+     links, invite, removed and share above win; first-ever load
+     or a Home last place lands on Home). A deleted/left/unknown
+     last chat lands on Home AND its stale place is cleared below.
+     The home entry anchored above means Back from the restored
+     chat goes Home, never out of the app. */
   var _lp=_bootPlace;
-  if(_lp && _lp.v==='chat' && navRoomKnown(_lp.r)){
-    if(isDM(_lp.r)){ var _lpe=dmEntryByRoom(_lp.r); if(_lpe) navGo({v:'chat', r:_lp.r, p:_lpe.peerPub}); else showHome(); }
+  if(_lp && _lp.v==='chat' && navRoomKnown(_lp.r) && !isRemovedGroupId(_lp.r)){
+    if(isDM(_lp.r)){ var _lpe=dmEntryByRoom(_lp.r); if(_lpe) navGo({v:'chat', r:_lp.r, p:_lpe.peerPub}); }
     else navGo({v:'chat', r:_lp.r});
-  }else showHome();
+  }
+  /* else: already on the Home anchor — no showHome() push, so the
+     stack stays a single Home entry (Back at root is natural). */
+  if(_lp && _lp.v==='chat' && (!navRoomKnown(_lp.r) || isRemovedGroupId(_lp.r))) _bootStalePlace=true;
 }
+navSaveSuppressed=false;
+/* Deleted/left/unknown last chat: clear the stale place in both
+   stores right away (the mirror read above was captured first, so
+   a newer valid mirror place can still win in the async restore). */
+if(typeof _bootStalePlace!=='undefined' && _bootStalePlace){ try{ clearLastPlace(); }catch(e){} }
+try{
+  restorePlaceFromIdb(_bootPlace, navRouteSig(navLastRoute), _bootOverride, _bootIdbPlaceP);
+}catch(e){ try{ saveLastPlace(navLastRoute||{v:'home'}); }catch(e2){} }
 try{ initSwitches(); }catch(e){}
 /* One identity per device: while the identity is unresolved (a
    stored identity may still be restored from the mirror) do not
