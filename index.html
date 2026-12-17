@@ -88,7 +88,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     /* theme surfaces (light defaults) */
     --page-bg:#f3e3cf; --surface:#ffffff; --surface-2:#fff3e2;
     --composer-bg:#fff3e2; --input-bg:#ffffff; --modal-bg:#fffdf8;
-    --border:#ecd9c3; --text-dim:#4e3f5c; --chip-bg:#ffffff;
+    --border:#ecd9c3; --text:#21152e; --text-dim:#4e3f5c; --chip-bg:#ffffff;
     --sys-bg:#ffe9c9; --sys-text:#5b3a00; --file-bg:rgba(33,21,46,.05);
     --note-bg:#fff3d6; --note-text:#5b3a00; --danger-bg:#fdecea;
     --invite-bg:#fff3e2; --only-bg:#ffe3d3; --only-text:#8a2a06;
@@ -146,7 +146,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     --wa-input:#24182f; --danger:#ff9aa5; --mention:#ffb37a;
     --page-bg:#0d0714; --surface:#24182f; --surface-2:#2c1e3a;
     --composer-bg:#1d1228; --input-bg:#24182f; --modal-bg:#1d1228;
-    --border:#4a3358; --text-dim:#e3d3ee; --chip-bg:#24182f;
+    --border:#4a3358; --text:#fff4e6; --text-dim:#e3d3ee; --chip-bg:#24182f;
     --sys-bg:#3a2a12; --sys-text:#ffd279; --file-bg:rgba(255,244,230,.06);
     --note-bg:#3a2a12; --note-text:#ffd279; --danger-bg:#3d1a20;
     --invite-bg:#2c1e3a; --only-bg:#3a2348; --only-text:#ffd9c4;
@@ -1894,7 +1894,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #homeSearchInput{border-radius:999px; padding:11px 44px 11px 16px; background:var(--surface);}
   #homeFilters{scrollbar-width:none; -ms-overflow-style:none; padding:10px 12px 8px; scroll-padding-inline:12px;}
   #homeFilters::-webkit-scrollbar{display:none; width:0; height:0;}
-  .home-filter{border-radius:999px; min-height:40px;}
+  .home-filter{border-radius:999px; min-height:44px;}
   .home-filter.active{background:var(--ink); color:var(--cream); border-color:var(--ink);}
   html[data-theme="dark"] .home-filter.active{background:var(--amber); color:var(--on-amber); border-color:var(--amber);}
   .skeleton-row{display:flex; gap:12px; align-items:center; padding:var(--row-pad); min-height:68px;}
@@ -1965,14 +1965,29 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     #homeProfileBtn{max-width:38vw;}
     .msg{max-width:88%;}
     #attachMenu.open{grid-template-columns:repeat(4,minmax(0,1fr));}
-    #voiceBar{gap:8px; padding-left:10px; padding-right:10px;}
-    #voiceBar .btn{padding:8px 10px;}
+    /* Voice bar: two rows — status/preview on top, actions below,
+       nothing crushed into one line. */
+    #voiceBar{gap:8px; padding-left:10px; padding-right:10px; flex-wrap:wrap;}
+    #voiceBarLabel{flex:1 1 calc(100% - 96px); min-width:0;}
+    #voiceBar audio{flex:1 1 calc(100% - 76px); min-width:0;}
+    #voiceBar .btn{padding:8px 10px; flex:1 1 0;}
+    /* Group info actions: 2x2 instead of four crushed columns. */
+    .meta-action-row{display:grid; grid-template-columns:1fr 1fr;}
   }
   @media (max-width:380px){ .msg{max-width:92%;} #homeTitle{font-size:19px;} }
   /* ---- superpowers / toolkit (discoverability) ---- */
-  .super-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px;}
+  .super-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:10px; margin-top:12px;}
   .super-card{display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:left; padding:14px; min-height:104px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); color:var(--wa-text); cursor:pointer; font-family:inherit; transition:transform .12s ease, border-color .12s ease;}
   .super-card:hover{border-color:var(--amber); transform:translateY(-1px);}
+  .super-card:disabled{opacity:.55; cursor:not-allowed; transform:none;}
+  .super-head{position:sticky; top:-20px; z-index:2; background:var(--modal-bg);
+    margin:-20px -20px 0; padding:16px 20px 8px; display:flex; align-items:flex-start; gap:10px;}
+  .super-head-text{flex:1 1 auto; min-width:0;}
+  .sheet-close-x{flex:0 0 auto; width:44px; height:44px; min-width:44px; border:none;
+    border-radius:50%; background:var(--surface-2); color:var(--wa-text); font-size:20px; cursor:pointer;}
+  .meta-head{position:sticky; top:-20px; z-index:2; background:var(--modal-bg);
+    margin:-20px -20px 0; padding:16px 20px 8px; display:flex; align-items:center; gap:10px;}
+  .meta-head h2{flex:1 1 auto; min-width:0; margin:0;}
   .super-card svg{width:24px; height:24px; color:var(--brand);}
   .super-card b{font-size:15px;}
   .super-card small{color:var(--text-dim); font-size:12.5px; line-height:1.4;}
@@ -2272,7 +2287,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   <div class="modal-bg" id="metaModalBg">
     <div class="modal">
       <div class="meta-page active" id="metaPageInfo">
-      <h2>Group info</h2>
+      <div class="meta-head"><h2>Group info</h2><button class="sheet-close-x" id="metaCloseTopBtn" type="button" aria-label="Close">×</button></div>
       <div class="meta-hero">
         <img class="logo-preview" id="infoLogoImg" style="display:none" alt="Group logo">
         <div class="logo-fallback" id="infoLogoFallback">G</div>
@@ -2535,7 +2550,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <p class="small" id="myUpiNote">Saved only on this device. It is shared in a chat only when you add an expense you paid for, or request a payment — never in your profile.</p>
       <label for="myCountrySelect">Your country</label>
       <select id="myCountrySelect"></select>
-      <p class="small">Your country flag is detected from your connection (IP lookup) — we never store your address. Pick your country by hand if the flag is wrong.</p>
+      <p class="small">Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.</p>
       <p class="small" style="margin-top:12px;">Names are unique in this room. If the name you pick is already taken by someone online, a number is added so you stay unique — and we will tell you the name you ended up with. Your name is saved only on this device.</p>
      </div>
      <div id="myNameSaveBar">
@@ -3228,8 +3243,10 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   <!-- ===== Superpowers / Group toolkit sheet (discoverability) ===== -->
   <div class="modal-bg" id="superModalBg">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="superTitle">
+      <div class="super-head"><div class="super-head-text">
       <h2 id="superTitle">What can I do?</h2>
       <p class="small" id="superSub">Tap anything to try it. Everything is free and end-to-end encrypted.</p>
+      </div><button class="sheet-close-x" id="superCloseTopBtn" type="button" aria-label="Close">×</button></div>
       <div id="superGrid"></div>
       <div class="row" style="margin-top:16px;"><button class="btn ghost" id="superCloseBtn" type="button">Close</button></div>
     </div>
@@ -4371,7 +4388,7 @@ reconnecting:'Reconnecting…',connecting:'Connecting…',connectedSlow:'Connect
 connectedEveryone:'Connected — messages go to everyone',online:'Online',lastSeenRecently:'Last seen recently',onlineCount:'{n} online',
 onlineApprox:'≈{n} online',onlinePlus:'{n}+ online',onlineSampled:'About {n} members online — the count is sampled because this room is busy, so it may miss a few people',
 someone:'Someone',you:'You',admin:'Admin',deletedMessage:'This message was deleted',deletedByAdmin:'This message was deleted by admin {name}',
-hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Test notification',pushTestTitle:'X Group test',pushTestBody:'Notifications are working on this device.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Test notification sent',pushTestBlocked:'Allow notifications first, then test again',
+hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',
 photo:'Photo',video:'Video',fileLabel:'File: {name}',pollLabel:'Poll: {title}',eventLabel:'Event: {title}',checklistLabel:'Checklist: {title}',
 sticker:'Sticker',location:'Location',viewOncePhoto:'View once photo',viewOnceVideo:'View once video',forwarded:'Forwarded',
 forwardedMany:'Forwarded many times',forwardedFrom:'Forwarded from {name}',shareInvite:'Share invite',shareMyChatLink:'Share my chat link',
@@ -4645,7 +4662,7 @@ reconnecting:'फिर से कनेक्ट हो रहा है…',co
 connectedEveryone:'कनेक्ट है — मैसेज सबको जाते हैं',online:'ऑनलाइन',lastSeenRecently:'कुछ देर पहले ऑनलाइन थे',onlineCount:'{n} ऑनलाइन',
 onlineApprox:'≈{n} ऑनलाइन',onlinePlus:'{n}+ ऑनलाइन',onlineSampled:'लगभग {n} सदस्य ऑनलाइन हैं — ग्रुप व्यस्त है, इसलिए गिनती कुछ लोगों को छोड़ सकती है',
 someone:'कोई',you:'आप',admin:'एडमिन',deletedMessage:'यह मैसेज मिटा दिया गया',deletedByAdmin:'एडमिन {name} ने यह मैसेज मिटाया',
-hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group टेस्ट',pushTestBody:'इस डिवाइस पर नोटिफ़िकेशन काम कर रहे हैं।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'टेस्ट नोटिफ़िकेशन भेजा गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',
+hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',
 photo:'फ़ोटो',video:'वीडियो',fileLabel:'फ़ाइल: {name}',pollLabel:'पोल: {title}',eventLabel:'इवेंट: {title}',checklistLabel:'चेकलिस्ट: {title}',
 sticker:'स्टिकर',location:'लोकेशन',viewOncePhoto:'एक बार दिखने वाली फ़ोटो',viewOnceVideo:'एक बार दिखने वाली वीडियो',forwarded:'आगे भेजा गया',
 forwardedMany:'कई बार आगे भेजा गया',forwardedFrom:'{name} से आगे भेजा गया',shareInvite:'इनवाइट शेयर करें',shareMyChatLink:'मेरा चैट लिंक शेयर करें',
@@ -7332,7 +7349,7 @@ function joinGroupByInvite(raw){
 }
 /* Join by id (invite link or pasted link). The name/logo arrive
    with the room's meta; until then the registry shows "Group". */
-function joinGroupById(id, seed){
+function joinGroupById(id, seed, opts){
   if(!validGroupId(id)) return false;
   /* 5,000-member cap: a NEW join into a group already known to be
      full is refused — and no room entry is created, so the group
@@ -7340,7 +7357,10 @@ function joinGroupById(id, seed){
      is already a member, and existing members are never locked out:
      rejoining a full group always works. */
   var priorUse=hasPriorGroupUse(id);
-  if(!priorUse && groupIsFull(id)){ showToast(L('toastGroupFull')); return false; }
+  /* From the invite landing the member count is unverified public
+     meta — advisory only, never a Join blocker. The cap is
+     enforced in-room once joined. */
+  if(!priorUse && !(opts && opts.fromInvite) && groupIsFull(id)){ showToast(L('toastGroupFull')); return false; }
   ensureGroup(id, seed && seed.name, seed && seed.logo,
     (seed && seed.parentId) ? {parentId:seed.parentId, parentName:seed.parentName, topicIcon:seed.topicIcon} : null);
   if(!priorUse){
@@ -7412,8 +7432,10 @@ function applyInvitePreviewMeta(id, data){
     }
   }catch(e){}
   if(inviteLanding.known && (inviteLanding.state==='loading' || inviteLanding.state==='notfound')) inviteLanding.state='ready';
-  if(inviteLanding.known && inviteLanding.memberCount>=5000 && inviteLanding.state!=='expired') inviteLanding.state='full';
-  else if(inviteLanding.state==='full' && inviteLanding.memberCount<5000) inviteLanding.state=inviteLanding.known?'ready':'loading';
+  /* memberCount is unverified public meta — advisory only. It must
+     never block Join (a forged/stale 5000 would lock everyone out);
+     the real cap is enforced in-room after joining. */
+  if(inviteLanding.state==='full') inviteLanding.state=inviteLanding.known?'ready':'loading';
   if(changed) renderInviteLanding();
   return changed;
 }
@@ -7477,7 +7499,7 @@ function renderInviteLanding(){
   var note=$('inviteLandingNote');
   if(note) note.textContent=(st==='loading') ? L('inviteCheckingNote')
     : (st==='expired') ? L('inviteExpiredNote')
-    : (st==='full') ? L('inviteFullNote')
+    : (inviteLanding.memberCount>=5000) ? L('inviteFullNote')
     : (st==='notfound') ? L('inviteNotFoundAnywayNote')
     : (inviteLanding.approveJoin) ? ((inviteLanding.parent?L('topicInGroup',{name:inviteLanding.parent.name})+' · ':'')+L('inviteApprovalNote'))
     : (inviteLanding.parent) ? L('topicInGroup',{name:inviteLanding.parent.name})+' · '+L('invitedToJoin')
@@ -7548,10 +7570,8 @@ function openInviteLanding(inv, opts){
   inviteLanding={id:inv.id, exp:inv.exp||0, state:'loading', step:'main',
     name:'', logo:'', memberCount:0, approveJoin:false, known:false, timer:null, parent:null, returnRoute:opts.returnRoute||null};
   if(inviteExpiredFor(inv)) inviteLanding.state='expired';
-  else if(groupIsFull(inv.id)) inviteLanding.state='full';
   seedInvitePreviewFromSaved(inv.id);
   if(inviteLanding.state==='loading' && inviteLanding.known) inviteLanding.state='ready';
-  if(inviteLanding.known && inviteLanding.memberCount>=5000 && inviteLanding.state!=='expired') inviteLanding.state='full';
   if(!opts.boot){
     /* Landing gets its own history entry over the current screen,
        so Back closes the landing instead of popping the route
@@ -7574,7 +7594,6 @@ function retryInviteLanding(){
   var inv={id:inviteLanding.id, exp:inviteLanding.exp};
   inviteLanding.step='main';
   if(inviteExpiredFor(inv)) inviteLanding.state='expired';
-  else if(inviteLanding.known && inviteLanding.memberCount>=5000) inviteLanding.state='full';
   else if(inviteLanding.known) inviteLanding.state='ready';
   else inviteLanding.state='loading';
   renderInviteLanding();
@@ -7586,14 +7605,13 @@ function doInviteJoin(){
   if(!inviteLanding) return false;
   var inv={id:inviteLanding.id, exp:inviteLanding.exp};
   if(inviteExpiredFor(inv)){ inviteLanding.state='expired'; inviteLanding.step='main'; renderInviteLanding(); return false; }
-  if(inviteLanding.known && inviteLanding.memberCount>=5000){ inviteLanding.state='full'; inviteLanding.step='main'; renderInviteLanding(); return false; }
   if(inviteLanding.state!=='ready' && inviteLanding.state!=='notfound'){ renderInviteLanding(); return false; }
   var id=inviteLanding.id;
   var seed={name:inviteLanding.name||'', logo:inviteLanding.logo||'',
     parentId:inviteLanding.parent?inviteLanding.parent.id:'',
     parentName:inviteLanding.parent?inviteLanding.parent.name:'',
     topicIcon:inviteLanding.parent?inviteLanding.parent.icon:''};
-  var ok=joinGroupById(id, seed);
+  var ok=joinGroupById(id, seed, {fromInvite:true});
   if(ok){
     clearInviteLanding();
     try{ navSeedHomeThenChat({v:'chat', r:id}); }catch(e){}
@@ -7701,6 +7719,26 @@ function closeAllMenus(){
   try{ homeRowMenuTarget=null; }catch(e){}
   try{ rxnTarget=null; }catch(e){}
 }
+function modalFocusIn(bg){
+  try{
+    var modal=bg.querySelector('.modal')||bg;
+    var target=modal.querySelector('[data-confirm-no]')
+      || modal.querySelector('#delCancelBtn') || modal.querySelector('#pinCapCancelBtn')
+      || modal.querySelector('input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),button:not([disabled])');
+    if(target && target.disabled) target=null;
+    if(target && bg.classList.contains('open')) target.focus();
+  }catch(e){}
+}
+function modalRestoreFocus(bg){
+  try{
+    var back=_modalReturnFocus;
+    if(back && back!==document.body && document.contains && document.contains(back)
+       && typeof back.focus==='function'){
+      var ae=document.activeElement;
+      if(!ae || ae===document.body || (bg.contains && bg.contains(ae))) back.focus();
+    }
+  }catch(e){}
+}
 function enhanceModalA11y(bg){
   try{ closeAllMenus(); }catch(e){}
   if(!bg||!bg.querySelector) return bg;
@@ -7710,6 +7748,25 @@ function enhanceModalA11y(bg){
   if(heading){ if(!heading.id) heading.id=(bg.id||'modal')+'Title'; modal.setAttribute('aria-labelledby',heading.id); }
   if(!bg._a11yWired){
     bg._a11yWired=true;
+    /* Focus moves in on open and back to the opener on close,
+       however the sheet was opened/closed (class toggle). */
+    try{
+      if(typeof MutationObserver!=='undefined'){
+        var _wasOpen=bg.classList.contains('open');
+        new MutationObserver(function(){
+          var isOpen=bg.classList.contains('open');
+          if(isOpen && !_wasOpen){
+            try{ if(document.activeElement && document.activeElement!==document.body
+                    && !(bg.contains && bg.contains(document.activeElement)))
+              _modalReturnFocus=document.activeElement; }catch(e){}
+            setTimeout(function(){ modalFocusIn(bg); },0);
+          }else if(!isOpen && _wasOpen){
+            modalRestoreFocus(bg);
+          }
+          _wasOpen=isOpen;
+        }).observe(bg,{attributes:true,attributeFilter:['class']});
+      }
+    }catch(e){}
   bg.addEventListener('keydown',function(e){
       if(e.key!=='Tab') return;
       var focusables=Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(function(el){return el.offsetParent!==null;});
@@ -7719,18 +7776,12 @@ function enhanceModalA11y(bg){
       else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
     });
   }
-  try{ if(document.activeElement&&document.activeElement!==document.body) _modalReturnFocus=document.activeElement; }catch(e){}
-  setTimeout(function(){
-    try{
-      /* Destructive sheets focus Cancel first: Enter/Space must
-         never be the delete. Other sheets keep first-field focus. */
-      var target=modal.querySelector('[data-confirm-no]')
-        || modal.querySelector('#delCancelBtn') || modal.querySelector('#pinCapCancelBtn')
-        || modal.querySelector('input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),button:not([disabled])');
-      if(target && target.disabled) target=null;
-      if(target&&bg.classList.contains('open')) target.focus();
-    }catch(e){}
-  },0);
+  try{ if(document.activeElement&&document.activeElement!==document.body
+          && !(bg.contains && bg.contains(document.activeElement)))
+    _modalReturnFocus=document.activeElement; }catch(e){}
+  /* Destructive sheets focus Cancel first: Enter/Space must
+     never be the delete. Other sheets keep first-field focus. */
+  setTimeout(function(){ modalFocusIn(bg); },0);
   return bg;
 }
 function confirmAction(title, body, label, fn){
@@ -8835,6 +8886,118 @@ function navSameRoute(a, b){
     (a.d||null)===(b.d||null) && (a.t||null)===(b.t||null) && (a.p||null)===(b.p||null);
 }
 function navOverlay(){ return navLastRoute ? (navLastRoute.o||null) : null; }
+/* Non-routed sheets/panels (profile, expense, topic, balances,
+   settle, folder, setup, confirm, emoji, attach, msg menu, FAB,
+   permission sheet, …) hold no history entry. Back/Escape must
+   close the top one BEFORE popping the screen underneath, and a
+   route render must never leave one floating over the landed
+   screen. Routed overlays are navRender's job, not this list. */
+var NON_ROUTED_CLOSERS=[
+  ['confirmSheetBg', function(el){ if(el.parentNode) el.parentNode.removeChild(el); }],
+  ['markupBg', function(){ if(typeof cancelMarkupEditor==='function') cancelMarkupEditor(); }],
+  ['scamShieldBg', function(){ if(typeof closeScamShield==='function') closeScamShield(); }],
+  ['fileViewerBg', function(){ if(typeof closeFileViewer==='function') closeFileViewer(); }],
+  ['expiredInviteBg', function(el){ if(el.parentNode) el.parentNode.removeChild(el); }],
+  ['folderModalBg', function(){ if(typeof closeFolderSheet==='function') closeFolderSheet(); }],
+  ['sharePickerBg', function(el){ if(el.parentNode) el.parentNode.removeChild(el); try{ _sharePending=null; }catch(e){} }],
+  ['photoPreviewBg', function(el){
+      if(el.parentNode) el.parentNode.removeChild(el);
+      var pend=null; try{ pend=pendingPhotoPreview; pendingPhotoPreview=null; }catch(e){}
+      if(pend && pend.url){ try{ URL.revokeObjectURL(pend.url); }catch(e){} }
+      try{
+        var next=attachPreviewQueue.shift();
+        if(next){ var nr=next.room; showAttachPreview(next.file, next.vo, next.doc);
+          if(pendingPhotoPreview && nr) pendingPhotoPreview.room=nr; }
+      }catch(e){}
+    }],
+  ['dpViewer', function(el){ el.style.display='none'; }, 'display'],
+  ['profileModalBg', function(){ if(typeof closeProfileModal==='function') closeProfileModal(); }],
+  ['settleModalBg', function(){ if(typeof closeSettle==='function') closeSettle(); }],
+  ['balancesModalBg', function(){ if(typeof closeBalances==='function') closeBalances(); }],
+  ['expenseModalBg', function(){ if(typeof closeExpenseModal==='function') closeExpenseModal(); }],
+  ['topicModalBg', function(){ if(typeof closeCreateTopicModal==='function') closeCreateTopicModal(); }],
+  ['setupSheetBg', function(){ if(typeof cancelSetupSheet==='function') cancelSetupSheet(); }],
+  ['schedModalBg', function(){ if(typeof closeSchedModal==='function') closeSchedModal(); }],
+  ['remindModalBg', function(){ if(typeof closeRemindModal==='function') closeRemindModal(); }],
+  ['delModalBg', function(){ if(typeof closeDeleteModal==='function') closeDeleteModal(); }],
+  ['pinCapModalBg', function(){ if(typeof closePinCapModal==='function') closePinCapModal(); }],
+  ['anonModalBg', function(){ if(typeof closeAnonModal==='function') closeAnonModal(); }],
+  ['superModalBg', function(){ if(typeof closeSuperSheet==='function') closeSuperSheet(); }],
+  ['ctxPermSheet', function(){ if(typeof ctxPermDecline==='function') ctxPermDecline(); }],
+  ['permSheet', function(){
+      if(typeof closePermSheet==='function')
+        closePermSheet((typeof _permSheetManualOpen!=='undefined' && _permSheetManualOpen) ? 'manual-close' : 'skip-all');
+    }],
+  ['msgMenu', function(){ if(typeof closeMsgMenu==='function') closeMsgMenu(); }],
+  ['attachMenu', function(){ if(typeof closeAttachMenu==='function') closeAttachMenu(); }],
+  ['emojiPanel', function(){ if(typeof closeEmojiPanel==='function') closeEmojiPanel(); }],
+  ['fxPanel', function(){ if(typeof closeFxPanel==='function') closeFxPanel(); }],
+  ['rxnPicker', function(){ if(typeof closeRxnPicker==='function') closeRxnPicker(); }],
+  ['hdrMenu', function(){ if(typeof closeHdrMenu==='function') closeHdrMenu(); }],
+  ['homeRowMenu', function(){ if(typeof closeHomeRowMenu==='function') closeHomeRowMenu(); }],
+  ['homeFabMenu', function(){ if(typeof closeHomeFabMenu==='function') closeHomeFabMenu(true); }]
+];
+function nonRoutedIsOpen(entry){
+  var el=$(entry[0]); if(!el) return null;
+  if(entry[2]==='display') return (el.style && el.style.display && el.style.display!=='none') ? el : null;
+  return (el.classList && el.classList.contains('open')) ? el : null;
+}
+/* Close ONE top non-routed sheet/panel. True when one was closed. */
+function closeTopNonRouted(){
+  for(var i=0;i<NON_ROUTED_CLOSERS.length;i++){
+    var el=nonRoutedIsOpen(NON_ROUTED_CLOSERS[i]);
+    if(el){ try{ NON_ROUTED_CLOSERS[i][1](el); }catch(e){} return true; }
+  }
+  if(typeof mentionQuery!=='undefined' && mentionQuery!==null){
+    try{ closeMentionPicker(); }catch(e){} return true;
+  }
+  /* Generic sweep: any other open .modal-bg that is not a routed
+     overlay (future/dynamic sheets included). */
+  try{
+    var routed={metaModalBg:1,groupsModalBg:1,themeModalBg:1,myNameModalBg:1,
+      inviteModalBg:1,installSheetBg:1,addPeopleModalBg:1,newChatModalBg:1,
+      dmInfoModalBg:1,rxnModalBg:1,savedModalBg:1,pollModalBg:1,
+      checklistModalBg:1,groupNoteModalBg:1,voteModalBg:1,eventModalBg:1,
+      rsvpModalBg:1,inviteLandingBg:1,removedGroupBg:1};
+    var open=document.querySelectorAll ? document.querySelectorAll('.modal-bg.open') : [];
+    for(var j=0;j<open.length;j++){
+      if(open[j].id && !routed[open[j].id]){ open[j].classList.remove('open'); return true; }
+    }
+  }catch(e){}
+  return false;
+}
+/* Close every non-routed sheet/panel (route render / popstate):
+   nothing non-routed floats over the landed screen. The perm
+   sheet is only hidden here (its stamp is permanent; hiding is
+   not an answer and never re-offers). */
+function closeAllNonRouted(){
+  for(var i=0;i<NON_ROUTED_CLOSERS.length;i++){
+    var entry=NON_ROUTED_CLOSERS[i];
+    var el=nonRoutedIsOpen(entry);
+    if(!el) continue;
+    try{
+      if(entry[0]==='permSheet'){ el.classList.remove('open'); _permSheetAutoOpen=false; }
+      else if(entry[0]==='settleModalBg'){ settleReturnBalances=false; entry[1](el); }
+      else if(entry[0]==='photoPreviewBg'){
+        if(el.parentNode) el.parentNode.removeChild(el);
+        try{ pendingPhotoPreview=null; attachPreviewQueue=[]; }catch(e){}
+      }
+      else entry[1](el);
+    }catch(e){}
+  }
+  try{ if(typeof mentionQuery!=='undefined' && mentionQuery!==null) closeMentionPicker(); }catch(e){}
+  try{
+    var routed={metaModalBg:1,groupsModalBg:1,themeModalBg:1,myNameModalBg:1,
+      inviteModalBg:1,installSheetBg:1,addPeopleModalBg:1,newChatModalBg:1,
+      dmInfoModalBg:1,rxnModalBg:1,savedModalBg:1,pollModalBg:1,
+      checklistModalBg:1,groupNoteModalBg:1,voteModalBg:1,eventModalBg:1,
+      rsvpModalBg:1,inviteLandingBg:1,removedGroupBg:1};
+    var open=document.querySelectorAll ? document.querySelectorAll('.modal-bg.open') : [];
+    for(var j=0;j<open.length;j++){
+      if(open[j].id && !routed[open[j].id]) open[j].classList.remove('open');
+    }
+  }catch(e){}
+}
 function navRoomKnown(r){
   if(!validRoomId(r)) return false;
   /* Saved Messages is a real chat on this device but is deliberately
@@ -8967,6 +9130,7 @@ function navSeedHomeThenChat(route){
   return navGo(route);
 }
 function navBack(){
+  if(closeTopNonRouted()) return;   /* a non-routed sheet/panel is the top layer */
   var cur=navLastRoute;
   if(!cur || (cur.v==='home' && !cur.o)) return;   /* at the root: nothing to pop */
   if(navBackPending) return;   /* a back is already in flight */
@@ -9006,6 +9170,8 @@ function navRender(route){
     return;
   }
   var prev=navLastRoute||{v:null};
+  /* Non-routed sheets/panels never survive a route render. */
+  try{ closeAllNonRouted(); }catch(e){}
   navRendering=true;
   try{
     /* --- view / room: the message list is only re-rendered when the
@@ -9069,6 +9235,28 @@ function navRender(route){
     if(o==='invite') openInvite(); else closeInvite();
     if(o==='install') showInstallSheet(); else closeInstallSheet();
     if(o==='search') openSearch(); else closeSearch();
+    /* Forward into an invite-landing / removed entry reopens it;
+       a stale invite entry (already a member, bad id) is replaced
+       by Home instead of stranding a dead landing. */
+    if(o==='inviteLanding'){
+      if(!inviteLanding || inviteLanding.id!==route.d){
+        var reopened=false;
+        try{ reopened=!!(route.d && validGroupId(route.d) && !hasPriorGroupUse(route.d)
+          && openInviteLanding({id:route.d, exp:route.exp||0}, {boot:true})); }catch(e){}
+        if(!reopened && !(inviteLanding && inviteLanding.id===route.d)){
+          navRendering=false;
+          navReplace({v:'home'});
+          return;
+        }
+        if(inviteLanding) inviteLanding._pushed=true;
+      }
+    }else if(prev.v && typeof inviteLanding!=='undefined' && inviteLanding && inviteLandingOpen()){
+      /* prev.v null = the boot anchor render, which runs before the
+         boot invite entry is pushed — never clear it there. */
+      clearInviteLanding();
+    }
+    if(o==='removed'){ try{ showRemovedGroup(); }catch(e){} }
+    else if(prev.v) { try{ closeRemovedGroup(); }catch(e){} }
     /* Ephemeral UI never survives a route change. */
     closeHdrMenu(); closeMsgMenu(); closeAttachMenu(); closeRxnPicker(); closeHomeRowMenu(); closeHomeFabMenu();
     closeEmojiPanel(); closeMentionPicker(); closeDeleteModal(); closePinCapModal();
@@ -9128,12 +9316,8 @@ if(window.addEventListener){
     if(fsPoppedByClose){ fsPoppedByClose=false; fsClosing=false; navLastRoute=navFromState(e && e.state); return; }
     if(fsOpen){ closeFsPlayer(); }
     var landed=navFromState(e && e.state);
-    /* Non-routed sheets must not float over the landed route after
-       Back: close them as part of this one step. */
-    try{ if(landed.o!=='inviteLanding' && typeof inviteLanding!=='undefined' && inviteLanding && inviteLandingOpen()) clearInviteLanding(); }catch(err){}
-    try{ if(landed.o!=='removed') closeRemovedGroup(); }catch(err){}
-    try{ var _sup=$('superModalBg'); if(_sup && _sup.classList.contains('open')) closeSuperSheet(); }catch(err){}
-    try{ if(typeof permSheetHideUnanswered==='function') permSheetHideUnanswered(); }catch(err){}
+    /* navRender closes every non-routed sheet/panel and reopens
+       invite-landing/removed entries landed on via Forward. */
     navRender(landed);
   });
   /* A deep link opened in a tab that already has the app loaded:
@@ -9176,51 +9360,12 @@ function navOnEscape(e){
   if(e._navEscapeHandled) return;
   e._navEscapeHandled=true;
   if(fsClosing) return;   /* a player close is in flight: swallow the second Escape */
-  /* Ephemeral confirmations hold no history entry: close them directly. */
-  var mkb=$('markupBg');
-  if(mkb && mkb.classList.contains('open')){ cancelMarkupEditor(); return; }
-  var scb=$('scamShieldBg');
-  if(scb && scb.classList.contains('open')){ closeScamShield(); return; }
-  var fv=$('fileViewerBg');
-  if(fv && fv.classList.contains('open')){ closeFileViewer(); return; }
-  var del=$('delModalBg');
-  if(del && del.classList.contains('open')){ closeDeleteModal(); return; }
-  var pc=$('pinCapModalBg');
-  if(pc && pc.classList.contains('open')){ closePinCapModal(); return; }
-  var ab=$('anonModalBg');
-  if(ab && ab.classList.contains('open')){ closeAnonModal(); return; }
+  /* Any open non-routed sheet/panel is the top layer: Escape
+     closes it before touching the screen/history underneath. */
   var il=$('inviteLandingBg');
   if(il && il.classList.contains('open')){ closeInviteLanding(true); return; }
-  /* Superpowers / Group toolkit sheet holds no history entry:
-     Escape closes the sheet itself, never navigates home behind it. */
-  var sup=$('superModalBg');
-  if(sup && sup.classList.contains('open')){ if(typeof closeSuperSheet==='function') closeSuperSheet(); else sup.classList.remove('open'); return; }
+  if(closeTopNonRouted()) return;
   if(fsOpen){ fsCloseViaBack(); return; }
-  /* Transient popups close first, without touching history. */
-  if($('ctxPermSheet') && $('ctxPermSheet').classList.contains('open')){ ctxPermDecline(); return; }
-  if($('permSheet') && $('permSheet').classList.contains('open')){ closePermSheet(typeof _permSheetManualOpen!=='undefined' && _permSheetManualOpen ? 'manual-close' : 'skip-all'); return; }
-  if($('msgMenu') && $('msgMenu').classList.contains('open')){ closeMsgMenu(); return; }
-  if($('attachMenu') && $('attachMenu').classList.contains('open')){ closeAttachMenu(); return; }
-  if($('fxPanel') && $('fxPanel').classList.contains('open')){ closeFxPanel(); return; }
-  if($('rxnPicker') && $('rxnPicker').classList.contains('open')){ closeRxnPicker(); return; }
-  if($('emojiPanel') && $('emojiPanel').classList.contains('open')){ closeEmojiPanel(); return; }
-  if($('hdrMenu') && $('hdrMenu').classList.contains('open')){ closeHdrMenu(); return; }
-  if($('homeRowMenu') && $('homeRowMenu').classList.contains('open')){ closeHomeRowMenu(); return; }
-  if($('homeFabMenu') && $('homeFabMenu').classList.contains('open')){ closeHomeFabMenu(true); return; }
-  if($('schedModalBg') && $('schedModalBg').classList.contains('open')){ closeSchedModal(); return; }
-  if($('remindModalBg') && $('remindModalBg').classList.contains('open')){ closeRemindModal(); return; }
-  /* A mention picker open with focus elsewhere closes here (with
-     focus in the composer, the composer's own Escape handler
-     already stopped the event). */
-  if(typeof mentionQuery!=='undefined' && mentionQuery!==null){ closeMentionPicker(); return; }
-  /* An overlay is the top layer: Escape pops one step even when
-     the composer still holds focus (it does — the boot and every
-     send leave it focused). There is no blur-only step here: a
-     blur-only Escape is exactly the "Escape does nothing" the user
-     reported, and the draft survives the view switch (msgInput is
-     a persistent element). While the mention picker is open the
-     composer's own Escape handler owns the key (stopPropagation)
-     and this handler is never reached. */
   var rgb=$('removedGroupBg');
   if(rgb && rgb.classList.contains('open')){ if(navOverlay()==='removed'){ navBack(); } else { closeRemovedGroup(); } return; }
   if(navLastRoute && navLastRoute.o){ navBack(); return; }
@@ -11979,6 +12124,32 @@ var MAX_CHUNK_SENDERS = 3;   /* concurrent chunked file sends */
 var SEEN_IDS_MAX = 5000;  /* message ids remembered for de-dupe (covers a full 2,000-message history + backfill replays) */
 var INLINE_IMAGE_MAX = 800 * 1024;   /* 800 KB after compression */
 var INLINE_FILE_MAX  = 200 * 1024;   /* 200 KB for other files  */
+/* Inline envelope budget: in an E2EE room the data URL rides inside
+   an encrypted envelope (base64 + Signal overhead on top), so the
+   inline ceiling is far below the plain relay limit — anything over
+   it takes the hosted/offer path instead of producing an envelope
+   relays reject. Plain rooms keep the NOSTR_MAX ceiling. */
+var INLINE_E2EE_MAX = 70000;
+function inlineDataLimit(){ return (typeof e2eeOn!=='undefined' && e2eeOn) ? INLINE_E2EE_MAX : NOSTR_MAX; }
+function inlineDataOk(data, limit){ return !!data && data.length <= (typeof limit==='number' ? limit : inlineDataLimit()); }
+function inlineSizeOk(size, limit){ /* data-URL length estimate without reading the file */
+  var lim=(typeof limit==='number' ? limit : inlineDataLimit());
+  return Math.ceil((size||0)/3)*4 + 64 <= lim;
+}
+/* navigator.serviceWorker.ready can hang forever (worker never
+   activates): race it against a timeout everywhere it is awaited,
+   so push subscribe/unsubscribe and local notifications degrade
+   instead of stalling. Resolves null on timeout/absence. */
+function swReadyTimeout(ms){
+  try{
+    if(typeof navigator==='undefined' || !navigator.serviceWorker || !navigator.serviceWorker.ready)
+      return Promise.resolve(null);
+    return Promise.race([
+      Promise.resolve(navigator.serviceWorker.ready).catch(function(){ return null; }),
+      new Promise(function(res){ setTimeout(function(){ res(null); }, ms||3000); })
+    ]);
+  }catch(e){ return Promise.resolve(null); }
+}
 var P2P_CHUNK    = 16 * 1024;        /* 16 KB WebRTC chunks     */
 var LS_MSGS = 'gc_msgs_v1:', LS_NAME = 'gc_display_name', LS_UID = 'gc_uid', LS_META = 'gc_meta_v1:', LS_THEME = 'gc_theme';   /* LS_MSGS/LS_META room-scoped: no room bound at boot (bindRoom rebinds) */
 var LS_PW_HASH = 'gc_pw_hash', LS_ID_LOCK = 'gc_id_lock';   /* legacy keys (9 Dec 2026): a password hash + lock flag stored by an older build. Left in storage, never read by any feature now. */
@@ -15338,7 +15509,10 @@ function renderSafetyComposer(){
   var wait=announcement?0:slowModeWaitMs(currentGroupId);
   var held=!announcement && safety.newMemberHold && !meAdmin && isNewMemberHeld(currentGroupId,myId,Date.now(),safety);
   var text='';
-  if(announcement) text=L('onlyAdminsSendHere');
+  var encFailed=false;
+  try{ encFailed=!!(typeof E2EE!=='undefined' && ((E2EE.isFailed&&E2EE.isFailed())||(E2EE.needsReload&&E2EE.needsReload()))); }catch(e){}
+  if(encFailed && e2eeOn && !isSavedRoom(currentGroupId)) text=L('e2eeStopped');
+  else if(announcement) text=L('onlyAdminsSendHere');
   else if(wait>0) text=L('slowModeWait',{n:Math.ceil(wait/1000)});
   else if(held) text=L('newMemberHold');
   bar.textContent=text;
@@ -19248,7 +19422,35 @@ function outboxPush(m){
   if(!m || !m.id) return false;
   for(var i=0;i<outbox.length;i++){ if(outbox[i].id===m.id) return false; }
   if(outbox.length>=MAX_OUTBOX){
-    outbox.shift();
+    var dropped=outbox.shift();
+    /* The dropped message stays visible as FAILED in its room —
+       never a silent clock that will never send. */
+    if(dropped){
+      dropped.sendFailed=true; dropped.pending=false;
+      try{
+        var live=null;
+        if(!dropped._room || dropped._room===currentGroupId){
+          for(var di=0;di<messages.length;di++){ if(messages[di] && messages[di].id===dropped.id){ live=messages[di]; break; } }
+        }
+        if(live){ live.sendFailed=true; live.pending=false; saveHistory(); }
+        else if(dropped._room){
+          /* Already filed in that room's stored history? Update the
+             stored copy in place (storeMessageInRoom would dedupe
+             and skip it); otherwise file it there now. */
+          var key=roomKeyFor('gc_msgs_v1', dropped._room), arr=null, found=false;
+          try{ arr=JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ arr=null; }
+          if(Array.isArray(arr)){
+            for(var ai=0;ai<arr.length;ai++){
+              if(arr[ai] && arr[ai].id===dropped.id){
+                arr[ai].sendFailed=true; arr[ai].pending=false; found=true; break;
+              }
+            }
+            if(found){ try{ localStorage.setItem(key, JSON.stringify(arr)); }catch(e){} }
+          }
+          if(!found) storeMessageInRoom(dropped._room, dropped);
+        }
+      }catch(e){}
+    }
     try{ showToast(L('toastOutboxFull')); }catch(e){}
   }
   m.pending=true;
@@ -21832,8 +22034,8 @@ async function serverEnsurePushSub(force, _chained){
       try{ localStorage.setItem(LS_SERVER_VAPID, serverVapidPub); }catch(e){}
       try{ lastPushRoomsSig=''; syncPushRoomsToSW(); }catch(e){}
     }
-    if(typeof navigator==='undefined' || !navigator.serviceWorker || !navigator.serviceWorker.ready){ pushDebugSet({lastError:'no service worker'}); return null; }
-    var reg=await navigator.serviceWorker.ready;
+    var reg=await swReadyTimeout(3000);
+    if(!reg){ pushDebugSet({lastError:'no service worker'}); return null; }
     if(!reg || !reg.pushManager){ pushDebugSet({lastError:'push not supported here'}); return null; }
     var sub=null;
     try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
@@ -23543,36 +23745,19 @@ var E2EE = (function(){
            fields ride along exactly as the original send published
            them; the peer is in memberPubs now, so the distribution
            of the current key rides with it. */
-        var obj={id:m.id, v:1, type:m.type, fromId:myId, name:myName, code:UserCode.code(), country:myCountry||'', ts:m.ts, _room:roomId};
-        if(typeof m.text==='string') obj.text=m.text;
-        if(m.data) obj.data=m.data;
-        if(m.fileName) obj.fileName=m.fileName;
-        if(m.fileSize) obj.fileSize=m.fileSize;
-        if(m.fileType) obj.fileType=m.fileType;
-        if(m.mediaUrl) obj.mediaUrl=m.mediaUrl;
-        if(m.mediaKey) obj.mediaKey=m.mediaKey;
-        if(m.mediaIv) obj.mediaIv=m.mediaIv;
-        if(m.mediaType) obj.mediaType=m.mediaType;
-        if(m.imgW) obj.imgW=m.imgW;
-        if(m.imgH) obj.imgH=m.imgH;
-        if(m.replyTo) obj.replyTo=m.replyTo;
-        if(m.forwardOf) obj.forwardOf=m.forwardOf;
-        if(m.poll) obj.poll=m.poll;
-        if(m.viewOnce) obj.viewOnce=m.viewOnce;
-        if(m.lat) obj.lat=m.lat;
-        if(m.lng) obj.lng=m.lng;
-        if(m.title) obj.title=m.title;
-        if(m.location) obj.location=m.location;
-        if(m.description) obj.description=m.description;
-        if(m.event) obj.event=m.event;
-        /* Tick fix (9 Dec 2026): this re-send bypasses dlvSend, so a
-           confirmation here must flip the tick itself — without it
-           the bubble kept its single tick (or a stale "Try again")
-           forever, even after the peer received the message. A
-           transport confirmation (PUBACK / relay OK) is the same
-           standard dlvSend uses, so dlvConfirm is the right call:
-           it also settles any in-flight dlvSend cycle for this id
-           (no duplicate publish) and drops the outbox copy. */
+        /* Rebuild from the full stored message through the
+           sanitizer (every content field rides — expense, settle,
+           checklist, event, location, peaks, transcript, link
+           preview…), then strip local/transient state that must
+           never be republished. */
+        var obj=sanitizeMessage(m);
+        if(!obj){ dropDmPending(roomId, id); return; }
+        ['pending','sendFailed','sendFailReason','_undecryptable','skm','dist',
+         '_plain','_unverified','_claimedFromId','_e2eeFrom','_authorPub',
+         'photo','mediaDropped','hostedExpired','uploadState','uploadPct'].forEach(function(k){ delete obj[k]; });
+        obj.id=m.id; obj.v=1; obj.type=m.type; obj.fromId=myId;
+        obj.name=myName; obj.code=UserCode.code(); obj.country=myCountry||'';
+        obj.ts=m.ts; obj._room=roomId;
         sendEncrypted(obj, T_MSG, 'messages').then(function(ok){ if(ok){ dropDmPending(roomId, id); try{ if(typeof dlvConfirm==='function') dlvConfirm(m); }catch(e){} } });
         sent++;
       });
@@ -24262,8 +24447,12 @@ async function publishMessageAsync(m){
     return false;
   }
   if(e2eeOn){
-    if(!E2EE.isBooted() || E2EE.needsReload()){
+    if(!E2EE.isBooted() || E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){
+      /* Held, never plaintext — and visibly failed (not a silent
+         clock) when encryption itself failed/needs reload. */
+      if((E2EE.isFailed&&E2EE.isFailed())||E2EE.needsReload()){ m.sendFailed=true; m.pending=false; }
       outboxPush(m); renderAll();
+      try{ renderSafetyComposer(); }catch(e){}
       return false;
     }
     /* Stream 2: the encrypted send runs the same bounded
@@ -24296,7 +24485,7 @@ async function publishMessageAsync(m){
 function publishEvent(topic, chan, obj, onFail){
   if(typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)){ if(onFail) onFail(); return Promise.resolve(false); }
   if(e2eeOn){
-    if(!E2EE.isBooted() || E2EE.needsReload()){ if(onFail) onFail(); return Promise.resolve(false); }
+    if(!E2EE.isBooted() || E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){ if(onFail) onFail(); return Promise.resolve(false); }
     return E2EE.sendEncrypted(obj, topic, chan).then(function(ok){ if(!ok && onFail) onFail(); return ok; });
   }
   var mqttOk=!!(client && client.connected);
@@ -24458,30 +24647,27 @@ var Notif={
   show: function(title, body, tag, roomId){
     var opts={body:body, tag:tag||('gc-'+(roomId||currentGroupId||'group')), icon:'/icons/icon-192.png', badge:'/icons/favicon-32.png', renotify:false,
       data:{url:(typeof pushUrlForRoom==='function' ? pushUrlForRoom(roomId||currentGroupId) : '') || '/'}};
-    try{
-      if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.ready){
-        navigator.serviceWorker.ready.then(function(reg){
-          if(reg && reg.showNotification){ try{ reg.showNotification(title, opts); }catch(e){} }
-          else Notif.showLocal(title, opts);
-        }).catch(function(){ Notif.showLocal(title, opts); });
-        return;
-      }
-    }catch(e){}
-    Notif.showLocal(title, opts);
+    if(typeof navigator==='undefined' || !navigator.serviceWorker || !navigator.serviceWorker.ready){
+      Notif.showLocal(title, opts); return;
+    }
+    swReadyTimeout(3000).then(function(reg){
+      if(reg && reg.showNotification){
+        /* showNotification can reject (permission revoked, worker
+           gone): fall back to a plain local notification. */
+        Promise.resolve(reg.showNotification(title, opts))
+          .catch(function(){ Notif.showLocal(title, opts); });
+      }else Notif.showLocal(title, opts);
+    }).catch(function(){ Notif.showLocal(title, opts); });
   },
   closeShown: function(roomId){
     /* Coming back to a chat clears ITS collapsed notification
        only (M6) — other rooms' notifications stay. No roomId
        (legacy callers) clears all gc- tags. */
-    try{
-      if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.ready){
-        navigator.serviceWorker.ready.then(function(reg){
-          if(reg && reg.getNotifications) reg.getNotifications().then(function(list){
-            (list||[]).forEach(function(n){ if(n && typeof n.tag==='string' && (roomId ? n.tag==='gc-'+roomId : n.tag.indexOf('gc-')===0)){ try{ n.close(); }catch(e){} } });
-          }).catch(function(){});
-        }).catch(function(){});
-      }
-    }catch(e){}
+    swReadyTimeout(3000).then(function(reg){
+      if(reg && reg.getNotifications) reg.getNotifications().then(function(list){
+        (list||[]).forEach(function(n){ if(n && typeof n.tag==='string' && (roomId ? n.tag==='gc-'+roomId : n.tag.indexOf('gc-')===0)){ try{ n.close(); }catch(e){} } });
+      }).catch(function(){});
+    }).catch(function(){});
   },
   resetCount: function(){ notifCount=0; notifLastFrom=''; notifLastPreview=''; },
   maybeNotify: function(m){
@@ -24598,20 +24784,30 @@ function renderPushDiagnostics(){
   else note.textContent=L('pushDiagOff');
 }
 async function pushTestNotification(){
+  /* A LOCAL test only: it never flips the notification pref,
+     never requests permission, and does not claim to prove
+     closed-app push. */
   var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
-  if(perm==='default'){ try{ perm=await Notif.requestPermission(); }catch(e){} }
   if(perm!=='granted'){ showToast(L('pushTestBlocked')); renderPushDiagnostics(); if(perm==='denied') openSystemSettings('notifications'); return false; }
-  if(!notifPrefs.enabled){ notifPrefs.enabled=true; saveNotifPrefs(); }
   Notif.show(L('pushTestTitle'), L('pushTestBody'), 'gc-test', currentGroupId);
   showToast(L('pushTestSent'));
-  try{ if(typeof Push!=='undefined') Push.ensureSubscription(false); }catch(e){}
-  renderNotifSection();
+  renderPushDiagnostics();
   return true;
 }
 (function(){
   var tb=$('pushTestBtn'); if(tb) tb.addEventListener('click',function(){ pushTestNotification(); });
-  var rb=$('pushReregisterBtn'); if(rb) rb.addEventListener('click',function(){
-    try{ if(typeof Push!=='undefined') Push.ensureSubscription(true); }catch(e){}
+  var rb=$('pushReregisterBtn'); if(rb) rb.addEventListener('click',async function(){
+    if(rb.disabled) return;
+    rb.disabled=true;
+    try{
+      var sub=null;
+      if(typeof Push!=='undefined') sub=await Push.ensureSubscription(true);
+      var d=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
+      if(sub && d && !d.lastError) showToast(L('pushReregisterOk',{n:d.rooms||0}));
+      else showToast(L('pushReregisterFail'));
+    }catch(e){ showToast(L('pushReregisterFail')); }
+    rb.disabled=false;
+    renderPushDiagnostics(); renderNotifSection();
   });
 })();
 $('notifToggleBtn').addEventListener('click', function(){
@@ -25140,17 +25336,12 @@ function permInstalledMode(){
   return false;
 }
 function permSheetHideUnanswered(){
-  /* Navigating away before answering does not consume the one
-     ask: roll back the show stamp and re-offer on Home return.
-     An explicit Done/Skip/Allow answer is never rolled back. */
+  /* The stamp written on first paint is PERMANENT: navigating
+     away unanswered hides the sheet and it is never re-offered
+     (Settings > Permissions / Review is the only later path).
+     No rollback, no re-offer. */
   var sh=$('permSheet'); if(sh) sh.classList.remove('open');
-  if(!_permSheetAutoOpen) return;
   _permSheetAutoOpen=false;
-  var c=permChoices();
-  if(c.doneAt || c.skippedAt || c.installedDoneAt || c.notifications) return;
-  if(permInstalledMode()) c.installedSheetAt=0; else c.seenAt=0;
-  savePermChoices(c);
-  _permSheetShownThisSession=false; _permInstalledAskThisSession=false; _permSheetCountedThisSession=false;
 }
 function maybeShowPermSheet(){
   var c=permChoices();
@@ -25164,8 +25355,16 @@ function maybeShowPermSheet(){
   if(_permSheetShownThisSession || _permInstalledAskThisSession) return false;
   try{ var _np2=Notif.permission();
     /* unsupported: sheet still shows (other rows + install guidance), Allow disabled */
-    if(_np2==='granted'){ try{ if(typeof notifPrefs!=='undefined' && !notifPrefs.enabled) Notif.setEnabled(true); }catch(e){} return false; }
-    if(_np2==='denied') return false;
+    if(_np2==='granted' || _np2==='denied'){
+      /* Stamp the settled state permanently — and never silently
+         flip the user's notification pref either way. */
+      var _pc2=permChoices();
+      _pc2.notifications=_np2;
+      if(_installed){ if(!_pc2.installedSheetAt) _pc2.installedSheetAt=Date.now(); }
+      else if(!_pc2.seenAt) _pc2.seenAt=Date.now();
+      savePermChoices(_pc2);
+      return false;
+    }
   }catch(e){}
   if(!_installed && ['granted','denied','skipped','unsupported'].indexOf(c.notifications)>=0) return false;
   if(permSheetIsOpen()) return true;
@@ -25177,7 +25376,10 @@ function maybeShowPermSheet(){
   }catch(e){}
   try{ if(typeof document!=='undefined' && document.hidden) blocked=true; }catch(e){}
   if(blocked){
-    _permSheetTries++; schedulePermSheet(2000);   /* keep re-arming until answered: chat/setup/banner never exhausts the ask */
+    /* Bounded re-arming only: after the cap the ask waits for the
+       next Home return / visibility trigger instead of polling
+       forever behind a chat or modal. */
+    if(_permSheetTries<15){ _permSheetTries++; schedulePermSheet(2000); }
     return false;
   }
   _permSheetTries=0;
@@ -25523,8 +25725,8 @@ var Push={
        still known), then drop the browser subscription. */
     var endpoint='';
     try{
-      if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.ready){
-        var reg=await navigator.serviceWorker.ready;
+      var reg=await swReadyTimeout(3000);
+      if(reg){
         if(reg && reg.pushManager){
           var sub=null; try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
           if(sub){
@@ -25839,8 +26041,9 @@ function sendMessage(m, opts){
   var _p2pSig=!!(m && m.type==='p2p-signal');
   var _groupNote=!!(m && m.type==='group-note');
   var _liveUpd=!!(m && m.type==='location-update');
-  if(m && m.type!=='notice' && !_p2pSig && !_liveUpd && !isSavedRoom(currentGroupId)){
-    var _safetyBlock=safetySendBlock(currentGroupId,m);
+  var _targetRoom=(m && m._room) || currentGroupId;   /* room captured at send initiation wins over the open room */
+  if(m && m.type!=='notice' && !_p2pSig && !_liveUpd && !isSavedRoom(_targetRoom)){
+    var _safetyBlock=safetySendBlock(_targetRoom,m);
     if(_safetyBlock){ showToast(_safetyBlock); renderSafetyComposer(); return Promise.resolve(false); }
     if(!hasAdoptedName()) return gateSend(m, opts, showSetupSheet);
   }
@@ -25851,7 +26054,7 @@ function sendMessage(m, opts){
      without a profile lookup — and so a message keeps its flag in
      history even if the profile event is missed. */
   m.code=UserCode.code(); m.country=myCountry||'';
-  m._room=currentGroupId;   /* multi-group: the room this message belongs to (outbox + pending queues) */
+  m._room=_targetRoom;   /* multi-group: the room this message belongs to (outbox + pending queues) */
   /* Round 3 (3 Dec 2026): a first DM message sent before the peer's
      key bundle is known is encrypted under a sender key that a group
      join-rotation can destroy before the peer ever receives a
@@ -25892,7 +26095,7 @@ function sendMessage(m, opts){
      {noReply:true}: forwarding must not pick up a reply that was
      in progress in the composer — the forwarded copy carries only
      the source message's own reply quote, if it had one. */
-  if(!_p2pSig && !_groupNote && !_liveUpd && !m.replyTo && replyTarget && !(opts && opts.noReply)) m.replyTo=takeReply();
+  if(!_p2pSig && !_groupNote && !_liveUpd && !m.replyTo && replyTarget && _targetRoom===currentGroupId && !(opts && opts.noReply)) m.replyTo=takeReply();
   if(typeof m.text==='string' && m.text.length>MAX_TEXT_LEN) m.text=m.text.slice(0, MAX_TEXT_LEN);
   /* Show instantly for the sender, but only as sent (✓✓) once a
      publish actually succeeds. While offline it shows ⏳ and is queued
@@ -25906,7 +26109,7 @@ function sendMessage(m, opts){
      ✓✓) — only a transport confirmation flips it (see dlvSend /
      dlvConfirm). The old `pending = !mqttOk` ticked it sent the
      moment MQTT was merely connected, before any PUBACK. */
-  m.pending = !isSavedRoom(currentGroupId);
+  m.pending = !isSavedRoom(_targetRoom);
   if(e2eeOn) m._e2ee=true;   /* the published copy will be a v2 envelope — show the lock on my own bubble */
   try{ if(typeof Diag!=='undefined') Diag.noteTx(m); }catch(e){}
   if(_p2pSig) return queuePublish(m);   /* no local echo/bubble/history — the P2P card is the UI */
@@ -25914,8 +26117,8 @@ function sendMessage(m, opts){
     /* Move my own card now, then publish through the normal path —
        E2EE envelope in an encrypted room, outbox retry while
        offline. Never a bubble of its own. */
-    try{ applyLiveLocationUpdate(currentGroupId, sanitizeMessage(m)||m, {local:true}); }catch(e){}
-    if(isSavedRoom(currentGroupId)) return Promise.resolve(true);
+    try{ applyLiveLocationUpdate(_targetRoom, sanitizeMessage(m)||m, {local:true}); }catch(e){}
+    if(isSavedRoom(_targetRoom)) return Promise.resolve(true);
     return queuePublish(m);
   }
   if(_groupNote){
@@ -25924,14 +26127,19 @@ function sendMessage(m, opts){
        message path — E2EE envelope in an encrypted room, outbox
        retry while offline, stored history for new members. Never
        published from Saved Messages / a DM (groups only). */
-    if(isSavedRoom(currentGroupId) || isDM(currentGroupId)) return Promise.resolve(false);
-    try{ applyGroupNote(currentGroupId, m, {local:true}); }catch(e){}
+    if(isSavedRoom(_targetRoom) || isDM(_targetRoom)) return Promise.resolve(false);
+    try{ applyGroupNote(_targetRoom, m, {local:true}); }catch(e){}
     return queuePublish(m);
   }
-  atLatest=true; addMessage(m); windowEnd=messages.length; renderWindow(); scrollBottom(true); try{ renderSafetyComposer(); }catch(e){}
-  try{ fsRaf(function(){ if(atLatest) scrollBottom(true); }); }catch(e){}
-  setTimeout(function(){ try{ if(atLatest) scrollBottom(true); }catch(e){} }, 120);
-  if(isSavedRoom(currentGroupId)){
+  if(_targetRoom===currentGroupId){
+    atLatest=true; addMessage(m); windowEnd=messages.length; renderWindow(); scrollBottom(true); try{ renderSafetyComposer(); }catch(e){}
+    try{ fsRaf(function(){ if(atLatest) scrollBottom(true); }); }catch(e){}
+    setTimeout(function(){ try{ if(atLatest) scrollBottom(true); }catch(e){} }, 120);
+  }else{
+    /* Switched chat mid-send: file it in its own room, never the open one. */
+    try{ storeMessageInRoom(_targetRoom, m); }catch(e){}
+  }
+  if(isSavedRoom(_targetRoom)){
     /* Local only: never published, never queued, auto-kept so the
        retention-window rule never eats a note. */
     try{ kept[m.id]=true; saveKept(); }catch(e){}
@@ -25974,8 +26182,11 @@ function sendText(){
   emojiPanelMode=null; rxnTarget=null;   /* a send ends reaction picking too */
   var _fx={effect:fxPending.effect||'', destructSec:fxPending.destructSec||0};
   if(_fx.effect || _fx.destructSec) clearFxPending(); else closeFxPanel();
+  var _sendRoom=currentGroupId;
+  var _sendReply=replyTarget ? takeReply() : null;
   function _textMsg(){
-    var msg={type:'text', text:t};
+    var msg={type:'text', text:t, _room:_sendRoom};
+    if(_sendReply) msg.replyTo=_sendReply;
     if(_fx.effect) msg.effect=_fx.effect;
     if(_fx.destructSec) msg.destructSec=_fx.destructSec;
     return msg;
@@ -26363,12 +26574,12 @@ function attachTypeLabel(file){
 }
 function showAttachPreview(file, vo, doc, caption){
   if(!file) return;
-  if(pendingPhotoPreview){ attachPreviewQueue.push({file:file, vo:!!vo, doc:!!doc}); return; }
+  if(pendingPhotoPreview){ attachPreviewQueue.push({file:file, vo:!!vo, doc:!!doc, room:currentGroupId}); return; }
   var kind=attachKindOf(file, doc);
   var old=$('photoPreviewBg'); if(old&&old.parentNode)old.parentNode.removeChild(old);
   var bg=document.createElement('div'); bg.id='photoPreviewBg'; bg.className='modal-bg open';
   var url=''; try{ url=URL.createObjectURL(file); }catch(e){}
-  pendingPhotoPreview={file:file, vo:!!vo, doc:!!doc, kind:kind, url:url};
+  pendingPhotoPreview={file:file, vo:!!vo, doc:!!doc, kind:kind, url:url, room:currentGroupId};
   var title=L(kind==='image'?'sendPhotoTitle':(kind==='video'?'sendVideoTitle':'sendFileTitle'));
   var media='';
   if(kind==='image' && url) media='<img class="attach-preview-media" src="'+esc(url)+'" alt="'+esc(L('photoPreview'))+'">';
@@ -26415,7 +26626,7 @@ function showAttachPreview(file, vo, doc, caption){
     if(pend && pend.url){ try{ URL.revokeObjectURL(pend.url); }catch(e){} }
     if(advance!==false){
       var next=attachPreviewQueue.shift();
-      if(next) showAttachPreview(next.file, next.vo, next.doc);
+      if(next){ var _nr=next.room; showAttachPreview(next.file, next.vo, next.doc); if(pendingPhotoPreview && _nr) pendingPhotoPreview.room=_nr; }
     }
     return pend;
   }
@@ -26426,7 +26637,7 @@ function showAttachPreview(file, vo, doc, caption){
     if(_mb){ showToast(_mb); renderSafetyComposer(); return; }
     var cap=(($('photoCaption')||{}).value||'').trim();
     var pend=closePreview(false);   /* queue waits behind the editor */
-    if(pend) openMarkupEditor({file:pend.file, vo:pend.vo, caption:cap, fromPreview:true});
+    if(pend) openMarkupEditor({file:pend.file, vo:pend.vo, caption:cap, fromPreview:true, room:pend.room});
   }
   bg.addEventListener('click',function(e){
     var t=e.target;
@@ -26435,7 +26646,7 @@ function showAttachPreview(file, vo, doc, caption){
     if(t.getAttribute&&t.getAttribute('data-photo-send')){
       var cap=(($('photoCaption')||{}).value||'').trim();
       var pend=closePreview();
-      if(pend) sendAttachFile(pend.file, pend.vo, pend.doc, cap);
+      if(pend) sendAttachFile(pend.file, pend.vo, pend.doc, cap, pend.room);
     }
   });
   /* Direct button wiring as well as the backdrop handler: the
@@ -26448,7 +26659,7 @@ function showAttachPreview(file, vo, doc, caption){
         if(b.getAttribute('data-photo-cancel')){ closePreview(); return; }
         var cap3=(($('photoCaption')||{}).value||'').trim();
         var pend3=closePreview();
-        if(pend3) sendAttachFile(pend3.file, pend3.vo, pend3.doc, cap3);
+        if(pend3) sendAttachFile(pend3.file, pend3.vo, pend3.doc, cap3, pend3.room);
       });
     })(_pbtns[_pi]);
   }
@@ -26457,7 +26668,7 @@ function showAttachPreview(file, vo, doc, caption){
       e.preventDefault();
       var cap2=(($('photoCaption')||{}).value||'').trim();
       var pend2=closePreview();
-      if(pend2) sendAttachFile(pend2.file, pend2.vo, pend2.doc, cap2);
+      if(pend2) sendAttachFile(pend2.file, pend2.vo, pend2.doc, cap2, pend2.room);
     }
   });
 }
@@ -26871,10 +27082,10 @@ function openMarkupEditor(opts){
       var cap=(($('markupCaption')||{}).value||'').trim();
       var vo=S.vo, fromPreview=S.fromPreview;
       closeMarkupEditor(false);
-      sendAttachFile(outFile,vo,false,cap);
+      sendAttachFile(outFile,vo,false,cap,S.room||currentGroupId);
       if(fromPreview){
         var next=attachPreviewQueue.shift();
-        if(next)showAttachPreview(next.file,next.vo,next.doc);
+        if(next){ var _nr2=next.room; showAttachPreview(next.file,next.vo,next.doc); if(pendingPhotoPreview && _nr2) pendingPhotoPreview.room=_nr2; }
       }
     }catch(e){
       S.sending=false;
@@ -26893,11 +27104,12 @@ function openMarkupEditor(opts){
   },0);
   return true;
 }
-async function sendPhotoFile(file, vo, caption){
+async function sendPhotoFile(file, vo, caption, room){
+  room=room||currentGroupId;
   var fit=await compressImageToFit(file);
-  if(fit){ sendMessage({type:'image', data:fit.data, text:caption||'', fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'', viewOnce:vo||undefined, imgW:fit.w||undefined, imgH:fit.h||undefined}); return; }
+  if(fit && inlineDataOk(fit.data)){ sendMessage({type:'image', data:fit.data, text:caption||'', fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'', viewOnce:vo||undefined, imgW:fit.w||undefined, imgH:fit.h||undefined, _room:room}); return; }
   var thumb=await compressImage(file, 320, 0.5).then(function(b){ return fileToDataUrl(b); }).catch(function(){ return ''; });
-  offerFile(file, thumb, {caption:caption||''});
+  offerFile(file, thumb, {caption:caption||'', room:room});
 }
 /* Entry point for every attach pick (file input, camera, share
    target): consume the one-shot flags, run the safety gate, then
@@ -26914,10 +27126,12 @@ async function handleFile(file){
   if(_fb){ showToast(_fb); renderSafetyComposer(); return; }
   showAttachPreview(file, vo, doc);
 }
-async function sendAttachFile(file, vo, doc, caption){
+async function sendAttachFile(file, vo, doc, caption, room){
   if(!file) return;
+  room=room||currentGroupId;   /* captured at pick/send initiation: switching chat mid-send never re-homes the file */
+  var _limit=inlineDataLimit();
   caption=String(caption||'').slice(0,4000);
-  var _fb=safetySendBlock(currentGroupId,{type:'file'});
+  var _fb=safetySendBlock(room,{type:'file'});
   if(_fb){ showToast(_fb); renderSafetyComposer(); return; }
   try{ maybeShowPermSheetForSend(); }catch(e){}   /* contextual, skippable, never blocks this send */
   var isImage=/^image\//.test(file.type);
@@ -26939,38 +27153,42 @@ async function sendAttachFile(file, vo, doc, caption){
          full resolution, which is exactly why WhatsApp offers it).
          Small enough to fit a relay event it goes inline; otherwise
          a file offer, same as any other large file. */
-      if(file.size<=INLINE_FILE_MAX){
+      if(file.size<=INLINE_FILE_MAX && inlineSizeOk(file.size,_limit)){
         var ddata=await fileToDataUrl(file);
-        if(ddata.length<=NOSTR_MAX){
-          sendMessage({type:'file', data:ddata, text:caption, fileName:file.name, fileSize:file.size, fileType:file.type||''});
+        if(inlineDataOk(ddata,_limit)){
+          sendMessage({type:'file', data:ddata, text:caption, fileName:file.name, fileSize:file.size, fileType:file.type||'', _room:room});
           return;
         }
       }
-      if(isAudio && file.size<=25*1024*1024){ var _dpk=await computeVoicePeaks(file); offerFile(file,'',_dpk?{peaks:_dpk,caption:caption}:{caption:caption}); return; }
-      offerFile(file, '', {caption:caption}); return;
+      if(isAudio && file.size<=25*1024*1024){ var _dpk=await computeVoicePeaks(file); offerFile(file,'',_dpk?{peaks:_dpk,caption:caption,room:room}:{caption:caption,room:room}); return; }
+      offerFile(file, '', {caption:caption, room:room}); return;
     }
     if(isGif){
-      var gdata=await fileToDataUrl(file);
-      if(gdata.length<=NOSTR_MAX){ sendMessage({type:'image', data:gdata, text:caption, fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'image/gif', viewOnce:vo||undefined}); return; }
+      /* Size precheck BEFORE reading: a multi-MB GIF must not be
+         read into memory just to learn it cannot go inline. */
+      if(inlineSizeOk(file.size,_limit)){
+        var gdata=await fileToDataUrl(file);
+        if(inlineDataOk(gdata,_limit)){ sendMessage({type:'image', data:gdata, text:caption, fileName:file.name||'', fileSize:file.size||0, fileType:file.type||'image/gif', viewOnce:vo||undefined, _room:room}); return; }
+      }
       /* Too big for a relay event: a file offer with a still
          first-frame thumbnail (the canvas draws frame one). */
       var gthumb='';
       try{ gthumb=await compressImage(file, 320, 0.5).then(function(b){ return fileToDataUrl(b); }); }catch(e){}
-      offerFile(file, gthumb||'', {caption:caption}); return;
+      offerFile(file, gthumb||'', {caption:caption, room:room}); return;
     }
     if(isImage){
-      await sendPhotoFile(file, vo, caption); return;
+      await sendPhotoFile(file, vo, caption, room); return;
     }
     if(isVideo){
       /* Tiny videos that fit a relay event still go inline — that
          path is proven live and needs no upload. */
-      if(file.size<=INLINE_FILE_MAX){
+      if(file.size<=INLINE_FILE_MAX && inlineSizeOk(file.size,_limit)){
         var vdata=await fileToDataUrl(file);
-        if(vdata.length<=NOSTR_MAX){
+        if(inlineDataOk(vdata,_limit)){
           var vmeta={thumb:'',duration:0};
           try{ vmeta=await videoThumbAndDuration(file); }catch(e){}
-          var vthumb=(vmeta.thumb && vdata.length+vmeta.thumb.length<=NOSTR_MAX)?vmeta.thumb:'';
-          sendMessage({type:'video', data:vdata, text:caption, thumb:vthumb||undefined, duration:vmeta.duration||undefined, fileName:file.name, fileSize:file.size, fileType:file.type||'', viewOnce:vo||undefined});
+          var vthumb=(vmeta.thumb && vdata.length+vmeta.thumb.length<=_limit)?vmeta.thumb:'';
+          sendMessage({type:'video', data:vdata, text:caption, thumb:vthumb||undefined, duration:vmeta.duration||undefined, fileName:file.name, fileSize:file.size, fileType:file.type||'', viewOnce:vo||undefined, _room:room});
           return;
         }
       }
@@ -26981,23 +27199,23 @@ async function sendAttachFile(file, vo, doc, caption){
          hosted copy even after the sender goes offline. The old
          direct-transfer offer is kept only as a fallback if the
          upload itself fails. */
-      await startHostedVideoUpload(file, vo, caption);
+      await startHostedVideoUpload(file, vo, caption, room);
       return;
     }
-    if(file.size<=INLINE_FILE_MAX){
+    if(file.size<=INLINE_FILE_MAX && inlineSizeOk(file.size,_limit)){
       var data=await fileToDataUrl(file);
-      if(data.length<=NOSTR_MAX){
+      if(inlineDataOk(data,_limit)){
         var type=isAudio?'audio':'file';
-        var _msg={type:type, data:data, text:caption, fileName:file.name, fileSize:file.size, fileType:file.type||''};
+        var _msg={type:type, data:data, text:caption, fileName:file.name, fileSize:file.size, fileType:file.type||'', _room:room};
         if(isAudio){ var _pk=await computeVoicePeaks(file); if(_pk) _msg.peaks=_pk; }
         sendMessage(_msg);
         return;
       }
     }
-    if(isAudio && file.size<=25*1024*1024){ var _apk=await computeVoicePeaks(file); offerFile(file,'',_apk?{peaks:_apk,caption:caption}:{caption:caption}); return; }
-    offerFile(file, '', {caption:caption});
+    if(isAudio && file.size<=25*1024*1024){ var _apk=await computeVoicePeaks(file); offerFile(file,'',_apk?{peaks:_apk,caption:caption,room:room}:{caption:caption,room:room}); return; }
+    offerFile(file, '', {caption:caption, room:room});
   }catch(e){
-    offerFile(file, '', {caption:caption});   /* fall back to direct transfer */
+    offerFile(file, '', {caption:caption, room:room});   /* fall back to direct transfer */
   }
 }
 /* Try 1280px -> 960px -> 640px -> 480px -> 320px until the data URL
@@ -27058,7 +27276,7 @@ function offerFile(file, thumb, extra){
      AND via Nostr (persistent history) — it appears immediately for
      everyone and is still there for late joiners. The bytes move
      direct device-to-device only when someone taps Download. */
-  var offer={type:'file-offer', fileId:fileId, fileName:file.name, fileSize:file.size, fileType:file.type||'application/octet-stream', thumb:thumb||'', text:(extra&&extra.caption)?String(extra.caption).slice(0,4000):''};
+  var offer={type:'file-offer', fileId:fileId, fileName:file.name, fileSize:file.size, fileType:file.type||'application/octet-stream', thumb:thumb||'', text:(extra&&extra.caption)?String(extra.caption).slice(0,4000):'', _room:(extra&&extra.room)||currentGroupId};
   /* A large recorded voice note carries its duration (so the
      receiver's player shows the length before download) and,
      when the sender opted in, its transcript. Attached files
@@ -27161,8 +27379,9 @@ function shrinkDataUrlThumb(dataUrl, maxDim, quality){
 /* Sender picks a video that is too big to send inline: show the
    local-only pending bubble at once, then upload. The message is
    NOT published here — only after the upload succeeds. */
-async function startHostedVideoUpload(file, viewOnce, caption){
-  var _hb=safetySendBlock(currentGroupId,{type:'hosted-video'});
+async function startHostedVideoUpload(file, viewOnce, caption, room){
+  room=room||currentGroupId;   /* captured at initiation */
+  var _hb=safetySendBlock(room,{type:'hosted-video'});
   if(_hb){ showToast(_hb); renderSafetyComposer(); return; }
   if(typeof hasAdoptedName==='function' && !hasAdoptedName()){
     var ok=await gateSend({type:'text',text:''},{hostedVideoGate:true},showSetupSheet);
@@ -27177,25 +27396,29 @@ async function startHostedVideoUpload(file, viewOnce, caption){
     text:String(caption||'').slice(0,4000),
     fileName:file.name, fileSize:file.size, fileType:file.type||'video/mp4',
     thumb:meta.thumb||'', duration:meta.duration||0, uploadState:'uploading', uploadPct:0, pending:true,
-    viewOnce:viewOnce||undefined};
+    viewOnce:viewOnce||undefined, _room:room};
   /* A reply in progress attaches to the video too: the pending
      message object is the same one that is published when the
      upload completes, so the quote survives the upload. */
-  if(replyTarget) m.replyTo=takeReply();
+  if(replyTarget && room===currentGroupId) m.replyTo=takeReply();
   pendingUploads[m.id]={file:file, xhr:null, lastStatus:0, lastLen:0};
   if(file.size>BLOSSOM_MAX){
     /* Over the 2 GB guard: never attempt the upload — the bubble
        says so plainly and offers the direct-transfer fallback
        instead. Very large files stay direct-transfer-only. */
     m.uploadState='toobig';
-    addMessage(m);   /* local echo only — saveHistory skips pending uploads */
+    if(room===currentGroupId) addMessage(m);   /* local echo only — saveHistory skips pending uploads */
+    else { try{ storeMessageInRoom(room, m); }catch(e){} }
     return;
   }
-  addMessage(m);   /* local echo only — saveHistory skips pending uploads, so a reload never resurrects a stuck bubble */
-  /* addMessage sanitizes into a NEW object: rebind to the stored
-     copy, or progress/pause/failure would mutate this orphan while
-     the bubble renders the stored one ("Uploading…" forever). */
-  for(var _si=0;_si<messages.length;_si++){ if(messages[_si].id===m.id){ m=messages[_si]; break; } }
+  if(room===currentGroupId){
+    addMessage(m);   /* local echo only — saveHistory skips pending uploads, so a reload never resurrects a stuck bubble */
+    /* addMessage sanitizes into a NEW object: rebind to the stored
+       copy, or progress/pause/failure would mutate this orphan while
+       the bubble renders the stored one ("Uploading…" forever). */
+    for(var _si=0;_si<messages.length;_si++){ if(messages[_si].id===m.id){ m=messages[_si]; break; } }
+    if(!m._room) m._room=room;
+  }
   savePendingUploadRecord(m);   /* a reload can offer "pick the file again" instead of silently dropping the upload */
   uploadHostedVideo(m);
 }
@@ -27374,15 +27597,22 @@ function uploadToBlossomServer(m, server, file, buf, hex, sk){
            hosted URL is the same for sender and receivers, so the
            sender plays from the hosted copy too — one copy, and it
            stays watchable after the sender goes offline. */
-        var _cb=safetySendBlock(currentGroupId,{type:'hosted-video'});
+        var _cb=safetySendBlock(m._room||currentGroupId,{type:'hosted-video'});
         if(_cb){ m.uploadState='failed'; m.uploadPct=0; showToast(_cb); renderAll(); renderSafetyComposer(); finish(false); return; }
         m.type='hosted-video'; m.url=url; m.uploadState='done'; m.uploadPct=100;
         m.pending=!(client && client.connected);
         delete pendingUploads[m.id];
         dropPendingUploadRecord(m.id);   /* uploaded: no "pick the file again" needed any more */
         stampExpiry(m);   /* the message is published now — the disappearing timer starts from its send time */
-        saveHistory();
-        renderAll();
+        if(m._room && m._room!==currentGroupId){
+          /* Switched chat during the upload: file + publish for its
+             own room only (queuePublish holds it until that room is
+             open; it never goes out on this room's topics). */
+          try{ storeMessageInRoom(m._room, m); }catch(e){}
+        }else{
+          saveHistory();
+          renderAll();
+        }
         queuePublish(m);   /* the normal publish path: MQTT when up + Nostr history when it fits (thumb kept small for that) */
         finish(true);
       }else{
@@ -27448,7 +27678,7 @@ function fallbackToDirectTransfer(m){
   delete pendingUploads[m.id];
   dropPendingUploadRecord(m.id);
   removeMessageById(m.id);
-  if(file) offerFile(file, m.thumb||'', {duration:m.duration||0, caption:m.text||''});
+  if(file) offerFile(file, m.thumb||'', {duration:m.duration||0, caption:m.text||'', room:m._room||currentGroupId});
 }
 function removeMessageById(id){
   for(var i=0;i<messages.length;i++){
@@ -28194,31 +28424,53 @@ function voiceDiscardPreview(){
   var prev=$('voicePreview'); if(prev){ try{ prev.pause(); }catch(e){} prev.removeAttribute('src'); }
   voiceBarHide();
 }
+function voiceFileName(blob){
+  var t=String((blob&&blob.type)||'').toLowerCase();
+  var ext=/mp4|m4a|aac/.test(t)?'m4a':/ogg|opus/.test(t)?'ogg':/mpeg|mp3/.test(t)?'mp3':/wav/.test(t)?'wav':/amr/.test(t)?'amr':'webm';
+  return 'voice-note.'+ext;
+}
+function voiceFileObj(blob, fname){
+  try{ return new File([blob], fname, {type:blob.type}); }
+  catch(e){ try{ blob.name=fname; }catch(e2){} return blob; }
+}
 function sendVoiceBlob(blob, duration, voiceSession){
+  var room=(voiceSession&&voiceSession.room)||currentGroupId;   /* captured when recording started */
+  var _limit=inlineDataLimit();
+  var fname=voiceFileName(blob);
   var send=function(transcript){
     transcript=cleanTranscript(transcript);
     computeVoicePeaks(blob).then(function(peaks){
-      if(blob.size<=INLINE_FILE_MAX){
+      if(blob.size<=INLINE_FILE_MAX && inlineSizeOk(blob.size,_limit)){
         fileToDataUrl(blob).then(function(data){
-          var payload={type:'audio', data:data, fileName:'voice-note.webm', fileSize:blob.size, duration:duration};
+          if(!inlineDataOk(data,_limit)){
+            offerFile(voiceFileObj(blob, fname), '',
+              {duration:duration, transcript:transcript, peaks:peaks, room:room});
+            return;
+          }
+          var payload={type:'audio', data:data, fileName:fname, fileSize:blob.size, duration:duration, _room:room};
           if(transcript) payload.transcript=transcript;
           if(peaks) payload.peaks=peaks;
           sendMessage(payload);
         });
       }else{
-        offerFile(new File([blob], 'voice-note.webm', {type:blob.type}), '',
-          {duration:duration, transcript:transcript, peaks:peaks});
+        offerFile(voiceFileObj(blob, fname), '',
+          {duration:duration, transcript:transcript, peaks:peaks, room:room});
       }
     }).catch(function(){
-      if(blob.size<=INLINE_FILE_MAX){
+      if(blob.size<=INLINE_FILE_MAX && inlineSizeOk(blob.size,_limit)){
         fileToDataUrl(blob).then(function(data){
-          var payload={type:'audio', data:data, fileName:'voice-note.webm', fileSize:blob.size, duration:duration};
+          if(!inlineDataOk(data,_limit)){
+            offerFile(voiceFileObj(blob, fname), '',
+              {duration:duration, transcript:transcript, room:room});
+            return;
+          }
+          var payload={type:'audio', data:data, fileName:fname, fileSize:blob.size, duration:duration, _room:room};
           if(transcript) payload.transcript=transcript;
           sendMessage(payload);
         });
       }else{
-        offerFile(new File([blob], 'voice-note.webm', {type:blob.type}), '',
-          {duration:duration, transcript:transcript});
+        offerFile(voiceFileObj(blob, fname), '',
+          {duration:duration, transcript:transcript, room:room});
       }
     });
   };
@@ -28247,9 +28499,9 @@ async function toggleMic(){
     var stream=await navigator.mediaDevices.getUserMedia({audio:true});
     if(typeof ctxPermMark==='function') ctxPermMark('mic','granted');
     audioChunks=[]; voiceCancelled=false;
-    mediaRecorder=new MediaRecorder(stream);
+    try{ mediaRecorder=new MediaRecorder(stream,{audioBitsPerSecond:24000}); }catch(e){ mediaRecorder=new MediaRecorder(stream); }
     mediaRecorder.ondataavailable=function(e){ if(e.data.size) audioChunks.push(e.data); };
-    var voiceSession={transcription:startVoiceTranscription(), stopPromise:null};
+    var voiceSession={transcription:startVoiceTranscription(), stopPromise:null, room:currentGroupId};
     activeVoiceSession=voiceSession;
     mediaRecorder.onstop=function(){
       wakeLockRelease();
@@ -28701,6 +28953,7 @@ $('metaInviteBtn').addEventListener('click', function(){ openInvite(); });   /* 
 $('metaMembersBackBtn').addEventListener('click', function(){ navBack(); });
 $('metaEditBackBtn').addEventListener('click', function(){ navBack(); });
 $('metaCloseBtn').addEventListener('click', closeMeta);
+var _metaCloseTop=$('metaCloseTopBtn'); if(_metaCloseTop) _metaCloseTop.addEventListener('click', closeMeta);
 $('logoChangeBtn').addEventListener('click', function(){ $('logoInput').click(); });
 $('logoInput').addEventListener('change', async function(){
   var f=this.files && this.files[0]; if(!f) return;
@@ -30107,7 +30360,7 @@ async function deleteEverythingOnDevice(){
   try{ if(typeof directoryDelete==='function') await Promise.race([directoryDelete(),new Promise(function(r){setTimeout(r,3000);})]); }catch(e){}
   try{ if(typeof releaseUsername==='function') await Promise.race([releaseUsername(),new Promise(function(r){setTimeout(r,3000);})]); }catch(e){}
   try{
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready){ var reg=await navigator.serviceWorker.ready; if(reg&&reg.pushManager){ var sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); } }
+    { var reg=await swReadyTimeout(3000); if(reg&&reg.pushManager){ var sub=await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); } }
   }catch(e){}
   try{ if(typeof serverLogout==='function') serverLogout(); }catch(e){}
   try{ if(client&&client.end) client.end(true); }catch(e){}
@@ -30455,7 +30708,8 @@ function showToast(msg){
   t.style.display='block';
   t.textContent=msg;
   if(_toastTimer) clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 2600);
+  var _toastMs=Math.min(7000, 2600 + Math.max(0, String(msg||'').length-40)*45);
+  _toastTimer = setTimeout(function(){ t.style.display = 'none'; }, _toastMs);
 }
 /* Copy text, best effort: the Clipboard API first, then the legacy
    textarea + execCommand path (still the working fallback in old
@@ -32740,6 +32994,7 @@ function cleanSettle(raw){
     toId:toId, toName:cleanCtl(raw.toName,60)||'Someone',
     amountPaise:amount, phase:raw.phase};
   var ref=cleanCtl(raw.refId,128); if(ref) out.refId=ref;
+  if(typeof raw.idem==='string' && /^[A-Za-z0-9_-]{8,128}$/.test(raw.idem)) out.idem=raw.idem;
   var exp=cleanCtl(raw.expenseId,128); if(exp) out.expenseId=exp;
   var upi=cleanUpiId(raw.upiId); if(upi) out.upiId=upi;
   return out;
@@ -32792,7 +33047,7 @@ function expNameFor(id, names){
    net = gets money back; negative = owes. Only confirmed settles
    move money; 'paid' marks wait in pending for the receiver. */
 function expenseBalances(msgs){
-  var net={}, names={}, pending=[], confirmedRefs={};
+  var net={}, names={}, pending=[], confirmedRefs={}, confirmedIdem={};
   function add(id, delta, name){
     if(!id) return;
     net[id]=(net[id]||0)+delta;
@@ -32813,6 +33068,7 @@ function expenseBalances(msgs){
     var st=cleanSettle(m.settle); if(!st || st.phase!=='confirmed') return;
     if(m.fromId!==st.toId) return;                    /* receiver confirms */
     if(st.refId){ if(confirmedRefs[st.refId]) return; confirmedRefs[st.refId]=true; }
+    if(st.idem){ if(confirmedIdem[st.idem]) return; confirmedIdem[st.idem]=true; }
     add(st.fromId, st.amountPaise, st.fromName);
     add(st.toId, -st.amountPaise, st.toName);
   });
@@ -33211,6 +33467,11 @@ function confirmSettle(paidMsgId){
   if(!m || m.type!=='expense-settle') return false;
   var st=cleanSettle(m.settle);
   if(!st || st.phase!=='paid' || st.toId!==myId) return false;
+  var alreadyConfirmed=(messages||[]).some(function(x){
+    return x && !x.deleted && x.type==='expense-settle' && x.settle
+      && x.settle.phase==='confirmed' && x.settle.refId===m.id;
+  });
+  if(alreadyConfirmed) return false;
   var out={fromId:st.fromId, fromName:st.fromName, toId:st.toId, toName:st.toName,
     amountPaise:st.amountPaise, phase:'confirmed', refId:m.id};
   if(st.expenseId) out.expenseId=st.expenseId;
@@ -33219,10 +33480,28 @@ function confirmSettle(paidMsgId){
   if($('balancesModalBg') && $('balancesModalBg').classList.contains('open')) renderBalances();
   return true;
 }
+function directConfirmKey(t){
+  /* Idempotency key for a direct (no-refId) confirm: fingerprint of
+     the expense set this transfer settles + parties + amount. A
+     double-tap, retry or second device produces the SAME key and
+     balances count it once; a later, genuinely new expense changes
+     the fingerprint, so a repeat settlement still counts. */
+  var ids=(messages||[]).filter(function(m){ return m && m.type==='expense' && !m.deleted; })
+    .map(function(m){ return m.id; }).sort().join('|');
+  var str=ids+'#'+t.fromId+'#'+t.toId+'#'+t.amountPaise, h=2166136261;
+  for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  return 'dc-'+(h>>>0).toString(36)+'-'+str.length.toString(36);
+}
 function markReceived(t){
   if(!t || t.toId!==myId) return false;
+  var idem=directConfirmKey(t);
+  var already=(messages||[]).some(function(m){
+    return m && !m.deleted && m.type==='expense-settle' && m.settle
+      && m.settle.phase==='confirmed' && m.settle.idem===idem;
+  });
+  if(already) return false;   /* same direct confirm already recorded */
   var out={fromId:t.fromId, fromName:t.fromName, toId:t.toId, toName:t.toName,
-    amountPaise:t.amountPaise, phase:'confirmed'};
+    amountPaise:t.amountPaise, phase:'confirmed', idem:idem};
   if(myUpiId()) out.upiId=myUpiId();
   if(!sendSettle(out)) return false;
   renderBalances();
@@ -35252,7 +35531,7 @@ function renderE2EESection(){
     el.innerHTML='<div class="small">'+esc(L('e2eeUnavailable'))+'</div>';
     return;
   }
-  if(E2EE.needsReload()){
+  if(E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){
     h+='<div class="small">'+esc(L('e2eeStopped'))+'</div>';
   }else if(!E2EE.isBooted()){
     h+= e2eeOn
@@ -36528,9 +36807,23 @@ updateInstallUI();   /* Install button always visible unless already installed; 
 setTimeout(function(){ installBannerReady = true; maybeShowInstallBanner(); }, 1000);
 $('libRetryBtn').addEventListener('click', function(){ try{ location.reload(); }catch(e){} });
 /* P-3: the offline banner follows the browser's connectivity, live. */
+function reconnectFlush(){
+  /* Back online / back in view: everything queued gets its chance
+     now, not on the next timer tick. */
+  try{ updateOfflineBanner(); }catch(e){}
+  try{ flushOutbox(); }catch(e){}
+  try{ pumpSendQueue(); }catch(e){}
+  try{ if(typeof nostrHealthCheck==='function') nostrHealthCheck(); }catch(e){}
+  try{ if(typeof serverPollSync==='function') serverPollSync(); }catch(e){}
+}
 if(typeof window!=='undefined' && window.addEventListener){
-  window.addEventListener('online', function(){ try{ updateOfflineBanner(); }catch(e){} });
+  window.addEventListener('online', reconnectFlush);
   window.addEventListener('offline', function(){ try{ updateOfflineBanner(); }catch(e){} });
+}
+if(typeof document!=='undefined' && document.addEventListener){
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && document.visibilityState!=='hidden') reconnectFlush();
+  });
 }
 try{ updateOfflineBanner(); }catch(e){}
 
@@ -36588,8 +36881,7 @@ function wakeLockRelease(force){
 function registerOutboxSync(){
   try{
     if(typeof navigator==='undefined' || !navigator.serviceWorker) return;
-    if(!navigator.serviceWorker.ready) return;
-    navigator.serviceWorker.ready.then(function(reg){
+    swReadyTimeout(3000).then(function(reg){
       try{
         if(reg && reg.sync && reg.sync.register) reg.sync.register('gc-outbox').catch(function(){});
       }catch(e){}
@@ -37178,8 +37470,13 @@ function openSuperSheet(mode){
       html+='<div class="super-sec">'+esc(L(it.sec))+'</div><div class="super-grid">';
       gridOpen=true;
     }
-    html+='<button type="button" class="super-card" data-super="'+it.id+'">'+superIcon(it.icon)
-      +'<b>'+esc(L(it.title))+'</b><small>'+esc(L(it.desc))+'</small></button>';
+    var unavailable=(it.chat && !superInChat()) || (it.group && !superInGroup());
+    html+='<button type="button" class="super-card" data-super="'+it.id+'"'
+      +(unavailable?' disabled aria-disabled="true" title="'+esc(L('spOpenChatFirst'))+'"':'')
+      +'>'+superIcon(it.icon)
+      +'<b>'+esc(L(it.title))+'</b><small>'+esc(L(it.desc))+'</small>'
+      +(unavailable?'<small class="super-reason">'+esc(L('spOpenChatFirst'))+'</small>':'')
+      +'</button>';
   });
   if(gridOpen) html+='</div>';
   grid.innerHTML=html;
@@ -37229,6 +37526,7 @@ function runSuperAction(id){
     if(t) runSuperAction(t.getAttribute('data-super'));
   });
   var close=$('superCloseBtn'); if(close) close.addEventListener('click', closeSuperSheet);
+  var closeTop=$('superCloseTopBtn'); if(closeTop) closeTop.addEventListener('click', closeSuperSheet);
   var bg=$('superModalBg');
   if(bg) bg.addEventListener('click', function(e){ if(e.target===bg) closeSuperSheet(); });
   var fab=$('homeFabSuperBtn');
@@ -37307,8 +37605,22 @@ function runSuperAction(id){
    only; live chat data is never cached (see sw.js). */
 if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
   try{
-    navigator.serviceWorker.register('/sw.js').then(function(reg){
-      if(!reg || !reg.addEventListener) return;
+    navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(reg){
+      if(!reg) return;
+      /* Check for a new worker when the app comes back into view /
+         focus (throttled), not only on a full reload. */
+      var _lastSwUpdate=0;
+      var checkSwUpdate=function(){
+        var now=Date.now();
+        if(now-_lastSwUpdate<60000) return;
+        _lastSwUpdate=now;
+        try{ if(reg.update) reg.update().catch(function(){}); }catch(e){}
+      };
+      if(typeof document!=='undefined' && document.addEventListener)
+        document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkSwUpdate(); });
+      if(typeof window!=='undefined' && window.addEventListener)
+        window.addEventListener('focus', checkSwUpdate);
+      if(!reg.addEventListener) return;
       reg.addEventListener('updatefound', function(){
         var nw=reg.installing; if(!nw || !nw.addEventListener) return;
         nw.addEventListener('statechange', function(){
@@ -37348,8 +37660,12 @@ try{ permSheetBoot(); }catch(e){}   /* first-open permissions sheet (Home-only, 
 try{ startTimedChecks(); }catch(e){}
 try{ renderSchedBar(); }catch(e){}
 try{ renderSafetyComposer(); }catch(e){}
-/* No Join Now barrier: the user is straight in the chat, ready to type. */
-try{ $('msgInput').focus({preventScroll:true}); }catch(e){ try{ $('msgInput').focus(); }catch(e2){} }
+/* No Join Now barrier: in a chat the user is straight in, ready
+   to type. On Home, focusing the hidden composer would pop the
+   keyboard over the chat list — focus only in chat view. */
+if(typeof currentView!=='undefined' && currentView==='chat'){
+  try{ $('msgInput').focus({preventScroll:true}); }catch(e){ try{ $('msgInput').focus(); }catch(e2){} }
+}
 </script>
 <!-- E2EE: Signal Protocol (libsignal) via WebAssembly. The module
      script loads signal_wasm.js, initialises it (fetching
