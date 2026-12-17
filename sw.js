@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v33';
+var CACHE = 'x-group-v34';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -447,6 +447,17 @@ self.addEventListener('notificationclick', function (e) {
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       if (c && c.url && c.url.indexOf(self.location.origin) === 0) {
+        /* Existing client: postMessage the room and focus — never
+           navigate/reload it (drafts and in-memory state survive).
+           Navigate only if postMessage is unavailable/throws. */
+        var posted=false;
+        try{
+          if (c.postMessage) { c.postMessage({ type: 'gc-open-room', url: url, g: d.g || '' }); posted=true; }
+        }catch(err){ posted=false; }
+        if (posted) {
+          if (c.focus) return c.focus();
+          return undefined;
+        }
         var nav = (c.url === target || !c.navigate)
           ? Promise.resolve(c)
           : c.navigate(target).catch(function () { return c; });
