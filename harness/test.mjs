@@ -3205,8 +3205,8 @@ async function main() {
       && manifest.icons.length === 3 && manifest.id === '/' && manifest.start_url === '/?source=pwa'
       && manifest.name === 'X Group');
   }
-  check('ax176 SW: share-target stash+303, background-sync nudge, cache v26, share cache preserved on activate',
-    SW_SRC.includes("x-group-v26") && SW_SRC.includes("'/share-target'")
+  check('ax176 SW: share-target stash+303, background-sync nudge, cache v27, share cache preserved on activate',
+    SW_SRC.includes("x-group-v27") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4373,7 +4373,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v26')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v27')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5942,11 +5942,12 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v26'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v27'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
-        !!c.$('notifPrompt') && !c.$('notifPrompt').closest('.modal-bg'));
+        !HTML.includes('notifPrompt') && c.Notif.maybeShowPrompt()===false
+        && HTML.includes('id="permSheet" role="dialog" aria-modal="false"'));
     }
 
 
@@ -6261,7 +6262,7 @@ async function main() {
       let okCb=null, errCb=null, cleared=null;
       c.navigator.geolocation={watchPosition:(ok,err)=>{okCb=ok;errCb=err;return 7;},clearWatch:(id)=>{cleared=id;},
         getCurrentPosition:(ok)=>ok({coords:{latitude:1,longitude:2,accuracy:5}})};
-      c.$('attachLive15Btn').click(); c.$('ctxPermAllowBtn').click();
+      c.$('attachLive15Btn').click(); /* direct to native, no pre-prompt */
       okCb({coords:{latitude:28.6,longitude:77.2,accuracy:8}});
       const card=c.messages.find(m=>m.type==='location');
       const started=!!card && Math.abs((card.liveUntil-card.ts)-900000)<2000 && !!c.liveShare;
@@ -6281,7 +6282,7 @@ async function main() {
       d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa');
       let eCb=null;
       d.navigator.geolocation={watchPosition:(ok,err)=>{eCb=err;return 9;},clearWatch:()=>{},getCurrentPosition:(ok,err)=>err({code:1})};
-      d.$('attachLive60Btn').click(); d.$('ctxPermAllowBtn').click(); eCb({code:1});
+      d.$('attachLive60Btn').click(); eCb({code:1}); /* direct denial */
       const denied=!d.messages.some(m=>m.type==='location') && !d.liveShare
         && d.$('toast').textContent.includes('permission was denied');
       check('ax337 live sender: 15m card + countdown + map link + Stop, throttled updates move card, stop ends + clears watch, denial sends nothing with honest toast',
@@ -6424,18 +6425,19 @@ async function main() {
         && future.ctx.$('installBanner').classList.contains('show') && !future.ls('gc_install_banner_dismissed_v2')
         && !recent.ctx.$('installBanner').classList.contains('show'));
     }
-    // ax344 notif prompt yields to install banner; returning home re-evaluates
+    // ax344 no slim notif banner exists to yield to; install banner
+    // shows on Home and re-evaluates on return home
     {
       const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}}); const c=a.ctx;
-      c.$('notifPrompt').classList.add('show');
       a.tick(1200);
-      const blocked=!c.$('installBanner').classList.contains('show');
-      c.Notif.hidePrompt();
-      const afterHide=c.$('installBanner').classList.contains('show');
+      const shown=c.$('installBanner').classList.contains('show');
+      const noBanner=c.Notif.maybeShowPrompt()===false
+        && !HTML.includes('id="notifPrompt"') && !HTML.includes('id="notifPromptWrap"')
+        && c.$('installBanner').classList.contains('show');
       c.hideInstallBanner(); c.installBannerSessionHidden=false;
       c.setView('chat'); c.setView('home');
-      check('ax344 install banner waits for notif prompt, shows on its hide, re-evaluates on return home',
-        blocked && afterHide && c.$('installBanner').classList.contains('show'));
+      check('ax344 install banner shows on Home with no notif banner to wait for (maybeShowPrompt false, no notifPrompt DOM), re-evaluates on return home',
+        shown && noBanner && c.$('installBanner').classList.contains('show'));
     }
     // ax345 welcome card name refreshes immediately after rename
     {
@@ -6950,22 +6952,26 @@ async function main() {
       check('ax366 header <=480 icon-only Share + shared note in menu (name 152px@360), menu item opens note',
         css && nameAt360 >= 90 && menuShown && noteOk);
     }
-    // ax367 notif prompt above home + auto-hide frees install banner
+    // ax367 slim notification banner removed entirely: no DOM, no
+    // CSS, maybeShowPrompt always false, nothing snoozed or shown
     {
       const a = loadApp({ seedLocalStorage: { gc_display_name: 'NotifSweep', gc_has_sent: '1' } });
       const c = a.ctx;
       a.tick(10);
-      c.Notification = { permission: 'default', requestPermission: () => Promise.resolve('default') };
-      c.installBannerRetryTries = 60; // budget exhausted while prompt up
-      c.Notif.maybeShowPrompt();
-      const shown = c.$('notifPrompt').classList.contains('show');
+      let reqCalls = 0;
+      c.Notification = { permission: 'default', requestPermission: () => { reqCalls++; return Promise.resolve('default'); } };
       const dismissed = c.notifPrefs.dismissedAt || 0;
+      const never = c.Notif.maybeShowPrompt() === false
+        && c.Notif.maybeShowPrompt() === false;
       a.tick(30001);
-      const freed = !c.$('notifPrompt').classList.contains('show')
-        && (c.notifPrefs.dismissedAt || 0) === dismissed // no 24h snooze
-        && c.installBannerRetryTries === 0; // install gets a fresh budget
-      check('ax367 notifPrompt z17 above home, ignored prompt auto-hides in 30s without snooze, install retry reset',
-        /#notifPromptWrap\{[^}]*z-index:17/.test(HTML) && shown && freed);
+      const stillNever = c.Notif.maybeShowPrompt() === false && reqCalls === 0
+        && (c.notifPrefs.dismissedAt || 0) === dismissed; // no snooze state touched
+      c.installBannerRetryTries = 60;
+      c.Notif.hidePrompt(); // harmless no-op path still frees the install budget
+      check('ax367 no slim notification banner ever (no notifPrompt/notifLater DOM or CSS, maybeShowPrompt always false, native prompt untouched, no snooze; hidePrompt still resets install retry)',
+        never && stillNever && c.installBannerRetryTries === 0
+        && !HTML.includes('notifPrompt') && !HTML.includes('notifLaterBtn')
+        && !HTML.includes('notifEnableBtn'));
     }
     // ax368 aria-labels on every role=switch, EN static + Hindi live
     {
@@ -7082,7 +7088,9 @@ async function main() {
     {
       const ok = /#attachMenu button\{[^}]*min-height:68px/.test(HTML)
         && /\.smart-chip\{[^}]*min-height:44px/.test(HTML)
-        && /#notifLaterBtn\{[^}]*min-height:44px/.test(HTML)
+        && /#permSheetClose\{[^}]*width:44px; height:44px/.test(HTML)
+        && /#ctxPermClose\{[^}]*width:44px; height:44px/.test(HTML)
+        && HTML.includes('id="ctxPermSettingsBtn"') && !HTML.includes('notifLaterBtn')
         && /\.ev-cancel-btn\{[^}]*min-height:44px/.test(HTML)
         && /\.sched-cancel,[^}]*min-height:44px/.test(HTML)
         && /cursor:pointer; min-height:44px;\n  \}/.test(HTML) // .btn base
@@ -7090,7 +7098,7 @@ async function main() {
         && HTML.includes('html{color-scheme:light;}')
         && HTML.includes('html[data-theme="dark"]{color-scheme:dark;}')
         && HTML.includes('padding:8px 48px 6px 11px;'); // clears 44px msg-menu-btn
-      check('ax374 touch targets 44+ (attach grid/smart-chip/notifLater/cancel/.btn), name overflow-wrap, dark color-scheme, bubble padding clears menu btn', ok);
+      check('ax374 touch targets 44+ (attach grid/smart-chip/perm+ctx sheet close/cancel/.btn incl. Open-system-settings, no notifLater), name overflow-wrap, dark color-scheme, bubble padding clears menu btn', ok);
     }
     // ax375 share/forward picker empty state + Hindi forward title
     {
@@ -7115,7 +7123,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
+        && SW_SRC.includes("'x-group-v27'") && !SW_SRC.includes('x-group-v21')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7241,7 +7249,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v26'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v27'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7660,8 +7668,8 @@ async function main() {
       check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
         counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v26 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
+      check('ax418 SW cache bumped to x-group-v27 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v27'") && !SW_SRC.includes('x-group-v21')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -7722,10 +7730,17 @@ async function main() {
       dc.navigator.storage={persist:async()=>false,persisted:async()=>false};
       dc.showPermSheet(true); await d.flush();
       const denied=dc.$('permSheetNotifStatus').textContent===dc.STRINGS.en.permNotifDenied
-        && dc.$('permSheetNotifBtn').disabled
+        && !dc.$('permSheetNotifBtn').disabled
+        && dc.$('permSheetNotifBtn').textContent===dc.STRINGS.en.permOpenSettings
         && dc.$('permSheetStorageStatus').textContent===dc.STRINGS.en.permStorageNotGranted;
-      check('ax420 notifications + navigator.storage.persist() from sheet only (no silent boot ask), granted/denied/not-protected status shown, EN+Hindi explanation per row with parity',
-        noSilentPersist && granted && hindiParity && hindiUi && denied
+      /* denied tap goes to system-settings guidance, never re-asks native */
+      let deniedReq=0;
+      dc.Notification.requestPermission=async()=>{ deniedReq++; return 'denied'; };
+      dc.$('permSheetNotifBtn').click(); await d.flush();
+      const deniedTap=deniedReq===0
+        && dc.$('toast').textContent===dc.STRINGS.en.permSettingsGuideDesktop;
+      check('ax420 notifications + navigator.storage.persist() from sheet only (no silent boot ask), granted/not-protected status shown, denied row enabled as Open system settings (tap guides, no native re-ask), EN+Hindi explanation per row with parity',
+        noSilentPersist && granted && hindiParity && hindiUi && denied && deniedTap
         && HTML.includes('navigator.storage.persist()') && HTML.includes('navigator.storage.persisted()'));
     }
     // ax421 file/media access: FSA picker + folder (name only, nothing sent), fallback input, cancel
@@ -7794,32 +7809,32 @@ async function main() {
       check('ax422 Settings Permissions section grants later (notifications deduped to its own toggle) + Review sheet; plain on-device/upload-only-on-send note, no IndexedDB jargon; iOS notification/storage/file-picker limits shown in UI',
         skippedShown && grantedLater && reviewOpens && iosHonest);
     }
-    // ax423 attach uses the picker/fallback; Done remembered; slim notif banner does not re-nag
+    // ax423 attach direct to picker/fallback; Done remembered; no banner ever
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'PermAttach'}}); const c=a.ctx;
       let handled=null;
       c.showOpenFilePicker=async()=>[{name:'doc.pdf',getFile:async()=>({name:'doc.pdf',type:'application/pdf',size:3})}];
       c.handleFile=(f)=>{ handled=f; };
-      c.$('attachFileBtn').click(); c.$('ctxPermAllowBtn').click(); await a.flush();
-      const attachPicker=!!handled && handled.name==='doc.pdf' && !c.$('fileInput')._clicked;
+      c.$('attachFileBtn').click(); await a.flush();
+      const attachPicker=!!handled && handled.name==='doc.pdf' && !c.$('fileInput')._clicked
+        && !c.$('ctxPermSheet').classList.contains('open');
       const b=loadApp({seedLocalStorage:{gc_display_name:'PermAttachFb'}}); const bc=b.ctx;
-      bc.$('attachFileBtn').click(); bc.$('ctxPermAllowBtn').click(); await b.flush();
+      bc.$('attachFileBtn').click(); await b.flush();
       const attachFallback=!!bc.$('fileInput')._clicked;
       const x=loadApp({seedLocalStorage:{gc_display_name:'PermAttachAbort'}}); const xc=x.ctx;
       xc.showOpenFilePicker=async()=>{ const e=new Error('cancel'); e.name='AbortError'; throw e; };
       xc.viewOnceNext=true; xc.docNext=true;
-      xc.$('attachFileBtn').click(); xc.$('ctxPermAllowBtn').click(); await x.flush();
+      xc.$('attachFileBtn').click(); await x.flush();
       const attachAbort=!xc.$('fileInput')._clicked && xc.viewOnceNext===false && xc.docNext===false;
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PermDone',gc_has_sent:'1'}}); const dc=d.ctx;
       d.tick(2600);
       dc.$('permSheetDone').click();
       dc.Notification={permission:'default',requestPermission:async()=>'default'};
-      dc.Notif.maybeShowPrompt();
       const doneOk=dc.permChoices().doneAt>0 && !dc.$('permSheet').classList.contains('open')
-        && !dc.$('notifPrompt').classList.contains('show');
+        && dc.Notif.maybeShowPrompt()===false && !HTML.includes('notifPrompt');
       const r=loadApp({standalone:true,seedLocalStorage:d.lsDump()}); r.tick(4000);
       const noReshow=!r.ctx.$('permSheet').classList.contains('open');
-      check('ax423 chat attach via showOpenFilePicker with file-input fallback (cancel reopens nothing, one-shot flags cleared); Done remembered, no re-show, slim notification banner suppressed after review',
+      check('ax423 chat attach via showOpenFilePicker with file-input fallback (cancel reopens nothing, one-shot flags cleared); Done remembered, no re-show, no notification banner exists',
         attachPicker && attachFallback && attachAbort && doneOk && noReshow);
     }
 
@@ -7988,7 +8003,8 @@ async function main() {
       check('ax427 storage manager: navigator.storage.estimate usage/quota shown, clear media & cache confirms (cancel keeps, confirm drops media+cache, messages stay), delete chat confirms with no-restore honesty and removes chat + saved copy',
         usageOk && clearOk && deleteOk);
     }
-    // ax428 contextual permission prompt on file/photo/video send: never blocks, skippable, once
+    // ax428 send-time permission prompt removed: sending never
+    // re-asks (asked once ever; Settings only), send never blocked
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'PermSend'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
@@ -7996,29 +8012,37 @@ async function main() {
       await c.sendAttachFile({name:'note.txt',type:'text/plain',size:3},false,false,'');
       const sentFirst=c.messages.length>before
         && c.messages.some((m)=>m.type==='file' && m.fileName==='note.txt');
-      const notBlocking=!c.$('permSheet').classList.contains('open');
+      const notBlocking=!c.$('permSheet').classList.contains('open')
+        && c.maybeShowPermSheetForSend()===false;
       a.tick(800); await a.flush();
-      const sheetShown=c.$('permSheet').classList.contains('open')
-        && !!c.$('permSheetStorageBtn') && !!c.$('permSheetFilesBtn');
-      c.$('permSheetSkipAll').click();
-      const skipped=!c.$('permSheet').classList.contains('open')
-        && c.permChoices().storage==='skipped' && c.permChoices().files==='skipped';
+      const noSheetEver=!c.$('permSheet').classList.contains('open')
+        && c.permChoices().storage==='' && c.permChoices().files===''
+        && !c.permChoices().skippedAt && !c.permChoices().doneAt;
       const videoSend=c.sendAttachFile({name:'clip.mp4',type:'video/mp4',size:3},false,false,'');
       a.tick(800); await a.flush();
-      const sheetStillClosed=!c.$('permSheet').classList.contains('open');
+      const sheetStillClosed=!c.$('permSheet').classList.contains('open')
+        && c.maybeShowPermSheetForSend()===false;
       a.tick(9000); await videoSend; await a.flush();
       const noRenag=sheetStillClosed
         && c.messages.some((m)=>m.fileName==='clip.mp4');
-      // granted/chosen already: no prompt at all
+      // granted/chosen already: equally quiet (no send prompt in any state)
       const b=loadApp({seedLocalStorage:{gc_display_name:'PermSendOk',
         gc_perm_sheet_v1:JSON.stringify({v:1,storage:'granted',files:'picker',fileName:'x.jpg'})}});
       const bc=b.ctx;
       bc.ensureGroup('gc-aaaaaaaaaa','Alpha'); bc.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
       await bc.sendAttachFile({name:'photo.jpg',type:'image/jpeg',size:3},false,true,'');
       b.tick(800); await b.flush();
-      const grantedQuiet=!bc.$('permSheet').classList.contains('open');
-      check('ax428 sending a file/video/photo offers the perm sheet rows contextually when storage/files not granted — send proceeds first (never blocked), sheet skippable and remembered, no re-nag, quiet when already granted',
-        sentFirst && notBlocking && sheetShown && skipped && noRenag && grantedQuiet);
+      const grantedQuiet=!bc.$('permSheet').classList.contains('open')
+        && bc.maybeShowPermSheetForSend()===false;
+      // even a never-asked user is not prompted by sending
+      const n=loadApp({seedLocalStorage:{gc_display_name:'PermSendNew'}}); const nc=n.ctx;
+      nc.ensureGroup('gc-aaaaaaaaaa','Alpha'); nc.switchGroup('gc-aaaaaaaaaa'); await n.flush(12);
+      await nc.sendAttachFile({name:'pic.png',type:'image/png',size:3},false,true,'');
+      n.tick(3000); await n.flush();
+      const freshQuiet=!nc.$('permSheet').classList.contains('open')
+        && nc.messages.some((m)=>m.fileName==='pic.png');
+      check('ax428 sending a file/video/photo never prompts for permissions (no send-time sheet in fresh/ungranted/granted states, maybeShowPermSheetForSend false, no choices stamped) — send proceeds unblocked, Settings is the only later path',
+        sentFirst && notBlocking && noSheetEver && noRenag && grantedQuiet && freshQuiet);
     }
     // ax429 server/relay copies still expire 30d in both modes + pristine browser control
     {
@@ -8067,7 +8091,8 @@ async function main() {
         .every((n)=>queried.includes(n));
       const sheetOk=c.$('permSheetNotifStatus').textContent===c.STRINGS.en.permNotifDefault
         && c.$('permSheetLocationStatus').textContent===c.STRINGS.en.permLocationDenied
-        && c.$('permSheetLocationBtn').disabled
+        && !c.$('permSheetLocationBtn').disabled
+        && c.$('permSheetLocationBtn').textContent===c.STRINGS.en.permOpenSettings
         && c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraGranted
         && c.$('permSheetCameraBtn').disabled
         && c.$('permSheetMicStatus').textContent===c.STRINGS.en.permMicDefault
@@ -8075,7 +8100,8 @@ async function main() {
         && c.$('permSheetFilesStatus').textContent===c.STRINGS.en.permFilesUnsupported
         && c.$('permSheetStorageStatus').textContent===c.STRINGS.en.permStorageNotGranted;
       const recovery=c.$('permSheetRecovery').style.display==='block'
-        && c.$('permSheetRecovery').textContent.includes('cannot ask again')
+        && c.$('permSheetRecovery').textContent.includes('cannot be asked again')
+        && c.$('permSheetRecovery').textContent.includes('Open system settings')
         && c.$('permSheetRecovery').textContent.includes('Android')
         && c.$('permSheetRecovery').textContent.includes('Site settings')
         && c.$('permSheetRecovery').textContent.includes('iPhone/iPad')
@@ -8083,7 +8109,8 @@ async function main() {
         && c.$('permSheetRecovery').textContent.includes('Privacy & Security');
       c.renderSettings(); await a.flush();
       const settingsOk=c.$('permLocState').textContent===c.STRINGS.en.permLocationDenied
-        && c.$('permLocBtn').disabled
+        && !c.$('permLocBtn').disabled
+        && c.$('permLocBtn').textContent===c.STRINGS.en.permOpenSettings
         && c.$('permSetCameraStatus').textContent===c.STRINGS.en.permCameraGranted
         && c.$('permSetMicStatus').textContent===c.STRINGS.en.permMicDefault
         && c.$('permSetRecovery').style.display==='block';
@@ -8097,8 +8124,12 @@ async function main() {
       states.camera.state='denied';
       if(typeof states.camera.onchange==='function') states.camera.onchange();
       const liveFlip=c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraDenied
-        && c.$('permSetCameraStatus').textContent===c.STRINGS.en.permCameraDenied;
-      check('ax430 permissions centre: all rows on onboarding sheet, Settings rows without duplicate notifications, icons, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied shows Android+iOS recovery steps, onchange repaints',
+        && c.$('permSetCameraStatus').textContent===c.STRINGS.en.permCameraDenied
+        && !c.$('permSheetCameraBtn').disabled
+        && c.$('permSheetCameraBtn').textContent===c.STRINGS.en.permOpenSettings
+        && !c.$('permSetCameraBtn').disabled
+        && c.$('permSetCameraBtn').textContent===c.STRINGS.en.permOpenSettings;
+      check('ax430 permissions centre: all rows on onboarding sheet, Settings rows without duplicate notifications, icons, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied rows enabled as Open system settings with Android+iOS recovery steps, onchange repaints',
         queriedAll && sheetOk && recovery && settingsOk && rowIds && icons && liveFlip
         && HTML.includes('navigator.permissions.query({name:_permQueryNames[kind]})'));
     }
@@ -8127,8 +8158,9 @@ async function main() {
         && c.$('permSheetLocationStatus').textContent===c.STRINGS.en.permLocationGranted
         && c.$('permSheetCameraBtn').disabled && c.$('permSheetMicBtn').disabled;
       const d=loadApp({seedLocalStorage:{gc_display_name:'PermDeny2'}}); const dc=d.ctx;
-      dc.navigator.geolocation={getCurrentPosition:(ok,err)=>err({code:1})};
-      dc.navigator.mediaDevices={getUserMedia:async(constraints)=>{
+      let denyGeo=0, denyGum=0;
+      dc.navigator.geolocation={getCurrentPosition:(ok,err)=>{ denyGeo++; err({code:1}); }};
+      dc.navigator.mediaDevices={getUserMedia:async(constraints)=>{ denyGum++;
         const e=new Error('no'); e.name=constraints.video?'NotAllowedError':'NotFoundError'; throw e; }};
       dc.showPermSheet(true); await d.flush();
       dc.$('permSheetLocationBtn').click(); await d.flush();
@@ -8136,10 +8168,19 @@ async function main() {
       dc.$('permSheetMicBtn').click(); await d.flush();
       const denied=dc.permChoices().location==='denied' && dc.permChoices().camera==='denied'
         && dc.permChoices().microphone==='unavailable'
-        && dc.$('permSheetLocationBtn').disabled && dc.$('permSheetCameraBtn').disabled
+        && !dc.$('permSheetLocationBtn').disabled && !dc.$('permSheetCameraBtn').disabled
+        && dc.$('permSheetLocationBtn').textContent===dc.STRINGS.en.permOpenSettings
+        && dc.$('permSheetCameraBtn').textContent===dc.STRINGS.en.permOpenSettings
         && !dc.$('permSheetMicBtn').disabled
+        && dc.$('permSheetMicBtn').textContent===dc.STRINGS.en.permAllowMic
         && dc.$('permSheetMicStatus').textContent===dc.STRINGS.en.permMicUnavailable
         && dc.$('permSheetRecovery').style.display==='block';
+      /* tapping a denied row guides to system settings; the native
+         API is not re-asked (geo/gum counts unchanged) */
+      dc.$('permSheetLocationBtn').click(); await d.flush();
+      dc.$('permSheetCameraBtn').click(); await d.flush();
+      const deniedNoReask=denyGeo===1 && denyGum===2
+        && dc.$('toast').textContent===dc.STRINGS.en.permSettingsGuideDesktop;
       const u=loadApp({seedLocalStorage:{gc_display_name:'PermUnsup'}}); const uc=u.ctx;
       uc.navigator.geolocation=undefined; uc.navigator.mediaDevices=undefined;
       uc.showPermSheet(true); await u.flush();
@@ -8149,8 +8190,8 @@ async function main() {
         && uc.$('permSheetLocationBtn').disabled && uc.$('permSheetCameraBtn').disabled
         && uc.$('permSheetMicBtn').disabled
         && uc.$('permSheetRecovery').style.display==='none';
-      check('ax431 grant buttons: getCurrentPosition (reading discarded, nothing sent) + getUserMedia video/audio with every track stopped immediately, choices remembered; denied blocks re-ask with recovery, unavailable stays retryable, unsupported APIs shown honestly',
-        granted && denied && unsupported
+      check('ax431 grant buttons: getCurrentPosition (reading discarded, nothing sent) + getUserMedia video/audio with every track stopped immediately, choices remembered; denied rows enabled as Open system settings (tap guides, native never re-asked), unavailable stays retryable, unsupported APIs shown honestly',
+        granted && denied && deniedNoReask && unsupported
         && HTML.includes('navigator.geolocation.getCurrentPosition')
         && HTML.includes('navigator.mediaDevices.getUserMedia(constraints)'));
     }
@@ -8436,46 +8477,43 @@ async function main() {
         enOk && hiOk && parity && pristineOk);
     }
 
-    // ---- Track C: contextual first-use permission prompts (ax440-ax444) ----
-    // ax440 camera: pre-prompt before native, Allow probes+opens capture, granted remembered, denied guidance+gallery fallback, chat never blocked
+    // ---- Track C: contextual taps go DIRECT to native (ax440-ax444) ----
+    // ax440 camera: tap probes getUserMedia then capture, no pre-prompt
+    // sheet; denied guidance + settings + gallery fallback, Try again recovers
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'CtxCam'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
       c.$('cameraBtn').click();
-      const prompted=c.$('ctxPermSheet').classList.contains('open')
-        && c.$('ctxPermTitle').textContent===c.STRINGS.en.ctxPermCameraTitle
-        && c.$('ctxPermWhy').textContent.includes('only when you tap the camera button')
-        && c.$('ctxPermAllowBtn').textContent==='Allow'
-        && c.$('ctxPermNotNowBtn').textContent==='Not now'
-        && c.$('ctxPermFallbackBtn').style.display==='none'
-        && !c.$('cameraInput')._clicked && a.FakeMedia.gumCalls.length===0;
-      /* non-modal: a text message still sends behind the sheet */
+      const directSync=!c.$('ctxPermSheet').classList.contains('open')
+        && a.FakeMedia.gumCalls.length===1 && a.FakeMedia.gumCalls[0].video===true;
+      await a.flush();
+      const allowed=directSync && !!c.$('cameraInput')._clicked
+        && !c.$('ctxPermSheet').classList.contains('open')
+        && c.ctxPermState().camera.state==='granted'
+        && c.ctxPermState().camera.declines===0;
+      /* chat never blocked, no sheet to send behind */
       c.$('msgInput').value='still chatting';
       c.sendText(); await a.flush();
       const chatFree=c.messages.some((m)=>m.type==='text'&&m.text==='still chatting')
-        && c.$('ctxPermSheet').classList.contains('open')
-        && HTML.includes('id="ctxPermSheet" role="dialog" aria-modal="false"');
-      c.$('ctxPermAllowBtn').click(); await a.flush();
-      const allowed=a.FakeMedia.gumCalls.length===1
-        && a.FakeMedia.gumCalls[0].video===true
-        && !!c.$('cameraInput')._clicked
         && !c.$('ctxPermSheet').classList.contains('open')
-        && c.ctxPermState().camera.state==='granted';
+        && HTML.includes('id="ctxPermSheet" role="dialog" aria-modal="false"');
       c.$('cameraInput')._clicked=false;
       c.$('attachCameraBtn').click(); await a.flush();
       const remembered=!c.$('ctxPermSheet').classList.contains('open')
-        && !!c.$('cameraInput')._clicked && a.FakeMedia.gumCalls.length===1;
-      /* denied: guidance + gallery fallback + Try again recovers */
+        && !!c.$('cameraInput')._clicked && a.FakeMedia.gumCalls.length===2;
+      /* denied: guidance + Open system settings + gallery fallback */
       const b=loadApp({seedLocalStorage:{gc_display_name:'CtxCamDenied'}}); const d=b.ctx;
       d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
-      let deny=true;
-      d.navigator.mediaDevices={getUserMedia:async()=>{ if(deny){ const e=new Error('no'); e.name='NotAllowedError'; throw e; }
+      let deny=true, gumN=0;
+      d.navigator.mediaDevices={getUserMedia:async()=>{ gumN++; if(deny){ const e=new Error('no'); e.name='NotAllowedError'; throw e; }
         return {getTracks:()=>[{stop(){}}]}; }};
-      d.$('cameraBtn').click(); d.$('ctxPermAllowBtn').click(); await b.flush();
-      const guidance=d.$('ctxPermSheet').classList.contains('open')
+      d.$('cameraBtn').click(); await b.flush();
+      const guidance=gumN===1 && d.$('ctxPermSheet').classList.contains('open')
         && d.$('ctxPermWhy').textContent===d.STRINGS.en.ctxPermCameraDenied
-        && d.$('ctxPermWhy').textContent.includes('site settings')
+        && d.$('ctxPermWhy').textContent.includes('Open system settings')
         && d.$('ctxPermAllowBtn').textContent==='Try again'
+        && d.$('ctxPermSettingsBtn').style.display!=='none'
+        && d.$('ctxPermSettingsBtn').textContent===d.STRINGS.en.permOpenSettings
         && d.$('ctxPermFallbackBtn').textContent===d.STRINGS.en.ctxPermFallbackCamera
         && d.$('ctxPermFallbackBtn').style.display!=='none'
         && !d.$('cameraInput')._clicked
@@ -8485,55 +8523,57 @@ async function main() {
       deny=false;
       d.$('cameraBtn').click();
       const deniedTapGuidance=d.$('ctxPermSheet').classList.contains('open')
-        && d.$('ctxPermAllowBtn').textContent==='Try again';
+        && d.$('ctxPermAllowBtn').textContent==='Try again'
+        && d.$('ctxPermSettingsBtn').style.display!=='none' && gumN===1;
       d.$('ctxPermAllowBtn').click(); await b.flush();
-      const recovered=!!d.$('cameraInput')._clicked
+      const recovered=gumN===2 && !!d.$('cameraInput')._clicked
         && d.ctxPermState().camera.state==='granted'
         && !d.$('ctxPermSheet').classList.contains('open');
-      check('ax440 camera first-use pre-prompt (why + Allow/Not now, native untouched, chat sends behind non-modal sheet); Allow probes getUserMedia(video) then capture and is remembered; denied shows site-settings guidance + gallery fallback, Try again recovers',
-        prompted && chatFree && allowed && remembered && guidance && fallback && deniedTapGuidance && recovered);
+      check('ax440 camera tap goes direct to native (getUserMedia(video) probe then capture, no pre-prompt sheet, chat sends freely, repeat tap direct again); denied shows guidance + Try again + Open system settings + gallery fallback, denied re-tap guides without re-probing, Try again recovers',
+        allowed && chatFree && remembered && guidance && fallback && deniedTapGuidance && recovered);
     }
-    // ax441 mic: pre-prompt before getUserMedia, Allow records, stop never prompts, denied guidance+audio fallback, Hindi sheet
+    // ax441 mic: tap records direct, stop never prompts, denied Hindi
+    // guidance + settings + audio fallback
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'CtxMic'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
       class FakeMR{ constructor(){ this.mimeType='audio/webm'; } start(){ this.started=true; }
         stop(){ if(this.ondataavailable) this.ondataavailable({data:new c.Blob(['v'],{type:'audio/webm'})}); if(this.onstop) this.onstop(); } }
       c.MediaRecorder=FakeMR;
-      c.$('micBtn').click();
-      const prompted=c.$('ctxPermSheet').classList.contains('open')
-        && c.$('ctxPermWhy').textContent===c.STRINGS.en.ctxPermMicWhy
-        && a.FakeMedia.gumCalls.length===0 && !c.recording;
-      c.$('ctxPermAllowBtn').click(); await a.flush();
-      const recording=a.FakeMedia.gumCalls.length===1 && a.FakeMedia.gumCalls[0].audio===true
-        && c.recording===true && c.ctxPermState().mic.state==='granted';
+      c.$('micBtn').click(); await a.flush();
+      const recording=!c.$('ctxPermSheet').classList.contains('open')
+        && a.FakeMedia.gumCalls.length===1 && a.FakeMedia.gumCalls[0].audio===true
+        && c.recording===true && c.ctxPermState().mic.state==='granted'
+        && c.ctxPermState().mic.declines===0;
       c.$('micBtn').click(); await a.flush();
       const stopped=!c.recording && !c.$('ctxPermSheet').classList.contains('open');
       c.$('micBtn').click(); await a.flush();
       const remembered=c.recording===true && !c.$('ctxPermSheet').classList.contains('open');
       c.$('micBtn').click(); await a.flush();
-      /* denied + Hindi */
+      /* denied + Hindi: direct native denial, then guidance */
       const b=loadApp({seedLocalStorage:{gc_display_name:'CtxMicDenied'}}); const d=b.ctx;
       d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
       d.setLanguage('hi');
-      d.navigator.mediaDevices={getUserMedia:async()=>{ const e=new Error('no'); e.name='NotAllowedError'; throw e; }};
-      d.$('micBtn').click();
-      const hindiPrompt=/[\u0900-\u097F]/.test(d.$('ctxPermTitle').textContent)
+      let gumN=0;
+      d.navigator.mediaDevices={getUserMedia:async()=>{ gumN++; const e=new Error('no'); e.name='NotAllowedError'; throw e; }};
+      d.$('micBtn').click(); await b.flush();
+      const guidance=gumN===1 && d.$('ctxPermSheet').classList.contains('open')
+        && /[\u0900-\u097F]/.test(d.$('ctxPermTitle').textContent)
         && d.$('ctxPermTitle').textContent===d.STRINGS.hi.ctxPermMicTitle
-        && d.$('ctxPermAllowBtn').textContent===d.STRINGS.hi.ctxPermAllow
-        && d.$('ctxPermNotNowBtn').textContent===d.STRINGS.hi.ctxPermNotNow;
-      d.$('ctxPermAllowBtn').click(); await b.flush();
-      const guidance=d.$('ctxPermSheet').classList.contains('open')
         && d.$('ctxPermWhy').textContent===d.STRINGS.hi.ctxPermMicDenied
+        && d.$('ctxPermAllowBtn').textContent===d.STRINGS.hi.ctxPermTryAgain
+        && d.$('ctxPermSettingsBtn').style.display!=='none'
+        && d.$('ctxPermSettingsBtn').textContent===d.STRINGS.hi.permOpenSettings
         && d.$('ctxPermFallbackBtn').textContent===d.STRINGS.hi.ctxPermFallbackMic
         && d.$('toast').textContent.includes(d.STRINGS.hi.toastMicUnavailable.slice(0,12))
         && d.ctxPermState().mic.state==='denied' && !d.recording;
       d.$('ctxPermFallbackBtn').click();
       const fallback=!!d.$('fileInput')._clicked && !d.$('ctxPermSheet').classList.contains('open');
-      check('ax441 voice record first-use pre-prompt before getUserMedia; Allow records (granted remembered, stop tap never prompts); denied shows Hindi guidance + attach-audio fallback with existing toast, Hindi Allow/Not now',
-        prompted && recording && stopped && remembered && hindiPrompt && guidance && fallback);
+      check('ax441 voice record tap goes direct to getUserMedia and records (no pre-prompt, granted remembered, stop tap never prompts); denied shows Hindi guidance + Try again + Open system settings + attach-audio fallback with existing toast',
+        recording && stopped && remembered && guidance && fallback);
     }
-    // ax442 location: current + live gated, Allow sends/shares, denied guidance + type-a-place fallback, Settings row stays in sync
+    // ax442 location: current + live direct, denied guidance + settings
+    // + type-a-place fallback, Settings row stays in sync
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'CtxLoc'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
@@ -8542,34 +8582,36 @@ async function main() {
         getCurrentPosition:(ok)=>{ geoCalls++; ok({coords:{latitude:28.6,longitude:77.2,accuracy:8}}); },
         watchPosition:(ok)=>{ watchCalls++; ok({coords:{latitude:28.6,longitude:77.2,accuracy:8}}); return 5; },
         clearWatch:()=>{}};
-      c.$('attachLocBtn').click();
-      const prompted=c.$('ctxPermSheet').classList.contains('open')
-        && c.$('ctxPermWhy').textContent===c.STRINGS.en.ctxPermLocationWhy
-        && geoCalls===0 && !c.messages.some((m)=>m.type==='location');
-      c.$('ctxPermAllowBtn').click(); await a.flush();
-      const sent=geoCalls===1 && c.messages.some((m)=>m.type==='location'&&m.lat===28.6)
-        && c.ctxPermState().location.state==='granted' && a.ls('gc_loc_perm')==='granted';
+      c.$('attachLocBtn').click(); await a.flush();
+      const sent=!c.$('ctxPermSheet').classList.contains('open')
+        && geoCalls===1 && c.messages.some((m)=>m.type==='location'&&m.lat===28.6)
+        && c.ctxPermState().location.state==='granted' && a.ls('gc_loc_perm')==='granted'
+        && c.ctxPermState().location.declines===0;
       c.$('attachLive15Btn').click(); await a.flush();
       const liveDirect=!c.$('ctxPermSheet').classList.contains('open') && watchCalls===1 && !!c.liveShare;
       c.stopLiveLocation('manual');
-      /* denied */
+      /* denied live share: direct native denial, then guidance */
       const b=loadApp({seedLocalStorage:{gc_display_name:'CtxLocDenied'}}); const d=b.ctx;
       d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
-      let geo2=0;
+      let geo2=0, watch2=0;
       d.navigator.geolocation={
         getCurrentPosition:(ok,err)=>{ geo2++; err({code:1}); },
-        watchPosition:(ok,err)=>{ err({code:1}); return 6; }, clearWatch:()=>{}};
-      d.$('attachLive60Btn').click();
-      const livePrompted=d.$('ctxPermSheet').classList.contains('open');
-      d.$('ctxPermAllowBtn').click(); await b.flush();
-      const guidance=d.$('ctxPermSheet').classList.contains('open')
+        watchPosition:(ok,err)=>{ watch2++; err({code:1}); return 6; }, clearWatch:()=>{}};
+      d.$('attachLive60Btn').click(); await b.flush();
+      const guidance=watch2===1 && d.$('ctxPermSheet').classList.contains('open')
         && d.$('ctxPermWhy').textContent===d.STRINGS.en.ctxPermLocationDenied
+        && d.$('ctxPermAllowBtn').textContent==='Try again'
+        && d.$('ctxPermSettingsBtn').style.display!=='none'
+        && d.$('ctxPermSettingsBtn').textContent===d.STRINGS.en.permOpenSettings
         && d.$('ctxPermFallbackBtn').textContent===d.STRINGS.en.ctxPermFallbackLocation
         && !d.messages.some((m)=>m.type==='location') && !d.liveShare
         && d.ctxPermState().location.state==='denied' && b.ls('gc_loc_perm')==='denied';
       d.$('ctxPermFallbackBtn').click();
       const fallback=!d.$('ctxPermSheet').classList.contains('open')
         && d.document.activeElement===d.$('msgInput');
+      /* denied re-tap guides without calling geolocation again */
+      d.$('attachLocBtn').click(); await b.flush();
+      const deniedRetap=d.$('ctxPermSheet').classList.contains('open') && geo2===0;
       /* transient error (not denial) keeps the plain toast, no guidance sheet */
       const e2=loadApp({seedLocalStorage:{gc_display_name:'CtxLocTimeout',
         gc_ctx_perm_v1:JSON.stringify({v:1,location:{state:'granted'}})}}); const ec=e2.ctx;
@@ -8579,33 +8621,30 @@ async function main() {
       const transient=!ec.$('ctxPermSheet').classList.contains('open')
         && ec.$('toast').textContent.includes('Could not get your location')
         && ec.ctxPermState().location.state==='granted';
-      check('ax442 location share (current + live) first-use pre-prompt before geolocation; Allow sends and syncs gc_loc_perm/Settings, granted live goes direct; denial guidance + type-a-place fallback, transient timeout keeps plain toast only',
-        prompted && sent && liveDirect && livePrompted && guidance && fallback && transient);
+      check('ax442 location share (current + live) goes direct to geolocation (no pre-prompt; sends and syncs gc_loc_perm/Settings); denial guidance + Try again + Open system settings + type-a-place fallback, denied re-tap guides without re-calling, transient timeout keeps plain toast only',
+        sent && liveDirect && guidance && fallback && deniedRetap && transient);
     }
-    // ax443 attach/gallery: file/doc/view-once/p2p gated, flags armed only on Allow, picker success remembered, cancel does not nag
+    // ax443 attach/gallery: file/doc/view-once/p2p direct to picker,
+    // flags armed on the tap, picker success remembered, cancel quiet
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'CtxFiles'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
-      let handled=null;
-      c.showOpenFilePicker=async()=>[{name:'photo.jpg',getFile:async()=>({name:'photo.jpg',type:'image/jpeg',size:3})}];
+      let handled=null, pickerCalls=0;
+      c.showOpenFilePicker=async()=>{ pickerCalls++; return [{name:'photo.jpg',getFile:async()=>({name:'photo.jpg',type:'image/jpeg',size:3})}]; };
       c.handleFile=(f)=>{ handled=f; };
-      c.$('attachViewOnceBtn').click();
-      const prompted=c.$('ctxPermSheet').classList.contains('open')
-        && c.$('ctxPermWhy').textContent===c.STRINGS.en.ctxPermFilesWhy
-        && c.$('ctxPermWhy').textContent.includes('no standing gallery permission')
-        && c.viewOnceNext===false && !handled;
-      c.$('ctxPermNotNowBtn').click();
-      const declined=!c.$('ctxPermSheet').classList.contains('open')
-        && c.viewOnceNext===false && !handled
-        && c.ctxPermState().files.declines===1;
-      /* explicit re-tap inside the cooldown goes straight to the picker */
-      c.$('attachFileBtn').click(); await a.flush();
-      const directAfterDecline=!c.$('ctxPermSheet').classList.contains('open')
-        && !!handled && handled.name==='photo.jpg'
-        && c.ctxPermState().files.state==='granted';
+      c.$('attachViewOnceBtn').click(); await a.flush();
+      const viewOnceDirect=!c.$('ctxPermSheet').classList.contains('open')
+        && pickerCalls===1 && !!handled && handled.name==='photo.jpg'
+        && c.viewOnceNext===true
+        && c.ctxPermState().files.state==='granted'
+        && c.ctxPermState().files.declines===0;
       handled=null;
       c.$('attachDocBtn').click(); await a.flush();
-      const docDirect=c.docNext===true && !!handled
+      const docDirect=c.docNext===true && !!handled && pickerCalls===2
+        && !c.$('ctxPermSheet').classList.contains('open');
+      handled=null;
+      c.$('attachFileBtn').click(); await a.flush();
+      const fileDirect=!!handled && pickerCalls===3
         && !c.$('ctxPermSheet').classList.contains('open');
       /* picker cancel: no guidance sheet, flags cleared, no state change */
       const b=loadApp({seedLocalStorage:{gc_display_name:'CtxFilesCancel',
@@ -8615,50 +8654,61 @@ async function main() {
       d.$('attachViewOnceBtn').click(); await b.flush();
       const cancelQuiet=!d.$('ctxPermSheet').classList.contains('open')
         && d.viewOnceNext===false && !d.$('fileInput')._clicked;
-      /* fallback file input path + p2p entry share the same gate */
+      /* fallback file input path + p2p entry share the same direct gate */
       const e2=loadApp({seedLocalStorage:{gc_display_name:'CtxFilesFb'}}); const ec=e2.ctx;
       ec.ensureGroup('gc-aaaaaaaaaa','Alpha'); ec.switchGroup('gc-aaaaaaaaaa'); await e2.flush(12);
-      ec.$('attachP2pBtn').click();
-      const p2pPrompted=ec.$('ctxPermSheet').classList.contains('open')
-        && !ec.$('p2pFileInput')._clicked;
-      ec.$('ctxPermAllowBtn').click(); await e2.flush();
-      const p2pAllowed=!!ec.$('p2pFileInput')._clicked;
-      check('ax443 attach/gallery first-use pre-prompt for file/document/view-once/direct-send (one-shot flags armed only on Allow/direct, Not now remembered, cooldown re-tap goes straight to picker, picker success remembered, cancel stays quiet)',
-        prompted && declined && directAfterDecline && docDirect && cancelQuiet && p2pPrompted && p2pAllowed);
+      ec.$('attachP2pBtn').click(); await e2.flush();
+      const p2pDirect=!ec.$('ctxPermSheet').classList.contains('open')
+        && !!ec.$('p2pFileInput')._clicked;
+      ec.$('attachFileBtn').click(); await e2.flush();
+      const fallbackDirect=!!ec.$('fileInput')._clicked
+        && !ec.$('ctxPermSheet').classList.contains('open');
+      check('ax443 attach/gallery taps (file/document/view-once/direct-send) go straight to the picker or file input (no pre-prompt, one-shot flags armed on the tap, picker success remembered, cancel stays quiet)',
+        viewOnceDirect && docDirect && fileDirect && cancelQuiet && p2pDirect && fallbackDirect);
     }
-    // ax444 not-nag caps + pristine: decline cooldown/re-ask/max, Escape/× = Not now, granted seed untouched, EN+Hindi parity
+    // ax444 no declines/cooldown/re-ask ever: legacy decline state and
+    // corrupt state still go direct, guidance Escape/× records nothing,
+    // pristine granted direct, EN+Hindi parity
     {
       const now0=1793000000000, day=86400000;
       const seed=(rec)=>({seedLocalStorage:{gc_display_name:'CtxNag',
         gc_ctx_perm_v1:JSON.stringify({v:1,camera:rec,mic:rec,location:rec,files:rec})}});
-      /* 3 declines: never prompt again, every tap direct */
-      const a=loadApp(seed({declines:3,lastDeclineAt:now0-30*day})); const c=a.ctx;
-      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
-      c.$('cameraBtn').click(); c.$('attachFileBtn').click(); await a.flush();
-      const capped=!c.$('ctxPermSheet').classList.contains('open')
-        && !!c.$('cameraInput')._clicked && !!c.$('fileInput')._clicked;
-      /* one decline yesterday: re-ask once; Escape counts as Not now */
-      const b=loadApp(seed({declines:1,lastDeclineAt:now0-day-1000})); const d=b.ctx;
-      d.ensureGroup('gc-aaaaaaaaaa','Alpha'); d.switchGroup('gc-aaaaaaaaaa'); await b.flush(12);
-      d.$('cameraBtn').click();
-      const reasked=d.$('ctxPermSheet').classList.contains('open')
-        && d.ctxPermState().camera.shows===1;
-      d.navOnEscape({key:'Escape'});
-      const escaped=!d.$('ctxPermSheet').classList.contains('open')
-        && d.ctxPermState().camera.declines===2 && !d.$('cameraInput')._clicked;
-      d.$('cameraBtn').click();
-      const cooldownDirect=!d.$('ctxPermSheet').classList.contains('open')
-        && !!d.$('cameraInput')._clicked;
-      /* × also declines; corrupt storage falls back to a clean prompt */
+      /* legacy declines (3, or 1 yesterday, or 1 just now): all direct */
+      for(const rec of [{declines:3,lastDeclineAt:now0-30*day},
+                        {declines:1,lastDeclineAt:now0-day-1000},
+                        {declines:1,lastDeclineAt:now0-1000}]){
+        const a=loadApp(seed(rec)); const c=a.ctx;
+        c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+        c.$('cameraBtn').click(); c.$('attachFileBtn').click(); await a.flush();
+        if(c.$('ctxPermSheet').classList.contains('open')
+          || !c.$('cameraInput')._clicked || !c.$('fileInput')._clicked
+          || a.FakeMedia.gumCalls.length!==1
+          || c.ctxPermState().camera.declines!==rec.declines)
+          throw new Error('ax444 legacy declines must go direct: '+JSON.stringify(rec));
+      }
+      const capped=true;
+      /* corrupt storage: clean direct tap, no prompt, no decline */
       const e2=loadApp({seedLocalStorage:{gc_display_name:'CtxNagX',gc_ctx_perm_v1:'{bad json'}});
       const ec=e2.ctx;
       ec.ensureGroup('gc-aaaaaaaaaa','Alpha'); ec.switchGroup('gc-aaaaaaaaaa'); await e2.flush(12);
-      ec.$('cameraBtn').click();
-      const corruptOk=ec.$('ctxPermSheet').classList.contains('open');
-      ec.$('ctxPermClose').click();
-      const xDeclines=!ec.$('ctxPermSheet').classList.contains('open')
-        && ec.ctxPermState().camera.declines===1;
-      /* pristine: all granted = shipped behaviour, no sheet anywhere */
+      ec.$('cameraBtn').click(); await e2.flush();
+      const corruptOk=!ec.$('ctxPermSheet').classList.contains('open')
+        && !!ec.$('cameraInput')._clicked && e2.FakeMedia.gumCalls.length===1
+        && ec.ctxPermState().camera.declines===0;
+      /* denied guidance: Escape and × close it, recording no decline */
+      const g=loadApp(seed({state:'denied'})); const gc2=g.ctx;
+      gc2.ensureGroup('gc-aaaaaaaaaa','Alpha'); gc2.switchGroup('gc-aaaaaaaaaa'); await g.flush(12);
+      gc2.$('cameraBtn').click();
+      const guidanceShown=gc2.$('ctxPermSheet').classList.contains('open')
+        && gc2.$('ctxPermSettingsBtn').style.display!=='none';
+      gc2.navOnEscape({key:'Escape'});
+      const escaped=guidanceShown && !gc2.$('ctxPermSheet').classList.contains('open')
+        && gc2.ctxPermState().camera.declines===0 && !gc2.$('cameraInput')._clicked;
+      gc2.$('cameraBtn').click();
+      gc2.$('ctxPermClose').click();
+      const xCloses=!gc2.$('ctxPermSheet').classList.contains('open')
+        && gc2.ctxPermState().camera.declines===0;
+      /* pristine: all granted = direct native everywhere, no sheet */
       const f=loadApp(seed({state:'granted'})); const fc=f.ctx;
       fc.ensureGroup('gc-aaaaaaaaaa','Alpha'); fc.switchGroup('gc-aaaaaaaaaa'); await f.flush(12);
       let geo=0;
@@ -8669,17 +8719,18 @@ async function main() {
       const pristine=!fc.$('ctxPermSheet').classList.contains('open')
         && !!fc.$('cameraInput')._clicked && geo===1
         && fc.messages.some((m)=>m.type==='location')
-        && !!fc.$('fileInput')._clicked && f.FakeMedia.gumCalls.length===0;
+        && !!fc.$('fileInput')._clicked && f.FakeMedia.gumCalls.length===1;
       const keys=['ctxPermAllow','ctxPermNotNow','ctxPermTryAgain','ctxPermClose',
         'ctxPermCameraTitle','ctxPermCameraWhy','ctxPermMicTitle','ctxPermMicWhy',
         'ctxPermLocationTitle','ctxPermLocationWhy','ctxPermFilesTitle','ctxPermFilesWhy',
         'ctxPermCameraDenied','ctxPermMicDenied','ctxPermLocationDenied','ctxPermFilesDenied',
-        'ctxPermFallbackCamera','ctxPermFallbackMic','ctxPermFallbackLocation','ctxPermFallbackFiles'];
+        'ctxPermFallbackCamera','ctxPermFallbackMic','ctxPermFallbackLocation','ctxPermFallbackFiles',
+        'permOpenSettings','permSettingsGuideAndroid','permSettingsGuideIos','permSettingsGuideDesktop'];
       const parity=keys.every((k)=>typeof fc.STRINGS.en[k]==='string'&&fc.STRINGS.en[k].length>0
         && typeof fc.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(fc.STRINGS.hi[k])
         && fc.STRINGS.hi[k]!==fc.STRINGS.en[k]);
-      check('ax444 not-nag: max 3 declines then direct forever, 24h cooldown before one re-ask, Escape/× count as Not now, corrupt state prompts cleanly; pristine granted seed behaves as shipped (no sheet, no probe); EN+Hindi parity for all contextual strings',
-        capped && reasked && escaped && cooldownDirect && corruptOk && xDeclines && pristine && parity);
+      check('ax444 no not-nag machinery: legacy declines (3/old/recent) and corrupt state go direct to native with declines unchanged, denied-guidance Escape/× close recording nothing, pristine granted direct (camera probes then capture); EN+Hindi parity for all contextual + settings strings',
+        capped && corruptOk && escaped && xCloses && pristine && parity);
     }
 
     check('ax445 orange app icon visible in welcome card + install banner (icon-192, sized CSS)',
@@ -8779,15 +8830,24 @@ async function main() {
       b.ctx.$('permSheetDone').click();
       const manualClosed=!b.ctx.$('permSheet').classList.contains('open')
         && b.ctx.permChoices().installedDoneAt>0;
-      // appinstalled in the browser tab asks if the installed ask never happened
-      const seed=JSON.stringify({v:1,seenAt:1,showCount:1,skippedAt:2,notifications:'skipped'});
+      // appinstalled asks only if the sheet was never answered:
+      // shown-but-uncompleted (no done/skip) still gets its one ask
+      const seed=JSON.stringify({v:1,seenAt:1,showCount:1});
       const ai=loadApp({withWindowEvents:true,seedLocalStorage:{gc_display_name:'InstAi',gc_perm_sheet_v1:seed}});
-      ai.tick(2600);
+      ai.tick(100); /* before the browser boot ask: install gets the one ask */
       const browserQuiet=!ai.ctx.$('permSheet').classList.contains('open');
       ai.ctx.dispatchEvent({type:'appinstalled'}); ai.tick(700);
       const appInstalledAsks=browserQuiet && ai.ctx.$('permSheet').classList.contains('open')
         && ai.ctx.permChoices().installedSheetAt===0
         && ai.ctx.$('permSheetIntro').textContent===ai.ctx.STRINGS.en.permSheetIntroInstalled;
+      // ...but a browser-era Skip already answered the one ask:
+      // installing must not ask again
+      const skipSeed=JSON.stringify({v:1,seenAt:1,showCount:1,skippedAt:2,notifications:'skipped'});
+      const sk=loadApp({withWindowEvents:true,seedLocalStorage:{gc_display_name:'InstAiSkip',gc_perm_sheet_v1:skipSeed}});
+      sk.tick(2600);
+      sk.ctx.dispatchEvent({type:'appinstalled'}); sk.tick(2000);
+      const installAfterSkipQuiet=!sk.ctx.$('permSheet').classList.contains('open')
+        && sk.ctx.maybeShowPermSheet()===false;
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstSkip'}}); d.tick(2600);
       d.ctx.$('permSheetSkipAll').click();
       const skipped=d.ctx.permChoices().installedDoneAt>0
@@ -8796,9 +8856,9 @@ async function main() {
       const e=loadApp({navigatorStandalone:true,seedLocalStorage:{gc_display_name:'InstIos'}}); e.tick(2600);
       const iosInstalled=e.ctx.$('permSheet').classList.contains('open')
         && e.ctx.permChoices().installedSheetAt===0 && !HTML.includes('permPointer');
-      check('ax449 installed app: permission sheet auto-asks once on first open (installed intro, no pointer card, chat hides + Home re-offers same session, × completes), reload/appinstalled never re-ask, manual Review re-opens, appinstalled asks if not yet asked, Skip completes, iOS standalone same',
+      check('ax449 installed app: permission sheet auto-asks once ever on first open (installed intro, no pointer card, chat hides + Home re-offers same session, × completes), reload/appinstalled never re-ask, manual Review re-opens, appinstalled asks only if never answered (browser Skip suppresses the install ask), Skip completes, iOS standalone same',
         first && hiddenInChat && reshownSameSession && closed && noReask && installNoReask
-        && manualReview && manualClosed && appInstalledAsks && skipped && iosInstalled);
+        && manualReview && manualClosed && appInstalledAsks && installAfterSkipQuiet && skipped && iosInstalled);
     }
     // ax450 browser control unchanged + Hindi installed sheet parity/render
     {
@@ -8859,8 +8919,8 @@ async function main() {
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v26 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
+      check('ax452 SW cache x-group-v27 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v27'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
@@ -8878,37 +8938,57 @@ async function main() {
     }
     // ax454 SW v20 precaches new logo icons
     {
-      check('ax454 SW cache x-group-v26 (v20 gone) precaches new logo icons',
-        SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
+      check('ax454 SW cache x-group-v27 (v20 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v27'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
     }
 
     // ---- Installed permission ASK (ax455-ax458) ----
-    // ax455 pre-install browser skip/done/showCount (and legacy pointer
-    // flag) never cancels the one installed ask
+    // ax455 once ever: pre-install browser skip/done (and installedDone)
+    // suppress the sheet in installed mode too; only a never-answered
+    // sheet asks, and corrupt timestamps sanitize to never-answered
     {
       const skippedSeed=JSON.stringify({v:1,seenAt:1,showCount:3,doneAt:0,skippedAt:2,installedPointerAt:3,notifications:'skipped',location:'skipped',camera:'skipped',microphone:'skipped',storage:'skipped',files:'skipped'});
       const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreSkip',gc_perm_sheet_v1:skippedSeed}});
-      a.tick(2600);
-      const asksAfterSkip=a.ctx.$('permSheet').classList.contains('open')
-        && a.ctx.permChoices().installedSheetAt===0 && !a.ctx.permChoices().installedDoneAt;   /* M1 */
-      a.ctx.$('permSheetDone').click();
-      const done=a.ctx.permChoices().installedDoneAt>0 && a.ctx.permChoices().installedSheetAt>0;
-      const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(6000);
-      const noReask=!b.ctx.$('permSheet').classList.contains('open');
+      a.tick(6000);
+      const quietAfterSkip=!a.ctx.$('permSheet').classList.contains('open')
+        && a.ctx.maybeShowPermSheet()===false;
+      a.ctx.permSheetAfterInstall(); a.tick(2000);
+      const installQuietAfterSkip=!a.ctx.$('permSheet').classList.contains('open');
+      a.ctx.$('permReviewBtn').click();
+      const manualStillWorks=a.ctx.$('permSheet').classList.contains('open');
       const doneSeed=JSON.stringify({v:1,seenAt:1,showCount:1,doneAt:2,notifications:'granted',storage:'granted'});
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreDone',gc_perm_sheet_v1:doneSeed}});
-      d.tick(2600);
-      const asksAfterDone=d.ctx.$('permSheet').classList.contains('open')
-        && d.ctx.permChoices().installedSheetAt===0;
-      // corrupt installed timestamps are sanitized, ask still happens cleanly
-      const badSeed=JSON.stringify({v:1,installedSheetAt:'yes',installedDoneAt:-5,skippedAt:2});
+      d.tick(6000);
+      const quietAfterDone=!d.ctx.$('permSheet').classList.contains('open')
+        && d.ctx.maybeShowPermSheet()===false;
+      const instDoneSeed=JSON.stringify({v:1,seenAt:1,installedSheetAt:2,installedDoneAt:3});
+      const id2=loadApp({seedLocalStorage:{gc_display_name:'PreInstDone',gc_perm_sheet_v1:instDoneSeed}});
+      id2.tick(6000);
+      const quietAfterInstalledDone=!id2.ctx.$('permSheet').classList.contains('open')
+        && id2.ctx.maybeShowPermSheet()===false;
+      // never answered (showCount/legacy pointer only): the one ask
+      // still happens in installed mode, completion then silences it
+      const freshSeed=JSON.stringify({v:1,seenAt:1,showCount:3,installedPointerAt:3});
+      const f=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreFresh',gc_perm_sheet_v1:freshSeed}});
+      f.tick(2600);
+      const asksWhenNeverAnswered=f.ctx.$('permSheet').classList.contains('open')
+        && f.ctx.permChoices().installedSheetAt===0 && !f.ctx.permChoices().installedDoneAt;
+      f.ctx.$('permSheetDone').click();
+      const done=f.ctx.permChoices().installedDoneAt>0 && f.ctx.permChoices().installedSheetAt>0;
+      const b=loadApp({standalone:true,seedLocalStorage:f.lsDump()}); b.tick(6000);
+      const noReask=!b.ctx.$('permSheet').classList.contains('open');
+      // corrupt completion timestamps are sanitized to never-answered,
+      // so the one ask still happens cleanly
+      const badSeed=JSON.stringify({v:1,installedSheetAt:'yes',installedDoneAt:-5,skippedAt:'yes',doneAt:null});
       const x=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreBad',gc_perm_sheet_v1:badSeed}});
       x.tick(2600);
       const corruptOk=x.ctx.$('permSheet').classList.contains('open')
-        && x.ctx.permChoices().installedSheetAt===0;
-      check('ax455 pre-install skipped/done/showCount=3 (incl. legacy installedPointerAt) still asks once in installed mode, completion then silent on reload; corrupt installed timestamps sanitized',
-        asksAfterSkip && done && noReask && asksAfterDone && corruptOk);
+        && x.ctx.permChoices().installedSheetAt===0
+        && x.ctx.permChoices().skippedAt===0 && x.ctx.permChoices().doneAt===0;
+      check('ax455 permission sheet asked once ever: browser skipped/done and installedDone all suppress it in installed mode and after install (manual Review still opens), never-answered (showCount/legacy pointer only) asks once then silent on reload, corrupt completion timestamps sanitized',
+        quietAfterSkip && installQuietAfterSkip && manualStillWorks && quietAfterDone
+        && quietAfterInstalledDone && asksWhenNeverAnswered && done && noReask && corruptOk);
     }
     // ax456 completion (and a shown-but-ignored ask) remembered across reload
     {
@@ -9306,12 +9386,12 @@ async function main() {
       const defaults = c.notifPrefs.enabled === true
         && c.permChoices().installedSheetAt === 0 && c.permChoices().showCount === 0
         && c.pushQuietRegistration().enabled === false
-        && SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes("'x-group-v21'");
+        && SW_SRC.includes("'x-group-v27'") && !SW_SRC.includes("'x-group-v21'");
       c.Notification = { permission: 'default', requestPermission: async () => 'default' };
       c.renderSettings();
       const honestOff = c.$('settingsNotifBtn').textContent === 'Off'
         && c.$('pushDiagNote').textContent === c.STRINGS.en.pushDiagDefault;
-      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v26',
+      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v27',
         defaults && honestOff);
     }
     // ax472 Hindi parity + render for Track N strings
@@ -9546,8 +9626,8 @@ async function main() {
       const clean=!all.includes('30 days') && !all.includes('30-day') && !all.includes('30 दिन')
         && !all.includes('IndexedDB');
       const logo=HTML.includes('src="/icons/icon-192.png"') && HTML.includes('<title>X Group</title>');
-      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v26'");
-      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v26',
+      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v27'");
+      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v27',
         parity && clean && logo && pristine);
     }
 
@@ -9611,7 +9691,7 @@ async function main() {
         !HTML.includes('id="settingsCatNav"') && HTML.includes('class="push-diag-panel"')
         && HTML.includes('aria-labelledby="pushDiagLabel"') && panel);
     }
-    // ax488 fresh welcome only for fresh users; SW v26
+    // ax488 fresh welcome only for fresh users; SW v27
     {
       const fresh=loadApp({seedLocalStorage:{gc_display_name:'FreshU'}}); const fc=fresh.ctx;
       fc.renderHomeList();
@@ -9622,8 +9702,8 @@ async function main() {
       const dismissed=loadApp({seedLocalStorage:{gc_display_name:'DisU',gc_welcome_dismissed:'1'}}); const dc=dismissed.ctx;
       dc.renderHomeList();
       const dismissedHidden=dc.$('homeWelcome').style.display==='none';
-      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v26',
-        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v26'"));
+      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v27',
+        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v27'"));
     }
 
     // ax489 live fail: tip x stays dismissed (no chain); initial attach menu on-screen
@@ -9645,8 +9725,8 @@ async function main() {
       const srcOk=HTML.includes("menu.classList.add('open');\n  positionAttachMenu(x, y);")
         && !HTML.includes("positionPopup(menu, x, y);\n  menu.classList.add('open');")
         && HTML.includes('availW-ew-8') && HTML.includes('_coachSessionDone');
-      check('ax489 tip dismiss stays dismissed across re-renders (no chained tip); initial attach menu opens then positions clamped inside app; SW v26',
-        shown && staysGone && onScreen && srcOk && SW_SRC.includes("'x-group-v26'"));
+      check('ax489 tip dismiss stays dismissed across re-renders (no chained tip); initial attach menu opens then positions clamped inside app; SW v27',
+        shown && staysGone && onScreen && srcOk && SW_SRC.includes("'x-group-v27'"));
     }
 
     // ax490 live fail: tip dismissal persists across reload; Escape closes superpowers
@@ -9684,10 +9764,158 @@ async function main() {
       dc.navOnEscape({key:'Escape'});
       const escCloses=sheetOpen && !dc.$('superModalBg').classList.contains('open')
         && dc.currentView==='chat' && dc.currentGroupId==='gc-aaaaaaaaaa';
-      check('ax490 tip dismissal persists across reload (localStorage + IndexedDB mirror, heals localStorage loss); Escape closes superpowers sheet without navigating home; SW v26',
+      check('ax490 tip dismissal persists across reload (localStorage + IndexedDB mirror, heals localStorage loss); Escape closes superpowers sheet without navigating home; SW v27',
         shown && storedBoth && noReturn && healed && escCloses
         && HTML.includes('coachPersist') && HTML.includes('coachRestoreSeen')
-        && SW_SRC.includes("'x-group-v26'"));
+        && SW_SRC.includes("'x-group-v27'"));
+    }
+
+    // ax491 no banner ever + permission sheet once ever (incl. install/send)
+    {
+      const noBannerDom=!HTML.includes('notifPrompt') && !HTML.includes('notifLaterBtn')
+        && !HTML.includes('notifEnableBtn') && HTML.includes('id="permSheet"');
+      /* fresh: the one ask is the sheet; Skip answers it forever */
+      const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_display_name:'OnceU',gc_has_sent:'1'}});
+      const c=a.ctx;
+      c.Notification={permission:'default',requestPermission:async()=>'default'};
+      const bannerNever=c.Notif.maybeShowPrompt()===false;
+      a.tick(2600);
+      const askedOnce=c.$('permSheet').classList.contains('open')
+        && c.Notif.maybeShowPrompt()===false;
+      c.$('permSheetSkipAll').click();
+      const answered=!c.$('permSheet').classList.contains('open')
+        && c.permChoices().skippedAt>0 && c.maybeShowPermSheet()===false
+        && c.maybeShowPermSheetForSend()===false && c.Notif.maybeShowPrompt()===false;
+      /* install after answering: no second ask */
+      c.dispatchEvent({type:'appinstalled'}); a.tick(3000);
+      const installQuiet=!c.$('permSheet').classList.contains('open');
+      /* sending after answering: no send-time ask, no banner */
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      await c.sendAttachFile({name:'note.txt',type:'text/plain',size:3},false,false,'');
+      a.tick(3000); await a.flush();
+      const sendQuiet=!c.$('permSheet').classList.contains('open')
+        && c.Notif.maybeShowPrompt()===false
+        && c.messages.some((m)=>m.fileName==='note.txt');
+      /* reload, browser and installed: silent; manual Review is the only path */
+      const b=loadApp({seedLocalStorage:a.lsDump()}); b.tick(6000);
+      const reloadQuiet=!b.ctx.$('permSheet').classList.contains('open');
+      const inst=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); inst.tick(6000);
+      const installedQuiet=!inst.ctx.$('permSheet').classList.contains('open')
+        && inst.ctx.maybeShowPermSheet()===false;
+      inst.ctx.$('permReviewBtn').click();
+      const manualOnly=inst.ctx.$('permSheet').classList.contains('open');
+      /* Done variant: equally once-ever across install */
+      const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'OnceDone'}});
+      d.tick(2600);
+      const doneAsked=d.ctx.$('permSheet').classList.contains('open');
+      d.ctx.$('permSheetDone').click();
+      const d2=loadApp({withWindowEvents:true,seedLocalStorage:d.lsDump()});
+      d2.tick(100); d2.ctx.dispatchEvent({type:'appinstalled'}); d2.tick(3000);
+      const doneQuiet=doneAsked && d.ctx.permChoices().doneAt>0
+        && d.ctx.permChoices().installedDoneAt>0
+        && !d2.ctx.$('permSheet').classList.contains('open');
+      check('ax491 no notification banner ever (no DOM, maybeShowPrompt false fresh/after send/after install) and permission sheet auto-asks once ever: Skip or Done suppresses reload, installed reload, appinstalled and send-time prompts; manual Review is the only later path',
+        noBannerDom && bannerNever && askedOnce && answered && installQuiet
+        && sendQuiet && reloadQuiet && installedQuiet && manualOnly && doneQuiet);
+    }
+
+    // ax492 contextual taps direct to native + denied settings guidance
+    {
+      /* gate contract: every kind direct, camera in probe ('allow') mode */
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CtxDirect'}}); const c=a.ctx;
+      const modes=[];
+      const gates=['camera','mic','location','files']
+        .map((k)=>c.ctxPermGate(k,(m)=>modes.push(k+':'+m)));
+      const gateDirect=JSON.stringify(gates)==='["direct","direct","direct","direct"]'
+        && JSON.stringify(modes)==='["camera:allow","mic:direct","location:direct","files:direct"]'
+        && !c.$('ctxPermSheet').classList.contains('open');
+      /* real taps: camera probe, mic gum, location geo, files picker */
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); await a.flush(12);
+      let geo=0, handled=null;
+      c.navigator.geolocation={getCurrentPosition:(ok)=>{ geo++; ok({coords:{latitude:1,longitude:2,accuracy:5}}); },
+        watchPosition:()=>1,clearWatch:()=>{}};
+      c.showOpenFilePicker=async()=>[{name:'p.jpg',getFile:async()=>({name:'p.jpg',type:'image/jpeg',size:3})}];
+      c.handleFile=(f)=>{ handled=f; };
+      class FakeMR2{ constructor(){ this.mimeType='audio/webm'; } start(){} stop(){ if(this.onstop) this.onstop(); } }
+      c.MediaRecorder=FakeMR2;
+      c.$('cameraBtn').click(); await a.flush();
+      c.$('micBtn').click(); await a.flush();
+      const micDirect=c.recording===true;
+      c.$('micBtn').click(); await a.flush();
+      c.$('attachLocBtn').click(); await a.flush();
+      c.$('attachFileBtn').click(); await a.flush();
+      const tapsDirect=!c.$('ctxPermSheet').classList.contains('open')
+        && !!c.$('cameraInput')._clicked && micDirect && geo===1
+        && !!handled && handled.name==='p.jpg'
+        && a.FakeMedia.gumCalls.length===2;
+      /* denied state: explicit tap shows guidance, not native */
+      for(const kind of ['camera','mic','location']){
+        const seed={v:1}; seed[kind]={state:'denied'};
+        const x=loadApp({seedLocalStorage:{gc_display_name:'CtxDenied2',
+          gc_ctx_perm_v1:JSON.stringify(seed)}}); const xc=x.ctx;
+        let ran=false;
+        const ret=xc.ctxPermGate(kind,()=>{ ran=true; });
+        if(ret!=='denied' || ran || !xc.$('ctxPermSheet').classList.contains('open')
+          || xc.$('ctxPermAllowBtn').textContent!=='Try again'
+          || xc.$('ctxPermSettingsBtn').style.display==='none'
+          || xc.$('ctxPermSettingsBtn').textContent!==xc.STRINGS.en.permOpenSettings
+          || xc.$('ctxPermFallbackBtn').style.display==='none')
+          throw new Error('ax492 denied guidance failed for '+kind);
+      }
+      const deniedGuidance=true;
+      /* settings button guides (desktop: exact steps toast, no navigation) */
+      const y=loadApp({seedLocalStorage:{gc_display_name:'CtxSetBtn',
+        gc_ctx_perm_v1:JSON.stringify({v:1,camera:{state:'denied'}})}}); const yc=y.ctx;
+      yc.ctxPermGate('camera',()=>{});
+      const hrefBefore=yc.location.href;
+      yc.$('ctxPermSettingsBtn').click();
+      const settingsGuides=yc.$('toast').textContent===yc.STRINGS.en.permSettingsGuideDesktop
+        && yc.location.href===hrefBefore
+        && yc.$('ctxPermSheet').classList.contains('open');
+      check('ax492 contextual taps go direct to native API/picker (gate returns direct, camera probes getUserMedia then capture, mic/location/files native, no pre-prompt sheet); denied explicit tap shows guidance sheet with Try again + Open system settings (ctxPermSettingsBtn) + fallback, settings tap guides without navigating',
+        gateDirect && tapsDirect && deniedGuidance && settingsGuides
+        && HTML.includes('id="ctxPermSettingsBtn"'));
+    }
+
+    // ax493 openSystemSettings platform behaviour + guidance parity + SW v27
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SysSet'}}); const c=a.ctx;
+      c.navigator.userAgent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
+      const notifUrl=c.permSystemSettingsUrl('notifications');
+      const androidUrls=notifUrl==='intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE=dev.xgroup.app;end'
+        && ['camera','microphone','mic','location'].every((k)=>
+          c.permSystemSettingsUrl(k)==='intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end');
+      const androidOpen=c.openSystemSettings('notifications')===true
+        && c.location.href===notifUrl
+        && c.$('toast').textContent===c.STRINGS.en.permSettingsGuideAndroid;
+      const androidOther=c.openSystemSettings('camera')===true
+        && c.location.href==='intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end';
+      c.navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+      const hrefIos=c.location.href;
+      const iosGuide=c.permSystemSettingsUrl('notifications')===''
+        && c.permSettingsGuideKey()==='permSettingsGuideIos'
+        && c.openSystemSettings('notifications')===false
+        && c.location.href===hrefIos
+        && c.$('toast').textContent===c.STRINGS.en.permSettingsGuideIos;
+      c.navigator.userAgent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+      const desktopGuide=c.permSystemSettingsUrl('camera')===''
+        && c.permSettingsGuideKey()==='permSettingsGuideDesktop'
+        && c.openSystemSettings('camera')===false
+        && c.location.href===hrefIos
+        && c.$('toast').textContent===c.STRINGS.en.permSettingsGuideDesktop;
+      const keys=['permOpenSettings','permSettingsGuideAndroid','permSettingsGuideIos','permSettingsGuideDesktop'];
+      const parity=keys.every((k)=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k].length>0
+        && typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k])
+        && c.STRINGS.hi[k]!==c.STRINGS.en[k])
+        && c.STRINGS.en.permOpenSettings==='Open system settings';
+      c.setLanguage('hi');
+      const hindiGuide=c.openSystemSettings('notifications')===false
+        && c.$('toast').textContent===c.STRINGS.hi.permSettingsGuideDesktop;
+      check('ax493 openSystemSettings: Android intent to app notification settings (dev.xgroup.app) for notifications and application settings for other permissions with guidance toast; iOS/desktop return false with exact guidance keys, EN+Hindi parity; SW cache x-group-v27',
+        androidUrls && androidOpen && androidOther && iosGuide && desktopGuide
+        && parity && hindiGuide
+        && HTML.includes('dev.xgroup.app')
+        && SW_SRC.includes("'x-group-v27'") && !SW_SRC.includes('x-group-v26'));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);

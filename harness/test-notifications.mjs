@@ -198,24 +198,20 @@ async function addOther(t, over) {
 {
   const t = makeApp({ permission: 'denied' });
   t.ctx.Notif.maybeShowPrompt();
-  check('n1l Denied permission never re-prompts', !t.ctx.$('notifPrompt').classList.contains('show') && (FakeNotification.requested || 0) === 0);
+  check('n1l Denied permission never re-prompts (no banner exists)', t.ctx.Notif.maybeShowPrompt() === false && (FakeNotification.requested || 0) === 0);
   check('n1l2 Denied permission disables notifications', t.ctx.Notif.enabled() === false);
 }
-{
+{ 
   const t = makeApp({ permission: 'default' });
-  t.ctx.$('notifLaterBtn').click();
-  check('n1m "Not now" records the dismissal', JSON.parse(t.app.ls('gc_notif_v1')).dismissedAt > 0);
-  t.ctx.Notif.maybeShowPrompt();
-  check('n1m2 Prompt stays quiet the rest of the day', !t.ctx.$('notifPrompt').classList.contains('show'));
+  check('n1m No notification banner ever (maybeShowPrompt is a no-op)', t.ctx.Notif.maybeShowPrompt() === false);
   t.ctx.notifPrefs.dismissedAt = t.ctx.Date.now() - 25 * 3600 * 1000;
-  t.ctx.Notif.maybeShowPrompt();
-  check('n1m3 Prompt may ask again after a day', t.ctx.$('notifPrompt').classList.contains('show'));
+  check('n1m2 Still no banner after a day (asked once via sheet, then Settings only)', t.ctx.Notif.maybeShowPrompt() === false);
 }
 {
   const t = makeApp({ permission: 'default' });
-  t.ctx.$('notifAllowBtn').click();
+  t.ctx.requestPermNotifications();
   await t.app.flush();
-  check('n1n "Allow" asks the browser once', (FakeNotification.requested || 0) === 1);
+  check('n1n One-tap Allow asks the system prompt once', (FakeNotification.requested || 0) === 1);
   check('n1n2 Granted permission enables notifications', FakeNotification.permission === 'granted' && t.ctx.Notif.enabled() === true);
 }
 {
