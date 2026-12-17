@@ -26305,7 +26305,7 @@ function sendText(){
   if(t.length>MAX_TEXT_LEN){ showToast(L('messageTooLong',{n:MAX_TEXT_LEN})); updateCharCount(); return; }
   var _sb2=safetySendBlock(currentGroupId,{type:'text',text:t});
   if(_sb2){ showToast(_sb2); renderSafetyComposer(); return; }
-  $('msgInput').value=''; autoGrow(); clearComposerDraft(); $('emojiPanel').classList.remove('open'); closeMentionPicker();
+  $('msgInput').value=''; autoGrow(); clearComposerDraft(); updateCharCount(); $('emojiPanel').classList.remove('open'); closeMentionPicker();
   emojiPanelMode=null; rxnTarget=null;   /* a send ends reaction picking too */
   var _fx={effect:fxPending.effect||'', destructSec:fxPending.destructSec||0};
   if(_fx.effect || _fx.destructSec) clearFxPending(); else closeFxPanel();
@@ -26605,7 +26605,7 @@ function confirmSchedule(dueAt){
   var doSchedule=function(){
     var item=scheduleMessage(t, dueAt, roomId);
     if(item){
-      $('msgInput').value=''; autoGrow(); clearComposerDraft(); closeMentionPicker();
+      $('msgInput').value=''; autoGrow(); clearComposerDraft(); updateCharCount(); closeMentionPicker();
       showToast(L('scheduledFor',{when:fmtWhen(dueAt)}));
     }
   };
@@ -32643,7 +32643,7 @@ function renderEditBar(){
 }
 $('editCancelBtn').addEventListener('click', function(){
   cancelEdit();
-  $('msgInput').value=editDraftStash||''; editDraftStash=null; autoGrow(); saveComposerDraft();
+  $('msgInput').value=editDraftStash||''; editDraftStash=null; autoGrow(); saveComposerDraft(); updateCharCount();
 });
 function confirmEdit(){
   var m=editTarget; if(!m){ cancelEdit(); return; }
@@ -32651,7 +32651,7 @@ function confirmEdit(){
   var _es=safetyForRoom(currentGroupId);
   if(!isAdminById(myId) && _es.announcement){ showToast(L('onlyAdminsSendHere')); return; }
   if(!isAdminById(myId) && _es.newMemberHold && messageHasLink({type:'text',text:t}) && isNewMemberHeld(currentGroupId,myId,Date.now(),_es)){ showToast(L('newMemberHold')); return; }
-  $('msgInput').value=editDraftStash||''; editDraftStash=null; autoGrow(); closeMentionPicker(); saveComposerDraft();
+  $('msgInput').value=editDraftStash||''; editDraftStash=null; autoGrow(); closeMentionPicker(); saveComposerDraft(); updateCharCount();
   emojiPanelMode=null; rxnTarget=null;
   cancelEdit();
   if(m.type==='poll'){
@@ -38452,15 +38452,20 @@ function openSuperSheet(mode){
   var t=$('superTitle'); if(t) t.textContent=L(toolkit?'toolkitTitle':'superTitle');
   var sub=$('superSub'); if(sub) sub.textContent=L(toolkit?'toolkitSub':'superSub');
   var grid=$('superGrid'); if(!grid) return;
-  var html='', lastSec='', gridOpen=false;
+  /* Group by section first: SUPER_ITEMS interleaves sections
+     (smart/together/collections/smart...), so emitting a heading
+     whenever sec changes repeats headings. First-seen section
+     order, each heading exactly once, cards grouped under it. */
+  var _secs=[], _bySec={};
   SUPER_ITEMS.forEach(function(it){
     if(toolkit && !it.toolkit) return;
-    if(it.sec!==lastSec){
-      if(gridOpen) html+='</div>';
-      lastSec=it.sec;
-      html+='<div class="super-sec">'+esc(L(it.sec))+'</div><div class="super-grid">';
-      gridOpen=true;
-    }
+    if(!_bySec[it.sec]){ _bySec[it.sec]=[]; _secs.push(it.sec); }
+    _bySec[it.sec].push(it);
+  });
+  var html='';
+  _secs.forEach(function(sec){
+    html+='<div class="super-sec">'+esc(L(sec))+'</div><div class="super-grid">';
+    _bySec[sec].forEach(function(it){
     var unavailable=(it.chat && !superInChat()) || (it.group && !superInGroup());
     html+='<button type="button" class="super-card" data-super="'+it.id+'"'
       +(unavailable?' disabled aria-disabled="true" title="'+esc(L('spOpenChatFirst'))+'"':'')
@@ -38468,8 +38473,9 @@ function openSuperSheet(mode){
       +'<b>'+esc(L(it.title))+'</b><small>'+esc(L(it.desc))+'</small>'
       +(unavailable?'<small class="super-reason">'+esc(L('spOpenChatFirst'))+'</small>':'')
       +'</button>';
+    });
+    html+='</div>';
   });
-  if(gridOpen) html+='</div>';
   grid.innerHTML=html;
   bg.classList.add('open');
 }
