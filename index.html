@@ -706,28 +706,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   @media (max-width:480px){ .my-name-scroll{padding:16px 16px 8px;} #myNameSaveBar{padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));} }
   #installBannerClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; width:32px; height:32px; min-width:32px; border-radius:50%; line-height:1; padding:0;}
   #installBannerClose:hover{background:var(--surface-2);}
-  /* ---------- Notification permission prompt (slim banner, like the
-     install banner — never a modal, never blocking the chat) ---------- */
-  #notifPromptWrap{
-    position:absolute; left:0; right:0; top:var(--banner-top, calc(68px + env(safe-area-inset-top, 0px)));
-    /* z 17: above the home view (15, later in the DOM — at 15 the
-       home overlay covered the prompt, same bug installBanner had),
-       below Settings (18) and modals (20). One slim banner at a
-       time is enforced in JS, so sharing 17 with install is safe. */
-    z-index:17; display:flex; justify-content:center; pointer-events:none; padding:0 8px;
-  }
-  #notifPrompt{
-    pointer-events:auto; display:flex; align-items:center; gap:10px; width:100%; max-width:520px;
-    background:var(--modal-bg); color:var(--wa-text); border-radius:14px; border:1px solid var(--border);
-    box-shadow:0 6px 24px rgba(0,0,0,.3); padding:10px 12px;
-    opacity:0; visibility:hidden; transform:translateY(-10px);
-    transition:opacity .25s ease, transform .25s ease, visibility .25s;
-  }
-  #notifPrompt.show{opacity:1; visibility:visible; transform:none;}
-  html.kb-open #notifPrompt{opacity:0; visibility:hidden; transform:translateY(-10px);}
-  #notifPrompt .ib-icon svg{width:20px; height:20px;}
-  #notifLaterBtn{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:13px; cursor:pointer; padding:6px 8px; white-space:nowrap; min-height:44px; min-width:44px;}
-  #notifLaterBtn:hover{color:var(--wa-text);}
   /* ---------- Permissions sheet (first open / after install) ----------
      A NON-modal bottom sheet, WhatsApp-style: the wrapper lets taps
      through (pointer-events:none) so Home/chat behind it stays
@@ -2073,16 +2051,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     </div>
   </div>
 
-  <!-- ===== Notification permission prompt (slim banner, never a modal) ===== -->
-  <div id="notifPromptWrap">
-    <div id="notifPrompt" role="dialog" aria-label="Notifications">
-      <span class="ib-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
-      <span class="ib-text"><b>Get notified about new messages</b><span>When someone writes in the group, you get a notification — even with the app in the background.</span></span>
-      <button class="btn primary" id="notifAllowBtn" type="button">Allow</button>
-      <button id="notifLaterBtn" type="button" aria-label="Not now">Not now</button>
-    </div>
-  </div>
-
   <!-- ===== Permissions sheet (browser first open; installed app asks once on first open / right after install, notifications first) =====
        Non-modal bottom sheet: every row is optional and skippable,
        chat/Home behind it stays usable, and the same choices can be
@@ -2181,6 +2149,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <p class="perm-intro" id="ctxPermWhy"></p>
       <div class="perm-actions">
         <button class="btn primary" id="ctxPermAllowBtn" type="button">Allow</button>
+        <button class="btn ghost" id="ctxPermSettingsBtn" type="button" style="display:none">Open system settings</button>
         <button class="btn ghost" id="ctxPermFallbackBtn" type="button" style="display:none"></button>
         <button class="btn ghost perm-skip" id="ctxPermNotNowBtn" type="button">Not now</button>
       </div>
@@ -4405,22 +4374,22 @@ alertWords:'Alert words',saveAlertWords:'Save alert words',alertWordsNote:'Up to
 quietHours:'Quiet hours',quietHoursNote:'Silence message notifications for part of every day',from:'From',to:'To',
 quietExceptions:'Allow keyword alerts and mentions',quietExceptionsNote:'Turn off for complete quiet',quietKeepNote:'Keyword alerts and mentions still notify during quiet hours.',
 permissions:'Permissions — ask the browser for what the app needs',allowLocation:'Allow location',allowed:'Allowed',
-permSheetTitle:'Permissions for X Group',permSheetIntro:'Turn on notifications so you never miss a message. Everything else is asked only when you use it.',permSettingsIntro:'Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.',permLocalFirst:'Your chats stay on this device. A photo or file is uploaded only when you send it.',permSkip:'Skip',permSkipAll:'Skip for now',permDone:'Done',permReview:'Review permissions',permSheetClose:'Skip permissions for now',permSheetIntroInstalled:'Welcome to the X Group app. Turn on notifications first, so you never miss a message. Everything else is asked only when you use it.',
+permSheetTitle:'Permissions for X Group',permSheetIntro:'Tap Allow and your phone\u2019s own system prompt will ask you directly \u2014 we ask only once, and never through a banner. Everything else is asked only when you use it.',permSettingsIntro:'Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.',permLocalFirst:'Your chats stay on this device. A photo or file is uploaded only when you send it.',permSkip:'Skip',permSkipAll:'Skip for now',permDone:'Done',permReview:'Review permissions',permSheetClose:'Skip permissions for now',permSheetIntroInstalled:'Welcome to the X Group app. Tap Allow and your phone\u2019s own system prompt will ask you directly \u2014 we ask only once. Everything else is asked only when you use it.',
 permNotifTitle:'Notifications',permNotifWhy:'So you know when a new message arrives, even when X Group is in the background.',permAllowNotifications:'Allow notifications',permNotifGranted:'Status: allowed',permNotifDenied:'Status: blocked — turn it on in your browser’s site settings if you want it',permNotifDefault:'Status: not asked yet',permNotifUnsupported:'Status: not available in this browser',permNotifSkipped:'Status: skipped — you can allow it later in Settings',permNotifIos:'On iPhone/iPad, notifications work only in the installed app (Add to Home Screen, iOS 16.4 or later) — not in a Safari tab.',
 permStorageTitle:'Keep my chats on this device',permStorageWhy:'Asks the browser to protect this app’s on-device storage, so your history and media are less likely to be cleared automatically when space is low.',permProtectStorage:'Protect storage',permStorageGranted:'Status: protected — the browser will try to keep this app’s data',permStorageNotGranted:'Status: not protected — the browser may clear this app’s data when space is low',permStorageDefault:'Status: not asked yet',permStorageUnsupported:'Status: this browser cannot protect storage',permStorageSkipped:'Status: skipped — you can protect it later in Settings',permStorageIos:'On iPhone/iPad, Safari can still clear website data, especially if the app is not installed or not used for a while. Installing X Group helps.',
 permFilesTitle:'Photos, videos and files',permFilesWhy:'The web has no standing gallery permission: the browser lets you pick each photo, video or folder yourself, and X Group can only use what you pick. Trying it here sends and uploads nothing.',permChooseMedia:'Choose media',permChooseFolder:'Choose a folder',permFilesDefault:'Status: not tried yet — you will pick each file yourself when sending',permFilesPicker:'Status: picker ready — you chose “{name}” (nothing was sent or uploaded; the browser will ask you to pick again next time)',permFilesFolder:'Status: folder chosen — “{name}” (its contents were not read or uploaded; the browser may ask again next time)',permFilesFallback:'Status: this browser has no file-access picker, so the normal picker is used — you chose “{name}” (nothing was sent or uploaded)',permFilesUnsupported:'Status: no file-access picker in this browser — the normal photo/file picker will be used when you attach something',permFilesSkipped:'Status: skipped — attaching still works, you will pick each file yourself',permFilesCancelled:'Status: cancelled — nothing was chosen, sent or uploaded',permFilePickFailed:'That file could not be opened — nothing was sent.',
 permLocationTitle:'Location',permLocationWhy:'Only when you share your location in a chat. Checking here reads it once, sends nothing, and does not share it.',permAllowLocation:'Allow location',permLocationGranted:'Status: allowed — used only when you share it in a chat',permLocationDenied:'Status: blocked — turn it on in your browser’s site settings if you want it (steps below)',permLocationDefault:'Status: not asked yet',permLocationUnsupported:'Status: not available in this browser',permLocationSkipped:'Status: skipped — you can allow it later in Settings',permLocationUnavailable:'Status: could not read your location just now — it may be off or unavailable; you can try again',
 permCameraTitle:'Camera',permCameraWhy:'For taking a photo or video to send. Checking here turns the camera on only for a moment, takes nothing, and sends nothing.',permAllowCamera:'Allow camera',permCameraGranted:'Status: allowed',permCameraDenied:'Status: blocked — turn it on in your browser’s site settings if you want it (steps below)',permCameraDefault:'Status: not asked yet',permCameraUnsupported:'Status: not available in this browser — you can still pick a photo from your gallery',permCameraSkipped:'Status: skipped — you can allow it later in Settings',permCameraUnavailable:'Status: no camera could be opened just now — it may be missing or in use; you can still pick a photo',
 permMicTitle:'Microphone',permMicWhy:'For voice notes. Checking here turns the microphone on only for a moment, records nothing, and sends nothing.',permAllowMic:'Allow microphone',permMicGranted:'Status: allowed',permMicDenied:'Status: blocked — turn it on in your browser’s site settings if you want it (steps below)',permMicDefault:'Status: not asked yet',permMicUnsupported:'Status: not available in this browser — you can still type or attach an audio file',permMicSkipped:'Status: skipped — you can allow it later in Settings',permMicUnavailable:'Status: no microphone could be opened just now — it may be missing or in use; you can still type',
-permDeniedHelp:'Blocked? A web page cannot ask again or open settings for you.\nAndroid (Chrome or installed app): tap the lock/tune icon by the address bar > Permissions (or ⋮ > Settings > Site settings), choose this site and Allow. Still blocked? Phone Settings > Apps > Chrome (or X Group) > Permissions.\niPhone/iPad: in Safari tap the page menu (AA) > Website Settings and set it to Ask/Allow; or Settings > Apps > Safari > Camera / Microphone / Location. For the installed app: Settings > Notifications, or Privacy & Security > Location / Camera / Microphone.\nThen come back here — the status updates. Chat works either way.',
-ctxPermAllow:'Allow',ctxPermNotNow:'Not now',ctxPermTryAgain:'Try again',ctxPermClose:'Close',
+permDeniedHelp:'Blocked? The system cannot be asked again from here, so tap Open system settings. On Android that tries to open the app settings for you; if you stay on this page, use these steps.\nAndroid (Chrome or installed app): tap the lock/tune icon by the address bar > Permissions (or ⋮ > Settings > Site settings), choose this site and Allow. Still blocked? Phone Settings > Apps > Chrome (or X Group) > Permissions.\niPhone/iPad: in Safari tap the page menu (AA) > Website Settings and set it to Ask/Allow; or Settings > Apps > Safari > Camera / Microphone / Location. For the installed app: Settings > Notifications, or Privacy & Security > Location / Camera / Microphone.\nThen come back here — the status updates. Chat works either way.',
+ctxPermAllow:'Allow',ctxPermNotNow:'Not now',ctxPermTryAgain:'Try again',ctxPermClose:'Close',permOpenSettings:'Open system settings',permSettingsGuideAndroid:'Opening Android settings\u2026 if nothing opens: Phone Settings > Apps > X Group (or Chrome) > Permissions / Notifications, turn it on, then come back.',permSettingsGuideIos:'iPhone/iPad: open the Settings app > Notifications (or Privacy & Security) > X Group / Safari, turn it on, then come back. A web page cannot open Settings for you.',permSettingsGuideDesktop:'Use your browser\u2019s site settings: tap the lock/tune icon by the address bar > Permissions, turn it on, then come back.',
 ctxPermCameraTitle:'Use your camera?',ctxPermCameraWhy:'X Group uses the camera only when you tap the camera button, to take a photo for this chat. Your browser will ask first. Nothing is recorded or sent until you choose to send the photo, and you can keep chatting without it.',
 ctxPermMicTitle:'Use your microphone?',ctxPermMicWhy:'X Group uses the microphone only while you record a voice note in this chat. Your browser will ask first. Recording stops when you tap stop, nothing is sent until the note is finished, and you can keep chatting by typing instead.',
 ctxPermLocationTitle:'Share your location?',ctxPermLocationWhy:'X Group reads your location only when you tap share location, so people in this chat can see where you are. Your browser will ask first. Live location stops when its time ends or you tap Stop, and nothing is shared in the background.',
 ctxPermFilesTitle:'Choose from your gallery or files?',ctxPermFilesWhy:'Your browser will let you pick one photo, video or file yourself. X Group can only use what you pick, and nothing is sent until you confirm. There is no standing gallery permission.',
-ctxPermCameraDenied:'Camera is blocked for X Group. To allow it, open your browser’s site settings for this site, turn Camera on, then tap Try again. Or choose a photo from your gallery instead — chat keeps working either way.',
-ctxPermMicDenied:'Microphone is blocked for X Group. To allow it, open your browser’s site settings for this site, turn Microphone on, then tap Try again. Or attach an audio file, or just type — chat keeps working either way.',
-ctxPermLocationDenied:'Location is blocked for X Group. To allow it, open your browser’s site settings for this site, turn Location on, then tap Try again. Or type a place name instead — chat keeps working either way.',
+ctxPermCameraDenied:'Camera is blocked for X Group. To allow it, tap Open system settings (or your browser’s site settings for this site), turn Camera on, then tap Try again. Or choose a photo from your gallery instead — chat keeps working either way.',
+ctxPermMicDenied:'Microphone is blocked for X Group. To allow it, tap Open system settings (or your browser’s site settings for this site), turn Microphone on, then tap Try again. Or attach an audio file, or just type — chat keeps working either way.',
+ctxPermLocationDenied:'Location is blocked for X Group. To allow it, tap Open system settings (or your browser’s site settings for this site), turn Location on, then tap Try again. Or type a place name instead — chat keeps working either way.',
 ctxPermFilesDenied:'That picker could not open. You can try the file picker instead — chat keeps working either way.',
 ctxPermFallbackCamera:'Choose from gallery instead',ctxPermFallbackMic:'Attach an audio file instead',ctxPermFallbackLocation:'Type a place instead',ctxPermFallbackFiles:'Use the file picker',
 locationAllowed:'Location: allowed — you can share it from the attach menu',locationBlocked:'Location: blocked — turn it on in your browser’s site settings to share it',
@@ -4686,15 +4655,15 @@ permFilesTitle:'फ़ोटो, वीडियो और फ़ाइलें
 permLocationTitle:'लोकेशन',permLocationWhy:'सिर्फ़ तब, जब आप चैट में अपनी लोकेशन शेयर करें। यहाँ जाँचने से लोकेशन एक बार पढ़ी जाती है, कुछ भेजा नहीं जाता और शेयर भी नहीं होती।',permAllowLocation:'लोकेशन की अनुमति दें',permLocationGranted:'स्थिति: अनुमति है — सिर्फ़ तब इस्तेमाल होगी जब आप चैट में शेयर करेंगे',permLocationDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें (तरीका नीचे है)',permLocationDefault:'स्थिति: अभी नहीं पूछा गया',permLocationUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है',permLocationSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permLocationUnavailable:'स्थिति: अभी आपकी लोकेशन नहीं पढ़ सकी — वह बंद या उपलब्ध न हो सकती है; फिर कोशिश कर सकते हैं',
 permCameraTitle:'कैमरा',permCameraWhy:'भेजने के लिए फ़ोटो या वीडियो लेने के लिए। यहाँ जाँचने से कैमरा सिर्फ़ एक पल के लिए चालू होता है, कुछ लिया नहीं जाता और कुछ भेजा नहीं जाता।',permAllowCamera:'कैमरे की अनुमति दें',permCameraGranted:'स्थिति: अनुमति है',permCameraDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें (तरीका नीचे है)',permCameraDefault:'स्थिति: अभी नहीं पूछा गया',permCameraUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है — गैलरी से फ़ोटो फिर भी चुन सकते हैं',permCameraSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permCameraUnavailable:'स्थिति: अभी कोई कैमरा नहीं खुल सका — वह न हो या इस्तेमाल में हो सकता है; फ़ोटो फिर भी चुन सकते हैं',
 permMicTitle:'माइक्रोफ़ोन',permMicWhy:'वॉइस नोट के लिए। यहाँ जाँचने से माइक्रोफ़ोन सिर्फ़ एक पल के लिए चालू होता है, कुछ रिकॉर्ड नहीं होता और कुछ भेजा नहीं जाता।',permAllowMic:'माइक्रोफ़ोन की अनुमति दें',permMicGranted:'स्थिति: अनुमति है',permMicDenied:'स्थिति: बंद है — चाहिए तो ब्राउज़र की साइट सेटिंग में चालू करें (तरीका नीचे है)',permMicDefault:'स्थिति: अभी नहीं पूछा गया',permMicUnsupported:'स्थिति: इस ब्राउज़र में उपलब्ध नहीं है — टाइप करना या ऑडियो फ़ाइल जोड़ना फिर भी चलेगा',permMicSkipped:'स्थिति: छोड़ा गया — बाद में Settings में अनुमति दे सकते हैं',permMicUnavailable:'स्थिति: अभी कोई माइक्रोफ़ोन नहीं खुल सका — वह न हो या इस्तेमाल में हो सकता है; टाइप फिर भी कर सकते हैं',
-permDeniedHelp:'बंद है? वेब पेज दोबारा नहीं पूछ सकता और आपकी सेटिंग भी नहीं खोल सकता।\nAndroid (Chrome या इंस्टॉल किया ऐप): एड्रेस बार के पास ताला/ट्यून आइकन दबाएँ > Permissions (या ⋮ > Settings > Site settings), यह साइट चुनकर Allow करें। फिर भी बंद है? फ़ोन की Settings > Apps > Chrome (या X Group) > Permissions देखें।\niPhone/iPad: Safari में पेज मेनू (AA) दबाएँ > Website Settings में Ask/Allow रखें; या Settings > Apps > Safari > Camera / Microphone / Location देखें। इंस्टॉल किए ऐप के लिए: Settings > Notifications, या Privacy & Security > Location / Camera / Microphone देखें।\nफिर यहाँ वापस आएँ — स्थिति बदल जाएगी। चैट दोनों हाल में चलती है।',
-ctxPermAllow:'अनुमति दें',ctxPermNotNow:'अभी नहीं',ctxPermTryAgain:'फिर कोशिश करें',ctxPermClose:'बंद करें',
+permDeniedHelp:'बंद है? यहाँ से सिस्टम को दोबारा नहीं पूछा जा सकता, इसलिए “सिस्टम सेटिंग खोलें” दबाएँ। Android पर इससे ऐप सेटिंग खोलने की कोशिश होगी; अगर आप इसी पेज पर रहें, तो ये कदम अपनाएँ।\nAndroid (Chrome या इंस्टॉल किया ऐप): एड्रेस बार के पास ताला/ट्यून आइकन दबाएँ > Permissions (या ⋮ > Settings > Site settings), यह साइट चुनकर Allow करें। फिर भी बंद है? फ़ोन की Settings > Apps > Chrome (या X Group) > Permissions देखें।\niPhone/iPad: Safari में पेज मेनू (AA) दबाएँ > Website Settings में Ask/Allow रखें; या Settings > Apps > Safari > Camera / Microphone / Location देखें। इंस्टॉल किए ऐप के लिए: Settings > Notifications, या Privacy & Security > Location / Camera / Microphone देखें।\nफिर यहाँ वापस आएँ — स्थिति बदल जाएगी। चैट दोनों हाल में चलती है।',
+ctxPermAllow:'अनुमति दें',ctxPermNotNow:'अभी नहीं',ctxPermTryAgain:'फिर कोशिश करें',ctxPermClose:'बंद करें',permOpenSettings:'सिस्टम सेटिंग खोलें',permSettingsGuideAndroid:'Android सेटिंग खुल रही है… अगर कुछ न खुले: फ़ोन की Settings > Apps > X Group (या Chrome) > Permissions / Notifications चालू करके वापस आएँ।',permSettingsGuideIos:'iPhone/iPad: Settings ऐप > Notifications (या Privacy & Security) > X Group / Safari चालू करके वापस आएँ। वेब पेज आपके लिए Settings नहीं खोल सकता।',permSettingsGuideDesktop:'ब्राउज़र की साइट सेटिंग इस्तेमाल करें: एड्रेस बार के पास ताला/ट्यून आइकन > Permissions चालू करके वापस आएँ।',
 ctxPermCameraTitle:'आपका कैमरा इस्तेमाल करें?',ctxPermCameraWhy:'X Group कैमरा सिर्फ़ तब इस्तेमाल करता है जब आप कैमरा बटन दबाएँ, इस चैट के लिए फ़ोटो लेने के लिए। ब्राउज़र पहले पूछेगा। जब तक आप फ़ोटो भेजना न चुनें, कुछ भी रिकॉर्ड या भेजा नहीं जाता, और बिना इसके भी आप चैट कर सकते हैं।',
 ctxPermMicTitle:'आपका माइक इस्तेमाल करें?',ctxPermMicWhy:'X Group माइक सिर्फ़ तब इस्तेमाल करता है जब आप इस चैट में वॉइस नोट रिकॉर्ड करें। ब्राउज़र पहले पूछेगा। रोकने का बटन दबाते ही रिकॉर्डिंग रुक जाती है, नोट पूरा होने से पहले कुछ नहीं भेजा जाता, और आप लिखकर भी चैट कर सकते हैं।',
 ctxPermLocationTitle:'आपकी लोकेशन शेयर करें?',ctxPermLocationWhy:'X Group आपकी लोकेशन सिर्फ़ तब पढ़ता है जब आप लोकेशन शेयर दबाएँ, ताकि इस चैट के लोग देख सकें कि आप कहाँ हैं। ब्राउज़र पहले पूछेगा। लाइव लोकेशन समय खत्म होने या Stop दबाने पर रुक जाती है, और बैकग्राउंड में कुछ शेयर नहीं होता।',
 ctxPermFilesTitle:'गैलरी या फ़ाइलों से चुनें?',ctxPermFilesWhy:'ब्राउज़र आपको खुद एक फ़ोटो, वीडियो या फ़ाइल चुनने देगा। X Group सिर्फ़ वही इस्तेमाल कर सकता है जो आप चुनें, और पुष्टि से पहले कुछ नहीं भेजा जाता। गैलरी की कोई स्थायी अनुमति नहीं होती।',
-ctxPermCameraDenied:'X Group के लिए कैमरा बंद है। अनुमति देने के लिए ब्राउज़र की इस साइट की सेटिंग खोलकर कैमरा चालू करें, फिर “फिर कोशिश करें” दबाएँ। या गैलरी से फ़ोटो चुन लें — चैट दोनों हाल में चलती रहेगी।',
-ctxPermMicDenied:'X Group के लिए माइक बंद है। अनुमति देने के लिए ब्राउज़र की इस साइट की सेटिंग खोलकर माइक चालू करें, फिर “फिर कोशिश करें” दबाएँ। या ऑडियो फ़ाइल जोड़ लें, या लिखकर भेजें — चैट दोनों हाल में चलती रहेगी।',
-ctxPermLocationDenied:'X Group के लिए लोकेशन बंद है। अनुमति देने के लिए ब्राउज़र की इस साइट की सेटिंग खोलकर लोकेशन चालू करें, फिर “फिर कोशिश करें” दबाएँ। या जगह का नाम लिखकर भेजें — चैट दोनों हाल में चलती रहेगी।',
+ctxPermCameraDenied:'X Group के लिए कैमरा बंद है। अनुमति देने के लिए “सिस्टम सेटिंग खोलें” दबाकर (या ब्राउज़र की इस साइट की सेटिंग में) कैमरा चालू करें, फिर “फिर कोशिश करें” दबाएँ। या गैलरी से फ़ोटो चुन लें — चैट दोनों हाल में चलती रहेगी।',
+ctxPermMicDenied:'X Group के लिए माइक बंद है। अनुमति देने के लिए “सिस्टम सेटिंग खोलें” दबाकर (या ब्राउज़र की इस साइट की सेटिंग में) माइक चालू करें, फिर “फिर कोशिश करें” दबाएँ। या ऑडियो फ़ाइल जोड़ लें, या लिखकर भेजें — चैट दोनों हाल में चलती रहेगी।',
+ctxPermLocationDenied:'X Group के लिए लोकेशन बंद है। अनुमति देने के लिए “सिस्टम सेटिंग खोलें” दबाकर (या ब्राउज़र की इस साइट की सेटिंग में) लोकेशन चालू करें, फिर “फिर कोशिश करें” दबाएँ। या जगह का नाम लिखकर भेजें — चैट दोनों हाल में चलती रहेगी।',
 ctxPermFilesDenied:'वह पिकर नहीं खुल सका। आप फ़ाइल पिकर आज़मा सकते हैं — चैट दोनों हाल में चलती रहेगी।',
 ctxPermFallbackCamera:'इसके बजाय गैलरी से चुनें',ctxPermFallbackMic:'इसके बजाय ऑडियो फ़ाइल जोड़ें',ctxPermFallbackLocation:'इसके बजाय जगह लिखें',ctxPermFallbackFiles:'फ़ाइल पिकर इस्तेमाल करें',
 locationAllowed:'लोकेशन: अनुमति है — अटैच मेनू से शेयर कर सकते हैं',locationBlocked:'लोकेशन: बंद है — शेयर करने के लिए ब्राउज़र की साइट सेटिंग में चालू करें',
@@ -24499,29 +24468,12 @@ var Notif={
     else { notifCount++; Notif.show(groupName, notifBody(), null, currentGroupId); }
   },
   maybeShowPrompt: function(){
-    var p=$('notifPrompt'); if(!p) return;
-    if(!Notif.supported()) return;
-    try{ if(localStorage.getItem('gc_has_sent')!=='1' && !hasAdoptedName()) return; }catch(e){}
-    if(Notif.permission()!=='default') return;        /* granted or denied: never ask again */
-    if(!notifPrefs.enabled) return;                   /* user switched notifications off */
-    /* The permissions sheet owns this ask now: never stack the slim
-       banner on it, and never re-nag after it was reviewed/skipped
-       (Settings > Permissions is the later path). */
-    try{
-      if(permSheetIsOpen()) return;
-      var _pc=permChoices();
-      if(_pc.doneAt || _pc.skippedAt || _pc.notifications==='skipped') return;
-    }catch(e){}
-    if(Date.now()-(notifPrefs.dismissedAt||0)<24*60*60*1000) return;   /* "Not now" = quiet for a day */
-    if($('installBanner') && $('installBanner').classList.contains('show')) return;   /* one slim banner at a time */
-    p.classList.add('show');
-    /* Ignored prompts auto-hide (without the 24h "Not now" snooze)
-       so the install banner is never suppressed for the whole
-       visit: hidePrompt re-offers it immediately. */
-    if(Notif._promptTimer) clearTimeout(Notif._promptTimer);
-    Notif._promptTimer=setTimeout(function(){ Notif.hidePrompt(); }, 30000);
+    /* No notification banner, ever: the one ask is the permissions
+       sheet, and Allow there triggers the phone's own system
+       prompt directly. After that, Settings only. */
+    return false;
   },
-  hidePrompt: function(){ var p=$('notifPrompt'); if(p) p.classList.remove('show');
+  hidePrompt: function(){
     if(Notif._promptTimer){ clearTimeout(Notif._promptTimer); Notif._promptTimer=null; }
     /* The install retry budget may have run out while this prompt
        was up; reset it so the banner still gets its chance. */
@@ -24552,16 +24504,7 @@ var Notif={
        arrived while it was closed. */
     if(!(typeof document!=='undefined' && document.hidden)) Badge.sync();
     if(!Notif.supported()) return;
-    /* Ask once, late, and quietly: 6s after load, then every 10s
-       while the install banner is up, until shown or dismissed. */
-    setTimeout(function(){ Notif.maybeShowPrompt(); }, 6000);
-    var tries=0;
-    var iv=setInterval(function(){
-      tries++;
-      Notif.maybeShowPrompt();
-      var p=$('notifPrompt');
-      if((p && p.classList.contains('show')) || tries>=18 || Notif.permission()!=='default'){ clearInterval(iv); }
-    }, 10000);
+    /* No banner timers: permissions are asked once via the sheet. */
     /* One subscription under the server VAPID key for all rooms;
        the minute tick only re-checks (registration is deduped by
        endpoint+interest inside serverEnsurePushSub), so a server
@@ -24572,14 +24515,7 @@ var Notif={
     }, PUSH_SUB_REPUBLISH_MS);
   }
 };
-$('notifAllowBtn').addEventListener('click', function(){
-  Notif.hidePrompt();
-  Notif.requestPermission();
-});
-$('notifLaterBtn').addEventListener('click', function(){
-  notifPrefs.dismissedAt=Date.now(); saveNotifPrefs();
-  Notif.hidePrompt();
-});
+/* Slim notification banner removed: no banner listeners. */
 function renderNotifSection(){
   var btn=$('notifToggleBtn'); if(!btn) return;
   var perm=Notif.permission();
@@ -24634,7 +24570,7 @@ function renderPushDiagnostics(){
 async function pushTestNotification(){
   var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
   if(perm==='default'){ try{ perm=await Notif.requestPermission(); }catch(e){} }
-  if(perm!=='granted'){ showToast(L('pushTestBlocked')); renderPushDiagnostics(); return false; }
+  if(perm!=='granted'){ showToast(L('pushTestBlocked')); renderPushDiagnostics(); if(perm==='denied') openSystemSettings('notifications'); return false; }
   if(!notifPrefs.enabled){ notifPrefs.enabled=true; saveNotifPrefs(); }
   Notif.show(L('pushTestTitle'), L('pushTestBody'), 'gc-test', currentGroupId);
   showToast(L('pushTestSent'));
@@ -24649,7 +24585,7 @@ async function pushTestNotification(){
   });
 })();
 $('notifToggleBtn').addEventListener('click', function(){
-  if(Notif.permission()==='denied'){ renderNotifSection(); return; }   /* cannot re-ask: the browser blocks it */
+  if(Notif.permission()==='denied'){ renderNotifSection(); openSystemSettings('notifications'); return; }   /* cannot re-ask: go to system settings */
   if(Notif.permission()==='default'){ Notif.requestPermission(); return; }   /* B-3: asking grants AND enables (see requestPermission) */
   Notif.setEnabled(!notifPrefs.enabled);
 });
@@ -24840,7 +24776,7 @@ function permGenericStatus(c,kind,prefix,supported){
   var live=permLiveState(kind);
   if(!supported && live!=='granted') return {key:'perm'+prefix+'Unsupported',ok:false,disabled:true};
   if(live==='granted' || (!live && c[kind]==='granted')) return {key:'perm'+prefix+'Granted',ok:true,disabled:true};
-  if(live==='denied' || (!live && c[kind]==='denied')) return {key:'perm'+prefix+'Denied',ok:false,disabled:true,denied:true};
+  if(live==='denied' || (!live && c[kind]==='denied')) return {key:'perm'+prefix+'Denied',ok:false,disabled:false,denied:true};
   if(c[kind]==='unavailable') return {key:'perm'+prefix+'Unavailable',ok:false,disabled:false};
   if(c[kind]==='skipped') return {key:'perm'+prefix+'Skipped',ok:false,disabled:false};
   return {key:'perm'+prefix+'Default',ok:false,disabled:false};
@@ -24849,7 +24785,7 @@ function permNotifStatus(c){
   var p='unsupported'; try{ p=Notif.permission(); }catch(e){}
   var live=permLiveState('notifications');
   if(p==='granted' || live==='granted') return {key:'permNotifGranted',ok:true,disabled:true};
-  if(p==='denied' || live==='denied') return {key:'permNotifDenied',ok:false,disabled:true,denied:true};
+  if(p==='denied' || live==='denied') return {key:'permNotifDenied',ok:false,disabled:false,denied:true};
   if(p==='unsupported') return {key:'permNotifUnsupported',ok:false,disabled:true};
   if(c.notifications==='skipped') return {key:'permNotifSkipped',ok:false,disabled:false};
   return {key:'permNotifDefault',ok:false,disabled:false};
@@ -24915,12 +24851,12 @@ function paintPermSurfaces(){
   ['permSheetRecovery','permSetRecovery'].forEach(function(id){
     var el=$(id); if(el){ el.textContent=L('permDeniedHelp'); el.style.display=anyDenied?'block':'none'; }
   });
-  [['permSheetNotifBtn','permAllowNotifications',ns.disabled],['permSetNotifBtn','permAllowNotifications',ns.disabled],
+  [['permSheetNotifBtn',ns.denied?'permOpenSettings':'permAllowNotifications',ns.disabled],['permSetNotifBtn',ns.denied?'permOpenSettings':'permAllowNotifications',ns.disabled],
    ['permSheetStorageBtn','permProtectStorage',ss.disabled],['permSetStorageBtn','permProtectStorage',ss.disabled],
    ['permSheetFilesBtn','permChooseMedia',false],['permSetFilesBtn','permChooseMedia',false],
-   ['permSheetLocationBtn','permAllowLocation',ls.disabled],['permLocBtn','permAllowLocation',ls.disabled],
-   ['permSheetCameraBtn','permAllowCamera',cs.disabled],['permSetCameraBtn','permAllowCamera',cs.disabled],
-   ['permSheetMicBtn','permAllowMic',ms.disabled],['permSetMicBtn','permAllowMic',ms.disabled],
+   ['permSheetLocationBtn',ls.denied?'permOpenSettings':'permAllowLocation',ls.disabled],['permLocBtn',ls.denied?'permOpenSettings':'permAllowLocation',ls.disabled],
+   ['permSheetCameraBtn',cs.denied?'permOpenSettings':'permAllowCamera',cs.disabled],['permSetCameraBtn',cs.denied?'permOpenSettings':'permAllowCamera',cs.disabled],
+   ['permSheetMicBtn',ms.denied?'permOpenSettings':'permAllowMic',ms.disabled],['permSetMicBtn',ms.denied?'permOpenSettings':'permAllowMic',ms.disabled],
    ['permSheetFolderBtn','permChooseFolder',false],['permSetFolderBtn','permChooseFolder',false]
   ].forEach(function(r){ var b=$(r[0]); if(b){ b.textContent=L(r[1]); b.disabled=!!r[2]; } });
   ['permSheetNotifSkip','permSetNotifSkip','permSheetStorageSkip','permSetStorageSkip','permSheetFilesSkip','permSetFilesSkip',
@@ -24950,7 +24886,39 @@ function refreshPermStorageStatus(){
 }
 function renderPermSection(){ paintPermSurfaces(); refreshPermStorageStatus(); refreshPermStatuses(); }
 function renderPermSheet(){ paintPermSurfaces(); refreshPermStorageStatus(); refreshPermStatuses(); }
+function permIsAndroid(){
+  try{ return /Android/i.test((navigator && navigator.userAgent)||''); }catch(e){ return false; }
+}
+/* Best possible "directly to system settings" from web/PWA:
+   Android Chrome/TWA can attempt an intent to the app's system
+   notification settings (dev.xgroup.app) or the apps list for
+   other permissions. No web page can silently grant, and iOS /
+   desktop browsers expose no settings URL to pages, so there the
+   honest path is exact guidance. If the intent does not leave
+   this page, the guidance toast still shows the manual steps. */
+function permSystemSettingsUrl(kind){
+  if(!permIsAndroid()) return '';
+  if(kind==='notifications')
+    return 'intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE=dev.xgroup.app;end';
+  return 'intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end';
+}
+function permSettingsGuideKey(){
+  if(permIsIos()) return 'permSettingsGuideIos';
+  if(permIsAndroid()) return 'permSettingsGuideAndroid';
+  return 'permSettingsGuideDesktop';
+}
+function openSystemSettings(kind){
+  kind=({mic:'microphone'})[kind]||kind||'notifications';
+  var url=permSystemSettingsUrl(kind);
+  try{ showToast(L(permSettingsGuideKey())); }catch(e){}
+  if(url){
+    try{ window.location.href=url; }catch(e){}
+    return true;
+  }
+  return false;
+}
 async function requestPermNotifications(){
+  if(Notif.permission()==='denied'){ openSystemSettings('notifications'); paintPermSurfaces(); return 'denied'; }
   var r='unsupported';
   try{ r=await Notif.requestPermission(); }catch(e){ r='denied'; }
   permSetChoice('notifications',['granted','denied','default','unsupported'].indexOf(r)>=0?r:'default');
@@ -24969,6 +24937,7 @@ async function requestPermStorage(){
   return !!ok;
 }
 function requestPermLocation(){
+  if(permLiveState('location')==='denied'){ openSystemSettings('location'); paintPermSurfaces(); return Promise.resolve('denied'); }
   if(!permLocationSupported()){ permSetChoice('location','unsupported'); paintPermSurfaces(); return Promise.resolve('unsupported'); }
   return new Promise(function(resolve){
     var done=false;
@@ -24993,6 +24962,7 @@ function requestPermLocation(){
   });
 }
 async function requestPermMedia(kind){
+  if(permLiveState(kind)==='denied'){ openSystemSettings(kind); paintPermSurfaces(); return 'denied'; }
   if(!permMediaSupported()){ permSetChoice(kind,'unsupported'); paintPermSurfaces(); return 'unsupported'; }
   var constraints=(kind==='camera')?{video:true,audio:false}:{audio:true,video:false};
   try{
@@ -25091,30 +25061,19 @@ function permInstalledMode(){
   try{ return (typeof isStandaloneApp==='function') && isStandaloneApp(); }catch(e){ return false; }
 }
 function maybeShowPermSheet(){
-  var installed=permInstalledMode();
   var c=permChoices();
-  if(installed){
-    /* Installed/standalone first open (or right after appinstalled):
-       ask ONCE, like a native app, notifications first — even if the
-       sheet was skipped/done/shown 3x in the browser before install.
-       installedSheetAt marks that one ask; installedDoneAt marks its
-       completion. Either one from a previous session means silence on
-       later opens; Settings > Permissions / Review is the re-ask path.
-       Within the session that first showed it, returning Home from a
-       chat re-offers it (same as the browser sheet). */
-    if(c.installedDoneAt) return false;
-    /* M1: installedSheetAt alone (shown, never completed — e.g.
-       killed mid-sheet, or a legacy stamp) never suppresses. */
-  }else if(c.doneAt || c.skippedAt || (c.showCount||0)>=3){
-    return false;
-  }
+  /* Asked ONCE, ever (browser or installed): after Done/Skip/× the
+     sheet never auto-shows again — not on Home return, not after
+     install, not on send. Settings > Permissions / Review is the
+     only later path. Shown-but-never-completed (killed mid-sheet)
+     may show on next open, since no answer was given. */
+  if(c.doneAt || c.skippedAt || c.installedDoneAt) return false;
   if(permSheetIsOpen()) return true;
   var blocked=false;
   try{
     if(typeof currentView!=='undefined' && currentView!=='home') blocked=true;   /* never cover a chat */
     var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
     var ib=$('installBanner'); if(ib && ib.classList.contains('show')) blocked=true;
-    var np=$('notifPrompt'); if(np && np.classList.contains('show')) blocked=true;
     if(document.querySelector && document.querySelector('.modal-bg.open')) blocked=true;
   }catch(e){}
   if(blocked){
@@ -25133,7 +25092,7 @@ function permSheetAfterInstall(){
      (notifications first), unless the installed ask already
      happened. A browser-era skip/done does not cancel this ask. */
   var c=permChoices();
-  if(c.installedDoneAt) return;   /* M1: only completion suppresses */
+  if(c.doneAt || c.skippedAt || c.installedDoneAt) return;   /* asked once already: Settings only */
   _permSheetTries=0;
   schedulePermSheet(600);
 }
@@ -25224,6 +25183,7 @@ function renderCtxPermSheet(){
   permSetText('ctxPermNotNowBtn',denied?'ctxPermClose':'ctxPermNotNow');
   permSetText('ctxPermFallbackBtn',t.fallback);
   var fb=$('ctxPermFallbackBtn'); if(fb) fb.style.display=denied?'':'none';
+  var sb=$('ctxPermSettingsBtn'); if(sb){ sb.style.display=denied?'':'none'; sb.textContent=L('permOpenSettings'); }
   var close=$('ctxPermClose');
   if(close) close.setAttribute('aria-label',L(denied?'ctxPermClose':'ctxPermNotNow'));
 }
@@ -25275,17 +25235,15 @@ function ctxPermGate(kind,action){
     action('direct'); return 'direct';
   }
   var r=ctxPermState()[kind];
-  if(r.state==='granted'){ action('direct'); return 'direct'; }
   if(r.state==='denied'){ ctxPermShow(kind,action,'denied'); return 'denied'; }
-  if(r.declines>=CTX_PERM_MAX_DECLINES
-     || (r.lastDeclineAt && Date.now()-r.lastDeclineAt<CTX_PERM_REASK_MS)){
-    action('direct'); return 'direct';   /* explicit tap wins: no nag, no lock-out */
-  }
-  var already=ctxPermSheetIsOpen() && _ctxPermPending
-    && _ctxPermPending.kind===kind && _ctxPermPending.mode==='prompt';
-  ctxPermShow(kind,action,'prompt');
-  if(!already) ctxPermRecord(kind,{shows:(r.shows||0)+1});
-  return 'prompt';
+  /* No pre-prompt sheet and no re-asking: this explicit tap goes
+     straight to the phone/browser system prompt (camera probes
+     getUserMedia so the native prompt fires; mic/location/files
+     actions call their native APIs/pickers directly). Pending is
+     kept so a native denial can show system-settings guidance. */
+  _ctxPermPending={kind:kind,action:action,mode:'prompt'};
+  action(kind==='camera'?'allow':'direct');
+  return 'direct';
 }
 /* Camera: the capture input alone cannot report denial, so the
    Allow/Try-again path first probes getUserMedia({video}) once
@@ -25316,7 +25274,10 @@ function ctxPermCameraAction(mode){
 }
 (function(){
   var allow=$('ctxPermAllowBtn'), notNow=$('ctxPermNotNowBtn'),
-      close=$('ctxPermClose'), fb=$('ctxPermFallbackBtn');
+      close=$('ctxPermClose'), fb=$('ctxPermFallbackBtn'), sb=$('ctxPermSettingsBtn');
+  if(sb) sb.addEventListener('click',function(){
+    var p=_ctxPermPending; openSystemSettings(p?p.kind:'notifications');
+  });
   if(allow) allow.addEventListener('click',function(){
     var p=_ctxPermPending; if(!p){ ctxPermHide(); return; }
     var action=p.action, mode=(p.mode==='denied')?'retry':'allow';
@@ -25354,21 +25315,8 @@ function permSendPromptNeeded(){
   return true;
 }
 function maybeShowPermSheetForSend(){
-  if(_permSendPromptShown || permSheetIsOpen()) return false;
-  if(!permSendPromptNeeded()) return false;
-  _permSendPromptShown=true;
-  var tries=0;
-  function attempt(){
-    tries++;
-    try{
-      if(document.querySelector && document.querySelector('.modal-bg.open') && tries<6){
-        setTimeout(attempt, 2000); return;   /* let a queued preview finish first */
-      }
-    }catch(e){}
-    showPermSheet(true);
-  }
-  setTimeout(attempt, 700);
-  return true;
+  /* No send-time re-nag: permissions were asked once; Settings only. */
+  return false;
 }
 /* Attach in a chat: File System Access picker where supported,
    plain file input everywhere else (and on any picker error other
@@ -29044,7 +28992,6 @@ function maybeShowInstallBanner(){
     var openModal=document.querySelector ? document.querySelector('.modal-bg.open') : null;
     if(openModal) blocked=true;
     var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
-    var np=$('notifPrompt'); if(np && np.classList.contains('show')) blocked=true;   /* one slim banner at a time */
     var ps=$('permSheet'); if(ps && ps.classList.contains('open')) blocked=true;   /* permissions sheet first */
     var hw2=$('homeWelcome'); if(hw2 && hw2.style.display==='flex') blocked=true;   /* Track U: welcome carries the one Download CTA */
   }catch(e){}
