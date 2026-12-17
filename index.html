@@ -3491,7 +3491,8 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <p class="small" id="settingsIdentityWarning">Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset.</p>
         <div class="settings-label2">Your login</div>
         <p class="small" id="settingsIdLine"></p>
-        <div class="settings-label2">Server account (optional)</div>
+        <div class="settings-label2" id="settingsServerLabel">Account &amp; recovery</div>
+        <p class="small" id="settingsRecoveryNote">Optional. Create an account to get your ID and chats back after deleting the app or on a new phone. The app works without one. Your backup is encrypted with your password — the server cannot read it. If you forget the password, it cannot be recovered: there is no reset.</p>
         <p class="small" id="settingsServerLine">Not signed in.</p>
         <div id="settingsServerForm" style="display:none; margin-top:8px;">
           <input type="text" id="settingsServerUser" autocomplete="username" placeholder="Username" aria-label="Server username" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:11px 12px; font-size:16px; outline:none; background:var(--input-bg); color:var(--wa-text);">
@@ -3502,8 +3503,17 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           </div>
         </div>
         <div class="row" style="margin-top:8px;">
-          <button id="settingsServerToggleBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="settingsServerForm">Server account</button>
+          <button id="settingsServerToggleBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="settingsServerForm">Account &amp; recovery</button>
           <button id="settingsServerOutBtn" class="btn ghost" type="button" style="display:none;">Sign out</button>
+        </div>
+        <div id="settingsRecoveryTools" style="display:none; margin-top:8px;">
+          <p class="small" id="settingsRecoveryLast"></p>
+          <p class="small" id="settingsRecoveryAuto"></p>
+          <div id="settingsRecoveryEnableWrap">
+            <input type="password" id="settingsRecoveryPass" autocomplete="current-password" placeholder="Enter password to turn on auto-backup" aria-label="Enter password to turn on auto-backup" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:11px 12px; font-size:16px; outline:none; background:var(--input-bg); color:var(--wa-text);">
+            <div class="row" style="margin-top:8px;"><button id="settingsRecoveryEnableBtn" class="btn ghost" type="button">Turn on auto-backup</button></div>
+          </div>
+          <div class="row" style="margin-top:8px;"><button id="settingsRecoveryBackupBtn" class="btn ghost" type="button">Back up now</button></div>
         </div>
         <p class="small" id="settingsServerNote" style="display:none" role="status" aria-live="polite"></p>
         <label class="small" for="settingsIdentityExportPass" style="display:block; margin-top:8px;">Export password</label>
@@ -4329,6 +4339,7 @@ var groups = readGroups();
 function saveGroups(){
   try{ localStorage.setItem(LS_GROUPS, JSON.stringify(groups.slice(0,100))); }catch(e){}
   try{ syncPushRoomsToSW(); }catch(e){}
+  try{ if(typeof scheduleRecoveryBackup==='function') scheduleRecoveryBackup(); }catch(e){}
 }
 var currentGroupId = '';   /* no room open until a real group/DM is opened (deep link, last place, or a tap on Home) */
 var boundRoomId=null;   /* the room bindRoom()/resetRoomState()/loadRoomState() actually ran for: a same-room switch must not no-op until the room is really bound — see switchRoom */
@@ -4449,7 +4460,7 @@ textSize:'Font size',textSizeNote:'Chat and screen text, only on this device',sm
 reduceMotion:'Reduce motion',reduceMotionNote:'Stops animations and smooth scrolling',chatBackup:'Chat backup — this chat',
 blockedPeople:'Blocked people — only on this device',privacySecurity:'Privacy & security',safetyNumbers:'Safety numbers',
 safetyNumbersNote:'Safety numbers live in a 1-to-1 chat\'s info.',identityMove:'Your identity — move to another device',yourLogin:'Your login',
-serverAccount:'Server account (optional)',serverAccountShort:'Server account',notSignedIn:'Not signed in.',username:'Username',password:'Password',
+serverAccount:'Account & recovery',serverAccountShort:'Account & recovery',notSignedIn:'Not signed in.',username:'Username',password:'Password',
 signIn:'Sign in',createAccount:'Create account',signOut:'Sign out',exportIdentity:'Export identity (file)',copyIdentity:'Copy identity',
 chooseIdentityFile:'Choose identity file…',importIdentity:'Import identity',storage:'Storage',dataSaver:'Data saver',
 dataSaverNote:'Photos and videos load only when tapped. Photos you send are smaller.',voiceTranscript:'Voice transcripts',
@@ -4544,8 +4555,8 @@ yourIdIs:' Your ID is {code}.',typeUserPass:'Type a username and password first.
 signedInAs:'Signed in as {name}.',wrongUserPass:'Wrong username or password.',serverUnreachable:'The server is not reachable right now.',
 couldNotSignIn:'Could not sign in — try again.',creatingAccount:'Creating your account…',
 accountCreated:'Account created — signed in as {name}.',usernameTaken:'That username is already taken.',
-badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Passwords need at least 4 characters.',
-couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your server account works on any device.',serverNotSignedInLine:'Not signed in. A server account is optional: it links this device to a username so you can sign in on another device.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',
+badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Use a password of at least 8 characters.',
+couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your encrypted backup can bring your ID and chats back on a new phone.',serverNotSignedInLine:'Not signed in. Optional: create an account so you can get your ID and chats back on a new phone.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',
 welcomeTitle:'Welcome to X Group',welcomeLine:'Download the X Group app for notifications and one-tap access. No account, no phone number.',
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
 createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is reported full (about 5,000 members). That count can be out of date, so you can still try to join.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
@@ -4594,7 +4605,7 @@ removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessages
 findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Off unless you turn it on: anyone who knows your ID code could then find your name and country and message you first.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
-safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: anyone who knows your ID code can find your name and country and message you first. Turn off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. You can still search for people and message them yourself. People you message, or who have your chat link or @username, can still reply.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
+safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Account & recovery form opened below.',recoveryNote:'Optional. Create an account to get your ID and chats back after deleting the app or on a new phone. The app works without one. Your backup is encrypted with your password — the server cannot read it. If you forget the password, it cannot be recovered: there is no reset.',recoveryPasswordShort:'Use a password of at least 8 characters.',recoveryCreated:'Account created — backup saved',recoveryCreatedNoBackup:'Account created — backup will save soon',recoveryRestored:'Welcome back — your ID and chats are restored',recoveryBackupSaved:'Backup saved',recoveryBackupFailed:'Backup could not be saved — try again later',recoveryWrongBackupPassword:'Signed in, but this backup could not be opened with that password. Nothing on this device was changed, and the backup was not overwritten.',recoveryReplaceTitle:'Restore this account’s backup?',recoveryReplaceBody:'This backup has a different ID and chats from this device. Restoring replaces the ID on this device and brings back the backed-up chats.',recoveryReplaceBtn:'Restore backup',recoveryKeptCurrent:'Signed in. This device’s ID and chats were kept, and the backup was not changed.',recoveryEnableAuto:'Enter password to turn on auto-backup',recoveryTurnOnAuto:'Turn on auto-backup',recoveryAutoOn:'Auto-backup is on while the app stays open.',recoveryAutoOff:'Auto-backup is off until you enter your password here.',recoveryBackupNow:'Back up now',recoveryLastBackup:'Last backup: {when}',recoveryNoBackupYet:'No backup saved yet.',recoveryPasswordNeeded:'Enter your account password first.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: anyone who knows your ID code can find your name and country and message you first. Turn off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. You can still search for people and message them yourself. People you message, or who have your chat link or @username, can still reply.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
 historyHonest:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',historySettings:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',ticksLegend:'Clock = sending · One tick = sent to the network, not delivered or read · ! = could not send yet and will retry. There are no read receipts.',attachMore:'More…',voiceRecording:'Recording… tap Stop to listen before sending.',voicePreviewLabel:'Listen, then send or cancel.',voiceStop:'Stop',e2eeNoticeOnce:'Messages in this chat are end-to-end encrypted. Only people in this chat can read them.',dropFiles:'Drop files to send them in this chat',desktopPick:'Pick a chat on the left, or start a new group or chat. Unlimited messages, no account, no phone number.',updateReady:'A new version of X Group is ready — reopen the app to update.',aboutThisGroup:'About this group',topicsAdminsSafety:'Topics, admins & safety',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? If on, anyone who knows your ID code can see your name and country and message you first. If off, you can still search for people and message them yourself.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
@@ -4740,7 +4751,7 @@ textSize:'फ़ॉन्ट आकार',textSizeNote:'चैट और स्
 reduceMotion:'मोशन कम करें',reduceMotionNote:'एनिमेशन और स्मूद स्क्रॉल बंद करता है',chatBackup:'चैट बैकअप — यह चैट',
 blockedPeople:'ब्लॉक किए लोग — सिर्फ़ इस डिवाइस पर',privacySecurity:'प्राइवेसी और सुरक्षा',safetyNumbers:'सुरक्षा नंबर',
 safetyNumbersNote:'सुरक्षा नंबर 1-to-1 चैट की जानकारी में मिलते हैं।',identityMove:'आपकी पहचान — दूसरे डिवाइस पर ले जाएँ',yourLogin:'आपका लॉगिन',
-serverAccount:'सर्वर अकाउंट (वैकल्पिक)',serverAccountShort:'सर्वर अकाउंट',notSignedIn:'साइन इन नहीं है।',username:'यूज़रनेम',password:'पासवर्ड',
+serverAccount:'अकाउंट और रिकवरी',serverAccountShort:'अकाउंट और रिकवरी',notSignedIn:'साइन इन नहीं है।',username:'यूज़रनेम',password:'पासवर्ड',
 signIn:'साइन इन करें',createAccount:'अकाउंट बनाएँ',signOut:'साइन आउट करें',exportIdentity:'पहचान एक्सपोर्ट करें (फ़ाइल)',copyIdentity:'पहचान कॉपी करें',
 chooseIdentityFile:'पहचान फ़ाइल चुनें…',importIdentity:'पहचान इंपोर्ट करें',storage:'स्टोरेज',dataSaver:'डेटा सेवर',
 dataSaverNote:'फ़ोटो और वीडियो दबाने पर ही लोड होते हैं। आपके भेजे फ़ोटो छोटे होते हैं।',voiceTranscript:'वॉइस ट्रांसक्रिप्ट',
@@ -4835,8 +4846,8 @@ yourIdIs:' आपकी ID {code} है।',typeUserPass:'पहले यू�
 signedInAs:'{name} के रूप में साइन इन है।',wrongUserPass:'यूज़रनेम या पासवर्ड गलत है।',serverUnreachable:'सर्वर अभी नहीं मिल रहा है।',
 couldNotSignIn:'साइन इन नहीं हो सका — फिर कोशिश करें।',creatingAccount:'आपका अकाउंट बन रहा है…',
 accountCreated:'अकाउंट बन गया — {name} के रूप में साइन इन है।',usernameTaken:'यह यूज़रनेम पहले से लिया हुआ है।',
-badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ या - का होता है।',badPassword:'पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।',
-couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका सर्वर अकाउंट किसी भी डिवाइस पर चलता है।',serverNotSignedInLine:'साइन इन नहीं है। सर्वर अकाउंट वैकल्पिक है: यह इस डिवाइस को यूज़रनेम से जोड़ता है ताकि आप दूसरे डिवाइस पर साइन इन कर सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',
+badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ या - का होता है।',badPassword:'कम से कम 8 अक्षरों का पासवर्ड रखें।',
+couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका एन्क्रिप्टेड बैकअप नए फ़ोन पर आपकी ID और चैट वापस ला सकता है।',serverNotSignedInLine:'साइन इन नहीं है। वैकल्पिक: अकाउंट बनाएँ ताकि नए फ़ोन पर आपकी ID और चैट वापस मिल सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',
 welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'नोटिफ़िकेशन और एक टैप में खोलने के लिए X Group ऐप डाउनलोड करें। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
 createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भरा हुआ बताया गया है (करीब 5,000 सदस्य)। यह संख्या पुरानी हो सकती है, इसलिए आप फिर भी जुड़ने की कोशिश कर सकते हैं।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
@@ -4885,7 +4896,7 @@ removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'से�
 findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12 — या @यूज़रनेम लिखें, जैसे @ram.kumar।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
-safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका ID कोड जानने वाला कोई भी आपका नाम और देश खोजकर आपको पहले मैसेज कर सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। आप फिर भी लोगों को खोजकर खुद मैसेज कर सकते हैं। जिन्हें आप मैसेज करें, या जिनके पास आपकी चैट लिंक या @यूज़रनेम हो, वे जवाब दे सकते हैं।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
+safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'अकाउंट और रिकवरी फ़ॉर्म नीचे खुल गया है।',recoveryNote:'वैकल्पिक। ऐप हटाने के बाद या नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए अकाउंट बनाएँ। इसके बिना भी ऐप चलता है। आपका बैकअप आपके पासवर्ड से एन्क्रिप्टेड है — सर्वर उसे पढ़ नहीं सकता। पासवर्ड भूल गए तो वह वापस नहीं मिलेगा: कोई रीसेट नहीं है।',recoveryPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',recoveryCreated:'अकाउंट बन गया — बैकअप सेव हो गया',recoveryCreatedNoBackup:'अकाउंट बन गया — बैकअप जल्द सेव होगा',recoveryRestored:'वापसी पर स्वागत है — आपकी ID और चैट बहाल हो गईं',recoveryBackupSaved:'बैकअप सेव हो गया',recoveryBackupFailed:'बैकअप सेव नहीं हो सका — बाद में फिर कोशिश करें',recoveryWrongBackupPassword:'साइन इन हो गया, लेकिन यह बैकअप उस पासवर्ड से नहीं खुला। इस डिवाइस पर कुछ नहीं बदला, और बैकअप भी नहीं बदला गया।',recoveryReplaceTitle:'इस अकाउंट का बैकअप बहाल करें?',recoveryReplaceBody:'इस बैकअप में इस डिवाइस से अलग ID और चैट हैं। बहाल करने से इस डिवाइस की ID बदल जाएगी और बैकअप वाली चैट वापस आ जाएँगी।',recoveryReplaceBtn:'बैकअप बहाल करें',recoveryKeptCurrent:'साइन इन हो गया। इस डिवाइस की ID और चैट वैसे ही रहे, और बैकअप नहीं बदला गया।',recoveryEnableAuto:'ऑटो-बैकअप चालू करने के लिए पासवर्ड डालें',recoveryTurnOnAuto:'ऑटो-बैकअप चालू करें',recoveryAutoOn:'ऐप खुला रहने तक ऑटो-बैकअप चालू है।',recoveryAutoOff:'यहाँ पासवर्ड डालने तक ऑटो-बैकअप बंद है।',recoveryBackupNow:'अभी बैकअप करें',recoveryLastBackup:'आख़िरी बैकअप: {when}',recoveryNoBackupYet:'अभी कोई बैकअप सेव नहीं है।',recoveryPasswordNeeded:'पहले अपने अकाउंट का पासवर्ड डालें।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका ID कोड जानने वाला कोई भी आपका नाम और देश खोजकर आपको पहले मैसेज कर सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। आप फिर भी लोगों को खोजकर खुद मैसेज कर सकते हैं। जिन्हें आप मैसेज करें, या जिनके पास आपकी चैट लिंक या @यूज़रनेम हो, वे जवाब दे सकते हैं।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
 historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए रोकें दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'रोकें',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है — अपडेट के लिए ऐप फिर से खोलें।',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? चालू रहने पर आपका ID कोड जानने वाला कोई भी आपका नाम और देश देखकर आपको पहले मैसेज कर सकता है। बंद रहने पर भी आप लोगों को खोजकर खुद मैसेज कर सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
@@ -5054,7 +5065,7 @@ function applyStaticI18n(){
     metaStarredBtn:'starredMessages',metaBalancesBtn:'balances',metaThemeBtn:'chatTheme',installAppBtn:'installApp',metaLeaveBtn:'leaveGroup',metaCloseBtn:'close',
     memberMoreBtn:'showMoreMembers',metaMembersBackBtn:'back',metaEditBackBtn:'back',logoChangeBtn:'changeLogo',logoRemoveBtn:'removeLogo',
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
-    settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',
+    settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',settingsServerLabel:'serverAccount',settingsRecoveryNote:'recoveryNote',settingsRecoveryEnableBtn:'recoveryTurnOnAuto',settingsRecoveryBackupBtn:'recoveryBackupNow',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
     themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
     checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:historyWordingKey(),directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:historySettingsKey(),settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeFabSuperLabel:'superTitle',homeFabSuperDesc:'superFabDesc',hdrMenuSuperLabel:'superTitle',metaToolkitBtn:'toolkitBtn',superTitle:'superTitle',superSub:'superSub',superCloseBtn:'close',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
@@ -5079,7 +5090,7 @@ function applyStaticI18n(){
   var shareLbl=document.querySelector ? document.querySelector('.lbl-share') : null;
   if(shareLbl) shareLbl.textContent=L('share');
   var placeholders={homeSearchInput:'searchPlaceholder',searchInput:'searchMessages',msgInput:'messagePlaceholder',
-    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder',setupUsernameInput:'unamePlaceholder',inviteUsernameInput:'unamePlaceholder',myUsernameInput:'unamePlaceholder'};
+    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',settingsRecoveryPass:'recoveryEnableAuto',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder',setupUsernameInput:'unamePlaceholder',inviteUsernameInput:'unamePlaceholder',myUsernameInput:'unamePlaceholder'};
   Object.keys(placeholders).forEach(function(id){ var el=$(id); if(el) el.placeholder=L(placeholders[id]); });
   var titles={chatBackBtn:'allChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',emojiBtn:'emoji',homeSearchClear:'clearSearch',
     homeSettingsBtn:'settings',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',sendBtn:'send',
@@ -5129,7 +5140,7 @@ function applyStaticI18n(){
     'Chat and screen text, only on this device':'textSizeNote','Reduce motion':'reduceMotion','Stops animations and smooth scrolling':'reduceMotionNote',
     'Chat backup — this chat':'chatBackup','Blocked people — only on this device':'blockedPeople','Privacy & security':'privacySecurity',
     'Safety numbers live in a 1-to-1 chat\'s info.':'safetyNumbersNote','Your identity — move to another device':'identityMove','Your login':'yourLogin',
-    'Server account (optional)':'serverAccount','Storage':'storage','Data saver':'dataSaver',
+    'Account & recovery':'serverAccount','Storage':'storage','Data saver':'dataSaver',
     'Photos and videos load only when tapped. Photos you send are smaller.':'dataSaverNote','Transcribe my voice notes':'voiceTranscript','Link previews':'linkPreviews','When you send a link, a title and picture are added for everyone.':'linkPreviewsDisclosure','On-device AI':'onDeviceAi','Runs on this device only. Summaries are English only and need Chrome.':'onDeviceAiNote',
     'Your browser may send the audio to its speech service to make the text.':'voiceTranscriptNote','About':'about',
     'Anyone can join — no login.':'inviteAnyone','Link expires':'linkExpires','Expiry is checked by the app; an old link without expiry still works.':'expiryNote',
@@ -5263,6 +5274,7 @@ function setLanguage(v){
   if(!next) return appLang;
   appLang=next;
   try{ localStorage.setItem(LS_LANG,appLang); }catch(e){}
+  try{ if(typeof scheduleRecoveryBackup==='function') scheduleRecoveryBackup(); }catch(e){}
   rerenderForLanguage();
   return appLang;
 }
@@ -8782,7 +8794,7 @@ function readDMs(){
     return out;
   }catch(e){ return []; }
 }
-function saveDMs(){ try{ localStorage.setItem(LS_DMS, JSON.stringify(dms)); }catch(e){} try{ syncPushRoomsToSW(); }catch(e){} }
+function saveDMs(){ try{ localStorage.setItem(LS_DMS, JSON.stringify(dms)); }catch(e){} try{ syncPushRoomsToSW(); }catch(e){} try{ if(typeof scheduleRecoveryBackup==='function') scheduleRecoveryBackup(); }catch(e){} }
 var dms=readDMs();
 /* Every room this device belongs to: the room open now, every joined
    group, every DM. Capped — a user in hundreds of rooms must not
@@ -13641,7 +13653,7 @@ function renderIdentityCard(){
     if(r && r.ok){
       if(p) p.value='';
       var f2=$('settingsServerForm'); if(f2) f2.style.display='none'; var tg2=$('settingsServerToggleBtn'); if(tg2) tg2.setAttribute('aria-expanded','false');
-      say(L('signedInAs',{name:r.username}));
+      try{ await handleRecoveryLogin(r, pw); }catch(e){ say(L('signedInAs',{name:r.username})); }
     }else say(r && r.error==='bad_credentials' ? L('wrongUserPass')
       : r && r.error==='no_server' ? L('serverUnreachable')
       : L('couldNotSignIn'));
@@ -13652,13 +13664,21 @@ function renderIdentityCard(){
     function say(msg){ if(note){ note.textContent=msg; note.style.display='block'; } }
     var un=u?String(u.value||'').trim():'', pw=p?String(p.value||''):'';
     if(!un || !pw){ say(L('typeUserPass')); return; }
+    if(pw.length<8){ say(L('recoveryPasswordShort')); return; }
     say(L('creatingAccount'));
+    var enc=null;
+    try{ enc=await encryptRecoveryBundle(pw); }catch(e){ enc=null; }
     var r=null;
-    try{ r=await serverRegister(un, pw); }catch(e){ r=null; }
+    try{ r=await serverRegister(un, pw, enc?enc.bundle:null); }catch(e){ r=null; }
     if(r && r.ok){
       if(p) p.value='';
       var f2=$('settingsServerForm'); if(f2) f2.style.display='none'; var tg2=$('settingsServerToggleBtn'); if(tg2) tg2.setAttribute('aria-expanded','false');
-      say(L('accountCreated',{name:r.username}));
+      recoveryBlocked=false; recoveryPassword=pw;
+      if(enc){ recoveryLastHash=enc.hash; recoverySetLastBackup(r.bundleUpdatedAt); }
+      else scheduleRecoveryBackup();
+      var msg=L(enc?'recoveryCreated':'recoveryCreatedNoBackup');
+      say(msg); try{ showToast(msg); }catch(e){}
+      try{ serverRenderAccount(); }catch(e){}
     }else say(r && r.error==='username_taken' ? L('usernameTaken')
       : r && r.error==='bad_username' ? L('badUsername')
       : r && r.error==='bad_password' ? L('badPassword')
@@ -13666,10 +13686,47 @@ function renderIdentityCard(){
       : L('couldNotCreateAccount'));
   });
   var sso=$('settingsServerOutBtn');
-  if(sso) sso.addEventListener('click', function(){
-    try{ serverLogout(); }catch(e){}
+  if(sso) sso.addEventListener('click', async function(){
+    try{ await serverLogout(); }catch(e){}
     var note=$('settingsServerNote');
     if(note){ note.textContent=L('signedOut'); note.style.display='block'; }
+  });
+  /* Returning signed-in user: re-enter the password once to turn
+     auto-backup back on. It is verified against the server (and
+     against the saved backup, when there is one) before anything
+     can overwrite that backup. */
+  var sren=$('settingsRecoveryEnableBtn');
+  if(sren) sren.addEventListener('click', async function(){
+    var inp=$('settingsRecoveryPass'), note=$('settingsServerNote');
+    function say2(msg){ if(note){ note.textContent=msg; note.style.display='block'; } }
+    var pw=inp?String(inp.value||''):'';
+    var un2=(typeof serverAccountName==='function')?serverAccountName():'';
+    if(!pw || !un2){ say2(L('recoveryPasswordNeeded')); return; }
+    say2(L('signingIn'));
+    var r=null;
+    try{ r=await serverLogin(un2, pw); }catch(e){ r=null; }
+    if(!r || !r.ok){ say2(L('wrongUserPass')); return; }
+    if(r.bundle){
+      var plain=null;
+      try{ plain=await decryptIdentityText(r.bundle, pw); }catch(e){ plain=null; }
+      if(!plain){ recoveryBlocked=true; say2(L('recoveryWrongBackupPassword')); return; }
+    }
+    if(inp) inp.value='';
+    recoveryBlocked=false; recoveryPassword=pw;
+    try{ serverRenderAccount(); }catch(e){}
+    var up=false;
+    try{ up=await doRecoveryBackup({force:true, manual:true}); }catch(e){}
+    if(up) say2(L('recoveryBackupSaved'));
+  });
+  var srbk=$('settingsRecoveryBackupBtn');
+  if(srbk) srbk.addEventListener('click', async function(){
+    if(typeof recoveryPassword==='undefined' || !recoveryPassword){
+      var inp2=$('settingsRecoveryPass');
+      recoverySay(L('recoveryPasswordNeeded'), true);
+      if(inp2){ try{ inp2.focus(); }catch(e){} }
+      return;
+    }
+    try{ await doRecoveryBackup({force:true, manual:true}); }catch(e){}
   });
 })();
 
@@ -16910,6 +16967,7 @@ function effectiveTheme(){
 function setAppearanceMode(mode){
   if(['system','light','dark'].indexOf(mode)<0) mode='system';
   try{ localStorage.setItem(LS_THEME, mode); }catch(e){}
+  try{ if(typeof scheduleRecoveryBackup==='function') scheduleRecoveryBackup(); }catch(e){}
   applyTheme(effectiveTheme());
   var sel=$('appearanceSelect'); if(sel) sel.value=mode;
   return mode;
@@ -22262,21 +22320,279 @@ function serverPollSync(){
     else serverPollStop();
   }catch(e){}
 }
-/* --- opt-in server accounts (Settings only) --- */
-/* One register/login call shape: the server returns {token,
-   username} on success. A wrong password is a 401 — the client
-   surfaces it as 'bad_credentials' and stores nothing. */
-async function serverAuthCall(path, username, password){
+/* --- Account & recovery (Settings only, optional) ---
+   Simple free recovery: an optional username+password account
+   holds ONE encrypted backup bundle (identity + group/DM lists +
+   allowlisted preferences). The bundle plaintext is encrypted on
+   this device with the account password via the existing identity
+   envelope (encryptIdentityText: PBKDF2 600k + AES-GCM, kind
+   x-group-identity-encrypted) — the server only stores ciphertext
+   and cannot read it. Forgot password = no recovery, no reset.
+   (Google sign-in could be added later; not now.)
+   The password is kept ONLY in memory for this session after
+   create/login/enable — never in localStorage — so auto-backup
+   can re-encrypt. Returning signed-in users re-enter it once.
+   No account = the app works exactly as before; every failure
+   here is a note/toast, never a block. */
+var LS_RECOVERY_LAST='gc_recovery_last_v1'; /* last backup time (ms), display only */
+var recoveryPassword='';        /* session memory only, never persisted */
+var recoveryBlocked=false;      /* restore declined/failed: never auto-overwrite the saved backup */
+var recoveryLastHash='';        /* hash of last bundle this session uploaded/restored */
+var recoveryBackupTimer=null;
+var recoveryBackupInFlight=false;
+/* Allowlisted preference keys ONLY. Never tokens, passwords,
+   push subscriptions, message content, drafts or identity keys
+   (the identity block carries name/code/photo/username). */
+var RECOVERY_SETTING_KEYS=['gc_theme','gc_chat_theme','gc_lang_v1','gc_notif_v1','gc_smart_alerts_v1','gc_folders_v1','gc_broadcast_lists_v1','gc_blocked_v1','gc_muted_v1','gc_home_org_v1','gc_text_size_v1','gc_reduce_motion_v1','gc_enter_send_v1','gc_data_saver_v1','gc_auto_download_v1','gc_media_visibility_v1','gc_link_preview_v1','gc_voice_rate_v1','gc_voice_transcript_v1','gc_directory_findable_v1','gc_hide_online_v1','gc_scam_shield_v1','gc_keep_archived_v1','gc_member_tags_v1','gc_unread_badge'];
+var RECOVERY_SETTING_PREFIXES=['gc_pins_v1:','gc_starred_v1:','gc_kept_v1:'];
+function recoverySettingAllowed(key){
+  if(typeof key!=='string') return false;
+  if(RECOVERY_SETTING_KEYS.indexOf(key)>=0) return true;
+  for(var i=0;i<RECOVERY_SETTING_PREFIXES.length;i++){
+    var pre=RECOVERY_SETTING_PREFIXES[i];
+    if(key.indexOf(pre)===0 && /^[A-Za-z0-9-]{1,80}$/.test(key.slice(pre.length))) return true;
+  }
+  return false;
+}
+function recoveryCollectSettings(){
+  var out={}, keys=[];
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k && recoverySettingAllowed(k)) keys.push(k); } }catch(e){}
+  keys.sort();
+  keys.forEach(function(k){
+    try{ var v=localStorage.getItem(k); if(typeof v==='string' && v.length<=100000) out[k]=v; }catch(e){}
+  });
+  return out;
+}
+/* Bundle plaintext. Returns null until the identity is ready. */
+function buildRecoveryBundle(){
+  var text=null;
+  try{ text=(typeof identityExportText==='function') ? identityExportText() : null; }catch(e){}
+  if(!text) return null;
+  var identity=null;
+  try{ identity=JSON.parse(text); }catch(e){ return null; }
+  if(!identity || typeof identity!=='object') return null;
+  var g=[], d=[];
+  try{ g=(typeof groups!=='undefined' && Array.isArray(groups)) ? groups.slice(0,100) : JSON.parse(localStorage.getItem(LS_GROUPS)||'[]'); }catch(e){}
+  try{ d=(typeof dms!=='undefined' && Array.isArray(dms)) ? dms.slice(0,200) : JSON.parse(localStorage.getItem(LS_DMS)||'[]'); }catch(e){}
+  return {kind:'x-group-recovery', v:1, exportedAt:Date.now(), identity:identity,
+    groups:Array.isArray(g)?g:[], dms:Array.isArray(d)?d:[], settings:recoveryCollectSettings()};
+}
+function recoveryBundleHash(bundle){
+  var copy={}; for(var k in bundle){ if(k!=='exportedAt') copy[k]=bundle[k]; }
+  var str=''; try{ str=JSON.stringify(copy); }catch(e){ return ''; }
+  var h=5381; for(var i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))>>>0; }
+  return h.toString(36)+':'+str.length;
+}
+async function encryptRecoveryBundle(password){
+  var bundle=buildRecoveryBundle();
+  if(!bundle) return null;
+  var enc=await encryptIdentityText(JSON.stringify(bundle), password);
+  if(!enc || enc.length>1500000) return null;
+  return {bundle:enc, hash:recoveryBundleHash(bundle)};
+}
+function recoveryTimeMs(v){
+  if(typeof v==='number' && isFinite(v) && v>0) return v<100000000000 ? v*1000 : v;
+  if(typeof v==='string' && v){ var t=Date.parse(v); if(isFinite(t)) return t; var n=Number(v); if(isFinite(n)&&n>0) return n<100000000000?n*1000:n; }
+  return 0;
+}
+function recoverySetLastBackup(v){
+  var t=recoveryTimeMs(v)||Date.now();
+  try{ localStorage.setItem(LS_RECOVERY_LAST, String(t)); }catch(e){}
+  try{ serverRenderAccount(); }catch(e){}
+  return t;
+}
+function recoverySay(msg, toast){
+  var note=$('settingsServerNote');
+  if(note){ note.textContent=msg; note.style.display='block'; }
+  if(toast){ try{ showToast(msg); }catch(e){} }
+}
+async function uploadRecoveryBundle(bundle){
+  var resp=null;
+  try{ resp=await serverFetch('/auth/bundle', {method:'POST',
+    headers:Object.assign({'Content-Type':'application/json'}, serverAuthHeaders()),
+    body:JSON.stringify({bundle:bundle})}, 20000); }catch(e){ resp=null; }
+  if(!resp || !resp.ok) return {ok:false};
+  var j=null; try{ j=await resp.json(); }catch(e){}
+  return {ok:true, bundleUpdatedAt:j?j.bundleUpdatedAt:null};
+}
+/* Encrypt + upload the current state. Skips when nothing changed
+   (dirty hash) unless forced; never runs without a session
+   password, and never overwrites a backup whose restore was
+   declined or failed unless the user explicitly taps Back up now. */
+async function doRecoveryBackup(opts){
+  opts=opts||{};
+  if(recoveryBackupInFlight) return false;
+  if(!serverToken() || !recoveryPassword) return false;
+  if(recoveryBlocked && !opts.manual) return false;
+  var plain=buildRecoveryBundle();
+  if(!plain) return false;
+  var hash=recoveryBundleHash(plain);
+  if(!opts.force && hash && hash===recoveryLastHash) return false;
+  recoveryBackupInFlight=true;
+  try{
+    var enc=await encryptIdentityText(JSON.stringify(plain), recoveryPassword);
+    if(!enc || enc.length>1500000){ if(opts.manual) recoverySay(L('recoveryBackupFailed'), true); return false; }
+    var r=await uploadRecoveryBundle(enc);
+    if(r.ok){
+      recoveryLastHash=hash; recoveryBlocked=false;
+      recoverySetLastBackup(r.bundleUpdatedAt);
+      if(opts.manual) recoverySay(L('recoveryBackupSaved'), true);
+      return true;
+    }
+    if(opts.manual) recoverySay(L('recoveryBackupFailed'), true);
+    return false;
+  }catch(e){
+    if(opts.manual) recoverySay(L('recoveryBackupFailed'), true);
+    return false;
+  }finally{ recoveryBackupInFlight=false; }
+}
+/* Debounced auto-backup after identity/profile/groups/DMs/settings
+   changes (hooked from saveGroups/saveDMs/language/theme; the
+   5-minute check + visibility-hidden flush catch the rest). */
+function scheduleRecoveryBackup(){
+  try{
+    if(!serverToken() || !recoveryPassword || recoveryBlocked) return;
+    if(recoveryBackupTimer!==null) clearTimeout(recoveryBackupTimer);
+    recoveryBackupTimer=setTimeout(function(){ recoveryBackupTimer=null; doRecoveryBackup(); }, 6000);
+  }catch(e){}
+}
+try{
+  setInterval(function(){ try{ if(serverToken() && recoveryPassword && !recoveryBlocked) doRecoveryBackup(); }catch(e){} }, 300000);
+  if(typeof document!=='undefined' && document.addEventListener)
+    document.addEventListener('visibilitychange', function(){
+      try{ if(document.hidden && serverToken() && recoveryPassword && !recoveryBlocked) doRecoveryBackup(); }catch(e){}
+    });
+}catch(e){}
+/* Apply a decrypted bundle. mode 'replace' (fresh device or a
+   confirmed different identity): registries + settings come from
+   the bundle. mode 'same' (this device already is that identity):
+   registries merge (local entries win), local settings stay.
+   Identity imports first; if it fails nothing else is written. */
+async function applyRecoveryBundle(bundle, mode){
+  if(!bundle || bundle.kind!=='x-group-recovery' || !bundle.identity) return {ok:false};
+  var ok=false;
+  try{ ok=(typeof E2EE!=='undefined' && E2EE.importIdentity) ? await E2EE.importIdentity(JSON.stringify(bundle.identity)) : false; }catch(e){ ok=false; }
+  if(!ok) return {ok:false};
+  var changed=false;
+  function cleanGroups(arr){
+    var out=[], seen={};
+    (Array.isArray(arr)?arr:[]).slice(0,100).forEach(function(g){
+      if(g && typeof g.id==='string' && (typeof validGroupId!=='function' || validGroupId(g.id)) && !seen[g.id]){ seen[g.id]=true; out.push(g); }
+    });
+    return out;
+  }
+  function cleanDms(arr){
+    var out=[], seen={};
+    (Array.isArray(arr)?arr:[]).slice(0,200).forEach(function(d){
+      if(d && typeof d.peerPub==='string' && /^[0-9a-f]{64}$/.test(d.peerPub) && typeof d.roomId==='string' && d.roomId && !seen[d.peerPub]){ seen[d.peerPub]=true; out.push(d); }
+    });
+    return out;
+  }
+  var bg=cleanGroups(bundle.groups), bd=cleanDms(bundle.dms);
+  var curG=[], curD=[];
+  try{ curG=JSON.parse(localStorage.getItem(LS_GROUPS)||'[]'); if(!Array.isArray(curG)) curG=[]; }catch(e){}
+  try{ curD=JSON.parse(localStorage.getItem(LS_DMS)||'[]'); if(!Array.isArray(curD)) curD=[]; }catch(e){}
+  var nextG, nextD;
+  if(mode==='same'){
+    var gmap={}, dmap={};
+    bg.forEach(function(g){ gmap[g.id]=g; }); curG.forEach(function(g){ if(g&&g.id) gmap[g.id]=g; });
+    bd.forEach(function(d){ dmap[d.peerPub]=d; }); curD.forEach(function(d){ if(d&&d.peerPub) dmap[d.peerPub]=d; });
+    nextG=Object.keys(gmap).map(function(k){ return gmap[k]; }).slice(0,100);
+    nextD=Object.keys(dmap).map(function(k){ return dmap[k]; }).slice(0,200);
+  }else{ nextG=bg; nextD=bd; }
+  try{
+    if(JSON.stringify(nextG)!==JSON.stringify(curG)){ localStorage.setItem(LS_GROUPS, JSON.stringify(nextG)); changed=true; }
+    if(JSON.stringify(nextD)!==JSON.stringify(curD)){ localStorage.setItem(LS_DMS, JSON.stringify(nextD)); changed=true; }
+  }catch(e){}
+  /* Keep memory in step too, so a saveGroups/saveDMs landing
+     before the reload cannot overwrite the restored registries. */
+  try{ groups=nextG; }catch(e){}
+  try{ dms=nextD; }catch(e){}
+  if(mode!=='same' && bundle.settings && typeof bundle.settings==='object'){
+    Object.keys(bundle.settings).forEach(function(k){
+      var v=bundle.settings[k];
+      if(recoverySettingAllowed(k) && typeof v==='string' && v.length<=100000){
+        try{ if(localStorage.getItem(k)!==v){ localStorage.setItem(k, v); changed=true; } }catch(e){}
+      }
+    });
+  }
+  return {ok:true, changed:changed};
+}
+/* After a successful login (which is always sent WITHOUT a bundle
+   first, so an existing backup is never overwritten blindly). */
+async function handleRecoveryLogin(r, password){
+  if(r && typeof r.bundle==='string' && r.bundle){
+    var plain=null;
+    try{ plain=await decryptIdentityText(r.bundle, password); }catch(e){ plain=null; }
+    var bundle=null;
+    try{ bundle=plain ? JSON.parse(plain) : null; }catch(e){ bundle=null; }
+    if(!bundle || bundle.kind!=='x-group-recovery' || !bundle.identity){
+      /* Wrong password for the backup (or a damaged bundle): stay
+         signed in, change nothing, and block auto-backup so this
+         device can never overwrite the saved backup. */
+      recoveryBlocked=true; recoveryPassword='';
+      if(r.bundleUpdatedAt) recoverySetLastBackup(r.bundleUpdatedAt);
+      recoverySay(L('recoveryWrongBackupPassword'), true);
+      try{ serverRenderAccount(); }catch(e){}
+      return 'decrypt-failed';
+    }
+    if(r.bundleUpdatedAt) recoverySetLastBackup(r.bundleUpdatedAt);
+    var bundleSk=(bundle.identity && typeof bundle.identity.nostrSk==='string') ? bundle.identity.nostrSk : '';
+    var localSk=''; try{ localSk=localStorage.getItem('gc_nostr_sk')||''; }catch(e){}
+    var hasChats=false;
+    try{ hasChats=((typeof groups!=='undefined'&&groups.length)||(typeof dms!=='undefined'&&dms.length))>0; }catch(e){}
+    var differs=!!(bundleSk && localSk && bundleSk!==localSk);
+    if(differs && hasChats){
+      recoveryBlocked=true; recoveryPassword='';
+      try{ serverRenderAccount(); }catch(e){}
+      confirmAction(L('recoveryReplaceTitle'), L('recoveryReplaceBody'), L('recoveryReplaceBtn'), async function(){
+        var res=await applyRecoveryBundle(bundle, 'replace');
+        if(!res.ok){ recoverySay(L('recoveryWrongBackupPassword'), true); return; }
+        recoveryBlocked=false;
+        recoverySay(L('recoveryRestored'), true);
+        try{ location.reload(); }catch(e){}
+      });
+      recoverySay(L('recoveryKeptCurrent'), false);
+      return 'confirm-needed';
+    }
+    var mode=(differs || !localSk) ? 'replace' : 'same'; /* fresh device (no key yet) also gets settings */
+    var res2=await applyRecoveryBundle(bundle, mode);
+    if(!res2.ok){
+      recoveryBlocked=true; recoveryPassword='';
+      recoverySay(L('recoveryWrongBackupPassword'), true);
+      try{ serverRenderAccount(); }catch(e){}
+      return 'restore-failed';
+    }
+    recoveryBlocked=false; recoveryPassword=password;
+    recoveryLastHash=recoveryBundleHash(bundle);
+    recoverySay(L('recoveryRestored'), true);
+    try{ serverRenderAccount(); }catch(e){}
+    if(mode==='replace' || res2.changed){ try{ location.reload(); }catch(e){} }
+    else scheduleRecoveryBackup();
+    return 'restored';
+  }
+  /* No backup on the server yet: this device becomes the first. */
+  recoveryBlocked=false; recoveryPassword=password;
+  var up=await doRecoveryBackup({force:true});
+  recoverySay(up ? L('recoveryBackupSaved') : L('signedInAs',{name:r.username}), true);
+  try{ serverRenderAccount(); }catch(e){}
+  return up ? 'first-backup' : 'signed-in';
+}
+/* One register/login call shape: {username,password,bundle?} ->
+   {ok,username,token,bundle?,bundleUpdatedAt?}. A wrong password
+   is a 401 — surfaced as 'bad_credentials', nothing stored. */
+async function serverAuthCall(path, username, password, bundle){
   if(!serverApiOn()) return {ok:false, error:'no_server'};
   username=String(username||'').trim();
   password=String(password||'');
   if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)) return {ok:false, error:'bad_username'};
   if(password.length<4) return {ok:false, error:'bad_password'};
   var body={username:username, password:password};
+  if(typeof bundle==='string' && bundle) body.bundle=bundle;
   try{ if(typeof myId==='string' && myId) body.deviceId=myId; }catch(e){}
   try{ var p=(typeof myNostrPub==='function') ? myNostrPub() : ''; if(p) body.pubkey=p; }catch(e){}
   var resp=null;
-  try{ resp=await serverFetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}, SERVER_FETCH_TIMEOUT_MS); }catch(e){ resp=null; }
+  try{ resp=await serverFetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}, 20000); }catch(e){ resp=null; }
   if(!resp || !resp.ok){
     var err='failed';
     try{ var j=await resp.json(); if(j && j.error) err=j.error; }catch(e){}
@@ -22290,16 +22606,30 @@ async function serverAuthCall(path, username, password){
     localStorage.setItem(LS_SERVER_TOKEN, j2.token);
   }catch(e){}
   try{ serverRenderAccount(); }catch(e){}
-  return {ok:true, username:j2.username};
+  return {ok:true, username:j2.username,
+    bundle:(typeof j2.bundle==='string'&&j2.bundle)?j2.bundle:null,
+    bundleUpdatedAt:(j2.bundleUpdatedAt!==undefined)?j2.bundleUpdatedAt:null};
 }
-function serverRegister(username, password){ return serverAuthCall('/auth/register', username, password); }
+function serverRegister(username, password, bundle){
+  if(String(password||'').length<8) return Promise.resolve({ok:false, error:'bad_password'});
+  return serverAuthCall('/auth/register', username, password, bundle);
+}
 function serverLogin(username, password){ return serverAuthCall('/auth/login', username, password); }
-function serverLogout(){
-  try{ localStorage.removeItem(LS_SERVER_TOKEN); localStorage.removeItem(LS_SERVER_ACCOUNT); }catch(e){}
+async function serverLogout(){
+  var token=serverToken();
+  recoveryPassword=''; recoveryBlocked=false; recoveryLastHash='';
+  if(recoveryBackupTimer!==null){ try{ clearTimeout(recoveryBackupTimer); }catch(e){} recoveryBackupTimer=null; }
+  try{ localStorage.removeItem(LS_SERVER_TOKEN); localStorage.removeItem(LS_SERVER_ACCOUNT); localStorage.removeItem(LS_RECOVERY_LAST); }catch(e){}
   try{ serverRenderAccount(); }catch(e){}
+  /* Identity and chats stay on this device; only the account
+     session ends. Best-effort server call with the captured token. */
+  if(token && serverApiOn()){
+    try{ await serverFetch('/auth/logout', {method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:'{}'}, SERVER_FETCH_TIMEOUT_MS); }catch(e){}
+  }
 }
-/* Refresh the Settings server-account block (called from
-   renderIdentityCard and after every sign-in/out). */
+/* Refresh the Settings Account & recovery block (called from
+   renderIdentityCard and after every sign-in/out/backup). */
 function serverRenderAccount(){
   var name=serverAccountName();
   var line=$('settingsServerLine');
@@ -22311,6 +22641,19 @@ function serverRenderAccount(){
   var form=$('settingsServerForm'), tog=$('settingsServerToggleBtn');
   if(name && form) form.style.display='none';
   if(tog) tog.setAttribute('aria-expanded', (form && form.style.display==='block' && !name)?'true':'false');
+  var tools=$('settingsRecoveryTools');
+  if(tools) tools.style.display=name?'block':'none';
+  if(name){
+    var lastEl=$('settingsRecoveryLast'), last=0;
+    try{ last=Number(localStorage.getItem(LS_RECOVERY_LAST)||0)||0; }catch(e){}
+    if(lastEl) lastEl.textContent = last
+      ? L('recoveryLastBackup',{when:new Date(last).toLocaleString((typeof userLocale==='function')?userLocale():undefined)})
+      : L('recoveryNoBackupYet');
+    var autoEl=$('settingsRecoveryAuto');
+    if(autoEl) autoEl.textContent=L(recoveryPassword?'recoveryAutoOn':'recoveryAutoOff');
+    var wrap=$('settingsRecoveryEnableWrap');
+    if(wrap) wrap.style.display=recoveryPassword?'none':'block';
+  }
 }
 /* --- server push subscription: ONE per device, ALL rooms --- */
 /* Push rework (single server VAPID): a browser holds exactly ONE
@@ -31688,7 +32031,7 @@ async function encryptIdentityText(plain,password){
 function parseIdentityEnvelope(text){ try{ var o=JSON.parse(String(text||'')); return (o&&o.kind==='x-group-identity-encrypted')?o:null; }catch(e){ return null; } }
 async function decryptIdentityText(text,password){
   var env=parseIdentityEnvelope(text); if(!env) return null;
-  if(env.v!==3||!env.kdf||env.kdf.name!=='PBKDF2'||env.kdf.hash!=='SHA-256'||!(env.kdf.iterations>=100000&&env.kdf.iterations<=2000000)||!env.cipher||env.cipher.name!=='AES-GCM'||typeof env.ct!=='string'||env.ct.length>200000) throw new Error('bad envelope');
+  if(env.v!==3||!env.kdf||env.kdf.name!=='PBKDF2'||env.kdf.hash!=='SHA-256'||!(env.kdf.iterations>=100000&&env.kdf.iterations<=2000000)||!env.cipher||env.cipher.name!=='AES-GCM'||typeof env.ct!=='string'||env.ct.length>1600000) throw new Error('bad envelope');
   if(!window.crypto||!crypto.subtle) throw new Error('crypto unavailable');
   var salt=_unb64(env.kdf.salt), iv=_unb64(env.cipher.iv), ct=_unb64(env.ct);
   if(salt.length!==16||iv.length!==12||!ct.length) throw new Error('bad envelope');
