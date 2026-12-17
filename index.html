@@ -2840,6 +2840,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <button class="btn danger" id="dmBlockBtn" type="button">Block</button>
       </div>
       <div class="row">
+        <button class="btn primary" id="dmInfoMsgBtn" type="button">Message</button>
         <button class="btn danger" id="dmDeleteBtn" type="button">Delete chat</button>
         <button class="btn ghost" id="dmInfoCloseBtn" type="button">Close</button>
       </div>
@@ -9984,17 +9985,17 @@ function homeChats(){
   });
   return list;
 }
-/* People this device knows (across all groups and 1-to-1 chats) who
-   have NO chat row yet — so a home search for their display name or
-   4-char code finds them instantly instead of finding nothing.
-   Sources: profiles seen anywhere (hello/profile/presence), the
-   persisted per-room member sets, and live presence of the current
-   room. People who already have a chat row are excluded (they are
-   already in the list above). */
+/* People this device knows (across all groups and 1-to-1 chats) —
+   Instagram-style: a matching profile ALWAYS shows in People, even
+   when a DM chat with them already exists (that chat stays in the
+   separate Chats section above; excluding it here made searching
+   'sahil' / '@sahil1' / 'WCCW' say "No people found" for people
+   the user was already talking to). Sources: profiles seen
+   anywhere (hello/profile/presence), the persisted per-room member
+   sets, live presence of the current room, and the DM entries
+   themselves (name/code/@username seeded on the chat). */
 function searchKnownPeople(q){
   q=(q||'').trim().toLowerCase(); if(!q) return [];
-  var have={};
-  try{ homeChats().forEach(function(c){ if(c.kind==='dm' && c.peerPub) have[c.peerPub]=true; }); }catch(e){}
   var out=[], seen={};
   function consider(id){
     if(!id || id===myId || seen[id]) return;
@@ -10008,8 +10009,21 @@ function searchKnownPeople(q){
     var pub='';
     try{ pub=(typeof E2EE!=='undefined' && E2EE.pubForId) ? E2EE.pubForId(id) : ''; }catch(e){}
     if(pub && typeof isBlockedId==='function' && isBlockedId('pub:'+pub)) return;
-    if(pub && have[pub]) return;   /* already has a chat row */
     out.push({id:id, name:(mi.name&&mi.name!=='Someone')?mi.name:'Someone', code:mi.code||'', country:mi.country||'', photo:mi.photo||'', peerPub:pub, username:mi.username||''});
+  }
+  function considerDm(e){
+    if(!e || !e.peerPub) return;
+    var id='';
+    try{ id=(typeof E2EE!=='undefined' && E2EE.idForPub) ? (E2EE.idForPub(e.peerPub)||'') : ''; }catch(err){}
+    if(id && seen[id]) return;
+    if(typeof isBlockedId==='function' && isBlockedId('pub:'+e.peerPub)) return;
+    if(id && typeof isBlockedSender==='function' && isBlockedSender(id)) return;
+    var qq=q.replace(/^@+/,'');
+    var name=String(e.name||''), code=String(e.code||''), uname=cleanPeerUsername(e.username||'');
+    if(name.toLowerCase().indexOf(qq)<0 && code.toLowerCase().indexOf(qq)<0 && uname.toLowerCase().indexOf(qq)<0) return;
+    if(id) seen[id]=true;
+    out.push({id:id||e.peerPub, name:(name&&name!=='Someone')?name:(uname?'@'+uname:'Someone'),
+      code:code, country:e.country||'', photo:e.logo||'', peerPub:e.peerPub, username:uname});
   }
   try{ Object.keys((typeof Profiles!=='undefined' && Profiles._map)||{}).forEach(consider); }catch(e){}
   try{
@@ -10017,8 +10031,18 @@ function searchKnownPeople(q){
     Object.keys(cache).forEach(function(roomId){ (cache[roomId]||[]).forEach(consider); });
   }catch(e){}
   try{ Object.keys(peers||{}).forEach(consider); }catch(e){}
-  out.sort(function(a,b){ return (a.name<b.name)?-1:(a.name>b.name?1:0); });
-  return out.slice(0, 10);
+  try{ (typeof dms!=='undefined' && Array.isArray(dms) ? dms : []).forEach(considerDm); }catch(e){}
+  /* Exact @username / code / name first (Instagram-style), then name. */
+  var qq2=q.replace(/^@+/,'');
+  function rank(pp){
+    if((pp.username||'').toLowerCase()===qq2) return 0;
+    if((pp.code||'').toLowerCase()===qq2) return 1;
+    if((pp.name||'').toLowerCase()===qq2) return 2;
+    if((pp.name||'').toLowerCase().indexOf(qq2)===0) return 3;
+    return 4;
+  }
+  out.sort(function(a,b){ return (rank(a)-rank(b)) || ((a.name<b.name)?-1:(a.name>b.name?1:0)); });
+  return out.slice(0, 20);
 }
 var homeFilter='all';        /* all | unread | groups | mentions | folder:<id> */
 var homeShowArchived=false;  /* the Archived list is open */
@@ -10581,8 +10605,9 @@ function renderHomeList(){
   /* People search: exact @username/code + directory-listed name
      search on the server (debounced), merged with the local
      known people above. Exact identifier matches rank first,
-     then local known, then listed name matches. People who
-     already have a DM chat row stay in Chats only. */
+     then local known, then listed name matches. A person who
+     already has a DM chat row appears in BOTH sections: the
+     chat in Chats, their profile in People (Instagram-style). */
   try{ if(typeof scheduleHomePeopleSearch==='function') scheduleHomePeopleSearch(plainQ); }catch(e){}
   var peopleSearchState='';
   try{
@@ -10595,14 +10620,21 @@ function renderHomeList(){
         var _blockedHp=false;
         try{ _blockedHp=(typeof isBlockedId==='function' && isBlockedId('pub:'+_hp.peerPub)) || (_hp.id && typeof isBlockedSender==='function' && isBlockedSender(_hp.id)); }catch(e2){}
         if(_blockedHp) return;
-        if(all.some(function(cc){ return cc.kind==='dm' && cc.peerPub===_hp.peerPub; })) return;
-        (_hp.exact?_exact:_listed).push({id:_hp.id||_hp.peerPub, name:_hp.name, code:_hp.code||'', country:_hp.country||'', photo:_hp.photo||'', peerPub:_hp.peerPub, username:_hp.username||'', exact:!!_hp.exact});
+        (_hp.exact?_exact:_listed).push({id:_hp.id||_hp.peerId||_hp.peerPub, name:_hp.name, code:_hp.code||'', country:_hp.country||'', photo:_hp.photo||'', peerPub:_hp.peerPub, username:_hp.username||'', exact:!!_hp.exact});
       });
       var _seenPub={}, _merged=[];
       _exact.concat(people).concat(_listed).forEach(function(pp){
-        var _k=pp.peerPub||pp.id;
-        if(_k && _seenPub[_k]) return;
-        if(_k) _seenPub[_k]=true;
+        /* One profile per person across sources: the same person can
+           arrive as a local id, a server pubkey, an exact @username
+           and a DM entry — dedupe on any shared identifier, never
+           drop them for already having a chat. */
+        var _keys=[];
+        if(pp.peerPub) _keys.push('pub:'+pp.peerPub);
+        if(pp.id) _keys.push('id:'+pp.id);
+        if(pp.username) _keys.push('u:'+String(pp.username).toLowerCase());
+        if(pp.code) _keys.push('c:'+String(pp.code).toUpperCase());
+        if(_keys.some(function(_k){ return _seenPub[_k]; })) return;
+        _keys.forEach(function(_k){ _seenPub[_k]=true; });
         _merged.push(pp);
       });
       people=_merged.slice(0,20);
@@ -11803,6 +11835,8 @@ function renderDmInfo(){
   }
   /* Stream 3: mute + block state for this 1-to-1 chat. The peer is
      keyed by device id when known, else by their Nostr pubkey. */
+  var mb2=$('dmInfoMsgBtn');
+  if(mb2) mb2.textContent=L('message');
   var bb=$('dmBlockBtn');
   if(bb){
     var bkey=blockKeyFor(peerId, e.peerPub);
@@ -12117,6 +12151,13 @@ $('addPeopleSection').addEventListener('click', function(e){
   inviteMembersToGroup(picks, currentGroupId);
 });
 $('dmInfoCloseBtn').addEventListener('click', function(){ closeDmInfo(); });
+$('dmInfoMsgBtn').addEventListener('click', function(){
+  var e=dmEntryByRoom(currentGroupId);
+  if(!e || !e.peerPub) return;
+  var bg=$('dmInfoModalBg'); if(bg) bg.classList.remove('open');
+  if(switchDM(e.peerPub)) showChatView();
+  try{ var inp=$('msgInput'); if(inp) inp.focus(); }catch(err){}
+});
 $('dmMuteBtn').addEventListener('click', function(){
   var on=!isRoomMuted(currentGroupId);
   setRoomMuted(currentGroupId, on);
