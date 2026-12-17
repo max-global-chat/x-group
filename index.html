@@ -1843,7 +1843,8 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #profileName,.meta-name-display,#infoNameText,#profileCodeLine{overflow-wrap:anywhere; word-break:break-word;}
   /* Camera + fx live in the attach menu on narrow screens (the
      .attach-narrow items); scheduling is long-press Send. */
-  #attachMenu .attach-narrow{display:none;}
+  #cameraBtn{display:none !important;} /* camera lives in attach grid: one less composer button */
+  #attachMenu .attach-narrow{display:flex;}
   @media (max-width:480px){
     /* Composer: emoji + attach + mic + send only. At 360px the
        textarea gets 360-16(padding)-12(gaps)-44-44-48-60(inputWrap
@@ -1912,6 +1913,8 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #homeProfileCode{font-size:11px; opacity:.85;}
   #homeTitle{font-size:calc(var(--type-title) * var(--font-scale));}
   #homeSearchInput{border-radius:999px; padding:11px 44px 11px 16px; background:var(--surface);}
+  #homeFilters{scrollbar-width:none; -ms-overflow-style:none; padding:10px 12px 8px; scroll-padding-inline:12px;}
+  #homeFilters::-webkit-scrollbar{display:none; width:0; height:0;}
   .home-filter{border-radius:999px; min-height:40px;}
   .home-filter.active{background:var(--ink); color:var(--cream); border-color:var(--ink);}
   html[data-theme="dark"] .home-filter.active{background:var(--amber); color:var(--on-amber); border-color:var(--amber);}
@@ -1952,7 +1955,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #voiceTimer{font-variant-numeric:tabular-nums; font-weight:700; min-width:44px;}
   #voiceBar audio{flex:1 1 auto; min-width:0; height:40px;}
   #voiceBar .btn{min-height:44px; flex:0 0 auto;}
-  #attachMenu.open{display:grid; grid-template-columns:repeat(4,minmax(64px,1fr)); gap:4px; min-width:min(340px,calc(100vw - 24px)); padding:10px; border-radius:var(--r-lg);}
+  #attachMenu.open{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; width:min(340px,calc(100vw - 16px)); max-width:calc(100vw - 16px); box-sizing:border-box; padding:10px; border-radius:var(--r-lg);}
   #attachMenu button{flex-direction:column; justify-content:center; gap:6px; min-height:68px; padding:8px 4px; font-size:12.5px; text-align:center; border-radius:var(--r-md);}
   #attachMenu button svg{width:24px; height:24px;}
   #attachMenu button.attach-more{grid-column:1 / -1; flex-direction:row; min-height:44px; font-size:14px;}
@@ -1968,13 +1971,13 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .settings-sec>summary::after,.meta-fold>summary::after{content:"›"; font-size:24px; color:var(--wa-muted); transition:transform .15s ease;}
   .settings-sec[open]>summary::after,.meta-fold[open]>summary::after{transform:rotate(90deg);}
   .settings-sec .settings-label{display:none;} .settings-sec>summary.settings-label{display:flex; text-transform:none; letter-spacing:0; color:var(--wa-text); font-size:16px;}
-  .settings-cat-nav{display:flex; gap:8px; overflow-x:auto; padding:10px 2px 2px; scrollbar-width:none;}
-  .settings-cat-nav button{flex:0 0 auto; min-height:40px; border:1px solid var(--border); background:var(--surface); color:var(--wa-text); border-radius:999px; padding:7px 14px; font-weight:650; cursor:pointer;}
   .meta-hero{display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:8px 0 2px;}
   .meta-action-row{display:flex; gap:8px; margin:12px 0 4px;}
   .meta-action-row .btn{flex:1 1 0; min-height:48px;}
   .meta-fold{border-top:1px solid var(--border); margin-top:8px; padding-top:2px;}
   .meta-fold>summary{font-size:15px; min-height:48px;}
+  .push-diag-panel{border:1px solid var(--border); border-radius:var(--r-md); padding:12px 14px; margin-top:14px; background:var(--surface-2);}
+  .push-diag-panel .settings-label2{margin-top:0;}
   .perm-more{margin-top:8px;}
   .perm-more>summary{cursor:pointer; min-height:44px; display:flex; align-items:center; font-weight:700; color:var(--brand-deep);}
   /* ---- 360px phone: nothing crushes ---- */
@@ -1982,7 +1985,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     #homeProfileCode{display:none;}
     #homeProfileBtn{max-width:38vw;}
     .msg{max-width:88%;}
-    #attachMenu.open{grid-template-columns:repeat(4,minmax(58px,1fr));}
+    #attachMenu.open{grid-template-columns:repeat(4,minmax(0,1fr));}
     #voiceBar{gap:8px; padding-left:10px; padding-right:10px;}
     #voiceBar .btn{padding:8px 10px;}
   }
@@ -1994,7 +1997,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .super-card svg{width:24px; height:24px; color:var(--brand);}
   .super-card b{font-size:15px;}
   .super-card small{color:var(--text-dim); font-size:12.5px; line-height:1.4;}
-  .super-sec{margin:18px 0 0; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim);}
+  .super-sec{display:block; width:100%; grid-column:1 / -1; margin:18px 0 0; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim);}
   #coachHint{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(92px + env(safe-area-inset-bottom)); z-index:15; display:none; align-items:center; gap:10px; max-width:min(92%,440px); padding:10px 12px 10px 16px; border-radius:999px; background:var(--ink); color:var(--cream); font-size:13.5px; line-height:1.4; box-shadow:0 6px 20px rgba(0,0,0,.28);}
   #coachHint.open{display:flex;}
   #coachHint button{flex:0 0 auto; width:36px; height:36px; border:none; border-radius:50%; background:rgba(255,255,255,.16); color:inherit; font-size:16px; cursor:pointer;}
@@ -3292,7 +3295,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         </button>
         <p class="small">Tap to change your photo, name or country.</p>
       </div>
-      <nav class="settings-cat-nav" id="settingsCatNav" aria-label="Settings categories"></nav>
       <details class="settings-sec" data-settings-cat="notifications" open><summary class="settings-label">Notifications</summary>
         
         <div class="settings-row">
@@ -3316,11 +3318,13 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <span class="settings-row-text">Allow keyword alerts and mentions<small>Turn off for complete quiet</small></span>
           <button id="quietExceptionsBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Allow keyword alerts and mentions">On</button>
         </div>
-        <div class="settings-label2" id="pushDiagLabel">Closed-app push</div>
-        <p class="small" id="pushDiagNote" role="status" aria-live="polite"></p>
-        <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap;">
-          <button class="btn ghost" id="pushTestBtn" type="button">Test notification</button>
-          <button class="btn ghost" id="pushReregisterBtn" type="button">Re-register push</button>
+        <div class="push-diag-panel" role="group" aria-labelledby="pushDiagLabel">
+          <div class="settings-label2" id="pushDiagLabel">Notifications diagnostics — closed-app push</div>
+          <p class="small" id="pushDiagNote" role="status" aria-live="polite"></p>
+          <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap;">
+            <button class="btn ghost" id="pushTestBtn" type="button">Test notification</button>
+            <button class="btn ghost" id="pushReregisterBtn" type="button">Re-register push</button>
+          </div>
         </div>
       </details>
       <details class="settings-sec" data-settings-cat="permissions-ask-the-browser-for-what-the-app-needs"><summary class="settings-label">Permissions</summary>
@@ -4391,7 +4395,7 @@ reconnecting:'Reconnecting…',connecting:'Connecting…',connectedSlow:'Connect
 connectedEveryone:'Connected — messages go to everyone',online:'Online',lastSeenRecently:'Last seen recently',onlineCount:'{n} online',
 onlineApprox:'≈{n} online',onlinePlus:'{n}+ online',onlineSampled:'About {n} members online — the count is sampled because this room is busy, so it may miss a few people',
 someone:'Someone',you:'You',admin:'Admin',deletedMessage:'This message was deleted',deletedByAdmin:'This message was deleted by admin {name}',
-hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Test notification',pushTestTitle:'X Group test',pushTestBody:'Notifications are working on this device.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Test notification sent',pushTestBlocked:'Allow notifications first, then test again',
+hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Test notification',pushTestTitle:'X Group test',pushTestBody:'Notifications are working on this device.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Test notification sent',pushTestBlocked:'Allow notifications first, then test again',
 photo:'Photo',video:'Video',fileLabel:'File: {name}',pollLabel:'Poll: {title}',eventLabel:'Event: {title}',checklistLabel:'Checklist: {title}',
 sticker:'Sticker',location:'Location',viewOncePhoto:'View once photo',viewOnceVideo:'View once video',forwarded:'Forwarded',
 forwardedMany:'Forwarded many times',forwardedFrom:'Forwarded from {name}',shareInvite:'Share invite',shareMyChatLink:'Share my chat link',
@@ -4665,7 +4669,7 @@ reconnecting:'फिर से कनेक्ट हो रहा है…',co
 connectedEveryone:'कनेक्ट है — मैसेज सबको जाते हैं',online:'ऑनलाइन',lastSeenRecently:'कुछ देर पहले ऑनलाइन थे',onlineCount:'{n} ऑनलाइन',
 onlineApprox:'≈{n} ऑनलाइन',onlinePlus:'{n}+ ऑनलाइन',onlineSampled:'लगभग {n} सदस्य ऑनलाइन हैं — ग्रुप व्यस्त है, इसलिए गिनती कुछ लोगों को छोड़ सकती है',
 someone:'कोई',you:'आप',admin:'एडमिन',deletedMessage:'यह मैसेज मिटा दिया गया',deletedByAdmin:'एडमिन {name} ने यह मैसेज मिटाया',
-hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group टेस्ट',pushTestBody:'इस डिवाइस पर नोटिफ़िकेशन काम कर रहे हैं।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'टेस्ट नोटिफ़िकेशन भेजा गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',
+hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group टेस्ट',pushTestBody:'इस डिवाइस पर नोटिफ़िकेशन काम कर रहे हैं।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'टेस्ट नोटिफ़िकेशन भेजा गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',
 photo:'फ़ोटो',video:'वीडियो',fileLabel:'फ़ाइल: {name}',pollLabel:'पोल: {title}',eventLabel:'इवेंट: {title}',checklistLabel:'चेकलिस्ट: {title}',
 sticker:'स्टिकर',location:'लोकेशन',viewOncePhoto:'एक बार दिखने वाली फ़ोटो',viewOnceVideo:'एक बार दिखने वाली वीडियो',forwarded:'आगे भेजा गया',
 forwardedMany:'कई बार आगे भेजा गया',forwardedFrom:'{name} से आगे भेजा गया',shareInvite:'इनवाइट शेयर करें',shareMyChatLink:'मेरा चैट लिंक शेयर करें',
@@ -10055,7 +10059,8 @@ function renderHomeList(){
       var dismissed=false; try{ dismissed=localStorage.getItem('gc_welcome_dismissed')==='1'; }catch(e){}
       /* Directory choice lives in Settings > Privacy now — it no
          longer holds the welcome card open. */
-      hw.style.display = (!q && !dismissed && homeFilter==='all' && !homeShowArchived) ? 'flex' : 'none';
+      var _realW=all.filter(function(c){ return c.kind!=='saved' && !c.hideHome; }).length;
+      hw.style.display = (!q && !dismissed && homeFilter==='all' && !homeShowArchived && _realW===0) ? 'flex' : 'none';
       try{ if(typeof renderDirectoryChoice==='function') renderDirectoryChoice(); }catch(e){}
       try{ renderHomeWelcomeIdentity(); }catch(e){}
     }
@@ -31073,8 +31078,10 @@ function openMsgMenu(m, x, y){
     var rl=rm.querySelector('.menu-label');
     if(rl) rl.textContent=reminderFor(currentGroupId, m.id)?L('remindMeSet'):L('remindMe');
   }
-  positionPopup(menu, x, y);
+  menu.classList.remove('show-more');
+  var _mb=$('attachMoreBtn'); if(_mb) _mb.setAttribute('aria-expanded','false');
   menu.classList.add('open');
+  positionAttachMenu(x, y);
 }
 function closeMsgMenu(){ var menu=$('msgMenu'); if(menu) menu.classList.remove('open'); msgMenuMsg=null; try{ var _all=document.querySelectorAll('.msg.menu-open'); for(var _i=0;_i<_all.length;_i++) _all[_i].classList.remove('menu-open'); }catch(e){} }
 $('msgMenuReply').addEventListener('click', function(){ var m=msgMenuMsg; closeMsgMenu(); if(m) startReply(m); });
@@ -32154,6 +32161,25 @@ $('pollQuestionInput').addEventListener('input', updatePollCreateBtn);
 $('pollCreateBtn').addEventListener('click', createPoll);
 $('pollCancelBtn').addEventListener('click', closePollModal);
 /* ---- attach menu (file / document / poll / event) ---- */
+function positionAttachMenu(x, y){
+  var menu=$('attachMenu'); if(!menu) return;
+  /* Measure AFTER .open (a display:none menu measures 0, which
+     used to defeat clamping and push the grid off-screen), and
+     anchor ABOVE the composer button so More-expansion grows
+     upward into view instead of below the fold. */
+  var app=$('app'); var rect={left:0,top:0,width:360,height:640};
+  if(app && app.getBoundingClientRect){ try{ var r=app.getBoundingClientRect(); if(r) rect=r; }catch(e){} }
+  var w=(typeof window!=='undefined' && window.innerWidth)||rect.width||360;
+  var h=(typeof window!=='undefined' && window.innerHeight)||rect.height||640;
+  var ew=menu.offsetWidth||320, eh=menu.offsetHeight||240;
+  var px=(typeof x==='number'?x:12)-rect.left;
+  px=Math.max(8, Math.min(px, Math.max(8, w-ew-8)));
+  var anchorY=(typeof y==='number'?y:h-80)-rect.top;
+  var py=anchorY-eh-8;
+  if(py<8) py=Math.max(8, Math.min(anchorY+8, Math.max(8,h-eh-8)));
+  menu.style.left=px+'px'; menu.style.top=py+'px';
+  menu.style.maxWidth='calc(100vw - 16px)';
+}
 function openAttachMenu(x, y){
   var menu=$('attachMenu'); if(!menu) return;
   var anonBtn=$('attachAnonBtn');
@@ -32170,6 +32196,9 @@ var _attachMore=$('attachMoreBtn');
 if(_attachMore) _attachMore.addEventListener('click', function(){
   var menu=$('attachMenu'); if(menu) menu.classList.add('show-more');
   _attachMore.setAttribute('aria-expanded','true');
+  var b=$('attachBtn'), r=null;
+  if(b && b.getBoundingClientRect){ try{ r=b.getBoundingClientRect(); }catch(e){} }
+  positionAttachMenu(r?r.left:undefined, r?r.top:undefined);
 });
 $('attachFileBtn').addEventListener('click', function(){ closeAttachMenu(); ctxPermGate('files',function(){ pickAttachFile(); }); });
 $('attachDocBtn').addEventListener('click', function(){
@@ -37089,14 +37118,20 @@ function openSuperSheet(mode){
   var t=$('superTitle'); if(t) t.textContent=L(toolkit?'toolkitTitle':'superTitle');
   var sub=$('superSub'); if(sub) sub.textContent=L(toolkit?'toolkitSub':'superSub');
   var grid=$('superGrid'); if(!grid) return;
-  var html='', lastSec='';
+  var html='', lastSec='', gridOpen=false;
   SUPER_ITEMS.forEach(function(it){
     if(toolkit && !it.toolkit) return;
-    if(it.sec!==lastSec){ lastSec=it.sec; html+='<div class="super-sec">'+esc(L(it.sec))+'</div>'; }
+    if(it.sec!==lastSec){
+      if(gridOpen) html+='</div>';
+      lastSec=it.sec;
+      html+='<div class="super-sec">'+esc(L(it.sec))+'</div><div class="super-grid">';
+      gridOpen=true;
+    }
     html+='<button type="button" class="super-card" data-super="'+it.id+'">'+superIcon(it.icon)
       +'<b>'+esc(L(it.title))+'</b><small>'+esc(L(it.desc))+'</small></button>';
   });
-  grid.innerHTML='<div class="super-grid">'+html.replace(/<div class="super-sec">/g,'</div><div class="super-sec">').replace(/^<\/div>/,'')+'</div>';
+  if(gridOpen) html+='</div>';
+  grid.innerHTML=html;
   bg.classList.add('open');
   try{ markCoachSeen('fab'); }catch(e){}
 }
@@ -37148,7 +37183,8 @@ function runSuperAction(id){
   if(bg) bg.addEventListener('click', function(e){ if(e.target===bg) closeSuperSheet(); });
   var fab=$('homeFabSuperBtn');
   if(fab) fab.addEventListener('click', function(){
-    var m=$('homeFabMenu'); if(m) m.classList.remove('open');
+    if(typeof closeHomeFabMenu==='function') closeHomeFabMenu();
+    else { var m=$('homeFabMenu'); if(m) m.classList.remove('open'); var f=$('homeFab'); if(f) f.setAttribute('aria-expanded','false'); }
     openSuperSheet('super');
   });
   var hdr=$('hdrMenuSuper');
@@ -37180,6 +37216,8 @@ function markCoachSeen(id){
   var el=$('coachHint'); if(el && el.getAttribute('data-coach')===id) el.classList.remove('open');
 }
 var _coachCurrent='';
+var _coachTimer=null;
+function coachClearTimer(){ if(_coachTimer){ try{ clearTimeout(_coachTimer); }catch(e){} _coachTimer=null; } }
 function showCoachHint(){
   var el=$('coachHint'); if(!el) return;
   var seen=coachSeen();
@@ -37192,35 +37230,23 @@ function showCoachHint(){
     try{ dismissed=localStorage.getItem('gc_welcome_dismissed')==='1'; }catch(e){}
     if(dismissed && seen.indexOf('fab')<0){ id='fab'; key='coachFab'; }
   }
-  if(!id){ el.classList.remove('open'); _coachCurrent=''; return; }
+  if(!id){ coachClearTimer(); el.classList.remove('open'); _coachCurrent=''; return; }
+  if(_coachCurrent===id && el.classList.contains('open')) return; /* already showing: don't restart its clock */
+  coachClearTimer();
   _coachCurrent=id;
   el.setAttribute('data-coach',id);
   var tx=$('coachHintText'); if(tx) tx.textContent=L(key);
   el.classList.add('open');
+  /* A tip is shown once, briefly — never a persistent banner.
+     Auto-dismiss after 9s and remember it as seen. */
+  _coachTimer=setTimeout(function(){ _coachTimer=null; if(_coachCurrent===id) markCoachSeen(id); }, 9000);
 }
 (function wireCoach(){
   var c=$('coachHintClose');
-  if(c) c.addEventListener('click', function(){ if(_coachCurrent) markCoachSeen(_coachCurrent); });
+  if(c) c.addEventListener('click', function(){ coachClearTimer(); if(_coachCurrent) markCoachSeen(_coachCurrent); });
 })();
 
 /* ---- Track U delight: settings category nav, drag-drop, shortcuts ---- */
-function buildSettingsCatNav(){
-  var nav=$('settingsCatNav'); if(!nav || !document.querySelectorAll) return;
-  var secs=document.querySelectorAll('details.settings-sec');
-  nav.innerHTML='';
-  for(var i=0;i<secs.length;i++)(function(sec){
-    var sum=sec.querySelector('summary'); if(!sum) return;
-    var b=document.createElement('button');
-    b.type='button'; b.textContent=sum.textContent;
-    b.setAttribute('data-settings-cat-btn', sec.getAttribute('data-settings-cat')||'');
-    b.addEventListener('click', function(){
-      sec.open=true;
-      try{ sec.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ try{ sec.scrollIntoView(); }catch(e2){} }
-    });
-    nav.appendChild(b);
-  })(secs[i]);
-}
-try{ buildSettingsCatNav(); }catch(e){}
 (function(){
   /* Drag-drop files onto an open chat (desktop). Overlay only while
      dragging files; drop sends through the normal handleFile path. */
