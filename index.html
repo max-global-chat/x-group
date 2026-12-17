@@ -32172,11 +32172,15 @@ function positionAttachMenu(x, y){
   var w=(typeof window!=='undefined' && window.innerWidth)||rect.width||360;
   var h=(typeof window!=='undefined' && window.innerHeight)||rect.height||640;
   var ew=menu.offsetWidth||320, eh=menu.offsetHeight||240;
-  var px=(typeof x==='number'?x:12)-rect.left;
-  px=Math.max(8, Math.min(px, Math.max(8, w-ew-8)));
-  var anchorY=(typeof y==='number'?y:h-80)-rect.top;
+  /* Menu is absolutely positioned inside #app, so clamp to the
+     app box (not the viewport) — on desktop two-pane the app may
+     be narrower/offset, and viewport math clipped the right edge. */
+  var availW=rect.width||w, availH=rect.height||h;
+  var px=(typeof x==='number'?x:rect.left+12)-rect.left;
+  px=Math.max(8, Math.min(px, Math.max(8, availW-ew-8)));
+  var anchorY=(typeof y==='number'?y:rect.top+availH-80)-rect.top;
   var py=anchorY-eh-8;
-  if(py<8) py=Math.max(8, Math.min(anchorY+8, Math.max(8,h-eh-8)));
+  if(py<8) py=Math.max(8, Math.min(anchorY+8, Math.max(8,availH-eh-8)));
   menu.style.left=px+'px'; menu.style.top=py+'px';
   menu.style.maxWidth='calc(100vw - 16px)';
 }
@@ -32186,8 +32190,9 @@ function openAttachMenu(x, y){
   if(anonBtn) anonBtn.style.display=anonQuestionsOn()?'':'none';
   var af=$('attachFileBtn'); if(af) af.title=L('attachFileHint');
   var ad=$('attachDocBtn'); if(ad) ad.title=L('attachDocumentHint');
-  positionPopup(menu, x, y);
+  menu.classList.remove('show-more');
   menu.classList.add('open');
+  positionAttachMenu(x, y);
   var ab=$('attachBtn'); if(ab) ab.setAttribute('aria-expanded','true');
   try{ var first=menu.querySelector('button:not([disabled])'); if(first) first.focus(); }catch(e){}
 }
@@ -37211,15 +37216,18 @@ function coachSeen(){
   catch(e){ return []; }
 }
 function markCoachSeen(id){
+  _coachSessionDone=true;
   var seen=coachSeen();
   if(seen.indexOf(id)<0){ seen.push(id); try{ localStorage.setItem(LS_COACH,JSON.stringify(seen.slice(0,3))); }catch(e){} }
   var el=$('coachHint'); if(el && el.getAttribute('data-coach')===id) el.classList.remove('open');
 }
 var _coachCurrent='';
 var _coachTimer=null;
+var _coachSessionDone=false; /* one tip per page load: dismissing must stay dismissed, never chain the next tip in its place */
 function coachClearTimer(){ if(_coachTimer){ try{ clearTimeout(_coachTimer); }catch(e){} _coachTimer=null; } }
 function showCoachHint(){
   var el=$('coachHint'); if(!el) return;
+  if(_coachSessionDone){ el.classList.remove('open'); return; }
   var seen=coachSeen();
   var id='', key='';
   if(typeof currentView!=='undefined' && currentView==='chat' && currentGroupId){
@@ -37243,7 +37251,14 @@ function showCoachHint(){
 }
 (function wireCoach(){
   var c=$('coachHintClose');
-  if(c) c.addEventListener('click', function(){ coachClearTimer(); if(_coachCurrent) markCoachSeen(_coachCurrent); });
+  if(c) c.addEventListener('click', function(ev){
+    if(ev && ev.stopPropagation) ev.stopPropagation();
+    coachClearTimer();
+    var el=$('coachHint');
+    var id=_coachCurrent || (el && el.getAttribute('data-coach')) || '';
+    if(id) markCoachSeen(id); else { _coachSessionDone=true; if(el) el.classList.remove('open'); }
+    _coachCurrent='';
+  });
 })();
 
 /* ---- Track U delight: settings category nav, drag-drop, shortcuts ---- */
