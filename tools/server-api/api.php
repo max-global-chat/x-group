@@ -35,6 +35,13 @@
  *    returned at login for restore on a new device; the server
  *    cannot decrypt it and never logs it (17 Dec 2026;
  *    account_bundles, created opportunistically).
+ *  - recovery codes + password change/reset + account deletion
+ *    (18 Dec 2026): a client-generated recovery code is stored
+ *    only as a password_hash(); the bundle key is wrapped under
+ *    BOTH the password and the code client-side, so a forgotten
+ *    password can be reset with the code and the bundle re-wrapped
+ *    without the server ever seeing plaintext. See LOCAL-FIRST.md
+ *    for everything this server stores and for how long.
  */
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/webpush.php';
@@ -135,8 +142,11 @@ if ($method === 'POST' && $seg(0) === 'codes' && $seg(1) === null) {
 
 /* ------------------------------------------------------------------ */
 /* POST /api/messages — publish an envelope to a room.
-   Body: {"room": "...", "event": {...}, "preview": "...?",
+   Body: {"room": "...", "event": {...},
           "viewOnce": bool?, "deviceId": "...?", "token": "...?"}
+   (A legacy "preview" field from old clients is ignored and
+   never stored — the client stopped sending it 18 Dec 2026;
+   the preview columns stay for now, always NULL.)
    The token is optional and only links the publish to an account
    (for the admin list); transport never requires it.
 
@@ -601,12 +611,190 @@ function xg_account_bundles_ensure($pdo) {
     static $ready = null;
     if ($ready !== null) return $ready;
     try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS account_bundles (account_id INT UNSIGNED NOT NULL, bundle MEDIUMTEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (account_id), CONSTRAINT fk_account_bundles_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS account_bundles (account_id INT UNSIGNED NOT NULL, bundle MEDIUMTEXT NOT NULL, has_recovery_wrap TINYINT(1) NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (account_id), CONSTRAINT fk_account_bundles_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $ready = true;
     } catch (Throwable $e) {
         $ready = xg_table_exists('account_bundles');
     }
+    if ($ready && !xg_table_has_column('account_bundles', 'has_recovery_wrap')) {
+        /* Existing installs: add the wrap flag column in place.
+           NULL = unknown (bundle predates the flag); every bundle
+           write from now on sets it, so it self-heals on the next
+           backup. A failed ALTER (no privilege) is not fatal:
+           writes feature-detect the column (xg_bundle_write). */
+        try { $pdo->exec('ALTER TABLE account_bundles ADD COLUMN has_recovery_wrap TINYINT(1) NULL'); } catch (Throwable $e) { /* flag stays unavailable */ }
+    }
     return $ready;
+}
+
+/* Does this bundle envelope carry a recovery-code wrap? The
+   server reads ONLY the envelope shape (kind/v/wraps keys) —
+   never the ciphertext, which it cannot decrypt anyway. */
+function xg_bundle_has_recovery_wrap($bundle) {
+    if (!is_string($bundle) || $bundle === '') return false;
+    $d = json_decode($bundle);
+    return $d instanceof stdClass && isset($d->wraps) && $d->wraps instanceof stdClass
+        && isset($d->wraps->recovery) && $d->wraps->recovery instanceof stdClass;
+}
+
+/* Write/replace a bundle, recording the recovery-wrap flag when
+   the column exists. $ignore=true is login's first-backup-only
+   INSERT IGNORE (never overwrites). */
+function xg_bundle_write($pdo, $accountId, $bundle, $ignore) {
+    $wrap = xg_bundle_has_recovery_wrap($bundle) ? 1 : 0;
+    if (xg_table_has_column('account_bundles', 'has_recovery_wrap')) {
+        $sql = $ignore
+            ? 'INSERT IGNORE INTO account_bundles (account_id, bundle, has_recovery_wrap) VALUES (?, ?, ?)'
+            : 'INSERT INTO account_bundles (account_id, bundle, has_recovery_wrap) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE bundle = VALUES(bundle), has_recovery_wrap = VALUES(has_recovery_wrap), updated_at = CURRENT_TIMESTAMP';
+        $st = $pdo->prepare($sql);
+        $st->execute(array($accountId, $bundle, $wrap));
+    } else {
+        $sql = $ignore
+            ? 'INSERT IGNORE INTO account_bundles (account_id, bundle) VALUES (?, ?)'
+            : 'INSERT INTO account_bundles (account_id, bundle) VALUES (?, ?) ON DUPLICATE KEY UPDATE bundle = VALUES(bundle), updated_at = CURRENT_TIMESTAMP';
+        $st = $pdo->prepare($sql);
+        $st->execute(array($accountId, $bundle));
+    }
+}
+
+/* The stored wrap flag (true/false), or null when unknown
+   (no bundle, pre-flag bundle, or no flag column). */
+function xg_bundle_wrap_flag($pdo, $accountId) {
+    if (!xg_table_has_column('account_bundles', 'has_recovery_wrap')) return null;
+    try {
+        $st = $pdo->prepare('SELECT has_recovery_wrap FROM account_bundles WHERE account_id = ? LIMIT 1');
+        $st->execute(array($accountId));
+        $row = $st->fetch();
+        if (!$row || $row['has_recovery_wrap'] === null) return null;
+        return (int)$row['has_recovery_wrap'] === 1;
+    } catch (Throwable $e) { return null; }
+}
+
+/* ---- Recovery codes (18 Dec 2026) ----
+   The client generates a 120-bit code (24 Crockford-base32
+   chars, grouped XXXX-...), shows it once, and sends it here
+   only to be hashed: accounts.recovery_code_hash is a
+   password_hash() of the NORMALISED code (uppercase, separators
+   stripped), never the code itself, and the code is never
+   logged. The column is added opportunistically, like
+   account_bundles, so deploying api.php alone is enough.
+   Forgot-password attempts are locked out with exponential
+   backoff per username and per username+IP (attempt rows store
+   only SHA-256 hashes of those keys, never raw IPs/usernames),
+   on top of the fixed-window rate limits. Every failure answers
+   the same generic error, and a dummy bcrypt verify runs when
+   the account/code does not exist, so neither the response nor
+   its timing reveals whether a username is registered. */
+function xg_recovery_ensure($pdo) {
+    static $ready = null;
+    if ($ready !== null) return $ready;
+    $ready = xg_table_has_column('accounts', 'recovery_code_hash');
+    if (!$ready) {
+        try {
+            $pdo->exec('ALTER TABLE accounts ADD COLUMN recovery_code_hash VARCHAR(255) NULL');
+            $ready = true;
+        } catch (Throwable $e) {
+            $ready = xg_table_has_column('accounts', 'recovery_code_hash');
+        }
+    }
+    return $ready;
+}
+function xg_recovery_normalize($code) {
+    if (!is_string($code)) return null;
+    $norm = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code));
+    return preg_match('/^[0-9A-HJKMNP-TV-Z]{24}$/', $norm) === 1 ? $norm : null;
+}
+/* The optional recoveryCode field: absent/null = none supplied;
+   supplied but malformed = 400 (register/set only — the forgot
+   routes answer generically instead, see below). */
+function xg_optional_recovery_code($body) {
+    if (!array_key_exists('recoveryCode', $body) || $body['recoveryCode'] === null) return null;
+    $norm = xg_recovery_normalize($body['recoveryCode']);
+    if ($norm === null) xg_error(400, 'bad_recovery_code', 'recovery code is malformed');
+    return $norm;
+}
+function xg_account_has_recovery_code($pdo, $accountId) {
+    if (!xg_recovery_ensure($pdo)) return false;
+    try {
+        $st = $pdo->prepare('SELECT recovery_code_hash FROM accounts WHERE id = ? LIMIT 1');
+        $st->execute(array($accountId));
+        $row = $st->fetch();
+        return $row && is_string($row['recovery_code_hash']) && $row['recovery_code_hash'] !== '';
+    } catch (Throwable $e) { return false; }
+}
+function xg_recovery_attempts_ensure($pdo) {
+    static $ready = null;
+    if ($ready !== null) return $ready;
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS account_recovery_attempts (k CHAR(64) NOT NULL, fails INT UNSIGNED NOT NULL DEFAULT 0, locked_until INT UNSIGNED NOT NULL DEFAULT 0, updated_at INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (k)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $ready = true;
+    } catch (Throwable $e) {
+        $ready = xg_table_exists('account_recovery_attempts');
+    }
+    return $ready;
+}
+function xg_recovery_attempt_keys($username) {
+    $u = strtolower((string)$username);
+    return array(
+        hash('sha256', 'forgot:user:' . $u),
+        hash('sha256', 'forgot:userip:' . $u . ':' . xg_client_ip()),
+    );
+}
+/* True when either attempt row is inside its lockout window. */
+function xg_recovery_locked($pdo, $username) {
+    if (!xg_recovery_attempts_ensure($pdo)) return false;
+    try {
+        $keys = xg_recovery_attempt_keys($username);
+        $st = $pdo->prepare('SELECT locked_until FROM account_recovery_attempts WHERE k IN (?, ?)');
+        $st->execute($keys);
+        foreach ($st->fetchAll() as $row) {
+            if ((int)$row['locked_until'] > time()) return true;
+        }
+    } catch (Throwable $e) { /* lockout storage down: rate limits still apply */ }
+    return false;
+}
+function xg_recovery_record_fail($pdo, $username) {
+    if (!xg_recovery_attempts_ensure($pdo)) return;
+    try {
+        foreach (xg_recovery_attempt_keys($username) as $k) {
+            $st = $pdo->prepare('SELECT fails FROM account_recovery_attempts WHERE k = ? LIMIT 1');
+            $st->execute(array($k));
+            $row = $st->fetch();
+            $fails = ($row ? (int)$row['fails'] : 0) + 1;
+            /* Exponential backoff: free for the first 4 misses
+               (typos), then 1, 2, 4 ... minutes, capped at 1 h. */
+            $lock = 0;
+            if ($fails >= 5) $lock = time() + min(3600, 60 * (1 << min(6, $fails - 5)));
+            $st = $pdo->prepare('INSERT INTO account_recovery_attempts (k, fails, locked_until, updated_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE fails = VALUES(fails), locked_until = VALUES(locked_until), updated_at = VALUES(updated_at)');
+            $st->execute(array($k, $fails, $lock, time()));
+        }
+    } catch (Throwable $e) { /* best-effort */ }
+}
+function xg_recovery_record_success($pdo, $username) {
+    if (!xg_recovery_attempts_ensure($pdo)) return;
+    try {
+        $keys = xg_recovery_attempt_keys($username);
+        $st = $pdo->prepare('DELETE FROM account_recovery_attempts WHERE k IN (?, ?)');
+        $st->execute($keys);
+    } catch (Throwable $e) { /* best-effort */ }
+}
+/* Verify username + recovery code. Returns the account row
+   (id, username) or null; the caller answers generically and
+   records the failure. A dummy verify keeps timing flat. */
+function xg_verify_recovery($pdo, $username, $codeNorm) {
+    $acct = null;
+    if (is_string($username) && $codeNorm !== null && xg_recovery_ensure($pdo)) {
+        $st = $pdo->prepare('SELECT id, username, recovery_code_hash FROM accounts WHERE username = ? LIMIT 1');
+        $st->execute(array($username));
+        $row = $st->fetch();
+        if ($row) $acct = $row;
+    }
+    $hashToCheck = ($acct && is_string($acct['recovery_code_hash']) && $acct['recovery_code_hash'] !== '')
+        ? $acct['recovery_code_hash']
+        : '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+    $ok = $codeNorm !== null && password_verify($codeNorm, $hashToCheck);
+    if (!$acct || !$ok) return null;
+    return array('id' => (int)$acct['id'], 'username' => $acct['username']);
 }
 
 /* The stored bundle + when it was stored, or null. */
@@ -662,23 +850,32 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'register') {
     /* bcrypt silently ignores bytes past 72, so longer passwords would collide with their own prefix. */
     if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72) xg_error(400, 'bad_password', 'password must be 8-72 characters');
     $bundle = xg_optional_bundle($body);
+    $recoveryCode = xg_optional_recovery_code($body);
     $pdo = xg_db();
     if ($bundle !== null && !xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
+    if ($recoveryCode !== null && !xg_recovery_ensure($pdo)) xg_error(500, 'recovery_unavailable', 'recovery code storage is unavailable');
     $st = $pdo->prepare('SELECT id FROM accounts WHERE username = ? LIMIT 1');
     $st->execute(array($username));
     if ($st->fetch()) xg_error(409, 'username_taken', 'that username is already taken');
     $hash = password_hash($password, PASSWORD_BCRYPT);
     if ($hash === false) xg_error(500, 'hash_failed', 'could not hash the password');
+    $recoveryHash = null;
+    if ($recoveryCode !== null) {
+        $recoveryHash = password_hash($recoveryCode, PASSWORD_BCRYPT);
+        if ($recoveryHash === false) xg_error(500, 'hash_failed', 'could not hash the recovery code');
+    }
     $accountId = 0;
     $pdo->beginTransaction();
     try {
-        $st = $pdo->prepare('INSERT INTO accounts (username, password_hash) VALUES (?, ?)');
-        $st->execute(array($username, $hash));
-        $accountId = (int)$pdo->lastInsertId();
-        if ($bundle !== null) {
-            $st = $pdo->prepare('INSERT INTO account_bundles (account_id, bundle) VALUES (?, ?)');
-            $st->execute(array($accountId, $bundle));
+        if ($recoveryHash !== null) {
+            $st = $pdo->prepare('INSERT INTO accounts (username, password_hash, recovery_code_hash) VALUES (?, ?, ?)');
+            $st->execute(array($username, $hash, $recoveryHash));
+        } else {
+            $st = $pdo->prepare('INSERT INTO accounts (username, password_hash) VALUES (?, ?)');
+            $st->execute(array($username, $hash));
         }
+        $accountId = (int)$pdo->lastInsertId();
+        if ($bundle !== null) xg_bundle_write($pdo, $accountId, $bundle, false);
         $pdo->commit();
     } catch (PDOException $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -694,6 +891,8 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'register') {
         'ok' => true, 'username' => $username, 'token' => $token,
         'hasBundle' => $bundle !== null,
         'bundleUpdatedAt' => $bundle !== null ? xg_bundle_updated_ms($pdo, $accountId) : null,
+        'hasRecoveryCode' => $recoveryHash !== null,
+        'hasRecoveryWrap' => $bundle !== null ? xg_bundle_has_recovery_wrap($bundle) : null,
     ), 201);
 }
 
@@ -737,8 +936,7 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'login') {
     if (xg_account_bundles_ensure($pdo)) {
         $stored = xg_bundle_fetch($pdo, $accountId);
         if ($stored === null && $bundle !== null) {
-            $st = $pdo->prepare('INSERT IGNORE INTO account_bundles (account_id, bundle) VALUES (?, ?)');
-            $st->execute(array($accountId, $bundle));
+            xg_bundle_write($pdo, $accountId, $bundle, true);
             $stored = xg_bundle_fetch($pdo, $accountId);
         }
     } elseif ($bundle !== null) {
@@ -754,6 +952,8 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'login') {
         'ok' => true, 'username' => $acct['username'], 'token' => $token,
         'bundle' => $stored !== null ? $stored['bundle'] : null,
         'bundleUpdatedAt' => $stored !== null ? $stored['bundleUpdatedAt'] : null,
+        'hasRecoveryCode' => xg_account_has_recovery_code($pdo, $accountId),
+        'hasRecoveryWrap' => $stored !== null ? xg_bundle_has_recovery_wrap($stored['bundle']) : null,
     ));
 }
 
@@ -772,6 +972,8 @@ if ($method === 'GET' && $seg(0) === 'auth' && $seg(1) === 'me') {
     xg_json(array(
         'ok' => true, 'username' => $acct['username'],
         'hasBundle' => $updatedMs !== null, 'bundleUpdatedAt' => $updatedMs,
+        'hasRecoveryCode' => xg_account_has_recovery_code($pdo, (int)$acct['id']),
+        'hasRecoveryWrap' => $updatedMs !== null ? xg_bundle_wrap_flag($pdo, (int)$acct['id']) : null,
     ));
 }
 
@@ -793,9 +995,9 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'bundle') {
     if ($bundle === null) xg_error(400, 'bad_bundle', 'bundle must be an encrypted identity bundle');
     $pdo = xg_db();
     if (!xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
-    $st = $pdo->prepare('INSERT INTO account_bundles (account_id, bundle) VALUES (?, ?) ON DUPLICATE KEY UPDATE bundle = VALUES(bundle), updated_at = CURRENT_TIMESTAMP');
-    $st->execute(array((int)$acct['id'], $bundle));
-    xg_json(array('ok' => true, 'bundleUpdatedAt' => xg_bundle_updated_ms($pdo, (int)$acct['id'])));
+    xg_bundle_write($pdo, (int)$acct['id'], $bundle, false);
+    xg_json(array('ok' => true, 'bundleUpdatedAt' => xg_bundle_updated_ms($pdo, (int)$acct['id']),
+        'hasRecoveryWrap' => xg_bundle_has_recovery_wrap($bundle)));
 }
 
 /* ------------------------------------------------------------------ */
@@ -815,6 +1017,241 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'logout') {
         $st->execute(array(hash('sha256', $token)));
     }
     xg_json(array('ok' => true));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/recovery-code — set or regenerate the recovery
+   code (Authorization: Bearer <token>). Body:
+   {"recoveryCode": "...", "bundle": "<re-wrapped bundle>?"}
+   The new code's hash replaces the old one, so the old code
+   stops working immediately. The client re-wraps the bundle
+   key under the new code and sends the updated bundle in the
+   same call; both writes land in one transaction so the stored
+   hash and the stored wrap can never disagree.              */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'recovery-code') {
+    if (!xg_rate_limit('recoverycode:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $acct = xg_token_account(null);
+    if (!$acct) xg_error(401, 'auth_required', 'a signed-in server account is required');
+    $body = xg_input(XG_AUTH_BODY_MAX_BYTES);
+    $recoveryCode = xg_optional_recovery_code($body);
+    if ($recoveryCode === null) xg_error(400, 'bad_recovery_code', 'recovery code is malformed');
+    $bundle = xg_optional_bundle($body);
+    $pdo = xg_db();
+    if (!xg_recovery_ensure($pdo)) xg_error(500, 'recovery_unavailable', 'recovery code storage is unavailable');
+    if ($bundle !== null && !xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
+    $recoveryHash = password_hash($recoveryCode, PASSWORD_BCRYPT);
+    if ($recoveryHash === false) xg_error(500, 'hash_failed', 'could not hash the recovery code');
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare('UPDATE accounts SET recovery_code_hash = ? WHERE id = ?');
+        $st->execute(array($recoveryHash, (int)$acct['id']));
+        if ($bundle !== null) xg_bundle_write($pdo, (int)$acct['id'], $bundle, false);
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    xg_json(array('ok' => true, 'hasRecoveryCode' => true,
+        'hasRecoveryWrap' => $bundle !== null ? xg_bundle_has_recovery_wrap($bundle) : xg_bundle_wrap_flag($pdo, (int)$acct['id']),
+        'bundleUpdatedAt' => $bundle !== null ? xg_bundle_updated_ms($pdo, (int)$acct['id']) : null));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/change-password — signed-in password change
+   (Authorization: Bearer <token>). Body:
+   {"currentPassword": "...", "newPassword": "...",
+    "bundle": "<re-wrapped bundle>?"}
+   The current password is verified, the new hash and the
+   client-re-wrapped bundle land in one transaction, and every
+   OTHER session is revoked (this device stays signed in).   */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'change-password') {
+    if (!xg_rate_limit('changepw:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $acct = xg_token_account(null);
+    if (!$acct) xg_error(401, 'auth_required', 'a signed-in server account is required');
+    if (!xg_rate_limit('changepw:acct:' . (int)$acct['id'], 10, 600)) xg_error(429, 'rate_limited', 'too many attempts for this account');
+    $body = xg_input(XG_AUTH_BODY_MAX_BYTES);
+    $current = $body['currentPassword'] ?? null;
+    $newPassword = $body['newPassword'] ?? null;
+    if (!is_string($current) || strlen($current) > 128) xg_error(400, 'bad_credentials', 'current password is required');
+    if (!is_string($newPassword) || strlen($newPassword) < 8 || strlen($newPassword) > 72) xg_error(400, 'bad_password', 'password must be 8-72 characters');
+    $bundle = xg_optional_bundle($body);
+    $pdo = xg_db();
+    if ($bundle !== null && !xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
+    $st = $pdo->prepare('SELECT password_hash FROM accounts WHERE id = ? LIMIT 1');
+    $st->execute(array((int)$acct['id']));
+    $row = $st->fetch();
+    if (!$row || !password_verify($current, $row['password_hash'])) {
+        xg_error(401, 'bad_credentials', 'wrong username or password');
+    }
+    $hash = password_hash($newPassword, PASSWORD_BCRYPT);
+    if ($hash === false) xg_error(500, 'hash_failed', 'could not hash the password');
+    $keepHash = hash('sha256', (string)xg_bearer_token());
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare('UPDATE accounts SET password_hash = ? WHERE id = ?');
+        $st->execute(array($hash, (int)$acct['id']));
+        if ($bundle !== null) xg_bundle_write($pdo, (int)$acct['id'], $bundle, false);
+        $st = $pdo->prepare('DELETE FROM account_tokens WHERE account_id = ? AND token_hash <> ?');
+        $st->execute(array((int)$acct['id'], $keepHash));
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    xg_json(array('ok' => true,
+        'hasRecoveryCode' => xg_account_has_recovery_code($pdo, (int)$acct['id']),
+        'hasRecoveryWrap' => $bundle !== null ? xg_bundle_has_recovery_wrap($bundle) : xg_bundle_wrap_flag($pdo, (int)$acct['id']),
+        'bundleUpdatedAt' => $bundle !== null ? xg_bundle_updated_ms($pdo, (int)$acct['id']) : null));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/forgot/bundle — step 1 of forgot-password:
+   username + recovery code -> the stored encrypted bundle, so
+   the client can decrypt it with the code locally and re-wrap
+   it under a new password. The bundle is ciphertext the server
+   cannot read; handing it to whoever proves the recovery code
+   is the point of the code. Generic error + lockout, exactly
+   like step 2.                                               */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'forgot' && $seg(2) === 'bundle') {
+    if (!xg_rate_limit('forgot:ip:' . xg_client_ip(), 10, 600)) xg_error(429, 'rate_limited', 'too many attempts from this address');
+    $body = xg_input();
+    $username = $body['username'] ?? null;
+    $codeNorm = xg_recovery_normalize($body['recoveryCode'] ?? null);
+    if (!is_string($username) || $username === '' || strlen($username) > 64) {
+        xg_error(401, 'bad_recovery', 'that username and recovery code do not match');
+    }
+    if (!xg_rate_limit('forgot:userip:' . hash('sha256', strtolower($username)) . ':' . xg_client_ip(), 10, 600)) xg_error(429, 'rate_limited', 'too many attempts, try again later');
+    $pdo = xg_db();
+    if (xg_recovery_locked($pdo, $username)) xg_error(429, 'rate_limited', 'too many attempts, try again later');
+    $acct = xg_verify_recovery($pdo, $username, $codeNorm);
+    if (!$acct) {
+        xg_recovery_record_fail($pdo, $username);
+        xg_error(401, 'bad_recovery', 'that username and recovery code do not match');
+    }
+    xg_recovery_record_success($pdo, $username);
+    $stored = xg_account_bundles_ensure($pdo) ? xg_bundle_fetch($pdo, $acct['id']) : null;
+    xg_json(array('ok' => true, 'username' => $acct['username'],
+        'bundle' => $stored !== null ? $stored['bundle'] : null,
+        'bundleUpdatedAt' => $stored !== null ? $stored['bundleUpdatedAt'] : null,
+        'hasRecoveryCode' => true,
+        'hasRecoveryWrap' => $stored !== null ? xg_bundle_has_recovery_wrap($stored['bundle']) : null));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/forgot — step 2: username + recovery code +
+   new password (+ the bundle re-wrapped under the new
+   password by the client). Verifies the code again, updates
+   the password hash, replaces the bundle when supplied, and
+   revokes ALL existing sessions before minting a fresh one
+   for this device. Generic error + lockout as above.        */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'forgot' && $seg(2) === null) {
+    if (!xg_rate_limit('forgot:ip:' . xg_client_ip(), 10, 600)) xg_error(429, 'rate_limited', 'too many attempts from this address');
+    $body = xg_input(XG_AUTH_BODY_MAX_BYTES);
+    $username = $body['username'] ?? null;
+    $codeNorm = xg_recovery_normalize($body['recoveryCode'] ?? null);
+    $newPassword = $body['newPassword'] ?? null;
+    if (!is_string($newPassword) || strlen($newPassword) < 8 || strlen($newPassword) > 72) xg_error(400, 'bad_password', 'password must be 8-72 characters');
+    if (!is_string($username) || $username === '' || strlen($username) > 64) {
+        xg_error(401, 'bad_recovery', 'that username and recovery code do not match');
+    }
+    if (!xg_rate_limit('forgot:userip:' . hash('sha256', strtolower($username)) . ':' . xg_client_ip(), 10, 600)) xg_error(429, 'rate_limited', 'too many attempts, try again later');
+    $bundle = xg_optional_bundle($body);
+    $pdo = xg_db();
+    if ($bundle !== null && !xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
+    if (xg_recovery_locked($pdo, $username)) xg_error(429, 'rate_limited', 'too many attempts, try again later');
+    $acct = xg_verify_recovery($pdo, $username, $codeNorm);
+    if (!$acct) {
+        xg_recovery_record_fail($pdo, $username);
+        xg_error(401, 'bad_recovery', 'that username and recovery code do not match');
+    }
+    $hash = password_hash($newPassword, PASSWORD_BCRYPT);
+    if ($hash === false) xg_error(500, 'hash_failed', 'could not hash the password');
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare('UPDATE accounts SET password_hash = ? WHERE id = ?');
+        $st->execute(array($hash, $acct['id']));
+        if ($bundle !== null) xg_bundle_write($pdo, $acct['id'], $bundle, false);
+        $st = $pdo->prepare('DELETE FROM account_tokens WHERE account_id = ?');
+        $st->execute(array($acct['id']));
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    xg_recovery_record_success($pdo, $username);
+    $stored = xg_account_bundles_ensure($pdo) ? xg_bundle_fetch($pdo, $acct['id']) : null;
+    $deviceId = (isset($body['deviceId']) && is_string($body['deviceId'])) ? substr($body['deviceId'], 0, 128) : null;
+    $pubkey = (isset($body['pubkey']) && xg_valid_pubkey($body['pubkey'])) ? $body['pubkey'] : null;
+    $token = xg_mint_token($acct['id'], $deviceId, $pubkey);
+    if ($token === null) xg_error(500, 'token_failed', 'could not create a session');
+    xg_json(array('ok' => true, 'username' => $acct['username'], 'token' => $token,
+        'bundle' => $stored !== null ? $stored['bundle'] : null,
+        'bundleUpdatedAt' => $stored !== null ? $stored['bundleUpdatedAt'] : null,
+        'hasRecoveryCode' => true,
+        'hasRecoveryWrap' => $stored !== null ? xg_bundle_has_recovery_wrap($stored['bundle']) : null));
+}
+
+/* ------------------------------------------------------------------ */
+/* DELETE /api/auth/account — delete the account itself
+   (Authorization: Bearer <token>). Removes the account row
+   (freeing the login username), its recovery bundle, every
+   session token and its room-admin rows; push subscriptions
+   are unlinked from the account (the device keeps its push
+   registration, which is not account data). When this session
+   is bound to a device pubkey that owns an @username, that
+   name is released into the usual 7-day hold (never freed
+   instantly for impersonation). Chats/identity on the user's
+   devices are untouched — this deletes only the optional
+   server account and its encrypted backup.                  */
+/* ------------------------------------------------------------------ */
+if ($method === 'DELETE' && $seg(0) === 'auth' && $seg(1) === 'account') {
+    if (!xg_rate_limit('deleteacct:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $acct = xg_token_account(null);
+    if (!$acct) xg_error(401, 'auth_required', 'a signed-in server account is required');
+    $pdo = xg_db();
+    $accountId = (int)$acct['id'];
+    $tokenHash = hash('sha256', (string)xg_bearer_token());
+    $pubkey = null;
+    try {
+        $st = $pdo->prepare('SELECT pubkey FROM account_tokens WHERE token_hash = ? LIMIT 1');
+        $st->execute(array($tokenHash));
+        $row = $st->fetch();
+        if ($row && xg_valid_pubkey($row['pubkey'] ?? null)) $pubkey = $row['pubkey'];
+    } catch (Throwable $e) { /* pubkey column drift: skip the @username release */ }
+    $pdo->beginTransaction();
+    try {
+        if (xg_table_exists('account_bundles')) {
+            $st = $pdo->prepare('DELETE FROM account_bundles WHERE account_id = ?');
+            $st->execute(array($accountId));
+        }
+        $st = $pdo->prepare('DELETE FROM account_tokens WHERE account_id = ?');
+        $st->execute(array($accountId));
+        if (xg_table_exists('room_admins')) {
+            $st = $pdo->prepare('DELETE FROM room_admins WHERE account_id = ?');
+            $st->execute(array($accountId));
+        }
+        try {
+            $st = $pdo->prepare('UPDATE push_subscriptions SET account_id = NULL WHERE account_id = ?');
+            $st->execute(array($accountId));
+        } catch (Throwable $e) { /* account_id column drift */ }
+        if ($pubkey !== null && xg_table_exists('usernames')) {
+            try {
+                $st = $pdo->prepare('UPDATE usernames SET pubkey = NULL, prev_pubkey = ?, held_until = ? WHERE pubkey = ?');
+                $st->execute(array($pubkey, time() + XG_USERNAME_HOLD_SECONDS, $pubkey));
+            } catch (Throwable $e) { /* usernames shape drift */ }
+        }
+        $st = $pdo->prepare('DELETE FROM accounts WHERE id = ?');
+        $st->execute(array($accountId));
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    xg_json(array('ok' => true, 'deleted' => true));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1186,6 +1623,45 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
             $st->execute(array(time() - 40 * 86400));
         }
     } catch (PDOException $e) { /* housekeeping is best-effort */ }
+    /* Local-first retention sweeps (18 Dec 2026): stale public
+       registry / push rows do not live forever. Each sweep is
+       feature-detected and best-effort — a missing table or
+       column skips it, never fails the cron. Message retention
+       is deliberately NOT shortened here: new-member backfill
+       depends on the stored envelopes (see LOCAL-FIRST.md). */
+    try {
+        if (xg_table_exists('usernames')) {
+            /* prev_pubkey only matters while a released name is
+               held (7 days) plus a grace month for reclaim
+               disputes; after that the previous owner is forgotten. */
+            $st = $pdo->prepare('UPDATE usernames SET prev_pubkey = NULL WHERE prev_pubkey IS NOT NULL AND held_until IS NOT NULL AND held_until < ?');
+            $st->execute(array(time() - 30 * 86400));
+        }
+    } catch (Throwable $e) { /* best-effort */ }
+    try {
+        if (xg_table_exists('directory')) {
+            /* Directory rows not republished for 180 days are
+               stale (the app republishes on open when listed);
+               updated_at is unix seconds, 0 = unknown age, kept. */
+            $st = $pdo->prepare('DELETE FROM directory WHERE updated_at > 0 AND updated_at < ?');
+            $st->execute(array(time() - 180 * 86400));
+        }
+    } catch (Throwable $e) { /* best-effort */ }
+    try {
+        if (xg_table_has_column('push_subscriptions', 'last_used_at')) {
+            /* Subscriptions unused for 180 days: the client
+               re-registers its full room list on open, so an
+               active device is never swept. */
+            $st = $pdo->prepare('DELETE FROM push_subscriptions WHERE COALESCE(last_used_at, created_at) < DATE_SUB(NOW(), INTERVAL 180 DAY)');
+            $st->execute();
+        }
+    } catch (Throwable $e) { /* best-effort */ }
+    try {
+        if (xg_table_exists('account_recovery_attempts')) {
+            $st = $pdo->prepare('DELETE FROM account_recovery_attempts WHERE updated_at < ?');
+            $st->execute(array(time() - 86400));
+        }
+    } catch (Throwable $e) { /* best-effort */ }
     if (xg_table_exists('view_once_deliveries')) {
         try {
             $st = $pdo->prepare('DELETE d FROM view_once_deliveries d LEFT JOIN messages m ON m.id = d.message_row_id WHERE m.id IS NULL');

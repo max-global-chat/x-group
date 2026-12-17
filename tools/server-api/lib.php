@@ -362,8 +362,44 @@ function xg_preview($s) {
    — the old shared 'ip:<addr>' key meant >10 publishes/minute
    also blocked code allocation and sign-in from that address.
    Long keys (room ids) are hashed to fit the VARCHAR(128). */
+/* Rate-limit keys are HMAC-hashed before storage (local-first
+   audit, 18 Dec 2026): callers build keys from raw client IPs,
+   usernames and room ids ('auth:ip:203.0.113.9'), and none of
+   that may sit in rate_limits in plaintext. Only the namespace
+   prefix before the first ':' survives (for debugging counts);
+   the rest is HMAC-SHA256 under a server-side secret from
+   config.php (rate_hmac_secret, else the cron secret, else the
+   VAPID private key — all already server-only secrets). With
+   none configured the hash is unkeyed: still no raw IP at rest,
+   but an IPv4 address could be brute-forced from the hash, so
+   a configured secret is the real protection. Rotating the
+   secret simply starts fresh windows (old rows prune in a day). */
+function xg_rate_key($key) {
+    $secret = '';
+    /* Read config.php directly (not xg_config(), which exits):
+       a missing config must degrade to the unkeyed hash, never
+       turn a rate-limit check into a config error. */
+    static $cfgCache = null;
+    if ($cfgCache === null) {
+        $cfgCache = array();
+        $file = __DIR__ . '/config.php';
+        if (is_file($file)) {
+            try { $c = require $file; if (is_array($c)) $cfgCache = $c; } catch (Throwable $e) { $cfgCache = array(); }
+        }
+    }
+    foreach (array('rate_hmac_secret', 'cron_secret', 'vapid_private') as $k) {
+        if (isset($cfgCache[$k]) && is_string($cfgCache[$k]) && strlen($cfgCache[$k]) >= 16) { $secret = $cfgCache[$k]; break; }
+    }
+    $ns = $key;
+    $pos = strpos($key, ':');
+    if ($pos !== false) $ns = substr($key, 0, $pos);
+    $ns = preg_replace('/[^A-Za-z0-9_-]/', '', $ns);
+    if ($ns === '' || $ns === null) $ns = 'rl';
+    $digest = $secret !== '' ? hash_hmac('sha256', $key, $secret) : hash('sha256', $key);
+    return substr($ns, 0, 24) . ':' . substr($digest, 0, 48);
+}
 function xg_rate_limit($key, $limit, $windowSec) {
-    if (strlen($key) > 120) $key = substr($key, 0, 40) . ':' . hash('sha256', $key);
+    $key = xg_rate_key($key);
     $pdo = xg_db();
     $now = time();
     $windowStart = $now - ($now % $windowSec);
