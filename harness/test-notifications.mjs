@@ -144,7 +144,7 @@ async function addOther(t, over) {
   await addOther(t, { id: 'n1c-text', text: 'hello there' });
   check('n1c Notification shown while hidden, group name as title', t.swShown.length === 1 && t.swShown[0].title === 'Alpha');
   check('n1d Notification body is sender + text', t.swShown[0].opts.body === 'Alice: hello there');
-  check('n1e Notification uses the per-room tag + exact-chat url (collapses with push)', t.swShown[0].opts.tag === 'gc-gc-aaaaaaaaaa' && t.swShown[0].opts.data.url === '/#g=gc-aaaaaaaaaa');
+  check('n1e Notification uses the per-room tag + exact-chat url + data.g + renotify (collapses with push)', t.swShown[0].opts.tag === 'gc-gc-aaaaaaaaaa' && t.swShown[0].opts.data.url === '/#g=gc-aaaaaaaaaa' && t.swShown[0].opts.data.g === 'gc-aaaaaaaaaa' && t.swShown[0].opts.renotify === true && Array.isArray(t.swShown[0].opts.vibrate));
 }
 {
   const t = makeApp();
@@ -205,13 +205,13 @@ async function addOther(t, over) {
   const t = makeApp({ permission: 'default' });
   check('n1m No notification banner ever (maybeShowPrompt is a no-op)', t.ctx.Notif.maybeShowPrompt() === false);
   t.ctx.notifPrefs.dismissedAt = t.ctx.Date.now() - 25 * 3600 * 1000;
-  check('n1m2 Still no banner after a day (asked once via sheet, then Settings only)', t.ctx.Notif.maybeShowPrompt() === false);
+  check('n1m2 Still no banner after a day (attempted once on first open, then Settings only)', t.ctx.Notif.maybeShowPrompt() === false);
 }
 {
   const t = makeApp({ permission: 'default' });
   t.ctx.requestPermNotifications();
   await t.app.flush();
-  check('n1n One-tap Allow asks the system prompt once', (FakeNotification.requested || 0) === 1);
+  check('n1n Continue/system ask fires the system prompt once', (FakeNotification.requested || 0) === 1);
   check('n1n2 Granted permission enables notifications', FakeNotification.permission === 'granted' && t.ctx.Notif.enabled() === true);
 }
 {
@@ -382,11 +382,11 @@ function makeSW(opts = {}) {
   };
   const self = {
     location: { origin: 'https://x-group.is-a.dev' },
-    registration: { showNotification: (t, o) => { shown.push({ title: t, opts: o }); return Promise.resolve(); } },
+    registration: { showNotification: (t, o) => { shown.push({ title: t, opts: o }); return Promise.resolve(); }, pushManager: opts.pushManager || null },
     clients,
     addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
   };
-  const ctxObj = { self, Response: FakeSWResponse, caches: opts.sharedCache ? sharedCaches() : { open: async () => ({ addAll: async () => {}, put: async () => {}, match: async () => null }), keys: async () => [], delete: async () => true } };
+  const ctxObj = { self, Response: FakeSWResponse, fetch: opts.fetch || (async () => ({ ok: true, status: 200 })), atob: (x) => Buffer.from(x, 'base64').toString('binary'), caches: opts.sharedCache ? sharedCaches() : { open: async () => ({ addAll: async () => {}, put: async () => {}, match: async () => null }), keys: async () => [], delete: async () => true } };
   if (!opts.noNavigator) {
     ctxObj.navigator = {
       setAppBadge: (n) => { badgeCalls.push({ type: 'set', n }); },
@@ -718,29 +718,29 @@ async function fireSW(sw, type, ev) {
 }
 
 // --- §8: Permissions section (Settings) ---------------------------
-// The app asks the browser directly for notifications and location,
-// instead of leaving it to chance. Location is asked with a one-shot
-// read that sends nothing — the browser only prompts when a site
-// actually reads the location.
+// Device-level only: Settings keeps a single notification status
+// line + Open system settings. No location/notification rows.
 {
   const t = makeApp();
   t.ctx.renderPermSection();
-  check('n8a the Permissions section has both buttons', !!t.ctx.$('permNotifBtn') && !!t.ctx.$('permLocBtn'));
-  t.ctx.$('permLocBtn').click();
-  check('n8b Allow location asks the browser (one-shot read, sends no message) and shows allowed', t.ctx.localStorage.getItem('gc_loc_perm') === 'granted' && String(t.ctx.$('permLocState').textContent || '').includes('allowed') && !t.ctx.messages.some((x) => x.type === 'location'));
+  const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  check('n8a Permissions section is a status line + Allow/Open system settings (no rows)',
+    !!t.ctx.$('permSetStatus') && !!t.ctx.$('permOpenSettingsBtn')
+    && !/id="permLocBtn"/.test(markup) && !/id="permSetNotifBtn"/.test(markup)
+    && String(t.ctx.$('permSetStatus').textContent || '').length > 0);
+  t.ctx.$('permOpenSettingsBtn').click();
+  check('n8b Open system settings guides to system settings, sends nothing',
+    String(t.ctx.$('toast').textContent || '').length > 0
+    && !t.ctx.messages.some((x) => x.type === 'location'));
 }
 {
   const t = makeApp();
-  // Opening Settings renders the Permissions section (it lives in
-  // Settings, not Group info — a live check found it missing from
-  // Settings because it had been placed in Group info).
   t.ctx.renderSettings();
-  // Audit fix round: the duplicate "Allow notifications" permission
-  // button was removed — one Notifications toggle only. Its leftover
-  // unguarded listener killed boot live (12 Dec); ax20 guards the
-  // class. Permissions now renders the location row only.
   const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  check('n8d opening Settings renders the Permissions section (location label filled; no duplicate Allow-notifications button)', String(t.ctx.$('permLocState').textContent || '').length > 0 && !!t.ctx.$('permLocBtn') && !/id="permNotifBtn"/.test(markup) && !/id="permNotifState"/.test(markup));
+  check('n8d opening Settings renders Permissions status (no location/duplicate rows)',
+    String(t.ctx.$('permSetStatus').textContent || '').length > 0
+    && !!t.ctx.$('permOpenSettingsBtn')
+    && !/id="permNotifBtn"/.test(markup) && !/id="permLocBtn"/.test(markup));
 }
 {
   const t = makeApp({ permission: 'default' });
@@ -748,6 +748,245 @@ async function fireSW(sw, type, ev) {
   t.ctx.renderSettings();
   t.ctx.$('notifToggleBtn').click();
   check('n8c the single Notifications toggle asks the browser for permission', FakeNotification.requested === requestedBefore + 1);
+}
+
+
+// --- §9: closed-app push recovery (never-granted existing users) -----
+{
+  /* Settings > Permissions: explicit Allow while default; denied
+     keeps Open system settings + Chrome site-settings guidance. */
+  const t = makeApp({ permission: 'default', requestResult: 'granted' });
+  t.ctx.paintPermSurfaces();
+  const allowShown = t.ctx.$('permAllowNotifBtn').style.display !== 'none'
+    && t.ctx.$('permAllowNotifBtn').textContent === t.ctx.STRINGS.en.allowNotifications;
+  const reqBefore = FakeNotification.requested;
+  t.ctx.$('permAllowNotifBtn').click();
+  await t.app.flush();
+  check('n9a Settings Allow notifications requests permission from the tap and grants+enables',
+    allowShown && FakeNotification.requested === reqBefore + 1
+    && FakeNotification.permission === 'granted' && t.ctx.Notif.enabled() === true
+    && t.ctx.$('permAllowNotifBtn').style.display === 'none');
+  const d = makeApp({ permission: 'denied' });
+  d.ctx.paintPermSurfaces();
+  check('n9a2 Denied: Allow hidden, Open system settings kept, Chrome site-settings guidance shown',
+    d.ctx.$('permAllowNotifBtn').style.display === 'none'
+    && !!d.ctx.$('permOpenSettingsBtn')
+    && d.ctx.$('permDeniedGuide').style.display === 'block'
+    && d.ctx.$('permDeniedGuide').textContent.includes('Site settings')
+    && d.ctx.$('permDeniedGuide').textContent.includes('Chrome'));
+}
+{
+  /* Slim Home recovery card: only default/denied + switch on +
+     first-open ask already consumed; dismiss snoozes; Turn on asks. */
+  const stamp = JSON.stringify({ v: 1, seenAt: 1, doneAt: 2, notifications: 'default' });
+  const t = makeApp({ permission: 'default', requestResult: 'granted', seedLS: { gc_perm_sheet_v1: stamp } });
+  const shown = t.ctx.renderNotifOffCard() === true && t.ctx.$('notifOffCard').style.display === 'flex'
+    && t.ctx.$('notifOffTitle').textContent === 'Notifications are off'
+    && t.ctx.$('notifOffTurnOnBtn').textContent === 'Turn on';
+  t.ctx.$('notifOffDismissBtn').click();
+  const snoozeUntil = Number(t.app.ls('gc_notif_off_snooze_v1') || 0);
+  const snoozed = t.ctx.$('notifOffCard').style.display === 'none'
+    && snoozeUntil - t.ctx.Date.now() > 29 * 24 * 3600 * 1000
+    && snoozeUntil - t.ctx.Date.now() < 31 * 24 * 3600 * 1000;
+  t.ctx.localStorage.removeItem('gc_notif_off_snooze_v1');
+  t.ctx.notifPrefs.enabled = false;
+  const hiddenPrefOff = t.ctx.renderNotifOffCard() === false;
+  t.ctx.notifPrefs.enabled = true;
+  const reqBefore = FakeNotification.requested;
+  t.ctx.$('notifOffTurnOnBtn').click();
+  await t.app.flush();
+  check('n9b Home card shows for never-granted existing user, dismiss snoozes, pref-off hides, Turn on asks+grants',
+    shown && snoozed && hiddenPrefOff && FakeNotification.requested === reqBefore + 1
+    && FakeNotification.permission === 'granted' && t.ctx.$('notifOffCard').style.display === 'none');
+  const fresh = makeApp({ permission: 'default' });
+  check('n9b2 Fresh user (ask not consumed) and granted user get no recovery card',
+    fresh.ctx.renderNotifOffCard() === false
+    && makeApp({ permission: 'granted', seedLS: { gc_perm_sheet_v1: stamp } }).ctx.renderNotifOffCard() === false);
+}
+{
+  /* Auto-repair on return: visibility-visible and window focus. */
+  const t = makeApp({ permission: 'granted' });
+  let ensures = 0;
+  t.ctx.Push.ensureSubscription = async () => { ensures++; return null; };
+  t.app.doc.hidden = false;
+  t.app.doc.dispatch('visibilitychange');
+  const afterVis = ensures;
+  t.ctx.dispatchEvent({ type: 'focus' });
+  check('n9c visibility-visible and window focus re-check push registration when enabled',
+    afterVis >= 1 && ensures > afterVis);
+}
+{
+  /* Initial reconcile: granted in browser, stored choice never
+     granted, switch off -> treat as transition (on + forced
+     register). A deliberate switch-off this session is left alone. */
+  const stamp = JSON.stringify({ v: 1, seenAt: 1, doneAt: 2, notifications: 'default' });
+  const t = makeApp({ permission: 'granted', seedLS: { gc_perm_sheet_v1: stamp } });
+  t.ctx.notifPrefs.enabled = false;
+  let forced = 0;
+  t.ctx.Push.ensureSubscription = async (f) => { if (f) forced++; return null; };
+  t.ctx.navigator.permissions = { query: async () => ({ state: 'granted', onchange: null }) };
+  await t.ctx.refreshPermStatuses();
+  check('n9d first query granted + stored choice not granted reconciles switch on + forced register',
+    t.ctx.notifPrefs.enabled === true && t.ctx.permChoices().notifications === 'granted' && forced >= 1);
+  const d = makeApp({ permission: 'granted', seedLS: { gc_perm_sheet_v1: stamp } });
+  d.ctx.Notif.setEnabled(false);
+  d.ctx.navigator.permissions = { query: async () => ({ state: 'granted', onchange: null }) };
+  await d.ctx.refreshPermStatuses();
+  check('n9d2 deliberate switch-off this session is never auto-undone by reconcile',
+    d.ctx.notifPrefs.enabled === false);
+}
+{
+  /* Dedupe: proof presence in sig, one-hour window, pubStored
+     false drops the stamp and retries, cached VAPID fallback. */
+  const srv = await makeVapid();
+  const t = makeApp({ serverVapidPub: srv.pub });
+  await t.ctx.Push.ensureSubscription(true);
+  const stamp1 = JSON.parse(t.app.ls('gc_server_sub_v1'));
+  const posts1 = pushPosts(t).length;
+  await t.ctx.Push.ensureSubscription(false);
+  const deduped = pushPosts(t).length === posts1;
+  const old = { ...stamp1, ts: t.ctx.Date.now() - 61 * 60 * 1000 };
+  t.ctx.localStorage.setItem('gc_server_sub_v1', JSON.stringify(old));
+  await t.ctx.Push.ensureSubscription(false);
+  const afterHour = pushPosts(t).length === posts1 + 1;
+  check('n9e dedupe sig carries proof presence and expires after one hour (not six)',
+    stamp1.sig.includes('#proof:1') && deduped && afterHour);
+  let subPosts = 0;
+  t.ctx.fetch = async (url) => {
+    if (String(url).endsWith('/vapid')) return { ok: true, status: 200, json: async () => ({ vapidPublicKey: srv.pub }) };
+    if (String(url).endsWith('/push/subscribe')) { subPosts++; return { ok: true, status: 200, json: async () => ({ ok: true, pubStored: false }) }; }
+    return { ok: true, status: 200, json: async () => ({ ok: true }) };
+  };
+  await t.ctx.Push.ensureSubscription(true);
+  const noStamp = !t.app.ls('gc_server_sub_v1') && t.ctx.Push._debug.lastError.includes('pubStored=false');
+  await t.ctx.Push.ensureSubscription(false);
+  check('n9e2 pubStored=false writes no dedupe stamp, notes the error, and retries next tick',
+    noStamp && subPosts === 2);
+  const v = makeApp({ seedLS: { gc_server_vapid_v1: srv.pub } });
+  v.ctx.fetch = async (url) => {
+    if (String(url).endsWith('/vapid')) return { ok: false, status: 503, json: async () => ({}) };
+    return { ok: true, status: 201, json: async () => ({ ok: true, pubStored: true }) };
+  };
+  const sub = await v.ctx.Push.ensureSubscription(true);
+  check('n9e3 failed /vapid fetch falls back to the cached server key and still registers',
+    !!sub && v.reg.pushManager.subscribeCalls === 1 && !!v.app.ls('gc_server_sub_v1'));
+}
+{
+  /* Diagnostics multi-line + /push/status contract + server test. */
+  const srv = await makeVapid();
+  const t = makeApp({ serverVapidPub: srv.pub });
+  await t.ctx.Push.ensureSubscription(true);
+  let statusMode = 'ok';
+  const testBodies = [];
+  t.ctx.fetch = async (url, o) => {
+    const u = String(url);
+    if (u.endsWith('/vapid')) return { ok: true, status: 200, json: async () => ({ vapidPublicKey: srv.pub }) };
+    if (u.endsWith('/push/status')) {
+      if (statusMode === 'old') return { ok: false, status: 404, json: async () => ({ ok: false, error: 'not_found' }) };
+      if (statusMode === 'down') throw new Error('network');
+      return { ok: true, status: 200, json: async () => ({ ok: true, registered: true, rooms: 3, pubStored: true, vapidConfigured: true, cronLastRunAgeSec: 42 }) };
+    }
+    if (u.endsWith('/push/test')) {
+      testBodies.push(JSON.parse(o.body));
+      if (statusMode === 'notreg') return { ok: false, status: 404, json: async () => ({ ok: false, error: 'not_registered' }) };
+      if (statusMode === 'old') return { ok: false, status: 404, json: async () => ({ ok: false, error: 'not_found' }) };
+      if (statusMode === 'dead') return { ok: true, status: 200, json: async () => ({ ok: true, status: 410 }) };
+      if (statusMode === 'nosend') return { ok: true, status: 200, json: async () => ({ ok: true, status: null }) };
+      if (statusMode === 'unavail') return { ok: false, status: 503, json: async () => ({ ok: false, error: 'push_unavailable' }) };
+      if (statusMode === 'rate') return { ok: false, status: 429, json: async () => ({ ok: false, error: 'rate_limited' }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true, status: 201 }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ ok: true, pubStored: true }) };
+  };
+  await t.ctx.refreshPushDiagnostics(true);
+  const note = t.ctx.$('pushDiagNote').textContent;
+  const linesOk = note.split('\n').length >= 4
+    && note.includes('Permission: granted') && note.includes('app switch On')
+    && note.includes('Subscription: present (fcm.googleapis.com)')
+    && note.includes('Server registration: 3 chats')
+    && note.includes('Push server checked in 42s ago')
+    && t.ctx.$('pushTestBtn').textContent === 'Send test push'
+    && t.ctx.$('pushLocalTestBtn').textContent === 'Local test notification';
+  statusMode = 'old';
+  await t.ctx.refreshPushDiagnostics(true);
+  const oldUnknown = t.ctx.$('pushDiagNote').textContent.includes('Push server check-in: unknown');
+  statusMode = 'down';
+  await t.ctx.refreshPushDiagnostics(true);
+  const downUnreachable = t.ctx.$('pushDiagNote').textContent.includes('Push server check-in: unreachable');
+  check('n9f diagnostics are multi-line honest (permission/subscription/server/cron); old server unknown, network unreachable',
+    linesOk && oldUnknown && downUnreachable);
+  statusMode = 'ok';
+  const okTest = await t.ctx.pushServerTestNotification();
+  const okToast = t.ctx.$('toast').textContent.includes('HTTP 200')
+    && t.ctx.$('toast').textContent.includes('201')
+    && testBodies.length >= 1 && testBodies[testBodies.length - 1].endpoint === 'https://fcm.googleapis.com/fcm/send/ep-new';
+  statusMode = 'notreg';
+  const notReg = await t.ctx.pushServerTestNotification();
+  const notRegToast = t.ctx.$('toast').textContent.includes('not registered');
+  statusMode = 'old';
+  const oldTest = await t.ctx.pushServerTestNotification();
+  const oldToast = t.ctx.$('toast').textContent.includes('not available on this server yet');
+  statusMode = 'dead';
+  const deadTest = await t.ctx.pushServerTestNotification();
+  const deadToast = t.ctx.$('toast').textContent.includes('expired')
+    && t.ctx.$('toast').textContent.includes('410') && !!t.app.ls('gc_server_sub_v1');
+  statusMode = 'nosend';
+  const noSend = await t.ctx.pushServerTestNotification();
+  const noSendToast = t.ctx.$('toast').textContent.includes('could not be sent');
+  statusMode = 'unavail';
+  const unavail = await t.ctx.pushServerTestNotification();
+  const unavailToast = t.ctx.$('toast').textContent.includes('unavailable');
+  statusMode = 'rate';
+  const rate = await t.ctx.pushServerTestNotification();
+  const rateToast = t.ctx.$('toast').textContent.includes('Too many test pushes');
+  check('n9g Send test push is a real server round-trip (endpoint posted, HTTP status toasted; not-registered/old-server/dead-410-re-register/null-status/503/429 honest, never local success)',
+    okTest === true && okToast && notReg === false && notRegToast && oldTest === false && oldToast
+    && deadTest === false && deadToast && noSend === false && noSendToast
+    && unavail === false && unavailToast && rate === false && rateToast);
+}
+{
+  /* Re-register with permission still default asks instead of
+     silently failing; denied never re-asks. */
+  const t = makeApp({ permission: 'default', requestResult: 'granted' });
+  const reqBefore = FakeNotification.requested;
+  t.ctx.$('pushReregisterBtn').click();
+  await t.app.flush();
+  check('n9h Re-register while default requests permission from the tap',
+    FakeNotification.requested === reqBefore + 1 && FakeNotification.permission === 'granted');
+  const d = makeApp({ permission: 'denied' });
+  const reqD = FakeNotification.requested;
+  d.ctx.$('pushReregisterBtn').click();
+  await d.app.flush();
+  check('n9h2 Re-register while denied opens guidance and never re-asks',
+    FakeNotification.requested === reqD && String(d.ctx.$('toast').textContent || '').length > 0);
+}
+{
+  /* SW: renotify+vibrate, declarative DM twin, rotation retry, v36. */
+  sharedCacheStore.clear();
+  const MY_PUB = 'c'.repeat(64);
+  const PEER = 'd'.repeat(64);
+  const sw = makeSW({ sharedCache: true });
+  await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], pub: MY_PUB } });
+  await fireSW(sw, 'push', { data: { json: () => ({ web_push: 8030, notification: { title: 'Chat', body: 'New message', navigate: 'https://x-group.is-a.dev/#d=' + PEER } }) }, waitUntil: () => {} });
+  const dmRoom = 'dm-' + 'c'.repeat(24) + '-' + 'd'.repeat(24);
+  check('n9i SW declarative twin parses #d= DM navigate; push renotifies and vibrates',
+    sw.shown.length === 1 && sw.shown[0].opts.tag === 'gc-' + dmRoom
+    && sw.shown[0].opts.data.url === '/#d=' + PEER && sw.shown[0].opts.data.g === dmRoom
+    && sw.shown[0].opts.renotify === true && Array.isArray(sw.shown[0].opts.vibrate));
+  await fireSW(sw, 'push', { data: { json: () => ({ test: true, g: '', t: 'X Group', u: '/', tag: 'gc-test', preview: 'Test push from the server', web_push: 8030, notification: { title: 'X Group', body: 'Test push from the server', navigate: 'https://x-group.is-a.dev/', tag: 'gc-test' } }) }, waitUntil: () => {} });
+  check('n9i2 SW test:true push bypasses the room gate and shows twin title/body with gc-test tag',
+    sw.shown.length === 2 && sw.shown[1].title === 'X Group'
+    && sw.shown[1].opts.body === 'Test push from the server'
+    && sw.shown[1].opts.tag === 'gc-test' && sw.shown[1].opts.data.url === '/'
+    && sw.shown[1].opts.renotify === true);
+  let fetchCalls = 0;
+  const sw2 = makeSW({ sharedCache: true, fetch: async () => { fetchCalls++; return fetchCalls === 1 ? { ok: false, status: 500 } : { ok: true, status: 200 }; } });
+  await fireSW(sw2, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], pub: MY_PUB, apiBase: 'https://api.example/api', vapid: 'A'.repeat(87) } });
+  const newSub = { endpoint: 'https://fcm.googleapis.com/fcm/send/ep-rot', keys: { p256dh: 'BP_rot', auth: 'auth_rot' }, toJSON() { return { endpoint: this.endpoint, keys: this.keys }; } };
+  await fireSW(sw2, 'pushsubscriptionchange', { newSubscription: newSub, oldSubscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/ep-old' }, waitUntil: () => {} });
+  const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  check('n9j pushsubscriptionchange checks POST ok and retries once; SW cache v36',
+    fetchCalls === 2 && swSrc.includes("'x-group-v36'") && !swSrc.includes("'x-group-v35'"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ' — FAILURES: ' + failures.join('; ') : ''}`);
