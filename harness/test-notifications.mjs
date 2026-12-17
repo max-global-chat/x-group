@@ -128,8 +128,15 @@ async function addOther(t, over) {
 {
   const t = makeApp();
   t.app.doc.hidden = false;
+  t.ctx.currentView = 'chat'; t.app.doc.hasFocus = () => true;
   await addOther(t, { id: 'n1b-vis' });
-  check('n1b No notification while looking at the chat', t.swShown.length === 0);
+  check('n1b No notification while focused on and viewing the chat (H3)', t.swShown.length === 0);
+  t.ctx.currentView = 'home';
+  await addOther(t, { id: 'n1b-home', text: 'while on home' });
+  check('n1b2 Visible on Home still notifies (H3: not viewing the room)', t.swShown.length === 1);
+  t.ctx.currentView = 'chat'; t.app.doc.hasFocus = () => false;
+  await addOther(t, { id: 'n1b-unfocused', text: 'unfocused' });
+  check('n1b3 Visible but unfocused still notifies (H3)', t.swShown.length === 2);
 }
 {
   const t = makeApp();
@@ -217,6 +224,7 @@ async function addOther(t, over) {
   await addOther(t, { id: 'n1o-1', text: 'first' });
   await addOther(t, { id: 'n1o-2', text: 'second' });
   t.app.doc.hidden = false;
+  t.ctx.currentView = 'chat'; t.app.doc.hasFocus = () => true;
   t.app.doc.dispatch('visibilitychange');
   t.app.doc.hidden = true;   /* hidden again: the next message notifies, with the count reset */
   await addOther(t, { id: 'n1o-3', text: 'third' });
@@ -247,23 +255,31 @@ const pushPosts = (t) => t.fetchCalls.filter((c) => c.url.endsWith('/push/subscr
   const body = posts.length ? JSON.parse(posts[posts.length - 1].opts.body) : {};
   check('n2a Subscribes once under the server VAPID key', !!sub && t.reg.pushManager.subscribeCalls === 1 &&
     b64url(new Uint8Array(t.reg.pushManager.subscribeOpts.applicationServerKey)) === srv.pub);
-  check('n2b Registers all unmuted rooms + pubkey with the server (muted excluded)',
-    posts.length >= 1 && body.v === 2 && body.rooms.includes('gc-aaaaaaaaaa') && body.rooms.includes(dmId) &&
-    !body.rooms.includes('gc-bbbbbbbbbb') && body.muted.includes('gc-bbbbbbbbbb') && body.pub === t.ctx.myNostrPub(), JSON.stringify(body));
+  check('n2b Registers all unmuted rooms + pubkey + quiet + signed proof with the server (muted excluded)',
+    posts.length >= 1 && body.v === 3 && body.rooms.includes('gc-aaaaaaaaaa') && body.rooms.includes(dmId) &&
+    !body.rooms.includes('gc-bbbbbbbbbb') && body.muted.includes('gc-bbbbbbbbbb') && body.pub === t.ctx.myNostrPub() &&
+    body.quiet && typeof body.quiet.offsetMin === 'number' &&
+    body.proof && body.proof.tags.some((x) => x[0] === 'c' && x[1] === 'pushsub') &&
+    JSON.parse(body.proof.content).type === 'push-subscribe' &&
+    /^[0-9a-f]{64}$/.test(JSON.parse(body.proof.content).endpointHash) &&
+    /^[0-9a-f]{64}$/.test(JSON.parse(body.proof.content).interestHash), JSON.stringify(body));
   check('n2c Nothing is published to the room (no pushsub channel)', !t.published.some((x) => String(x.topic || '').includes('pushsub') || x.chan === 'pushsub'));
-  check('n2d Registration marker is v2 with the room count', (() => { const m = JSON.parse(t.app.ls('gc_server_sub_v1')); return m.v === 2 && m.rooms === body.rooms.length; })());
-  /* Dedupe: repeats (incl. forced tick + concurrent) do not re-POST. */
+  check('n2d Registration marker is v3 with the room count', (() => { const m = JSON.parse(t.app.ls('gc_server_sub_v1')); return m.v === 3 && m.rooms === body.rooms.length; })());
+  /* H5: concurrent ensures share one round; force ALWAYS
+     re-POSTs; a non-force repeat is deduped. */
+  await t.ctx.Push.ensureSubscription(false); await t.app.flush();   /* settle any in-flight registration */
   const postsBefore = pushPosts(t).length;
   await Promise.all([t.ctx.Push.ensureSubscription(true), t.ctx.Push.ensureSubscription(true)]);
+  const afterForce = pushPosts(t).length;
   await t.ctx.Push.ensureSubscription(false);
-  check('n2e Repeat/concurrent ensures are deduped (one subscribe, no extra POST)',
-    t.reg.pushManager.subscribeCalls === 1 && pushPosts(t).length === postsBefore);
+  check('n2e Force re-registers (concurrent share one POST), non-force deduped, one subscribe',
+    t.reg.pushManager.subscribeCalls === 1 && afterForce === postsBefore + 1 && pushPosts(t).length === afterForce);
   /* Interest change (unmute) re-registers the same subscription. */
   t.ctx.setRoomMuted('gc-bbbbbbbbbb', false);
   await t.app.flush();
   const posts2 = pushPosts(t);
   check('n2f Unmuting re-registers interest incl. that room, same subscription',
-    posts2.length === postsBefore + 1 && JSON.parse(posts2[posts2.length - 1].opts.body).rooms.includes('gc-bbbbbbbbbb') &&
+    posts2.length === afterForce + 1 && JSON.parse(posts2[posts2.length - 1].opts.body).rooms.includes('gc-bbbbbbbbbb') &&
     t.reg.pushManager.subscribeCalls === 1, JSON.stringify(posts2.map((c) => c.url)));
 }
 {
@@ -389,8 +405,7 @@ function makeSW(opts = {}) {
    first), so firing an event needs a tick before asserting. */
 async function fireSW(sw, type, ev) {
   for (const fn of (sw.listeners[type] || [])) fn(ev);
-  await new Promise((r) => setImmediate(r));
-  await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
 }
 {
   const sw = makeSW();
@@ -405,7 +420,8 @@ async function fireSW(sw, type, ev) {
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'other-group', t: 'Alpha', from: 'Mallory', preview: 'spam' }) }, waitUntil: () => {} });
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'not-a-room', from: 42 }) }, waitUntil: () => {} });
   await fireSW(sw, 'push', { data: { json: () => { throw new Error('bad json'); } }, waitUntil: () => {} });
-  check('n2n3 SW ignores data-less / wrong-group / malformed pushes silently', sw.shown.length === 2);
+  check('n2n3 SW never drops silently: data-less / wrong-group / malformed pushes show the generic fallback (H2)',
+    sw.shown.length === 6 && sw.shown.slice(2).every((x) => x.title === 'X Group' && x.opts.body === 'New message' && x.opts.tag === 'gc-generic' && x.opts.data.url === '/'));
 }
 
 // --- A2: closed-app push for non-X rooms + DMs (2 Dec 2026) -------------
@@ -426,7 +442,8 @@ async function fireSW(sw, type, ev) {
   await fireSW(sw, 'push', pushFor(DM_ROOM));
   check('n5a2 SW shows a push for a DM room once the page posted its rooms (own count/tag)', sw.shown.length === 2 && sw.shown[1].opts.body === 'New message' && sw.shown[1].opts.tag === 'gc-' + DM_ROOM);
   await fireSW(sw, 'push', pushFor('gc-zzzzzzzzzz'));
-  check('n5b SW still drops a push for a room the device is not in', sw.shown.length === 2);
+  check('n5b SW shows only the generic fallback for a room the device is not in (H2, no title/badge leak)',
+    sw.shown.length === 3 && sw.shown[2].title === 'X Group' && sw.shown[2].opts.tag === 'gc-generic');
 }
 {
   /* Phase 2: the legacy sw.js fallback is gone. A fresh worker
@@ -437,9 +454,9 @@ async function fireSW(sw, type, ev) {
   sharedCacheStore.clear();
   const sw = makeSW({ sharedCache: true });
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'max-global-chat-v1', t: 'Alpha', from: 'Alice', preview: 'hello' }) }, waitUntil: () => {} });
-  check('n5c No legacy fallback: no room list known, former default id is dropped', sw.shown.length === 0);
+  check('n5c No legacy room: former default id gets only the generic fallback', sw.shown.length === 1 && sw.shown[0].opts.tag === 'gc-generic');
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-someother', t: 'Alpha', from: 'Bob', preview: 'nope' }) }, waitUntil: () => {} });
-  check('n5c2 No legacy fallback: with no room list known, another group is also dropped', sw.shown.length === 0);
+  check('n5c2 With no room list known, another group also gets only the generic fallback', sw.shown.length === 2 && sw.shown[1].opts.tag === 'gc-generic');
 }
 {
   /* Persistence across a worker restart: sw1 is told the rooms,
@@ -500,9 +517,10 @@ async function fireSW(sw, type, ev) {
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', 'gc-bbbbbbbbbb'], muted: ['gc-bbbbbbbbbb'],
     alerts: { words: ['urgent'], quietEnabled: false, quietStart: '22:00', quietEnd: '07:00', quietExceptions: true, name: 'Me', blockedIds: [], blockedNames: [] } } });
   await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: 'gc-bbbbbbbbbb', t: 'Beta', u: '/#g=gc-bbbbbbbbbb' }) }, waitUntil: () => {} });
-  check('n4a SW drops a push for a muted room', sw.shown.length === 0);
+  check('n4a SW shows only the generic fallback for a muted room race (server suppresses; H2 never silent)',
+    sw.shown.length === 1 && sw.shown[0].title === 'X Group' && sw.shown[0].opts.tag === 'gc-generic');
   await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa' }) }, waitUntil: () => {} });
-  check('n4b SW still shows an unmuted room push', sw.shown.length === 1);
+  check('n4b SW still shows an unmuted room push with its title', sw.shown.length === 2 && sw.shown[1].title === 'Alpha');
 }
 
 // --- §5: App-icon badge ----------------------------------------------------
@@ -514,9 +532,10 @@ async function fireSW(sw, type, ev) {
   await addOther(t, { id: 'n5a-2', text: 'second' });
   check('n5b Second background message raises the badge to 2', t.badgeCalls.some((c) => c.type === 'set' && c.n === 2) && t.app.ls('gc_unread_badge') === '2');
   t.app.doc.hidden = false;
+  t.ctx.currentView = 'chat'; t.app.doc.hasFocus = () => true;
   t.app.doc.dispatch('visibilitychange');
   check('n5c Opening the chat clears the badge', t.badgeCalls.some((c) => c.type === 'clear') && t.app.ls('gc_unread_badge') === '0', JSON.stringify(t.badgeCalls));
-  check('n5c2 Opening the chat tells the worker to reset its counter', t.swMessages.some((m) => m.type === 'gc-badge-reset'));
+  check('n5c2 Opening the chat tells the worker to reset that room (M6)', t.swMessages.some((m) => m.type === 'gc-badge-reset' && m.room === 'gc-aaaaaaaaaa'));
 }
 {
   const t = makeApp();
@@ -550,15 +569,18 @@ async function fireSW(sw, type, ev) {
   check('n5g Tapping the notification clears the badge', sw.badgeCalls.some((c) => c.type === 'clear'));
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha', from: 'Carol', preview: 'third' }) }, waitUntil: () => {} });
   check('n5g2 After the tap, the next push badges from 1 again', sw.badgeCalls.filter((c) => c.type === 'set' && c.n === 1).length === 2);
-  for (const fn of (sw.listeners.message || [])) fn({ data: { type: 'gc-badge-reset' } });
+  await fireSW(sw, 'message', { data: { type: 'gc-badge-reset' }, waitUntil: () => {} });
   check('n5h A gc-badge-reset message clears the badge', sw.badgeCalls.filter((c) => c.type === 'clear').length === 2);
 }
 {
   const sw = makeSW();
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'] } });
-  sw.clients._list = [{ url: 'https://x-group.is-a.dev/', visibilityState: 'visible', focus: async () => {} }];
+  sw.clients._list = [{ url: 'https://x-group.is-a.dev/#g=gc-aaaaaaaaaa', visibilityState: 'visible', focused: true, focus: async () => {} }];
   await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha', from: 'Alice', preview: 'hello' }) }, waitUntil: () => {} });
-  check('n5i SW skips the push when the user is looking at the chat', sw.shown.length === 0 && !sw.badgeCalls.some((c) => c.type === 'set'));
+  check('n5i SW suppresses only when focused on and viewing that exact room (H3)', sw.shown.length === 0 && !sw.badgeCalls.some((c) => c.type === 'set'));
+  sw.clients._list = [{ url: 'https://x-group.is-a.dev/', visibilityState: 'visible', focused: true, focus: async () => {} }];
+  await fireSW(sw, 'push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha' }) }, waitUntil: () => {} });
+  check('n5i2 Visible on Home still shows the push (H3)', sw.shown.length === 1 && sw.shown[0].title === 'Alpha');
 }
 {
   const sw = makeSW({ noNavigator: true });
@@ -640,9 +662,9 @@ async function fireSW(sw, type, ev) {
   await fireSW(sw, 'push', pushFor(MY_DM));
   check('n6g SW shows a generic push for a first-contact DM addressed to me', sw.shown.length === 1 && sw.shown[0].opts.body === 'New message');
   await fireSW(sw, 'push', pushFor(OTHER_DM));
-  check('n6g2 SW still drops a DM between two other people', sw.shown.length === 1);
+  check('n6g2 SW gives a DM between two other people only the generic fallback', sw.shown.length === 2 && sw.shown[1].opts.tag === 'gc-generic');
   await fireSW(sw, 'push', pushFor('gc-zzzzzzzzzz'));
-  check('n6g3 SW still drops a group I am not in', sw.shown.length === 1);
+  check('n6g3 SW gives a group I am not in only the generic fallback', sw.shown.length === 3 && sw.shown[2].opts.tag === 'gc-generic');
 }
 {
   sharedCacheStore.clear();
@@ -662,7 +684,7 @@ async function fireSW(sw, type, ev) {
   const sw = makeSW({ sharedCache: true });
   await fireSW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], pub: 'not-a-key' } });
   await fireSW(sw, 'push', { data: { json: () => ({ v: 2, g: MY_DM, t: 'Chat' }) }, waitUntil: () => {} });
-  check('n6i A malformed pubkey is ignored (DM push still dropped, no crash)', sw.shown.length === 0);
+  check('n6i A malformed pubkey is ignored (DM push gets only the generic fallback, no crash)', sw.shown.length === 1 && sw.shown[0].opts.tag === 'gc-generic');
 }
 
 // --- B-3: granting permission actually enables notifications ------
