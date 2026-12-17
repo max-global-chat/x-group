@@ -1458,6 +1458,26 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
      CSS changes are needed. */
   .meta-page{display:none;}
   .meta-page.active{display:block;}
+  /* Group info tabs (Members / Media / Settings), marigold identity */
+  .meta-count-line{text-align:center; color:var(--wa-muted); font-size:13px; margin-top:2px;}
+  .meta-desc-line{display:block; width:100%; background:none; border:none; cursor:pointer; text-align:center; color:var(--primary-bg); font-size:14px; font-weight:600; padding:6px 8px; overflow-wrap:anywhere;}
+  .meta-desc-line.has-desc{color:var(--wa-muted); font-weight:400;}
+  .meta-tabs{display:flex; border-bottom:1px solid var(--border); margin:14px -20px 4px; padding:0 8px; position:sticky; top:-20px; background:var(--modal-bg); z-index:2;}
+  .meta-tab{flex:1; background:none; border:none; border-bottom:3px solid transparent; color:var(--wa-muted); font-size:15px; font-weight:600; padding:11px 4px 9px; cursor:pointer; min-height:44px;}
+  .meta-tab.active{color:var(--wa-text); border-bottom-color:var(--amber);}
+  .meta-tab-panel{display:none;}
+  .meta-tab-panel.active{display:block;}
+  .gi-row{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; border:none; border-bottom:1px solid var(--border); color:var(--wa-text); font-size:15px; padding:13px 2px; cursor:pointer; min-height:52px; box-sizing:border-box;}
+  .gi-row .gi-main{flex:1 1 auto; min-width:0;}
+  .gi-row .gi-sub{display:block; color:var(--wa-muted); font-size:13px; margin-top:1px; overflow-wrap:anywhere;}
+  .gi-badge{background:var(--primary-bg); color:#fff; border-radius:10px; min-width:22px; height:22px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;}
+  .gi-danger{color:var(--danger);}
+  .member-admin-badge{background:var(--surface-2); color:var(--primary-bg); border:1px solid var(--amber); border-radius:8px; padding:2px 8px; font-size:12px; font-weight:700; white-space:nowrap;}
+  .member-tag-line{color:var(--primary-bg); font-size:13px; font-weight:600;}
+  .meta-media-thumbs{display:flex; gap:6px; overflow-x:auto; padding:8px 0 2px;}
+  .meta-media-thumbs img{width:64px; height:64px; object-fit:cover; border-radius:10px; flex:0 0 auto;}
+  .meta-change-row{display:flex; gap:8px; padding:8px 2px; border-bottom:1px solid var(--border); font-size:14px;}
+  .meta-change-row .small{margin-left:auto; white-space:nowrap;}
   .meta-name-display{font-size:19px; font-weight:700; text-align:center; margin:8px 0 0;}
   .modal{
     background:var(--modal-bg); color:var(--wa-text); border-radius:14px; width:100%; max-width:420px; padding:20px;
@@ -2216,13 +2236,63 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <div class="logo-fallback" id="infoLogoFallback">G</div>
       </div>
       <div class="meta-name-display" id="infoNameText">Group</div>
+      <div class="meta-count-line" id="infoMemberCount"></div>
+      <button class="meta-desc-line" id="metaDescLineBtn" type="button">Add group description</button>
       <div class="row meta-action-row">
-        <button class="btn ghost" id="metaEditBtn" type="button">Edit name &amp; logo</button>
-        <button class="btn ghost" id="metaMembersBtn" type="button">Members</button>
-        <button class="btn ghost" id="metaInviteBtn" type="button">Invite people</button>
+        <button class="btn ghost" id="metaStatusBtn" type="button">Status</button>
+        <button class="btn ghost" id="metaShareBtn" type="button">Share</button>
+        <button class="btn ghost" id="metaSearchBtn" type="button">Search</button>
         <button class="btn ghost" id="metaToolkitBtn" type="button">Toolkit</button>
       </div>
+      <div class="row meta-action-row">
+        <button class="btn ghost" id="metaEditBtn" type="button">Edit name &amp; logo</button>
+        <button class="btn ghost" id="metaInviteBtn" type="button">Invite people</button>
+      </div>
       <div class="small" id="groupCapNote" style="display:none"></div>
+      <div class="meta-tabs" role="tablist" aria-label="Group info">
+        <button class="meta-tab active" id="metaMembersBtn" type="button" role="tab" aria-selected="true" data-meta-tab="members">Members</button>
+        <button class="meta-tab" id="metaTabMedia" type="button" role="tab" aria-selected="false" data-meta-tab="media">Media</button>
+        <button class="meta-tab" id="metaTabSettings" type="button" role="tab" aria-selected="false" data-meta-tab="settings">Settings</button>
+      </div>
+      <div class="meta-tab-panel active" id="metaPanelMembers" role="tabpanel">
+      <div class="small" id="metaMembersCountLine" style="margin-top:10px"></div>
+      <input type="text" id="memberSearchInput" placeholder="Search members by name or code" autocomplete="off" aria-label="Search members by name or code" style="margin-top:8px">
+      <button class="gi-row" id="metaAddMembersBtn" type="button"><span class="gi-main" id="metaAddMembersLabel">Add members</span></button>
+      <button class="gi-row" id="metaPendingBtn" type="button" style="display:none"><span class="gi-main" id="metaPendingLabel">Pending Requests</span><span class="gi-badge" id="metaPendingBadge">0</span></button>
+      <div id="metaPendingList" style="display:none">
+          <div id="joinRequestList"></div>
+      </div>
+      <div id="memberTagEditor" style="display:none">
+        <label for="memberTagInput" id="memberTagLabel">Your member tag</label>
+        <input type="text" id="memberTagInput" maxlength="30" placeholder="e.g. Admin · Events" autocomplete="off">
+        <div class="row" style="margin-top:8px;">
+          <button class="btn primary" id="memberTagSaveBtn" type="button">Save tag</button>
+          <button class="btn ghost" id="memberTagClearBtn" type="button">Clear</button>
+        </div>
+        <p class="small" id="memberTagNote">Shown next to your name in this group, on this device.</p>
+      </div>
+      <div id="memberList"></div>
+      <div class="row" style="margin-top:4px;">
+        <button class="btn ghost" id="memberMoreBtn" type="button" style="display:none">See all</button>
+      </div>
+      <button class="gi-row" id="metaMemberChangesBtn" type="button"><span class="gi-main" id="metaMemberChangesLabel">View member changes</span></button>
+      <div id="metaMemberChangesList" style="display:none"></div>
+      </div>
+      <div class="meta-tab-panel" id="metaPanelMedia" role="tabpanel">
+      <button class="gi-row" id="metaMediaLinksBtn" type="button"><span class="gi-main"><span id="metaMediaLinksLabel">Media, links and docs</span><span class="gi-sub" id="metaMediaLinksCount"></span></span></button>
+      <div class="meta-media-thumbs" id="metaMediaThumbs"></div>
+      <button class="gi-row" id="metaManageStorageBtn" type="button"><span class="gi-main"><span id="metaManageStorageLabel">Manage storage</span><span class="gi-sub" id="metaManageStorageSize"></span></span></button>
+      <label id="metaKeptLabel">Kept messages</label>
+      <p class="small" id="metaKeptNote">Only admins can keep or unkeep messages in this group.</p>
+      <div id="metaKeptList"></div>
+      <div class="row">
+        <button class="btn ghost" id="metaNoteBtn" type="button">Shared note</button>
+        <button class="btn ghost" id="metaPinnedBtn">Pinned messages</button>
+        <button class="btn ghost" id="metaStarredBtn">Starred messages</button>
+        <button class="btn ghost" id="metaBalancesBtn" type="button">Balances</button>
+      </div>
+      </div>
+      <div class="meta-tab-panel" id="metaPanelSettings" role="tabpanel">
       <details class="meta-fold" id="metaAboutFold"><summary>About this group</summary>
       <label for="statusInput">Group status</label>
       <div id="statusNow" class="small" style="display:none"></div>
@@ -2274,7 +2344,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <div class="safety-row"><span class="small">Approve new members</span>
             <button class="btn ghost switch-btn safety-toggle" id="safetyApproveJoinBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Approve new members">Off</button></div>
           <p class="small" id="safetyApproveNote">New members can't read messages until approved. They can still see the group name and picture.</p>
-          <div id="joinRequestList"></div>
           <label for="safetyKeywordsInput">Hidden words</label>
           <input type="text" id="safetyKeywordsInput" maxlength="840" placeholder="word, another word" autocomplete="off">
           <div class="row" style="margin-top:8px;"><button class="btn primary" id="safetyKeywordsSaveBtn" type="button">Save hidden words</button></div>
@@ -2285,6 +2354,22 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <div id="addPeopleSection"></div>
       <p class="small">Admins can add people by ID. Anyone can share the invite link.</p>
       </details>
+      <button class="gi-row" id="metaGroupPermBtn" type="button"><span class="gi-main" id="metaGroupPermLabel">Group permissions</span></button>
+      <label id="metaReactionsLabel">Group reactions</label>
+      <div class="row" style="align-items:center; justify-content:space-between;">
+        <span class="small" style="margin:0; flex:1 1 auto;" id="metaReactionsNote">Members can react to messages</span>
+        <button class="btn ghost switch-btn" id="metaReactionsBtn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Group reactions">On</button>
+      </div>
+      <label for="metaTranscriptLangSelect" id="metaTranscriptsLabel">Transcripts</label>
+      <select id="metaTranscriptLangSelect" aria-label="Transcripts language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <label id="metaTranslateLabel">Translate messages</label>
+      <div class="row" style="align-items:center; justify-content:space-between;">
+        <span class="small" style="margin:0; flex:1 1 auto;" id="metaTranslateNote">On this device, into your app language</span>
+        <button class="btn ghost switch-btn" id="metaTranslateBtn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Translate messages">Off</button>
+      </div>
       <label for="disappearSelect">Disappearing messages</label>
       <select id="disappearSelect">
         <option value="0">Off</option>
@@ -2322,12 +2407,6 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <button class="btn ghost" id="myNameBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Change my display name</button>
       </div>
       <div class="row">
-        <button class="btn ghost" id="metaNoteBtn" type="button">Shared note</button>
-        <button class="btn ghost" id="metaPinnedBtn">Pinned messages</button>
-        <button class="btn ghost" id="metaStarredBtn">Starred messages</button>
-        <button class="btn ghost" id="metaBalancesBtn" type="button">Balances</button>
-      </div>
-      <div class="row">
         <button class="btn ghost" id="metaThemeBtn">Chat theme</button>
       </div>
       <div class="row">
@@ -2340,16 +2419,12 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <button class="btn ghost" id="metaCloseBtn" type="button">Close</button>
       </div>
       <p class="small" id="iosInstallHint" style="display:none">On iPhone: tap Share → Add to Home Screen to save this chat on your home screen.<button class="hint-x" id="iosInstallHintClose" type="button" aria-label="Dismiss">×</button></p>
-      </div>
-      <div class="meta-page" id="metaPageMembers">
-      <div class="row" style="margin-top:0;">
-        <button class="btn ghost" id="metaMembersBackBtn" type="button">‹ Back</button>
-      </div>
-      <h2>Members</h2>
-      <input type="text" id="memberSearchInput" placeholder="Search members by name or code" autocomplete="off" aria-label="Search members by name or code">
-      <div id="memberList"></div>
-      <div class="row" style="margin-top:4px;">
-        <button class="btn ghost" id="memberMoreBtn" type="button" style="display:none">Show more members</button>
+      <button class="gi-row" id="metaFavoritesBtn" type="button"><span class="gi-main" id="metaFavoritesLabel">Add to Favorites</span></button>
+      <button class="gi-row" id="metaAddToListBtn" type="button"><span class="gi-main" id="metaAddToListLabel">Add to list</span></button>
+      <button class="gi-row" id="metaExportChatBtn" type="button"><span class="gi-main" id="metaExportChatLabel">Export chat</span></button>
+      <button class="gi-row gi-danger" id="metaClearChatBtn" type="button"><span class="gi-main" id="metaClearChatLabel">Clear chat</span></button>
+      <button class="gi-row gi-danger" id="metaReportGroupBtn" type="button"><span class="gi-main" id="metaReportGroupLabel">Report group</span></button>
+      <p class="small" id="metaCreatedLine"></p>
       </div>
       </div>
       <div class="meta-page" id="metaPageEdit">
@@ -4376,7 +4451,7 @@ autoDlStatusUnknown:'This browser cannot tell whether you are on Wi-Fi, so Wi-Fi
 inviteFriendsTo:'Invite friends to {name}',lastOpenedChat:'Last opened chat: {name} — {n} message{s} loaded on this device.',
 currentChat:'Current chat: {name} — {n} message{s} loaded on this device.',alertWordsSavedOne:'{n} alert word saved on this device.',
 alertWordsSavedMany:'{n} alert words saved on this device.',noAlertWords:'No alert words saved.',quietTimesToast:'Quiet hours need different From and To times.',
-editNameLogo:'Edit name & logo',members:'Members',membersButton:'Members ({live} online · {seen} seen)',groupStatus:'Group status',
+editNameLogo:'Edit name & logo',members:'Members',membersButton:'Members ({live} online · {seen} seen)',giTabMedia:'Media',giTabSettings:'Settings',addMembers:'Add members',pendingRequests:'Pending Requests',addMemberTag:'Add member tag',yourMemberTag:'Your member tag',memberTagNote:'Shown next to your name in this group, on this device.',saveTag:'Save tag',seeAllMore:'See all ({n} more)',viewMemberChanges:'View member changes',noMemberChanges:'No member changes recorded on this device yet.',changeJoined:'{name} joined',changeLeft:'{name} left',changeAdminAdded:'{name} became an admin',changeAdminRemoved:'{name} is no longer an admin',changeApproved:'{name} was approved to join',changeDeclined:'{name} was declined',groupAdminBadge:'Group Admin',mediaLinksDocs:'Media, links and docs',manageStorage:'Manage storage',keptMessages:'Kept messages',keptAdminOnly:'Only admins can keep or unkeep messages in this group.',noKeptMessages:'No kept messages yet.',groupPermissions:'Group permissions',groupReactions:'Group reactions',groupReactionsNote:'Members can react to messages',transcripts:'Transcripts',translateMessages:'Translate messages',translateGroupNote:'On this device, into your app language',addToFavorites:'Add to Favorites',removeFromFavorites:'Remove from Favorites',addToList:'Add to list',exportChat:'Export chat',clearChat:'Clear chat',reportGroup:'Report group',reportGroupTitle:'Report this group?',reportGroupBody:'The report is saved on this device and the group is muted here. There is no central server to send it to — leave the group or block a member for stronger action.',reportedToast:'Group reported and muted on this device.',createdByLine:'Created by {name}, {date}',createdUnknown:'Created date is not known on this device.',addGroupDescription:'Add group description',statusAction:'Status',favoritesList:'Favorites',addedToFavorites:'Added to Favorites',removedFromFavorites:'Removed from Favorites',reactionsOffToast:'Reactions are off in this group.',keepAdminOnlyToast:'Only admins can keep or unkeep messages in this group.',groupFullAddNote:'This group is full at 5,000 members — no one new can be added until someone leaves. Existing members keep full access.',groupStatus:'Group status',
 setStatus:'Set status',clear:'Clear',groupDescription:'Group description',setDescription:'Set description',welcomeMessage:'Welcome message',
 setWelcome:'Set welcome',groupAdmins:'Group admins',groupSafety:'Group safety',slowMode:'Slow mode',onlyAdminsSend:'Only admins can send',
 newMembersTextOnly:'New members: text only for 24 hours',hiddenWords:'Hidden words',saveHiddenWords:'Save hidden words',addPeople:'Add people',
@@ -4667,7 +4742,7 @@ autoDlStatusUnknown:'यह ब्राउज़र नहीं बता स�
 inviteFriendsTo:'{name} में दोस्तों को बुलाएँ',lastOpenedChat:'आख़िरी खुली चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',
 currentChat:'अभी की चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',alertWordsSavedOne:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुआ।',
 alertWordsSavedMany:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुए।',noAlertWords:'कोई अलर्ट शब्द सेव नहीं है।',quietTimesToast:'शांत समय के लिए से और तक का समय अलग होना चाहिए।',
-editNameLogo:'नाम और लोगो बदलें',members:'सदस्य',membersButton:'सदस्य ({live} ऑनलाइन · {seen} देखे गए)',groupStatus:'ग्रुप स्टेटस',
+editNameLogo:'नाम और लोगो बदलें',members:'सदस्य',membersButton:'सदस्य ({live} ऑनलाइन · {seen} देखे गए)',giTabMedia:'मीडिया',giTabSettings:'सेटिंग',addMembers:'सदस्य जोड़ें',pendingRequests:'लंबित अनुरोध',addMemberTag:'मेंबर टैग जोड़ें',yourMemberTag:'आपका मेंबर टैग',memberTagNote:'इस ग्रुप में आपके नाम के साथ, इस डिवाइस पर दिखेगा।',saveTag:'टैग सेव करें',seeAllMore:'सभी देखें ({n} और)',viewMemberChanges:'सदस्य बदलाव देखें',noMemberChanges:'इस डिवाइस पर अभी कोई सदस्य बदलाव दर्ज नहीं है।',changeJoined:'{name} जुड़े',changeLeft:'{name} चले गए',changeAdminAdded:'{name} एडमिन बने',changeAdminRemoved:'{name} अब एडमिन नहीं हैं',changeApproved:'{name} को जुड़ने की मंज़ूरी मिली',changeDeclined:'{name} को मना किया गया',groupAdminBadge:'ग्रुप एडमिन',mediaLinksDocs:'मीडिया, लिंक और दस्तावेज़',manageStorage:'स्टोरेज संभालें',keptMessages:'रखे गए मैसेज',keptAdminOnly:'इस ग्रुप में सिर्फ़ एडमिन मैसेज रख या हटा सकते हैं।',noKeptMessages:'अभी कोई रखा गया मैसेज नहीं है।',groupPermissions:'ग्रुप अनुमतियाँ',groupReactions:'ग्रुप रिएक्शन',groupReactionsNote:'सदस्य मैसेज पर रिएक्ट कर सकते हैं',transcripts:'ट्रांसक्रिप्ट',translateMessages:'मैसेज अनुवाद करें',translateGroupNote:'इस डिवाइस पर, आपकी ऐप भाषा में',addToFavorites:'पसंदीदा में जोड़ें',removeFromFavorites:'पसंदीदा से हटाएँ',addToList:'सूची में जोड़ें',exportChat:'चैट एक्सपोर्ट करें',clearChat:'चैट साफ़ करें',reportGroup:'ग्रुप की रिपोर्ट करें',reportGroupTitle:'इस ग्रुप की रिपोर्ट करें?',reportGroupBody:'रिपोर्ट इस डिवाइस पर सेव होगी और ग्रुप यहाँ म्यूट हो जाएगा। भेजने के लिए कोई केंद्रीय सर्वर नहीं है — मज़बूत कार्रवाई के लिए ग्रुप छोड़ें या सदस्य ब्लॉक करें।',reportedToast:'ग्रुप की रिपोर्ट हो गई और इस डिवाइस पर म्यूट हो गया।',createdByLine:'{name} द्वारा बनाया गया, {date}',createdUnknown:'इस डिवाइस पर बनने की तारीख़ ज्ञात नहीं है।',addGroupDescription:'ग्रुप विवरण जोड़ें',statusAction:'स्टेटस',favoritesList:'पसंदीदा',addedToFavorites:'पसंदीदा में जुड़ गया',removedFromFavorites:'पसंदीदा से हट गया',reactionsOffToast:'इस ग्रुप में रिएक्शन बंद हैं।',keepAdminOnlyToast:'इस ग्रुप में सिर्फ़ एडमिन मैसेज रख या हटा सकते हैं।',groupFullAddNote:'यह ग्रुप 5,000 सदस्यों पर भर गया है — कोई नया सदस्य नहीं जुड़ सकता। मौजूदा सदस्यों की पहुँच बनी रहेगी।',groupStatus:'ग्रुप स्टेटस',
 setStatus:'स्टेटस लगाएँ',clear:'साफ़ करें',groupDescription:'ग्रुप जानकारी',setDescription:'जानकारी लगाएँ',welcomeMessage:'स्वागत मैसेज',
 setWelcome:'स्वागत मैसेज लगाएँ',groupAdmins:'ग्रुप एडमिन',groupSafety:'ग्रुप सुरक्षा',slowMode:'स्लो मोड',onlyAdminsSend:'सिर्फ़ एडमिन भेज सकते हैं',
 newMembersTextOnly:'नए सदस्य: 24 घंटे सिर्फ़ टेक्स्ट',hiddenWords:'छिपे शब्द',saveHiddenWords:'छिपे शब्द सेव करें',addPeople:'लोग जोड़ें',
@@ -8194,7 +8269,10 @@ function memberSearchList(){
 }
 function renderMemberList(){
   var list=$('memberList'); if(!list) return;
-  var all=memberSearchList();
+  var all=memberSearchList().slice().sort(function(a,b){
+    var ra=a.id===myId?0:(isAdminById(a.id)?1:2), rb=b.id===myId?0:(isAdminById(b.id)?1:2);
+    return ra-rb;
+  });
   var unknown=all.filter(function(m){return (!m.name||m.name==='Someone')&&!m.code&&m.id!==myId;});
   var deduped=all.filter(function(m,i){ return !((!m.name||m.name==='Someone')&&!m.code&&m.id!==myId) || m===unknown[0]; });
   var shown=deduped.slice(0, memberListShown);
@@ -8224,9 +8302,17 @@ function renderMemberList(){
        used to live on the row; it now lives only in the profile
        modal, so the row stays clean. Tapping anywhere but the
        buttons opens the member's profile. */
+    var adminBadge=isAdminById(m.id)?'<span class="member-admin-badge">'+esc(L('groupAdminBadge'))+'</span>':'';
+    var tagLine='';
+    if(m.id===myId){
+      var myTag=memberTagFor(currentGroupId);
+      tagLine=myTag?'<span class="member-tag-line">'+esc(myTag)+'</span>'
+        :'<button class="member-tag-line" type="button" data-member-tag="1" style="background:none;border:none;padding:0;cursor:pointer;text-align:left">'+esc(L('addMemberTag'))+'</button>';
+    }
     html+='<div class="member-row" data-profile="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+'">'+avatarHtml(m.id, m.name, m.photo)+
-      '<span class="member-main"><span class="member-name">'+esc(m.name)+(m.id===myId?' <span class="member-you">(you)</span>':'')+'</span>'+
-      '<span class="member-sub">'+(m.username?esc('@'+m.username)+(m.code?' · ':''):'')+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span></span>'+
+      '<span class="member-main"><span class="member-name">'+esc(m.id===myId?L('you'):m.name)+'</span>'+
+      (tagLine?tagLine:'<span class="member-sub">'+(m.username?esc('@'+m.username)+(m.code?' · ':''):'')+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span>')+'</span>'+
+      adminBadge+
       makeAdmin+
       blockBtn+
       '</div>';
@@ -8235,10 +8321,17 @@ function renderMemberList(){
   if(!shown.length) html='<p class="small">No members match.</p>';
   list.innerHTML=html;
   var more=$('memberMoreBtn');
-  if(more) more.style.display=(all.length>memberListShown)?'':'none';
+  if(more){
+    var remaining=deduped.length-memberListShown;
+    more.style.display=(remaining>0)?'':'none';
+    if(remaining>0) more.textContent=L('seeAllMore',{n:remaining.toLocaleString(userLocale())});
+  }
+  try{ renderMetaPending(); }catch(e){}
 }
 /* Delegated: the "Make admin" button on a member row (Group info). */
 $('memberList').addEventListener('click', function(e){
+  var tg=e.target && e.target.closest ? e.target.closest('[data-member-tag]') : null;
+  if(tg){ openMemberTagEditor(); return; }
   var b=e.target && e.target.closest ? e.target.closest('[data-make-admin]') : null;
   if(b){ addAdmin(b.getAttribute('data-make-admin'), b.getAttribute('data-make-admin-name')); return; }
   var blk=e.target && e.target.closest ? e.target.closest('[data-block]') : null;
@@ -14383,7 +14476,7 @@ function syncTopicEntries(parentId, topics, prevTopics){
 var SAFETY_SLOW_OPTIONS=[0,10,30,60,300];
 var SAFETY_KEYWORD_MAX=20, SAFETY_KEYWORD_LEN=40;
 var NEW_MEMBER_HOLD_MS=24*60*60*1000;
-function defaultGroupSafety(){ return {slowSec:0, slowSince:0, announcement:false, announcementSince:0, newMemberHold:false, holdSince:0, keywords:[], anonQ:false, anonWindows:[], grandfathered:{}, grandfatherSince:0, approveJoin:false, approveSince:0, approved:[], declined:[]}; }
+function defaultGroupSafety(){ return {slowSec:0, slowSince:0, announcement:false, announcementSince:0, newMemberHold:false, holdSince:0, keywords:[], anonQ:false, anonWindows:[], grandfathered:{}, grandfatherSince:0, approveJoin:false, approveSince:0, approved:[], declined:[], reactionsOff:false}; }
 /* Anonymous-question windows: [since, until] pairs (until 0 = still
    on), capped at the last 10. A question's anon flag is honoured
    only when its send time falls inside a window an admin actually
@@ -14908,6 +15001,7 @@ function cleanGroupSafety(v){
   out.anonWindows=cleanAnonWindows(v.anonWindows);
   out.approveJoin=v.approveJoin===true;
   out.approveSince=out.approveJoin?cleanSafetySince(v.approveSince):0;
+  out.reactionsOff=v.reactionsOff===true;
   out.approved=cleanDecisionList(v.approved,5000);
   out.declined=cleanDecisionList(v.declined,500);
   return resolveSafetyDecisionOverlap(out);
@@ -15217,6 +15311,7 @@ function approveJoinMember(id){
     if(pub && typeof E2EE!=='undefined' && E2EE.serveApprovedMember) E2EE.serveApprovedMember(pub,id,currentGroupId);
     if(typeof E2EE!=='undefined' && E2EE.publishMyBundle) E2EE.publishMyBundle();
   }catch(e){}
+  try{ noteMemberChange(currentGroupId,'approved',id); }catch(e){}
   showToast(L('joinApprovedToast'));
   return true;
 }
@@ -15227,7 +15322,7 @@ function declineJoinMember(id){
   declined.push([id,now]);
   var approved=(groupSafety.approved||[]).filter(function(e){ return e[0]!==id; });
   var ok=setGroupSafety({approved:approved,declined:declined});
-  if(ok) showToast(L('joinDeclinedToast'));
+  if(ok){ try{ noteMemberChange(currentGroupId,'declined',id); }catch(e){} showToast(L('joinDeclinedToast')); }
   return ok;
 }
 function isAdminInRoom(roomId,id){
@@ -15550,6 +15645,7 @@ function safetyStateLines(safety){
   if(safety.slowSec) lines.push(L('slowModeLine',{label:safety.slowSec>=60?L(safety.slowSec===60?'minuteOne':'minuteMany',{n:safety.slowSec/60}):L(safety.slowSec===1?'secondOne':'secondMany',{n:safety.slowSec})}));
   if(safety.newMemberHold) lines.push(L('newMemberHold'));
   if(safety.anonQ) lines.push(L('anonQuestions')+'. '+L('anonNote'));
+  if(safety.reactionsOff) lines.push(L('reactionsOffToast'));
   if(safety.keywords.length) lines.push(L(safety.keywords.length===1?'hiddenWordsLineOne':'hiddenWordsLineMany',{n:safety.keywords.length}));
   return lines;
 }
@@ -15693,6 +15789,7 @@ function noteMemberSeen(roomId, id){
     if(!Array.isArray(a)){ a=[]; c[roomId]=a; }
     if(a.indexOf(id)>=0) return;
     a.push(id);
+    try{ noteMemberChange(roomId,'joined',id); }catch(e){}
     if(a.length>MEMBERS_SEEN_CAP) a.splice(0, a.length-MEMBERS_SEEN_CAP);
     try{ localStorage.setItem(LS_MEMBERS_SEEN, JSON.stringify(c)); }catch(e){}
   }catch(e){}
@@ -16993,6 +17090,7 @@ function updateOfflineBanner(){
    are already in the store. */
 function usableTs(m){ return (m && typeof m.ts==='number' && isFinite(m.ts)) ? m.ts : null; }
 function insertMessageSorted(m){
+  try{ if(typeof maybeAutoTranslate==='function') maybeAutoTranslate(m); }catch(e){}
   var mts=usableTs(m); if(mts===null) mts=Date.now();
   var i=messages.length;
   while(i>0){
@@ -28182,7 +28280,7 @@ function startVoiceTranscription(){
     try{
       rec.continuous=true;
       rec.interimResults=true;
-      rec.lang=(appLang==='hi') ? 'hi-IN' : 'en-IN';
+      rec.lang=(typeof groupTranscriptLang==='function' ? groupTranscriptLang(currentGroupId) : appLang)==='hi' ? 'hi-IN' : 'en-IN';
       try{ rec.maxAlternatives=1; }catch(e2){}
     }catch(e){}
     rec.onresult=function(ev){
@@ -28721,18 +28819,275 @@ function topicActionClick(e){
   }
 })();
 
+/* ---------------- Group info tabs: Members / Media / Settings ----------------
+   WhatsApp-style structure, X Group identity. Member tag, member
+   changes, translate/transcript choices and reports are per-device
+   (no server); group reactions ride the admin safety meta. */
+var LS_MEMBER_TAGS='gc_member_tags_v1';
+var LS_MEMBER_CHANGES='gc_member_changes_v1';
+var LS_GROUP_TRANSLATE='gc_group_translate_v1';
+var LS_GROUP_TRANSCRIPT_LANG='gc_group_transcript_lang_v1';
+var LS_GROUP_REPORTS='gc_group_reports_v1';
+function giMap(key){ try{ var o=JSON.parse(localStorage.getItem(key)||'{}'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
+function giSaveMap(key,map){ try{ localStorage.setItem(key,JSON.stringify(map)); }catch(e){} }
+function memberTagFor(roomId){ var t=giMap(LS_MEMBER_TAGS)[roomId]; return (typeof t==='string')?t:''; }
+function setMemberTag(roomId,tag){
+  var map=giMap(LS_MEMBER_TAGS);
+  tag=String(tag||'').replace(/\s+/g,' ').trim().slice(0,30);
+  if(tag) map[roomId]=tag; else delete map[roomId];
+  giSaveMap(LS_MEMBER_TAGS,map);
+  return tag;
+}
+function openMemberTagEditor(){
+  var ed=$('memberTagEditor'); if(!ed) return;
+  ed.style.display='block';
+  var inp=$('memberTagInput'); if(inp){ inp.value=memberTagFor(currentGroupId); try{ inp.focus(); }catch(e){} }
+}
+function noteMemberChange(roomId,kind,id,name){
+  if(!roomId||isDM(roomId)) return;
+  var map=giMap(LS_MEMBER_CHANGES);
+  var list=Array.isArray(map[roomId])?map[roomId]:[];
+  var nm=name||'';
+  if(!nm){ try{ nm=memberInfo(id).name||''; }catch(e){} }
+  if(!nm||nm==='Someone') nm=L('someone');
+  list.push({ts:Date.now(),kind:kind,id:id||'',name:String(nm).slice(0,40)});
+  map[roomId]=list.slice(-200);
+  giSaveMap(LS_MEMBER_CHANGES,map);
+}
+function memberChangesFor(roomId){
+  var list=giMap(LS_MEMBER_CHANGES)[roomId];
+  return Array.isArray(list)?list.slice().reverse():[];
+}
+function renderMemberChanges(){
+  var el=$('metaMemberChangesList'); if(!el) return;
+  var list=memberChangesFor(currentGroupId);
+  if(!list.length){ el.innerHTML='<p class="small">'+esc(L('noMemberChanges'))+'</p>'; return; }
+  var keys={joined:'changeJoined',left:'changeLeft','admin-added':'changeAdminAdded','admin-removed':'changeAdminRemoved',approved:'changeApproved',declined:'changeDeclined'};
+  el.innerHTML=list.map(function(c){
+    var when=''; try{ when=new Date(c.ts).toLocaleDateString(userLocale()); }catch(e){}
+    return '<div class="meta-change-row"><span>'+esc(L(keys[c.kind]||'changeJoined',{name:c.name||L('someone')}))+'</span><span class="small">'+esc(when)+'</span></div>';
+  }).join('');
+}
+function renderMetaPending(){
+  var btn=$('metaPendingBtn'), badge=$('metaPendingBadge');
+  if(!btn||!badge) return;
+  var n=0;
+  try{ n=(!isDM(currentGroupId)&&groupSafety.approveJoin&&isAdminById(myId))?joinRequestsForRoom(currentGroupId).length:0; }catch(e){}
+  btn.style.display=n>0?'':'none';
+  badge.textContent=n.toLocaleString(userLocale());
+  if(n===0){ var pl=$('metaPendingList'); if(pl) pl.style.display='none'; }
+}
+function groupMediaItems(){
+  return (messages||[]).filter(function(m){
+    if(!m||m.deleted||m.viewOnce) return false;
+    if(['image','video','file','file-offer','audio','sticker','gif'].indexOf(m.type)>=0) return true;
+    return m.type==='text' && /https?:\/\//i.test(String(m.text||''));
+  });
+}
+function renderMetaMediaTab(){
+  var items=groupMediaItems();
+  var cnt=$('metaMediaLinksCount');
+  if(cnt) cnt.textContent=String(items.length);
+  var thumbs=$('metaMediaThumbs');
+  if(thumbs){
+    var imgs=items.filter(function(m){ return (m.type==='image'||m.type==='video'||m.type==='gif') && (m.thumb||m.data); }).slice(-12).reverse();
+    thumbs.innerHTML=imgs.map(function(m){
+      var src=safeImgData(m.thumb||m.data||'');
+      return src?'<img src="'+esc(src)+'" alt="">':'';
+    }).join('');
+    thumbs.style.display=imgs.length?'flex':'none';
+  }
+  var sizeEl=$('metaManageStorageSize');
+  if(sizeEl){
+    var bytes=0;
+    try{
+      var info=settingsStorageInfo();
+      (info.chats||[]).forEach(function(c){ if(c.id===currentGroupId) bytes=c.bytes; });
+    }catch(e){}
+    sizeEl.textContent=fmtSettingsBytes(bytes);
+  }
+  var keptEl=$('metaKeptList');
+  if(keptEl){
+    var keptMsgs=(messages||[]).filter(function(m){ return m&&kept[m.id]&&!m.deleted; });
+    if(!keptMsgs.length) keptEl.innerHTML='<p class="small">'+esc(L('noKeptMessages'))+'</p>';
+    else keptEl.innerHTML=keptMsgs.map(function(m){
+      return '<div class="meta-change-row"><span>'+esc(replySnippet(m)||m.type)+'</span>'
+        +'<button class="btn ghost" type="button" data-unkeep="'+esc(m.id)+'" style="flex:0 0 auto;padding:6px 12px;min-height:36px">'+esc(L('unkeep'))+'</button></div>';
+    }).join('');
+  }
+}
+function groupTranslateOn(roomId){ return giMap(LS_GROUP_TRANSLATE)[roomId]===true; }
+function setGroupTranslate(roomId,on){
+  var map=giMap(LS_GROUP_TRANSLATE);
+  if(on) map[roomId]=true; else delete map[roomId];
+  giSaveMap(LS_GROUP_TRANSLATE,map);
+  if(on){
+    var recent=(messages||[]).filter(function(m){ return m&&m.type==='text'&&!m.deleted&&typeof canTranslateMessage==='function'&&canTranslateMessage(m); }).slice(-20);
+    recent.forEach(function(m){ try{ translateMessage(m); }catch(e){} });
+  }
+  return !!on;
+}
+function maybeAutoTranslate(m){
+  try{
+    if(m&&m.type==='text'&&m.fromId!==myId&&groupTranslateOn(currentGroupId)&&typeof canTranslateMessage==='function'&&canTranslateMessage(m))
+      translateMessage(m);
+  }catch(e){}
+}
+function groupTranscriptLang(roomId){
+  var v=giMap(LS_GROUP_TRANSCRIPT_LANG)[roomId];
+  return (v==='hi'||v==='en')?v:appLang;
+}
+function favoritesFolder(){
+  var fav=null;
+  chatFolders.forEach(function(f){ if(f.name===L('favoritesList')||f.name==='Favorites') fav=f; });
+  return fav;
+}
+function renderMetaSettingsTab(){
+  var fav=$('metaFavoritesLabel');
+  if(fav){
+    var f=favoritesFolder();
+    fav.textContent=L(f&&f.chats.indexOf(currentGroupId)>=0?'removeFromFavorites':'addToFavorites');
+  }
+  var rb=$('metaReactionsBtn');
+  if(rb){
+    var on=!safetyForRoom(currentGroupId).reactionsOff;
+    setSwitch(rb,on,onOffLabel(on));
+    rb.disabled=!(admins.length&&isAdminById(myId));
+  }
+  var tb=$('metaTranslateBtn');
+  if(tb){ var ton=groupTranslateOn(currentGroupId); setSwitch(tb,ton,onOffLabel(ton)); }
+  var sel=$('metaTranscriptLangSelect');
+  if(sel) sel.value=groupTranscriptLang(currentGroupId);
+  var cl=$('metaCreatedLine');
+  if(cl){
+    var e=groupEntry(currentGroupId);
+    var ts=e&&e.joinedAt?e.joinedAt:0;
+    if(ts){
+      var who=(e.createdByMe||(admins.length&&admins[0].id===myId))?L('you'):((admins.length&&admins[0].name)||L('someone'));
+      var date=''; try{ date=new Date(ts).toLocaleDateString(userLocale()); }catch(err){}
+      cl.textContent=L('createdByLine',{name:who,date:date});
+    }else cl.textContent=L('createdUnknown');
+  }
+}
+(function wireGroupInfoTabs(){
+  function on(id,fn){ var el=$(id); if(el) el.addEventListener('click',fn); }
+  on('metaTabMedia',function(){ setMetaTab('media'); });
+  on('metaTabSettings',function(){ setMetaTab('settings'); });
+  on('metaDescLineBtn',function(){
+    setMetaTab('settings');
+    var fold=$('metaAboutFold'); if(fold) fold.open=true;
+    var inp=$('descInput'); if(inp){ try{ inp.focus(); }catch(e){} }
+  });
+  on('metaStatusBtn',function(){
+    setMetaTab('settings');
+    var fold=$('metaAboutFold'); if(fold) fold.open=true;
+    var inp=$('statusInput'); if(inp){ try{ inp.focus(); }catch(e){} }
+  });
+  on('metaShareBtn',function(){ shareChatLink(); });
+  on('metaSearchBtn',function(){
+    $('metaModalBg').classList.remove('open');
+    openSearch();
+  });
+  on('metaAddMembersBtn',function(){
+    if(groupIsFull(currentGroupId)){ showToast(L('groupFullAddNote')); return; }
+    openInvite();
+  });
+  on('metaPendingBtn',function(){
+    var pl=$('metaPendingList'); if(!pl) return;
+    var show=pl.style.display==='none';
+    pl.style.display=show?'block':'none';
+    if(show) renderSafetySection();
+  });
+  on('memberTagSaveBtn',function(){
+    setMemberTag(currentGroupId,$('memberTagInput').value);
+    $('memberTagEditor').style.display='none';
+    renderMemberList();
+  });
+  on('memberTagClearBtn',function(){
+    setMemberTag(currentGroupId,'');
+    $('memberTagEditor').style.display='none';
+    renderMemberList();
+  });
+  on('metaMemberChangesBtn',function(){
+    var el=$('metaMemberChangesList'); if(!el) return;
+    var show=el.style.display==='none';
+    el.style.display=show?'block':'none';
+    if(show) renderMemberChanges();
+  });
+  on('metaMediaLinksBtn',function(){ renderMetaMediaTab(); });
+  on('metaManageStorageBtn',function(){ confirmClearChatMedia(currentGroupId,groupName); });
+  var keptList=$('metaKeptList');
+  if(keptList) keptList.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-unkeep]'):null;
+    if(!b) return;
+    var m=findMessage(b.getAttribute('data-unkeep'));
+    if(m){ toggleKeep(m); renderMetaMediaTab(); }
+  });
+  on('metaGroupPermBtn',function(){
+    var fold=$('metaAdminFold'); if(fold){ fold.open=true; try{ fold.scrollIntoView(); }catch(e){} }
+  });
+  on('metaReactionsBtn',function(){
+    var off=safetyForRoom(currentGroupId).reactionsOff;
+    if(setGroupSafety({reactionsOff:!off})) renderMetaSettingsTab();
+    else showToast(L('safetyAdminOnly'));
+  });
+  on('metaTranslateBtn',function(){
+    setGroupTranslate(currentGroupId,!groupTranslateOn(currentGroupId));
+    renderMetaSettingsTab();
+  });
+  var tsel=$('metaTranscriptLangSelect');
+  if(tsel) tsel.addEventListener('change',function(){
+    var map=giMap(LS_GROUP_TRANSCRIPT_LANG);
+    map[currentGroupId]=this.value==='hi'?'hi':'en';
+    giSaveMap(LS_GROUP_TRANSCRIPT_LANG,map);
+  });
+  on('metaFavoritesBtn',function(){
+    var f=favoritesFolder();
+    if(!f) f=createChatFolder(L('favoritesList'));
+    if(!f){ showToast(L('folderLimit',{n:FOLDER_MAX})); return; }
+    var has=f.chats.indexOf(currentGroupId)>=0;
+    setChatInFolder(f.id,currentGroupId,!has);
+    showToast(L(has?'removedFromFavorites':'addedToFavorites'));
+    renderMetaSettingsTab(); renderHomeList();
+  });
+  on('metaAddToListBtn',function(){ openFolderAssignModal(currentGroupId); });
+  on('metaExportChatBtn',function(){ exportChatBackupFile(currentGroupId,groupName); });
+  on('metaClearChatBtn',function(){ confirmClearChatSavedMessages(currentGroupId,groupName); });
+  on('metaReportGroupBtn',function(){
+    confirmAction(L('reportGroupTitle'),L('reportGroupBody'),L('reportGroup'),function(){
+      var map=giMap(LS_GROUP_REPORTS);
+      var list=Array.isArray(map[currentGroupId])?map[currentGroupId]:[];
+      list.push({ts:Date.now()}); map[currentGroupId]=list.slice(-20);
+      giSaveMap(LS_GROUP_REPORTS,map);
+      setRoomMuted(currentGroupId,true);
+      showToast(L('reportedToast'));
+    });
+  });
+})();
+
 /* ---------------- group name & logo modal ----------------
    Group info is three pages inside one modal shell — info, member
    list, edit — each a distinct history step (see Navigation):
    openMeta('members') / openMeta('edit') push their page on top of
    Group info, so Back unwinds one page at a time. */
+var metaActiveTab='members';
+function setMetaTab(tab){
+  metaActiveTab=(tab==='media'||tab==='settings')?tab:'members';
+  [['members','metaMembersBtn','metaPanelMembers'],['media','metaTabMedia','metaPanelMedia'],['settings','metaTabSettings','metaPanelSettings']].forEach(function(t){
+    var btn=$(t[1]), panel=$(t[2]), on=t[0]===metaActiveTab;
+    if(btn){ btn.classList.toggle('active',on); btn.setAttribute('aria-selected',on?'true':'false'); }
+    if(panel) panel.classList.toggle('active',on);
+  });
+  if(metaActiveTab==='members') renderMemberList();
+  if(metaActiveTab==='media') renderMetaMediaTab();
+  if(metaActiveTab==='settings') renderMetaSettingsTab();
+}
 function showMetaPage(page){
-  var map={groupinfo:'metaPageInfo', members:'metaPageMembers', edit:'metaPageEdit'};
-  ['metaPageInfo','metaPageMembers','metaPageEdit'].forEach(function(id){
+  var map={groupinfo:'metaPageInfo', members:'metaPageInfo', edit:'metaPageEdit'};
+  ['metaPageInfo','metaPageEdit'].forEach(function(id){
     var el=$(id); if(el) el.classList.toggle('active', id===map[page]);
   });
-  if(page==='groupinfo') syncMetaInfoPage();
-  if(page==='members') renderMemberList();
+  if(page==='groupinfo' || page==='members'){ syncMetaInfoPage(); setMetaTab('members'); }
 }
 function syncMetaInfoPage(){
   /* The info page shows the current logo/name (read-only) and the
@@ -28744,12 +29099,31 @@ function syncMetaInfoPage(){
     else{ img.style.display='none'; fb.style.display='flex'; fb.textContent=initial; }
   }
   if(nm) nm.textContent=groupName;
-  var mb=$('metaMembersBtn');
-  if(mb){
-    var seen=0,live=1; try{ seen=Object.keys(membersSeenIds(currentGroupId)).length; }catch(e){}
-    try{ var now=Date.now(); for(var pid in peers){ if(pid!==myId&&now-peers[pid].lastSeen<PEER_EXPIRY_MS)live++; } }catch(e){}
-    mb.textContent=L('membersButton',{live:live,seen:Math.max(seen,live)});
+  var seen=0,live=1; try{ seen=Object.keys(membersSeenIds(currentGroupId)).length; }catch(e){}
+  try{ var now=Date.now(); for(var pid in peers){ if(pid!==myId&&now-peers[pid].lastSeen<PEER_EXPIRY_MS)live++; } }catch(e){}
+  var known=Math.max(seen,live,groupKnownCount(currentGroupId));
+  var cl=$('infoMemberCount');
+  if(cl) cl.textContent=L('membersButton',{live:live,seen:known});
+  var mcl=$('metaMembersCountLine');
+  if(mcl) mcl.textContent=L('membersCount',{n:known.toLocaleString(userLocale())})+(known>=GROUP_MEMBER_CAP?' · '+L('groupFull'):'');
+  var dl=$('metaDescLineBtn');
+  if(dl){
+    var hasDesc=!!(groupDescription && groupDescription.text);
+    dl.textContent=hasDesc?groupDescription.text:L('addGroupDescription');
+    dl.classList.toggle('has-desc',hasDesc);
   }
+  var labels={metaMembersBtn:'members',metaTabMedia:'giTabMedia',metaTabSettings:'giTabSettings',
+    metaStatusBtn:'statusAction',metaShareBtn:'share',metaSearchBtn:'search',metaToolkitBtn:'toolkitBtn',
+    metaEditBtn:'editNameLogo',metaInviteBtn:'invitePeople',metaAddMembersLabel:'addMembers',
+    metaPendingLabel:'pendingRequests',metaMemberChangesLabel:'viewMemberChanges',
+    metaMediaLinksLabel:'mediaLinksDocs',metaManageStorageLabel:'manageStorage',metaKeptLabel:'keptMessages',
+    metaKeptNote:'keptAdminOnly',metaGroupPermLabel:'groupPermissions',metaReactionsLabel:'groupReactions',
+    metaReactionsNote:'groupReactionsNote',metaTranscriptsLabel:'transcripts',metaTranslateLabel:'translateMessages',
+    metaTranslateNote:'translateGroupNote',metaAddToListLabel:'addToList',metaExportChatLabel:'exportChat',
+    metaClearChatLabel:'clearChat',metaReportGroupLabel:'reportGroup',memberTagLabel:'yourMemberTag',
+    memberTagNote:'memberTagNote',memberTagSaveBtn:'saveTag',memberTagClearBtn:'clear'};
+  Object.keys(labels).forEach(function(id){ var el=$(id); if(el) el.textContent=L(labels[id]); });
+  renderMetaPending();
 }
 function openMeta(page){
   /* In a 1-to-1 chat this opens the DM info modal instead — a DM has
@@ -28785,6 +29159,7 @@ function openMeta(page){
   renderE2EESection();   /* encryption state line only */
   renderNotifSection();   /* per-device notifications toggle + permission state */
   renderMemberList();      /* lazy member directory + search (multi-group) */
+  try{ renderMetaMediaTab(); renderMetaSettingsTab(); }catch(e){}
   renderGroupCapNote();    /* 5,000-member cap: live count / Full / Almost full */
   renderHeader();
   updateInstallUI();   /* Install button / iPhone hint reflect the current state */
@@ -28812,9 +29187,8 @@ $('metaCancelBtn').addEventListener('click', closeMeta);
 /* Group info pages: the entry buttons push their page on top of
    Group info; the ‹ Back buttons and Close unwind one step. */
 $('metaEditBtn').addEventListener('click', function(){ openMeta('edit'); });
-$('metaMembersBtn').addEventListener('click', function(){ openMeta('members'); });
+$('metaMembersBtn').addEventListener('click', function(){ setMetaTab('members'); });
 $('metaInviteBtn').addEventListener('click', function(){ openInvite(); });   /* Group info → the Invite modal, with its QR code + link */
-$('metaMembersBackBtn').addEventListener('click', function(){ navBack(); });
 $('metaEditBackBtn').addEventListener('click', function(){ navBack(); });
 $('metaCloseBtn').addEventListener('click', closeMeta);
 var _metaCloseTop=$('metaCloseTopBtn'); if(_metaCloseTop) _metaCloseTop.addEventListener('click', closeMeta);
@@ -31522,6 +31896,7 @@ function sendReaction(targetId, emoji){
   publishReaction(r);
 }
 function toggleReaction(targetId, emoji){
+  if(!isDM(currentGroupId) && safetyForRoom(currentGroupId).reactionsOff){ showToast(L('reactionsOffToast')); return; }
   var mine=(reactions[targetId]||{})[myId];
   if(mine && mine.emoji===emoji) sendReaction(targetId, null);
   else sendReaction(targetId, emoji);
@@ -35704,12 +36079,17 @@ function claimAdmin(){
 function addAdmin(id, name){
   if(!isAdminById(myId)) return false;
   if(!id || isAdminById(id)) return false;
-  return setAdminList(admins.concat([{id:id, name:name||'Someone'}]));
+  var ok=setAdminList(admins.concat([{id:id, name:name||'Someone'}]));
+  if(ok){ try{ noteMemberChange(currentGroupId,'admin-added',id,name); }catch(e){} }
+  return ok;
 }
 function removeAdmin(id){
   if(!isAdminById(myId)) return false;
   if(!isAdminById(id)) return false;
-  return setAdminList(admins.filter(function(a){ return a.id!==id; }));
+  var nm=''; admins.forEach(function(a){ if(a.id===id) nm=a.name||''; });
+  var ok=setAdminList(admins.filter(function(a){ return a.id!==id; }));
+  if(ok){ try{ noteMemberChange(currentGroupId,'admin-removed',id,nm); }catch(e){} }
+  return ok;
 }
 function renderAdminSection(){
   var sec=$('adminSection'); if(!sec) return;
@@ -35800,6 +36180,9 @@ function renderE2EESection(){
 function isKept(id){ return !!kept[id]; }
 function toggleKeep(m){
   if(!m || !m.id || m.deleted || m.type==='hosted-video-pending') return;
+  if(!isDM(currentGroupId) && !(typeof isSavedRoom==='function' && isSavedRoom(currentGroupId)) && admins.length && !isAdminById(myId)){
+    showToast(L('keepAdminOnlyToast')); return;
+  }
   if(kept[m.id]){
     delete kept[m.id];
     saveKept();
