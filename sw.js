@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v29';
+var CACHE = 'x-group-v30';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -35,19 +35,32 @@ var SHELL = SHELL_CRITICAL.concat(SHELL_OPTIONAL);
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      /* Resilient precache: one missing optional file must not kill
-         the whole shell. Critical files are attempted individually
-         too; runtime fetch fills any gap on first use. */
-      return Promise.allSettled(SHELL.map(function (url) { return c.add(url); }));
+      /* Critical shell files MUST all precache before this worker
+         may take over: if any critical add fails, install fails
+         and the previous worker (with its complete cache) keeps
+         serving — never skipWaiting into a half-empty shell.
+         Optional files are best-effort. */
+      return Promise.all(SHELL_CRITICAL.map(function (url) { return c.add(url); }))
+        .then(function () {
+          return Promise.allSettled(SHELL_OPTIONAL.map(function (url) { return c.add(url); }));
+        });
     }).then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== PUSH_ROOMS_CACHE && k !== SHARE_CACHE; })
-        .map(function (k) { return caches.delete(k); }));
+    /* Delete old caches ONLY once the new cache verifiably holds
+       every critical shell file; otherwise keep them as the
+       fallback shell. */
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(SHELL_CRITICAL.map(function (url) { return c.match(url); }));
+    }).then(function (hits) {
+      if (hits.some(function (h) { return !h; })) return null;
+      return caches.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== PUSH_ROOMS_CACHE && k !== SHARE_CACHE; })
+          .map(function (k) { return caches.delete(k); }));
+      });
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -104,20 +117,33 @@ self.addEventListener('fetch', function (e) {
        Only the canonical shell paths are stored (a navigation to
        /?anything or /preview... must not become the offline shell). */
     var isShellPage = (url.pathname === '/' || url.pathname === '/index.html');
+    function shellFallback() {
+      return caches.match('/index.html').then(function (hit) {
+        if (hit) return hit;
+        return new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html' } });
+      });
+    }
+    /* Network-first with a timeout: a hung or 5xx origin must not
+       strand the user on a spinner/error page when a good shell
+       is already cached. */
+    var navFetch = Promise.race([
+      fetch(e.request),
+      new Promise(function (resolve, reject) {
+        setTimeout(function () { reject(new Error('nav timeout')); }, 4000);
+      })
+    ]);
     e.respondWith(
-      fetch(e.request).then(function (r) {
+      navFetch.then(function (r) {
+        if (r && r.status >= 500) {
+          return caches.match('/index.html').then(function (hit) { return hit || r; });
+        }
         if (isShellPage && cacheable(r)) {
           var copy = r.clone();
           var putP = caches.open(CACHE).then(function (c) { return c.put('/index.html', copy); }).catch(function(){});
           if (e.waitUntil) e.waitUntil(putP);   /* H7: no floating cache write */
         }
         return r;
-      }).catch(function () {
-        return caches.match('/index.html').then(function (hit) {
-          if (hit) return hit;
-          return new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html' } });
-        });
-      })
+      }).catch(function () { return shellFallback(); })
     );
     return;
   }
