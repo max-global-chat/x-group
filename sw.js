@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v21';
+var CACHE = 'x-group-v23';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -108,7 +108,8 @@ self.addEventListener('fetch', function (e) {
       fetch(e.request).then(function (r) {
         if (isShellPage && cacheable(r)) {
           var copy = r.clone();
-          caches.open(CACHE).then(function (c) { c.put('/index.html', copy); });
+          var putP = caches.open(CACHE).then(function (c) { return c.put('/index.html', copy); }).catch(function(){});
+          if (e.waitUntil) e.waitUntil(putP);   /* H7: no floating cache write */
         }
         return r;
       }).catch(function () {
@@ -130,7 +131,8 @@ self.addEventListener('fetch', function (e) {
       return fetch(e.request).then(function (r) {
         if (cacheable(r)) {
           var copy = r.clone();
-          caches.open(CACHE).then(function (c) { c.put(url.pathname, copy); });
+          var putP = caches.open(CACHE).then(function (c) { return c.put(url.pathname, copy); }).catch(function(){});
+          if (e.waitUntil) e.waitUntil(putP);
         }
         return r;
       });
@@ -138,34 +140,33 @@ self.addEventListener('fetch', function (e) {
   );
 });
 
+
 /* Web Push (single server VAPID — see serverEnsurePushSub in
    index.html): one subscription per device for ALL rooms; the
    server cron sends a GENERIC payload {v:2, g:<room>, t:<title>,
-   u:'/#g=<id>'|'/#d=<peer pubkey>'} — no sender name, no message
-   text, ever. Any from/preview fields an old client still sends
-   are ignored here, never shown. The worker gates on the room
-   list the page posted (gc-rooms below), with the first-contact
-   DM exception (isMyDmRoom), drops muted rooms and quiet-hours
-   pushes, and stores the validated exact-chat url in the
-   notification data so a tap opens that chat. Anything malformed
-   or for a foreign room is ignored silently. */
-/* The page posts its room list (every group + DM room this device
-   belongs to) on boot and whenever rooms change. The list is kept in
-   memory AND persisted in its own cache (PUSH_ROOMS_CACHE — exempt
-   from the activate() cleanup above), because a service worker is
-   stopped when idle: a push that wakes a freshly started worker
-   must still have the list, or every DM / non-X group push would be
-   dropped exactly when the app is closed — the case push exists for.
-   The list is only ever a set of room ids (no names, no content).
-   The same message may carry the device's Nostr pubkey (see
-   isMyDmRoom): it is persisted alongside the list so a first-contact
-   DM push is still recognised after a worker restart. */
+   u:'/#g=<id>'|'/#d=<peer pubkey>', n:<coalesced count>} plus a
+   Declarative Web Push twin {web_push:8030, notification:{...}}
+   for browsers that show it when a worker cannot. No sender
+   name, no message text, ever; from/preview fields are ignored.
+
+   Track N (H2): subscriptions are userVisibleOnly, so this
+   worker NEVER silently drops a push. Quiet hours and mutes are
+   suppressed SERVER-side (registered window/offset + muted
+   markers — the cron does not send); if a push still arrives
+   for a muted/quiet/foreign/malformed room (a race, a stale
+   list, a server bug), a generic "X Group / New message"
+   fallback is shown instead of nothing. The ONE suppression
+   left is H3: a client focused on and viewing that exact room
+   already sees the message arrive. */
 var PUSH_ROOMS_CACHE = 'gc-push-rooms-v1';
 var pushRooms = null;        /* null = no list known yet in this worker lifetime */
-var pushRoomsReady = false;  /* the persisted list has been read at least once */
+var pushRoomsReady = false;  /* persisted state has been read (H7: only after the read settles) */
 var pushRoomsLoadPromise = null;
-var pushMyPub = '';          /* my Nostr pubkey (64 hex), posted by the page with the room list — see isMyDmRoom */
-var pushMutedRooms = [];     /* room ids muted on this device — pushes for them are dropped */
+var pushMyPub = '';
+var pushMutedRooms = [];
+var pushApiBase = '';        /* H6: for direct re-register on subscription rotation */
+var pushVapidPub = '';       /* H6: fallback applicationServerKey */
+var pushRoomCounts = {};     /* M6: per-room badge counts, persisted with the room list */
 var pushAlerts = {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[]};
 function cleanPushAlerts(v){
   var out={words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[]};
@@ -199,24 +200,12 @@ function pushQuietActive(now){
 function pushMyPubTrunc(){
   return (typeof pushMyPub === 'string' && /^[0-9a-f]{64}$/.test(pushMyPub)) ? pushMyPub.slice(0, 24) : '';
 }
-/* First-contact DM (3 Dec 2026): is this push for a 1-to-1 room
-   involving me? A DM room id is 'dm-' + the first 24 hex of each
-   of the two sorted pubkeys (see dmRoomId in index.html), so either
-   half may be mine — the worker needs only my own key to check it,
-   never the peer's in advance. Anything else (a group I am not in,
-   a DM between two other people, a malformed id) is not mine. */
 function isMyDmRoom(g){
   var t = pushMyPubTrunc();
   if (!t) return false;
   var m = /^dm-([0-9a-f]{24})-([0-9a-f]{24})$/.exec(String(g || ''));
   return !!m && (m[1] === t || m[2] === t);
 }
-/* Exact-chat url for a push: only our own deep-link shapes are
-   ever trusted — '/#g=<group id>' naming the payload's room, or
-   '/#d=<peer pubkey>' whose truncated key is one half of the DM
-   room (and, when my key is known, the other half is mine).
-   Anything else falls back to the group link derived from g, or
-   '/' for a DM with no usable peer key. No open redirects. */
 function pushUrlFor(g, u){
   var m;
   if (typeof u === 'string') {
@@ -232,20 +221,36 @@ function pushUrlFor(g, u){
   if (/^gc-[a-z0-9]{10}$/.test(String(g || ''))) return '/#g=' + g;
   return '/';
 }
-function pushRoomsSave(list){
+function cleanRoomCounts(v){
+  var out={};
+  if(!v || typeof v!=='object' || Array.isArray(v)) return out;
+  var keys=Object.keys(v).slice(0,200);
+  for(var i=0;i<keys.length;i++){
+    var k=keys[i], n=Math.floor(Number(v[k]));
+    if((/^gc-[a-z0-9]{10}$/.test(k) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(k)) && isFinite(n) && n>0) out[k]=Math.min(n,9999);
+  }
+  return out;
+}
+function pushBadgeTotal(){
+  var t=0; for(var k in pushRoomCounts) t+=pushRoomCounts[k]||0; return t;
+}
+/* H7: persistence returns its promise and every handler
+   waitUntil()s it — a worker stopped mid-write must not lose
+   the room list, the badge counts, or the re-register POST. */
+function pushStateSave(){
   try{
-    if(typeof caches==='undefined' || typeof Response==='undefined') return;
-    var body=null;
-    try{ body=JSON.stringify({rooms:list, pub:pushMyPub, muted:pushMutedRooms, alerts:pushAlerts, ts:Date.now()}); }catch(e){ return; }
-    caches.open(PUSH_ROOMS_CACHE).then(function(c){
-      try{ return c.put('/__gc_rooms__', new Response(body)); }catch(e){}
-    }).catch(function(){});
-  }catch(e){}
+    if(typeof caches==='undefined' || typeof Response==='undefined') return Promise.resolve(false);
+    var body=JSON.stringify({rooms:pushRooms||[], pub:pushMyPub, muted:pushMutedRooms,
+      alerts:pushAlerts, apiBase:pushApiBase, vapid:pushVapidPub,
+      counts:pushRoomCounts, ts:Date.now()});
+    return caches.open(PUSH_ROOMS_CACHE).then(function(c){
+      return c.put('/__gc_rooms__', new Response(body));
+    }).then(function(){ return true; }).catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
 }
 function pushRoomsLoad(){
-  pushRoomsReady=true;
   try{
-    if(typeof caches==='undefined') return Promise.resolve(null);
+    if(typeof caches==='undefined'){ pushRoomsReady=true; return Promise.resolve(null); }
     return caches.open(PUSH_ROOMS_CACHE).then(function(c){
       try{ return c.match('/__gc_rooms__'); }catch(e){ return null; }
     }).then(function(r){
@@ -258,24 +263,19 @@ function pushRoomsLoad(){
           var r=o.rooms[i];
           if(typeof r==='string' && r && list.indexOf(r)<0) list.push(r);
         }
-        pushRooms=list;
-        /* The pubkey rides in the same persisted object (see
-           pushRoomsSave); a cache written by an older worker has
-           no pub field, and that simply means no DM exception
-           until the page posts again — the room-list gate is
-           unchanged. A malformed pub is never trusted. */
-        if(typeof o.pub==='string' && /^[0-9a-f]{64}$/.test(o.pub)) pushMyPub=o.pub;
-        /* The muted list rides in the same persisted object (see
-           pushRoomsSave); a cache written by an older worker has
-           no muted field, and that simply means nothing muted
-           until the page posts again. */
-        if(Array.isArray(o.muted)) pushMutedRooms=o.muted.filter(function(r){ return typeof r==='string' && r; });
-        if(o.alerts) pushAlerts=cleanPushAlerts(o.alerts);
-        return pushRooms;
+        /* A gc-rooms message that landed while loading wins. */
+        if(!pushRooms) pushRooms=list;
+        if(!pushMyPub && typeof o.pub==='string' && /^[0-9a-f]{64}$/.test(o.pub)) pushMyPub=o.pub;
+        if(!pushMutedRooms.length && Array.isArray(o.muted)) pushMutedRooms=o.muted.filter(function(r){ return typeof r==='string' && r; });
+        if(o.alerts && !pushAlerts.quietEnabled) pushAlerts=cleanPushAlerts(o.alerts);
+        if(!pushApiBase && typeof o.apiBase==='string') pushApiBase=o.apiBase;
+        if(!pushVapidPub && typeof o.vapid==='string') pushVapidPub=o.vapid;
+        if(!Object.keys(pushRoomCounts).length) pushRoomCounts=cleanRoomCounts(o.counts);
       }
-      return null;
-    }).catch(function(){ return null; });
-  }catch(e){ return Promise.resolve(null); }
+      pushRoomsReady=true;
+      return pushRooms;
+    }).catch(function(){ pushRoomsReady=true; return pushRooms; });
+  }catch(e){ pushRoomsReady=true; return Promise.resolve(pushRooms); }
 }
 function pushRoomsEnsure(){
   if(pushRoomsReady) return Promise.resolve(pushRooms);
@@ -283,14 +283,6 @@ function pushRoomsEnsure(){
   pushRoomsLoadPromise=pushRoomsLoad();
   return pushRoomsLoadPromise;
 }
-/* App-icon badge from the worker (closed-app pushes): the Badging
-   API is available in the service-worker scope in Chrome
-   (navigator.setAppBadge); Safari does not support it for web apps,
-   so this is guarded and a missing API simply means no badge. The
-   count is the worker's own push counter — it resets if the worker
-   restarts, and opening the app clears the badge and resets the
-   counter via the gc-badge-reset message from the page. The raw
-   count is passed; browsers render counts above 99 as "99+". */
 function setSwBadge(n){
   try{
     if (typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function'){
@@ -299,20 +291,59 @@ function setSwBadge(n){
     }
   }catch(e){}
 }
-var pushCount = 0;
-var pushRoomCounts = {};   /* per-room collapse counts (tag is per room, so each chat's tap stays exact) */
+function showPushNotification(title, opts){
+  try{
+    return Promise.resolve(self.registration.showNotification(title, opts)).catch(function(){
+      /* Last resort: a bare generic notification still honours
+         userVisibleOnly better than silence. */
+      try{ return self.registration.showNotification('X Group', {body:'New message', tag:'gc-generic',
+        icon:'/icons/icon-192.png', badge:'/icons/favicon-32.png', data:{url:'/', g:''}}); }catch(e){ return null; }
+    });
+  }catch(e){ return Promise.resolve(null); }
+}
+function genericPushFallback(){
+  return showPushNotification('X Group', {
+    body: 'New message', tag: 'gc-generic',
+    icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+    data: { url: '/', g: '' }
+  });
+}
+/* H3: is some client focused on and viewing exactly this room? */
+function clientViewingRoom(c, g, url){
+  try{
+    if(!c || c.visibilityState!=='visible' || c.focused!==true) return false;
+    var u=String(c.url||'');
+    var hash=u.indexOf('#')>=0 ? u.slice(u.indexOf('#')) : '';
+    if(hash==='#g='+g) return true;
+    var dm=/^dm-([0-9a-f]{24})-([0-9a-f]{24})$/.exec(String(g||''));
+    var m=/^#d=([0-9a-f]{64})$/.exec(hash);
+    if(dm && m){
+      var peer=m[1].slice(0,24), mine=pushMyPubTrunc();
+      return (dm[1]===peer || dm[2]===peer) && peer!==mine;
+    }
+    return false;
+  }catch(e){ return false; }
+}
 self.addEventListener('push', function (e) {
   var data = null;
   try { if (e.data) data = e.data.json(); } catch (err) { data = null; }
-  /* Generic payload only: a valid room hint is required; sender /
-     preview fields are never read, let alone shown. */
-  if (!data || typeof data.g !== 'string' ||
-      !(/^gc-[a-z0-9]{10}$/.test(data.g) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(data.g))) return;
-  var show = pushRoomsEnsure().then(function (rooms) {
-    if (rooms && rooms.length) { if (rooms.indexOf(data.g) < 0 && !isMyDmRoom(data.g)) return; }
-    else if (!isMyDmRoom(data.g)) return;
-    if (pushMutedRooms.indexOf(data.g) >= 0) return;
-    if (pushQuietActive()) return;   /* generic payload: no keyword/mention exception can be judged */
+  /* Declarative twin: derive g/u/t from notification.navigate
+     when the classic fields are absent. */
+  if(data && typeof data.g!=='string' && data.notification && typeof data.notification.navigate==='string'){
+    var nav=data.notification.navigate;
+    var gm=/#g=(gc-[a-z0-9]{10})/.exec(nav);
+    if(gm){ data.g=gm[1]; data.u='/#g='+gm[1]; }
+    if(typeof data.t!=='string' && typeof data.notification.title==='string') data.t=data.notification.title;
+  }
+  var work = pushRoomsEnsure().then(function (rooms) {
+    var g=(data && typeof data.g==='string') ? data.g : '';
+    var validRoom=/^gc-[a-z0-9]{10}$/.test(g) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(g);
+    if(!validRoom) return genericPushFallback();          /* H2: never silent */
+    var known=(rooms && rooms.indexOf(g)>=0) || isMyDmRoom(g);
+    if(!known) return genericPushFallback();              /* foreign/stale list: generic, no badge */
+    if(pushMutedRooms.indexOf(g)>=0) return genericPushFallback();  /* server should not have sent; race */
+    if(pushQuietActive()) return genericPushFallback();             /* ditto */
+    var url=pushUrlFor(g, data.u);
     var clientsP = Promise.resolve([]);
     try{
       if (self.clients && typeof self.clients.matchAll === 'function') clientsP = self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -320,66 +351,72 @@ self.addEventListener('push', function (e) {
     return clientsP.then(function (list) {
       list = list || [];
       for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].visibilityState === 'visible') return;
+        if (clientViewingRoom(list[i], g, url)) return null;   /* H3: the one suppression */
       }
-      pushCount++;
-      setSwBadge(pushCount);
-      pushRoomCounts[data.g] = (pushRoomCounts[data.g] || 0) + 1;
-      var n = pushRoomCounts[data.g];
-      var title = (typeof data.t === 'string' && data.t.trim())
-        ? data.t.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60) : 'X Group';
-      return self.registration.showNotification(title, {
-        body: n > 1 ? (n + ' new messages') : 'New message',
-        tag: 'gc-' + data.g,
-        icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
-        data: { url: pushUrlFor(data.g, data.u), g: data.g }
-      });
+      var add=(typeof data.n==='number' && isFinite(data.n) && data.n>0) ? Math.min(999,Math.floor(data.n)) : 1;
+      pushRoomCounts[g]=(pushRoomCounts[g]||0)+add;
+      var n=pushRoomCounts[g];
+      setSwBadge(pushBadgeTotal());
+      var title=(typeof data.t==='string' && data.t.trim())
+        ? data.t.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,60) : 'X Group';
+      return Promise.all([
+        showPushNotification(title, {
+          body: n > 1 ? (n + ' new messages') : 'New message',
+          tag: 'gc-' + g,
+          icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+          data: { url: url, g: g }
+        }),
+        pushStateSave()   /* M6/H7: counts survive a worker restart */
+      ]);
     });
-  }).catch(function () {});
-  if (e.waitUntil) e.waitUntil(show);
+  }).catch(function(){ return genericPushFallback(); });
+  if (e.waitUntil) e.waitUntil(work);
 });
 
-/* The page clears the badge when the chat is opened (see Badge in
-   index.html) and tells the worker to reset its push counter too,
-   so a badge set by a closed-app push does not come back. The page
-   also posts its room list here (see above): validated, capped at
-   200 rooms, de-duplicated, kept in memory and persisted. */
 self.addEventListener('message', function (e) {
-  if (e && e.data && e.data.type === 'gc-badge-reset'){ pushCount = 0; pushRoomCounts = {}; setSwBadge(0); }
+  if (e && e.data && e.data.type === 'gc-badge-reset'){
+    var room=(typeof e.data.room==='string') ? e.data.room : '';
+    var resetWork=pushRoomsEnsure().then(function(){
+      if(room) delete pushRoomCounts[room]; else pushRoomCounts={};
+      setSwBadge(pushBadgeTotal());
+      return pushStateSave();
+    });
+    if(e.waitUntil) e.waitUntil(resetWork);
+  }
   else if (e && e.data && e.data.type === 'gc-rooms' && Array.isArray(e.data.rooms)){
     var list=[];
     for (var i = 0; i < e.data.rooms.length && list.length < 200; i++){
       var r = e.data.rooms[i];
       if (typeof r === 'string' && r && list.indexOf(r) < 0) list.push(r);
     }
-    /* The page may post its Nostr pubkey with the room list (see
-       isMyDmRoom). A missing or malformed pub never clears a
-       stored one — an early boot-time post may not know the key
-       yet, and the good key must survive it. */
     if (typeof e.data.pub === 'string' && /^[0-9a-f]{64}$/.test(e.data.pub)) pushMyPub = e.data.pub;
-    /* Stream 3: the muted-room list rides the same message. A
-       message without it (an older page) keeps the stored list —
-       a mute is never cleared by a post that does not mention it. */
     if (Array.isArray(e.data.muted)) pushMutedRooms = e.data.muted.filter(function (r) { return typeof r === 'string' && r; });
     if (e.data.alerts) pushAlerts = cleanPushAlerts(e.data.alerts);
-    pushRooms = list; pushRoomsReady = true;
-    pushRoomsSave(list);
+    if (typeof e.data.apiBase === 'string' && /^https:\/\/[^\s'"]+$/.test(e.data.apiBase)) pushApiBase = e.data.apiBase.replace(/\/+$/,'');
+    if (typeof e.data.vapid === 'string' && /^[A-Za-z0-9_-]{80,120}$/.test(e.data.vapid)) pushVapidPub = e.data.vapid;
+    pushRooms = list;
+    /* H7: the page's post is persisted under waitUntil, and any
+       badge counts already loaded are kept (load first if the
+       worker just woke for this message). */
+    var saveWork=pushRoomsEnsure().then(function(){ return pushStateSave(); });
+    if(e.waitUntil) e.waitUntil(saveWork);
   }
 });
 
-/* Tapping a notification opens the EXACT chat it came from
-   (data.url, validated by pushUrlFor — a group #g= or DM #d=
-   deep link): focus an existing app tab and navigate it there
-   (the hashchange handler opens the room), or open a new window
-   at that url. A notification with no usable url opens Home. */
 self.addEventListener('notificationclick', function (e) {
   if (e.notification && e.notification.close) e.notification.close();
-  pushCount = 0; pushRoomCounts = {};
-  setSwBadge(0);
   var d = (e.notification && e.notification.data) || {};
   var url = pushUrlFor(d.g, d.url);
   var target = self.location.origin + url;
-  var open = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+  var open = pushRoomsEnsure().then(function(){
+    /* M6: tapping clears only that room's count; other rooms'
+       badges stay. */
+    if(d.g) delete pushRoomCounts[d.g]; else pushRoomCounts={};   /* legacy data-less tap clears all */
+    setSwBadge(pushBadgeTotal());
+    return pushStateSave();
+  }).then(function(){
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  }).then(function (list) {
     list = list || [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
@@ -399,28 +436,62 @@ self.addEventListener('notificationclick', function (e) {
   if (e.waitUntil) e.waitUntil(open);
 });
 
-/* The push service rotated/expired the subscription: re-subscribe
-   under the SAME (server) applicationServerKey and tell open
-   clients to re-register endpoint + room interest with the server.
-   With no client open, the next app open re-registers (the marker
-   endpoint will differ). */
+/* H6: the push service rotated/expired the subscription.
+   Re-subscribe (event's newSubscription, else the old key, else
+   the persisted server VAPID key) and POST the new endpoint +
+   room interest DIRECTLY to the API — no page needs to be open.
+   The POST is unsigned (a worker holds no identity key), so the
+   server registers room interest without a pubkey claim; the
+   next page open re-registers with the signed proof and
+   restores first-contact DM matching. Open clients are also
+   nudged to re-register at once. */
+function b64urlToBytes(s){
+  var b=String(s||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(b.length%4) b+='=';
+  var bin=atob(b), out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
 self.addEventListener('pushsubscriptionchange', function (e) {
-  var key = e && e.oldSubscription && e.oldSubscription.options
-    ? e.oldSubscription.options.applicationServerKey : null;
-  var work = Promise.resolve(null);
-  try {
-    if (key && self.registration && self.registration.pushManager) {
-      work = self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-        .catch(function () { return null; });
+  var work=pushRoomsEnsure().then(function(){
+    var sub=(e && e.newSubscription) || null;
+    if(sub) return sub;
+    var key=e && e.oldSubscription && e.oldSubscription.options
+      ? e.oldSubscription.options.applicationServerKey : null;
+    if(!key && pushVapidPub){ try{ key=b64urlToBytes(pushVapidPub); }catch(err){ key=null; } }
+    if(key && self.registration && self.registration.pushManager){
+      return self.registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key})
+        .catch(function(){ return null; });
     }
-  } catch (err) { work = Promise.resolve(null); }
-  var done = work.then(function () {
-    if (!self.clients || typeof self.clients.matchAll !== 'function') return;
-    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-      (list || []).forEach(function (c) { try { c.postMessage({ type: 'gc-push-resubscribe' }); } catch (err) {} });
-    });
-  }).catch(function () {});
-  if (e && e.waitUntil) e.waitUntil(done);
+    return null;
+  }).then(function(sub){
+    var jobs=[];
+    try{
+      if(sub && pushApiBase && typeof fetch==='function'){
+        var js=null; try{ js=sub.toJSON(); }catch(err){}
+        if(js && js.endpoint && js.keys && js.keys.p256dh && js.keys.auth){
+          var rooms=(pushRooms||[]).filter(function(r){ return pushMutedRooms.indexOf(r)<0; });
+          var body={v:3, endpoint:js.endpoint,
+            keys:{p256dh:js.keys.p256dh, auth:js.keys.auth},
+            rooms:rooms, muted:pushMutedRooms,
+            quiet:{enabled:!!pushAlerts.quietEnabled, start:pushAlerts.quietStart,
+              end:pushAlerts.quietEnd, offsetMin:-new Date().getTimezoneOffset()}};
+          var oldEp=e && e.oldSubscription ? String(e.oldSubscription.endpoint||'') : '';
+          if(oldEp && oldEp!==js.endpoint) body.oldEndpoint=oldEp;
+          jobs.push(fetch(pushApiBase+'/push/subscribe', {method:'POST',
+            headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+            .catch(function(){ return null; }));
+        }
+      }
+    }catch(err){}
+    if(self.clients && typeof self.clients.matchAll==='function'){
+      jobs.push(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
+        (list||[]).forEach(function(c){ try{ c.postMessage({type:'gc-push-resubscribe'}); }catch(err){} });
+      }).catch(function(){}));
+    }
+    return Promise.all(jobs);
+  }).catch(function(){});
+  if(e && e.waitUntil) e.waitUntil(work);
 });
 
 /* Background Sync (round 4a): the page registers 'gc-outbox' when a
