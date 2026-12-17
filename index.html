@@ -716,6 +716,10 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .signin-input{width:100%; border:1px solid var(--border); border-radius:8px; padding:11px 12px; font-size:16px; outline:none; background:var(--input-bg); color:var(--wa-text); box-sizing:border-box;}
   .recovery-code-display{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:18px; letter-spacing:1px; word-break:break-all; padding:12px; border:1px dashed var(--border); border-radius:8px; text-align:center; margin:8px 0;}
   .link-btn{border:none; background:none; color:var(--accent-text,var(--wa-teal)); cursor:pointer; padding:8px 4px; font-size:14px; text-decoration:underline; min-height:44px;}
+  .forgot-row{display:flex; margin-top:2px;}
+  .forgot-row .link-btn{font-weight:700; padding-left:0; font-size:15px;}
+  #myAccountPwArea{margin-top:4px;}
+  #myAccountPwArea .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
   #notifOffCard{margin:10px 12px 0; padding:10px 12px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--wa-text); display:flex; align-items:center; gap:10px;}
   #notifOffCard .notif-off-text{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.3;}
   #notifOffCard .notif-off-text b{font-size:14.5px;}
@@ -909,6 +913,8 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
      "People" headers so the two kinds stop looking like one list. */
   .chat-avatar.saved-avatar{display:inline-flex;align-items:center;justify-content:center;background:#b34700;color:#fff;}.chat-avatar.saved-avatar svg{width:24px;height:24px;}
   .search-sec{font-size:12px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px; padding:10px 12px 2px;}
+  .people-search-state{color:var(--text-dim); font-size:14px; line-height:1.4; padding:8px 12px 12px;}
+  .chat-row-person .chat-name{font-weight:700;}
   .admin-badge{display:inline-block; font-size:10px; font-weight:700; color:var(--only-text); background:var(--only-bg); border:1px solid var(--border); border-radius:8px; padding:1px 6px; margin-left:6px; vertical-align:1px;}
   [data-theme="dark"] .admin-badge{color:var(--only-text); background:var(--only-bg); border-color:var(--border);}
   /* Country flags (SVG sprite, never emoji — Windows Chrome renders
@@ -2571,6 +2577,20 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <p class="small uname-status" id="myUsernameStatus" data-state="idle" role="status" aria-live="polite"></p>
       <div class="uname-suggestions" id="myUsernameSuggestions"></div>
       <p class="small uname-note" id="myUsernameNote">Your unique @username — people can find and message you by it. 3–20 letters, numbers, dots or underscores.</p>
+      <div id="myAccountPwArea">
+        <div class="row forgot-row"><button id="myForgotPasswordBtn" class="link-btn" type="button">Forgot password?</button></div>
+        <div id="myAccountPwSignedIn" style="display:none">
+          <label for="myAccountCurrentPass" id="myAccountPwLabel">Also update account password (optional)</label>
+          <p class="small" id="myAccountPwNote">Changing your @username? You can set a new account password at the same time. Leave these blank to keep your current password.</p>
+          <span class="pw-wrap" id="myAccountCurrentWrap"><input type="password" id="myAccountCurrentPass" autocomplete="current-password" placeholder="Current password" aria-label="Current password"><button class="pw-eye" id="myAccountCurrentEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span>
+          <span class="pw-wrap" id="myAccountNewWrap"><input type="password" id="myAccountNewPass" autocomplete="new-password" placeholder="New password" aria-label="New password"><button class="pw-eye" id="myAccountNewEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span>
+          <p class="small my-name-error" id="myAccountPwError" role="alert" style="display:none"></p>
+        </div>
+        <div id="myAccountPwSignedOut">
+          <p class="small" id="myAccountPwHint">Sign in or create an account in Settings &gt; Account &amp; recovery to protect this username with a password</p>
+          <div class="row"><button id="myAccountPwOpenBtn" class="btn ghost" type="button">Account &amp; recovery</button></div>
+        </div>
+      </div>
       <div class="row">
         <button class="btn ghost" id="myNameRandomBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg> Random name</button>
       </div>
@@ -3261,7 +3281,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><img class="home-welcome-icon" src="/icons/icon-192.png" alt="X Group" width="44" height="44"><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for notifications and one-tap access. No account, no phone number.</p><p id="homeWelcomeIdentity" class="small"></p><p id="homeWelcomeHistory" class="small">Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.</p><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
     <div id="notifOffCard" style="display:none" role="region" aria-label="Notifications are off"><span class="notif-off-text"><b id="notifOffTitle">Notifications are off</b><span id="notifOffNote">Turn them on so new messages can reach you when the app is closed.</span></span><button class="btn primary" id="notifOffTurnOnBtn" type="button">Turn on</button><button id="notifOffDismissBtn" type="button" aria-label="Dismiss">×</button></div>
     <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
-    <div id="homeSigninCard" style="display:none" role="region" aria-label="Sign in"><div class="signin-card-title" id="homeSigninTitle">Sign in to X Group</div><p id="homeSigninNote">Optional. Sign in to get your ID and chats back on a new phone. You can keep chatting without an account.</p><form id="homeSigninForm" autocomplete="on"><input type="text" id="homeSigninUser" class="signin-input" autocomplete="username" placeholder="Username" aria-label="Username"><span class="pw-wrap" id="homeSigninPassWrap"><input type="password" id="homeSigninPass" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="pw-eye" id="homeSigninPassEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span><span id="homeSigninPassAnchor"></span><div class="row"><button id="homeSigninBtn" class="btn primary" type="submit">Sign in</button><button id="homeSigninCreateBtn" class="btn ghost" type="button">Create account</button><button id="homeSigninForgotBtn" class="link-btn" type="button">Forgot password?</button></div><div class="row"><button id="homeSigninContinueBtn" class="btn ghost" type="button">Continue without account</button></div><p class="small" id="homeSigninStatus" role="status" aria-live="polite" style="display:none"></p></form></div>
+    <div id="homeSigninCard" style="display:none" role="region" aria-label="Sign in"><div class="signin-card-title" id="homeSigninTitle">Sign in to X Group</div><p id="homeSigninNote">Optional. Sign in to get your ID and chats back on a new phone. You can keep chatting without an account.</p><form id="homeSigninForm" autocomplete="on"><input type="text" id="homeSigninUser" class="signin-input" autocomplete="username" placeholder="Username" aria-label="Username"><span class="pw-wrap" id="homeSigninPassWrap"><input type="password" id="homeSigninPass" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="pw-eye" id="homeSigninPassEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span><span id="homeSigninPassAnchor"></span><div class="row forgot-row"><button id="homeSigninForgotBtn" class="link-btn" type="button">Forgot password?</button></div><div class="row"><button id="homeSigninBtn" class="btn primary" type="submit">Sign in</button><button id="homeSigninCreateBtn" class="btn ghost" type="button">Create account</button></div><div class="row"><button id="homeSigninContinueBtn" class="btn ghost" type="button">Continue without account</button></div><p class="small" id="homeSigninStatus" role="status" aria-live="polite" style="display:none"></p></form></div>
     <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><p class="home-empty-line" id="homeEmptyLine">No chats yet. Create a group, or start a chat with someone you know.</p><div class="home-empty-actions"><button class="btn ghost" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
     <div id="homeList" role="group" aria-label="Chats"><div class="skeleton-row" aria-hidden="true"><span class="skeleton-dot"></span><span class="skeleton-lines"><span class="skeleton-line" style="display:block;width:45%"></span><span class="skeleton-line short" style="display:block"></span></span></div><div class="skeleton-row" aria-hidden="true"><span class="skeleton-dot"></span><span class="skeleton-lines"><span class="skeleton-line" style="display:block;width:60%"></span><span class="skeleton-line short" style="display:block"></span></span></div></div>
@@ -3509,10 +3529,12 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <input type="text" id="settingsServerUser" class="signin-input" autocomplete="username" placeholder="Username" aria-label="Username">
           <span class="pw-wrap" id="settingsServerPassWrap"><input type="password" id="settingsServerPass" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="pw-eye" id="settingsServerPassEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span>
           <span id="settingsServerPassAnchor"></span>
+          <div class="row forgot-row">
+            <button id="settingsForgotBtn" class="link-btn" type="button">Forgot password?</button>
+          </div>
           <div class="row" style="margin-top:8px;">
             <button id="settingsServerSigninBtn" class="btn primary" type="submit">Sign in</button>
             <button id="settingsServerCreateBtn" class="btn ghost" type="button">Create account</button>
-            <button id="settingsForgotBtn" class="link-btn" type="button">Forgot password?</button>
           </div>
           <div class="row" style="margin-top:8px;">
             <button id="settingsContinueWithoutBtn" class="btn ghost" type="button">Continue without account</button>
@@ -3542,7 +3564,8 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <div class="row" style="margin-top:8px;"><button id="settingsRecoveryBackupBtn" class="btn ghost" type="button">Back up now</button></div>
           <p class="small" id="settingsRecoveryCodeRowNote"></p>
           <div class="row" style="margin-top:8px;"><button id="settingsRecoveryCodeBtn" class="btn ghost" type="button">Create recovery code</button></div>
-          <div class="row" style="margin-top:8px;"><button id="settingsChangePassBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="settingsChangePassForm">Change password</button></div>
+          <p class="small" id="settingsChangePassNote">Change the password for your signed-in account.</p>
+          <div class="row" style="margin-top:8px;"><button id="settingsChangePassBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="settingsChangePassForm">Change password</button><button id="settingsToolsForgotBtn" class="link-btn" type="button">Forgot password?</button></div>
           <form id="settingsChangePassForm" autocomplete="on" style="display:none; margin-top:8px;">
             <span class="pw-wrap" id="settingsChangeCurrentWrap" style="margin-top:0;"><input type="password" id="settingsChangeCurrentPass" autocomplete="current-password" placeholder="Current password" aria-label="Current password"><button class="pw-eye" id="settingsChangeCurrentEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span>
             <span class="pw-wrap" id="settingsChangeNewWrap"><input type="password" id="settingsChangeNewPass" autocomplete="new-password" placeholder="New password" aria-label="New password"><button class="pw-eye" id="settingsChangeNewEye" type="button" aria-label="Show password" aria-pressed="false">Show</button></span>
@@ -4455,7 +4478,7 @@ settings:'Settings',onlyDevice:'Only on this device',homeWelcome:'Download the X
 noChatsYet:'No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.',noArchived:'No archived chats.',
 noUnread:'No unread chats.',noGroupsYet:'No groups yet.',noMentions:'No mentions yet.',noSearchMatch:'No chats or people match “{q}”.',
 searchInvalid:'Check the search words — try has:photo or before:2026-12-01.',people:'People',messagesSection:'Messages',chatsHeading:'Chats',
-tapStartChat:'Tap to start a 1-to-1 chat',chatLinkUnknown:'Chat link not known yet — they need to be online once',draft:'Draft: {text}',
+tapStartChat:'Tap to start a 1-to-1 chat',peopleSearching:'Searching people…',peopleNoResults:'No people found for “{q}”. Try their exact @username or 4-character code.',viewProfile:'View profile',chatLinkUnknown:'Chat link not known yet — they need to be online once',draft:'Draft: {text}',
 noMessagesYet:'No messages yet',muted:'Muted',pinned:'Pinned',markedUnread:'Marked unread',pinTop:'Pin to top',unpin:'Unpin',
 archive:'Archive',unarchive:'Unarchive',markUnread:'Mark as unread',markRead:'Mark as read',share:'Share',groupInfo:'Group info',
 chatInfo:'Chat info',invitePeople:'Invite people',allChats:'All chats',search:'Search',darkMode:'Dark mode',myDisplayName:'My display name',
@@ -4651,7 +4674,7 @@ removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessages
 findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Off unless you turn it on: anyone who knows your ID code could then find your name and country and message you first.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
-safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Account & recovery form opened below.',recoveryNote:'Optional. Create an account to get your ID and chats back after deleting the app or on a new phone. The app works without one. Your backup is encrypted on this device — the server cannot read it. Keep your password and your recovery code safe: if you lose both, the backup cannot be opened and the username stays reserved to that account.',recoveryPasswordShort:'Use a password of at least 8 characters.',recoveryCreated:'Account created — backup saved',recoveryCreatedNoBackup:'Account created — backup will save soon',recoveryRestored:'Welcome back — your ID and chats are restored',recoveryBackupSaved:'Backup saved',recoveryBackupFailed:'Backup could not be saved — try again later',recoveryWrongBackupPassword:'Signed in, but this backup could not be opened with that password. Nothing on this device was changed, and the backup was not overwritten.',recoveryReplaceTitle:'Restore this account’s backup?',recoveryReplaceBody:'This backup has a different ID and chats from this device. Restoring replaces the ID on this device and brings back the backed-up chats.',recoveryReplaceBtn:'Restore backup',recoveryKeptCurrent:'Signed in. This device’s ID and chats were kept, and the backup was not changed.',recoveryEnableAuto:'Enter password to turn on auto-backup',recoveryTurnOnAuto:'Turn on auto-backup',recoveryAutoOn:'Auto-backup is on while the app stays open.',recoveryAutoOff:'Auto-backup is off until you enter your password here.',recoveryBackupNow:'Back up now',recoveryLastBackup:'Last backup: {when}',recoveryNoBackupYet:'No backup saved yet.',recoveryPasswordNeeded:'Enter your account password first.',signinTitle:'Sign in to X Group',signinNote:'Optional. Sign in to get your ID and chats back on a new phone. You can keep chatting without an account.',forgotPassword:'Forgot password?',continueWithout:'Continue without account',showPassword:'Show',hidePassword:'Hide',showPasswordAria:'Show password',hidePasswordAria:'Hide password',forgotNote:'Enter your username and recovery code, then choose a new password. Your encrypted backup is re-locked with the new password on this device.',recoveryCode:'Recovery code',newPassword:'New password',currentPassword:'Current password',setNewPassword:'Set new password',forgotFailed:'That username and recovery code do not match. Check both and try again.',forgotRateLimited:'Too many attempts. Wait a while and try again.',forgotDone:'Password changed — you are signed in',recoveryCodeNote:'Save this recovery code somewhere safe. It is shown only once. With it you can set a new password if you forget yours. If you lose both the password and this code, your backup cannot be opened and the username stays reserved to that account.',copyCode:'Copy code',codeCopied:'Recovery code copied',savedIt:'I’ve saved it',createRecoveryCode:'Create recovery code',regenerateRecoveryCode:'Regenerate recovery code',recoveryCodeMissing:'No recovery code yet. Create one so a forgotten password is not the end of your backup.',recoveryCodeReady:'Recovery code is set. Regenerating makes the old code stop working.',recoveryCodePrompt:'Create a recovery code?',recoveryCodePromptBody:'Your account has no recovery code yet. Create one now so you can set a new password if you forget yours. You can skip this and do it later in Settings.',recoveryCodeFailed:'Recovery code could not be saved — try again later',changePassword:'Change password',changePasswordDone:'Password changed. Other devices were signed out.',changePasswordFailed:'Password could not be changed — check the current password and try again.',deleteAccount:'Delete account',deleteAccountNote:'Deletes your server account, its encrypted backup and all sessions, and frees the username. Chats and identity on this device stay.',deleteAccountTitle:'Delete your account?',deleteAccountBody:'This deletes your server account, its encrypted backup and all sessions, and frees the username. Chats and identity on this device stay. This cannot be undone.',deleteAccountDone:'Account deleted',deleteAccountFailed:'Account could not be deleted — try again later',
+safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Account & recovery form opened below.',recoveryNote:'Optional. Create an account to get your ID and chats back after deleting the app or on a new phone. The app works without one. Your backup is encrypted on this device — the server cannot read it. Keep your password and your recovery code safe: if you lose both, the backup cannot be opened and the username stays reserved to that account.',recoveryPasswordShort:'Use a password of at least 8 characters.',recoveryCreated:'Account created — backup saved',recoveryCreatedNoBackup:'Account created — backup will save soon',recoveryRestored:'Welcome back — your ID and chats are restored',recoveryBackupSaved:'Backup saved',recoveryBackupFailed:'Backup could not be saved — try again later',recoveryWrongBackupPassword:'Signed in, but this backup could not be opened with that password. Nothing on this device was changed, and the backup was not overwritten.',recoveryReplaceTitle:'Restore this account’s backup?',recoveryReplaceBody:'This backup has a different ID and chats from this device. Restoring replaces the ID on this device and brings back the backed-up chats.',recoveryReplaceBtn:'Restore backup',recoveryKeptCurrent:'Signed in. This device’s ID and chats were kept, and the backup was not changed.',recoveryEnableAuto:'Enter password to turn on auto-backup',recoveryTurnOnAuto:'Turn on auto-backup',recoveryAutoOn:'Auto-backup is on while the app stays open.',recoveryAutoOff:'Auto-backup is off until you enter your password here.',recoveryBackupNow:'Back up now',recoveryLastBackup:'Last backup: {when}',recoveryNoBackupYet:'No backup saved yet.',recoveryPasswordNeeded:'Enter your account password first.',signinTitle:'Sign in to X Group',signinNote:'Optional. Sign in to get your ID and chats back on a new phone. You can keep chatting without an account.',forgotPassword:'Forgot password?',continueWithout:'Continue without account',showPassword:'Show',hidePassword:'Hide',showPasswordAria:'Show password',hidePasswordAria:'Hide password',forgotNote:'Enter your username and recovery code, then choose a new password. Your encrypted backup is re-locked with the new password on this device.',recoveryCode:'Recovery code',newPassword:'New password',currentPassword:'Current password',setNewPassword:'Set new password',forgotFailed:'That username and recovery code do not match. Check both and try again.',forgotRateLimited:'Too many attempts. Wait a while and try again.',forgotDone:'Password changed — you are signed in',recoveryCodeNote:'Save this recovery code somewhere safe. It is shown only once. With it you can set a new password if you forget yours. If you lose both the password and this code, your backup cannot be opened and the username stays reserved to that account.',copyCode:'Copy code',codeCopied:'Recovery code copied',savedIt:'I’ve saved it',createRecoveryCode:'Create recovery code',regenerateRecoveryCode:'Regenerate recovery code',recoveryCodeMissing:'No recovery code yet. Create one so a forgotten password is not the end of your backup.',recoveryCodeReady:'Recovery code is set. Regenerating makes the old code stop working.',recoveryCodePrompt:'Create a recovery code?',recoveryCodePromptBody:'Your account has no recovery code yet. Create one now so you can set a new password if you forget yours. You can skip this and do it later in Settings.',recoveryCodeFailed:'Recovery code could not be saved — try again later',changePassword:'Change password',changePasswordDone:'Password changed. Other devices were signed out.',changePasswordFailed:'Password could not be changed — check the current password and try again.',deleteAccount:'Delete account',deleteAccountNote:'Deletes your server account, its encrypted backup and all sessions, and frees the username. Chats and identity on this device stay.',deleteAccountTitle:'Delete your account?',deleteAccountBody:'This deletes your server account, its encrypted backup and all sessions, and frees the username. Chats and identity on this device stay. This cannot be undone.',deleteAccountDone:'Account deleted',deleteAccountFailed:'Account could not be deleted — try again later',alsoUpdatePassword:'Also update account password (optional)',alsoUpdatePasswordNote:'Changing your @username? You can set a new account password at the same time. Leave these blank to keep your current password.',accountPwHint:'Sign in or create an account in Settings > Account & recovery to protect this username with a password',accountPwCurrentNeeded:'Enter your current password to update it, or clear the new password to keep your current one. Nothing was saved yet.',accountPwNewNeeded:'Enter a new password, or clear the current password to keep your current one. Nothing was saved yet.',accountPwFailedAfterSave:'Your name and @username were saved, but the password was not changed — check the current password, then enter it and a new password again and tap Save name to retry.',changePasswordNote:'Change the password for your signed-in account.',
 alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: anyone who knows your ID code can find your name and country and message you first. Turn off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. You can still search for people and message them yourself. People you message, or who have your chat link or @username, can still reply.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
 historyHonest:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',historySettings:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',ticksLegend:'Clock = sending · One tick = sent to the network, not delivered or read · ! = could not send yet and will retry. There are no read receipts.',attachMore:'More…',voiceRecording:'Recording… tap Stop to listen before sending.',voicePreviewLabel:'Listen, then send or cancel.',voiceStop:'Stop',e2eeNoticeOnce:'Messages in this chat are end-to-end encrypted. Only people in this chat can read them.',dropFiles:'Drop files to send them in this chat',desktopPick:'Pick a chat on the left, or start a new group or chat. Unlimited messages, no account, no phone number.',updateReady:'A new version of X Group is ready — reopen the app to update.',aboutThisGroup:'About this group',topicsAdminsSafety:'Topics, admins & safety',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? If on, anyone who knows your ID code can see your name and country and message you first. If off, you can still search for people and message them yourself.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
@@ -4739,7 +4762,7 @@ checkUpdates:'Check for updates',updateChecking:'Checking for updates…',update
 },
 hi:{
 language:'ऐप भाषा',languageNote:'सिर्फ़ इस डिवाइस पर',chats:'चैट',chatOne:'{n} चैट',chatMany:'{n} चैट',
-searchPlaceholder:'चैट, नाम और कोड खोजें',searchHint:'ऐसे खोजें: नाम या कोड · has:photo',superTitle:'मैं क्या-क्या कर सकता हूँ?',superSub:'किसी पर भी टैप करके आज़माएँ। सब मुफ़्त और एंड-टू-एंड एन्क्रिप्टेड है।',toolkitTitle:'ग्रुप टूलकिट',toolkitSub:'इस ग्रुप में बने-बनाए टूल — किसी और ऐप की ज़रूरत नहीं।',superFabDesc:'पोल, खर्च, कैच-अप और बहुत कुछ',spCatchup:'जब आप दूर थे',spCatchupD:'व्यस्त चैट में लौटने पर सारांश कार्ड',spCatchupToast:'व्यस्त चैट में लौटने पर यह अपने आप दिखता है।',spPollD:'साथ मिलकर तय करें, वोट लाइव रहते हैं',spChecklistD:'साझा सूची जिसे सब टिक कर सकते हैं',spExpenseD:'बिल बाँटें और देखें किसे कितना देना है',spEventD:'RSVP के साथ मुलाक़ात तय करें',spNote:'साझा नोट',spNoteD:'एक नोट जिसे पूरा ग्रुप बदल सकता है',spTopicsD:'इस ग्रुप के अंदर छोटे कमरे, हर एक का अपना लिंक',spSavedD:'लिंक और नोट के लिए आपकी निजी जेब',spStarredD:'स्टार किए मैसेज, एक ही जगह',spPinnedD:'सबके लिए पिन किए ज़रूरी मैसेज',spScheduleD:'अभी लिखें, सही समय पर भेजें',spRemind:'रिमाइंडर',spRemindD:'किसी मैसेज को देर तक दबाएँ → मुझे याद दिलाएँ',spTranslate:'अनुवाद',spTranslateD:'मैसेज को देर तक दबाएँ → अनुवाद, इसी डिवाइस पर',spVoice:'वॉइस नोट जो खुद टाइप हो जाते हैं',spVoiceD:'रिकॉर्ड करें, सुनें, भेजें — लिखे हुए शब्दों के साथ',spScamD:'संभावित धोखाधड़ी की डिवाइस पर ही चेतावनी',spQr:'QR से बुलाएँ',spQrD:'कोड दिखाएँ, दोस्त स्कैन करके जुड़ें',spFxD:'कन्फ़ेटी, दिल, या खुद मिटने वाला मैसेज',spOpenChatFirst:'पहले कोई चैट खोलें, फिर फिर से टैप करें।',spCollections:'कलेक्शन',spTogether:'साथ मिलकर करें',spSmart:'स्मार्ट मददगार',catchupJump:'पहले नए मैसेज पर जाएँ',toolkitBtn:'टूलकिट',
+searchPlaceholder:'चैट, नाम और कोड खोजें',searchHint:'नाम, @यूज़रनेम, कोड · has:photo',superTitle:'मैं क्या-क्या कर सकता हूँ?',superSub:'किसी पर भी टैप करके आज़माएँ। सब मुफ़्त और एंड-टू-एंड एन्क्रिप्टेड है।',toolkitTitle:'ग्रुप टूलकिट',toolkitSub:'इस ग्रुप में बने-बनाए टूल — किसी और ऐप की ज़रूरत नहीं।',superFabDesc:'पोल, खर्च, कैच-अप और बहुत कुछ',spCatchup:'जब आप दूर थे',spCatchupD:'व्यस्त चैट में लौटने पर सारांश कार्ड',spCatchupToast:'व्यस्त चैट में लौटने पर यह अपने आप दिखता है।',spPollD:'साथ मिलकर तय करें, वोट लाइव रहते हैं',spChecklistD:'साझा सूची जिसे सब टिक कर सकते हैं',spExpenseD:'बिल बाँटें और देखें किसे कितना देना है',spEventD:'RSVP के साथ मुलाक़ात तय करें',spNote:'साझा नोट',spNoteD:'एक नोट जिसे पूरा ग्रुप बदल सकता है',spTopicsD:'इस ग्रुप के अंदर छोटे कमरे, हर एक का अपना लिंक',spSavedD:'लिंक और नोट के लिए आपकी निजी जेब',spStarredD:'स्टार किए मैसेज, एक ही जगह',spPinnedD:'सबके लिए पिन किए ज़रूरी मैसेज',spScheduleD:'अभी लिखें, सही समय पर भेजें',spRemind:'रिमाइंडर',spRemindD:'किसी मैसेज को देर तक दबाएँ → मुझे याद दिलाएँ',spTranslate:'अनुवाद',spTranslateD:'मैसेज को देर तक दबाएँ → अनुवाद, इसी डिवाइस पर',spVoice:'वॉइस नोट जो खुद टाइप हो जाते हैं',spVoiceD:'रिकॉर्ड करें, सुनें, भेजें — लिखे हुए शब्दों के साथ',spScamD:'संभावित धोखाधड़ी की डिवाइस पर ही चेतावनी',spQr:'QR से बुलाएँ',spQrD:'कोड दिखाएँ, दोस्त स्कैन करके जुड़ें',spFxD:'कन्फ़ेटी, दिल, या खुद मिटने वाला मैसेज',spOpenChatFirst:'पहले कोई चैट खोलें, फिर फिर से टैप करें।',spCollections:'कलेक्शन',spTogether:'साथ मिलकर करें',spSmart:'स्मार्ट मददगार',catchupJump:'पहले नए मैसेज पर जाएँ',toolkitBtn:'टूलकिट',
 filterAll:'सभी',filterUnread:'बिना पढ़े',filterGroups:'ग्रुप',filterMentions:'मेंशन',archived:'आर्काइव',
 newFolder:'नया फ़ोल्डर',download:'डाउनलोड',downloadToPlay:'चलाने के लिए डाउनलोड करें',fullScreen:'पूरी स्क्रीन',playVideo:'वीडियो चलाएँ',playbackSpeed:'चलने की गति',pictureInPicture:'पिक्चर इन पिक्चर',shareMedia:'शेयर',previousMedia:'पिछला',nextMedia:'अगला',backToChat:'चैट पर वापस',seekLabel:'आगे-पीछे करें',mediaCounter:'{total} में से {n}',downloadToPlayNote:'यहाँ चलाने के लिए फ़ाइल डाउनलोड करें।',videoLoadFailedDownload:'यह वीडियो लोड नहीं हुआ — सहेजने के लिए डाउनलोड दबाएँ।',shareUnavailable:'इस ब्राउज़र में शेयर उपलब्ध नहीं है।',videoPreviewTap:'वीडियो झलक — चलाने के लिए दबाएँ',createFolder:'फ़ोल्डर बनाएँ',renameFolder:'फ़ोल्डर का नाम बदलें',deleteFolder:'फ़ोल्डर मिटाएँ',deleteFolderTitle:'फ़ोल्डर “{name}” मिटाएँ?',deleteFolderBody:'फ़ोल्डर इस डिवाइस से हट जाएगा। उसकी चैट नहीं मिटेंगी।',folderDeleted:'फ़ोल्डर मिट गया। उसकी चैट नहीं मिटीं।',addToFolder:'फ़ोल्डर में जोड़ें…',folderName:'फ़ोल्डर का नाम',folderEmpty:'“{name}” में अभी कोई चैट नहीं है। किसी चैट को दबाकर रखें और फ़ोल्डर में जोड़ें चुनें…',noFoldersYet:'अभी कोई फ़ोल्डर नहीं है। चैट रखने के लिए एक बनाएँ।',folderNameTaken:'इस नाम का फ़ोल्डर पहले से है।',folderNameNeeded:'पहले फ़ोल्डर का नाम लिखें।',folderLimit:'आप {n} तक फ़ोल्डर बना सकते हैं।',folderChipHint:'फ़ोल्डर विकल्पों के लिए दबाकर रखें',
 archivedCountOne:'{n} चैट',archivedCountMany:'{n} चैट',backArchived:'‹ आर्काइव',newGroup:'नया ग्रुप',newChat:'नई चैट',
@@ -4747,7 +4770,7 @@ settings:'सेटिंग',onlyDevice:'सिर्फ़ इस डिवा
 noChatsYet:'अभी कोई चैट नहीं है — अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से 1-to-1 चैट शुरू करें।',noArchived:'कोई आर्काइव चैट नहीं है।',
 noUnread:'कोई बिना पढ़ी चैट नहीं है।',noGroupsYet:'अभी कोई ग्रुप नहीं है।',noMentions:'अभी कोई मेंशन नहीं है।',noSearchMatch:'“{q}” से कोई चैट या व्यक्ति नहीं मिला।',
 searchInvalid:'खोज के शब्द जाँचें — has:photo या before:2026-12-01 जैसा लिखें।',people:'लोग',messagesSection:'मैसेज',chatsHeading:'चैट्स',
-tapStartChat:'1-to-1 चैट शुरू करने के लिए दबाएँ',chatLinkUnknown:'चैट लिंक अभी पता नहीं है — उन्हें एक बार ऑनलाइन आना होगा',draft:'ड्राफ्ट: {text}',
+tapStartChat:'1-to-1 चैट शुरू करने के लिए दबाएँ',peopleSearching:'लोग खोजे जा रहे हैं…',peopleNoResults:'“{q}” के लिए कोई व्यक्ति नहीं मिला। उनका सटीक @यूज़रनेम या 4 अक्षरों का कोड आज़माएँ।',viewProfile:'प्रोफ़ाइल देखें',chatLinkUnknown:'चैट लिंक अभी पता नहीं है — उन्हें एक बार ऑनलाइन आना होगा',draft:'ड्राफ्ट: {text}',
 noMessagesYet:'अभी कोई मैसेज नहीं',muted:'म्यूट',pinned:'पिन किया',markedUnread:'बिना पढ़ा दिखाया',pinTop:'ऊपर पिन करें',unpin:'पिन हटाएँ',
 archive:'आर्काइव करें',unarchive:'आर्काइव से निकालें',markUnread:'बिना पढ़ा दिखाएँ',markRead:'पढ़ा हुआ दिखाएँ',share:'शेयर',groupInfo:'ग्रुप जानकारी',
 chatInfo:'चैट जानकारी',invitePeople:'लोगों को बुलाएँ',allChats:'सभी चैट',search:'खोजें',darkMode:'डार्क मोड',myDisplayName:'मेरा दिखने वाला नाम',
@@ -4943,7 +4966,7 @@ removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'से�
 findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12 — या @यूज़रनेम लिखें, जैसे @ram.kumar।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
-safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'अकाउंट और रिकवरी फ़ॉर्म नीचे खुल गया है।',recoveryNote:'वैकल्पिक। ऐप हटाने के बाद या नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए अकाउंट बनाएँ। इसके बिना भी ऐप चलता है। आपका बैकअप इसी डिवाइस पर एन्क्रिप्ट होता है — सर्वर उसे पढ़ नहीं सकता। अपना पासवर्ड और रिकवरी कोड सुरक्षित रखें: दोनों खो गए तो बैकअप नहीं खुलेगा और यूज़रनेम उसी अकाउंट के लिए आरक्षित रहेगा।',recoveryPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',recoveryCreated:'अकाउंट बन गया — बैकअप सेव हो गया',recoveryCreatedNoBackup:'अकाउंट बन गया — बैकअप जल्द सेव होगा',recoveryRestored:'वापसी पर स्वागत है — आपकी ID और चैट बहाल हो गईं',recoveryBackupSaved:'बैकअप सेव हो गया',recoveryBackupFailed:'बैकअप सेव नहीं हो सका — बाद में फिर कोशिश करें',recoveryWrongBackupPassword:'साइन इन हो गया, लेकिन यह बैकअप उस पासवर्ड से नहीं खुला। इस डिवाइस पर कुछ नहीं बदला, और बैकअप भी नहीं बदला गया।',recoveryReplaceTitle:'इस अकाउंट का बैकअप बहाल करें?',recoveryReplaceBody:'इस बैकअप में इस डिवाइस से अलग ID और चैट हैं। बहाल करने से इस डिवाइस की ID बदल जाएगी और बैकअप वाली चैट वापस आ जाएँगी।',recoveryReplaceBtn:'बैकअप बहाल करें',recoveryKeptCurrent:'साइन इन हो गया। इस डिवाइस की ID और चैट वैसे ही रहे, और बैकअप नहीं बदला गया।',recoveryEnableAuto:'ऑटो-बैकअप चालू करने के लिए पासवर्ड डालें',recoveryTurnOnAuto:'ऑटो-बैकअप चालू करें',recoveryAutoOn:'ऐप खुला रहने तक ऑटो-बैकअप चालू है।',recoveryAutoOff:'यहाँ पासवर्ड डालने तक ऑटो-बैकअप बंद है।',recoveryBackupNow:'अभी बैकअप करें',recoveryLastBackup:'आख़िरी बैकअप: {when}',recoveryNoBackupYet:'अभी कोई बैकअप सेव नहीं है।',recoveryPasswordNeeded:'पहले अपने अकाउंट का पासवर्ड डालें।',signinTitle:'X Group में साइन इन करें',signinNote:'वैकल्पिक। नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए साइन इन करें। अकाउंट के बिना भी चैट चलती रहेगी।',forgotPassword:'पासवर्ड भूल गए?',continueWithout:'अकाउंट के बिना जारी रखें',showPassword:'दिखाएँ',hidePassword:'छिपाएँ',showPasswordAria:'पासवर्ड दिखाएँ',hidePasswordAria:'पासवर्ड छिपाएँ',forgotNote:'अपना यूज़रनेम और रिकवरी कोड डालें, फिर नया पासवर्ड चुनें। आपका एन्क्रिप्टेड बैकअप इसी डिवाइस पर नए पासवर्ड से फिर लॉक हो जाएगा।',recoveryCode:'रिकवरी कोड',newPassword:'नया पासवर्ड',currentPassword:'मौजूदा पासवर्ड',setNewPassword:'नया पासवर्ड रखें',forgotFailed:'यह यूज़रनेम और रिकवरी कोड मेल नहीं खाते। दोनों जाँचकर फिर कोशिश करें।',forgotRateLimited:'बहुत ज़्यादा कोशिशें। थोड़ी देर बाद फिर कोशिश करें।',forgotDone:'पासवर्ड बदल गया — आप साइन इन हैं',recoveryCodeNote:'इस रिकवरी कोड को सुरक्षित जगह रखें। यह सिर्फ़ एक बार दिखाया जाता है। पासवर्ड भूलने पर इससे नया पासवर्ड रखा जा सकता है। पासवर्ड और यह कोड दोनों खो गए तो बैकअप नहीं खुलेगा और यूज़रनेम उसी अकाउंट के लिए आरक्षित रहेगा।',copyCode:'कोड कॉपी करें',codeCopied:'रिकवरी कोड कॉपी हो गया',savedIt:'मैंने सेव कर लिया',createRecoveryCode:'रिकवरी कोड बनाएँ',regenerateRecoveryCode:'नया रिकवरी कोड बनाएँ',recoveryCodeMissing:'अभी कोई रिकवरी कोड नहीं है। एक बनाएँ ताकि भूला पासवर्ड आपके बैकअप का अंत न हो।',recoveryCodeReady:'रिकवरी कोड सेट है। नया कोड बनाने पर पुराना कोड काम करना बंद कर देगा।',recoveryCodePrompt:'रिकवरी कोड बनाएँ?',recoveryCodePromptBody:'आपके अकाउंट का अभी कोई रिकवरी कोड नहीं है। अभी एक बनाएँ ताकि पासवर्ड भूलने पर नया पासवर्ड रखा जा सके। इसे छोड़कर बाद में सेटिंग्स में भी कर सकते हैं।',recoveryCodeFailed:'रिकवरी कोड सेव नहीं हो सका — बाद में फिर कोशिश करें',changePassword:'पासवर्ड बदलें',changePasswordDone:'पासवर्ड बदल गया। दूसरे डिवाइस साइन आउट हो गए।',changePasswordFailed:'पासवर्ड नहीं बदला जा सका — मौजूदा पासवर्ड जाँचकर फिर कोशिश करें।',deleteAccount:'अकाउंट हटाएँ',deleteAccountNote:'आपका सर्वर अकाउंट, उसका एन्क्रिप्टेड बैकअप और सभी सेशन हट जाएँगे, और यूज़रनेम खाली हो जाएगा। इस डिवाइस की चैट और ID वैसे ही रहेंगे।',deleteAccountTitle:'अपना अकाउंट हटाएँ?',deleteAccountBody:'इससे आपका सर्वर अकाउंट, उसका एन्क्रिप्टेड बैकअप और सभी सेशन हट जाएँगे, और यूज़रनेम खाली हो जाएगा। इस डिवाइस की चैट और ID वैसे ही रहेंगे। यह वापस नहीं होगा।',deleteAccountDone:'अकाउंट हट गया',deleteAccountFailed:'अकाउंट नहीं हट सका — बाद में फिर कोशिश करें',
+safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'अकाउंट और रिकवरी फ़ॉर्म नीचे खुल गया है।',recoveryNote:'वैकल्पिक। ऐप हटाने के बाद या नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए अकाउंट बनाएँ। इसके बिना भी ऐप चलता है। आपका बैकअप इसी डिवाइस पर एन्क्रिप्ट होता है — सर्वर उसे पढ़ नहीं सकता। अपना पासवर्ड और रिकवरी कोड सुरक्षित रखें: दोनों खो गए तो बैकअप नहीं खुलेगा और यूज़रनेम उसी अकाउंट के लिए आरक्षित रहेगा।',recoveryPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',recoveryCreated:'अकाउंट बन गया — बैकअप सेव हो गया',recoveryCreatedNoBackup:'अकाउंट बन गया — बैकअप जल्द सेव होगा',recoveryRestored:'वापसी पर स्वागत है — आपकी ID और चैट बहाल हो गईं',recoveryBackupSaved:'बैकअप सेव हो गया',recoveryBackupFailed:'बैकअप सेव नहीं हो सका — बाद में फिर कोशिश करें',recoveryWrongBackupPassword:'साइन इन हो गया, लेकिन यह बैकअप उस पासवर्ड से नहीं खुला। इस डिवाइस पर कुछ नहीं बदला, और बैकअप भी नहीं बदला गया।',recoveryReplaceTitle:'इस अकाउंट का बैकअप बहाल करें?',recoveryReplaceBody:'इस बैकअप में इस डिवाइस से अलग ID और चैट हैं। बहाल करने से इस डिवाइस की ID बदल जाएगी और बैकअप वाली चैट वापस आ जाएँगी।',recoveryReplaceBtn:'बैकअप बहाल करें',recoveryKeptCurrent:'साइन इन हो गया। इस डिवाइस की ID और चैट वैसे ही रहे, और बैकअप नहीं बदला गया।',recoveryEnableAuto:'ऑटो-बैकअप चालू करने के लिए पासवर्ड डालें',recoveryTurnOnAuto:'ऑटो-बैकअप चालू करें',recoveryAutoOn:'ऐप खुला रहने तक ऑटो-बैकअप चालू है।',recoveryAutoOff:'यहाँ पासवर्ड डालने तक ऑटो-बैकअप बंद है।',recoveryBackupNow:'अभी बैकअप करें',recoveryLastBackup:'आख़िरी बैकअप: {when}',recoveryNoBackupYet:'अभी कोई बैकअप सेव नहीं है।',recoveryPasswordNeeded:'पहले अपने अकाउंट का पासवर्ड डालें।',signinTitle:'X Group में साइन इन करें',signinNote:'वैकल्पिक। नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए साइन इन करें। अकाउंट के बिना भी चैट चलती रहेगी।',forgotPassword:'पासवर्ड भूल गए?',continueWithout:'अकाउंट के बिना जारी रखें',showPassword:'दिखाएँ',hidePassword:'छिपाएँ',showPasswordAria:'पासवर्ड दिखाएँ',hidePasswordAria:'पासवर्ड छिपाएँ',forgotNote:'अपना यूज़रनेम और रिकवरी कोड डालें, फिर नया पासवर्ड चुनें। आपका एन्क्रिप्टेड बैकअप इसी डिवाइस पर नए पासवर्ड से फिर लॉक हो जाएगा।',recoveryCode:'रिकवरी कोड',newPassword:'नया पासवर्ड',currentPassword:'मौजूदा पासवर्ड',setNewPassword:'नया पासवर्ड रखें',forgotFailed:'यह यूज़रनेम और रिकवरी कोड मेल नहीं खाते। दोनों जाँचकर फिर कोशिश करें।',forgotRateLimited:'बहुत ज़्यादा कोशिशें। थोड़ी देर बाद फिर कोशिश करें।',forgotDone:'पासवर्ड बदल गया — आप साइन इन हैं',recoveryCodeNote:'इस रिकवरी कोड को सुरक्षित जगह रखें। यह सिर्फ़ एक बार दिखाया जाता है। पासवर्ड भूलने पर इससे नया पासवर्ड रखा जा सकता है। पासवर्ड और यह कोड दोनों खो गए तो बैकअप नहीं खुलेगा और यूज़रनेम उसी अकाउंट के लिए आरक्षित रहेगा।',copyCode:'कोड कॉपी करें',codeCopied:'रिकवरी कोड कॉपी हो गया',savedIt:'मैंने सेव कर लिया',createRecoveryCode:'रिकवरी कोड बनाएँ',regenerateRecoveryCode:'नया रिकवरी कोड बनाएँ',recoveryCodeMissing:'अभी कोई रिकवरी कोड नहीं है। एक बनाएँ ताकि भूला पासवर्ड आपके बैकअप का अंत न हो।',recoveryCodeReady:'रिकवरी कोड सेट है। नया कोड बनाने पर पुराना कोड काम करना बंद कर देगा।',recoveryCodePrompt:'रिकवरी कोड बनाएँ?',recoveryCodePromptBody:'आपके अकाउंट का अभी कोई रिकवरी कोड नहीं है। अभी एक बनाएँ ताकि पासवर्ड भूलने पर नया पासवर्ड रखा जा सके। इसे छोड़कर बाद में सेटिंग्स में भी कर सकते हैं।',recoveryCodeFailed:'रिकवरी कोड सेव नहीं हो सका — बाद में फिर कोशिश करें',changePassword:'पासवर्ड बदलें',changePasswordDone:'पासवर्ड बदल गया। दूसरे डिवाइस साइन आउट हो गए।',changePasswordFailed:'पासवर्ड नहीं बदला जा सका — मौजूदा पासवर्ड जाँचकर फिर कोशिश करें।',deleteAccount:'अकाउंट हटाएँ',deleteAccountNote:'आपका सर्वर अकाउंट, उसका एन्क्रिप्टेड बैकअप और सभी सेशन हट जाएँगे, और यूज़रनेम खाली हो जाएगा। इस डिवाइस की चैट और ID वैसे ही रहेंगे।',deleteAccountTitle:'अपना अकाउंट हटाएँ?',deleteAccountBody:'इससे आपका सर्वर अकाउंट, उसका एन्क्रिप्टेड बैकअप और सभी सेशन हट जाएँगे, और यूज़रनेम खाली हो जाएगा। इस डिवाइस की चैट और ID वैसे ही रहेंगे। यह वापस नहीं होगा।',deleteAccountDone:'अकाउंट हट गया',deleteAccountFailed:'अकाउंट नहीं हट सका — बाद में फिर कोशिश करें',alsoUpdatePassword:'अकाउंट पासवर्ड भी बदलें (वैकल्पिक)',alsoUpdatePasswordNote:'अपना @username बदल रहे हैं? साथ में नया अकाउंट पासवर्ड भी रख सकते हैं। मौजूदा पासवर्ड रखने के लिए ये खाली छोड़ दें।',accountPwHint:'इस यूज़रनेम को पासवर्ड से सुरक्षित करने के लिए सेटिंग्स > अकाउंट और रिकवरी में साइन इन करें या अकाउंट बनाएँ',accountPwCurrentNeeded:'पासवर्ड बदलने के लिए मौजूदा पासवर्ड डालें, या मौजूदा पासवर्ड रखने के लिए नया पासवर्ड साफ़ कर दें। अभी कुछ सेव नहीं हुआ।',accountPwNewNeeded:'नया पासवर्ड डालें, या मौजूदा पासवर्ड रखने के लिए मौजूदा पासवर्ड वाला खाना साफ़ कर दें। अभी कुछ सेव नहीं हुआ।',accountPwFailedAfterSave:'आपका नाम और @username सेव हो गए, लेकिन पासवर्ड नहीं बदला — मौजूदा पासवर्ड जाँचें, फिर मौजूदा और नया पासवर्ड दोबारा डालकर फिर कोशिश करने के लिए नाम सेव करें दबाएँ।',changePasswordNote:'अपने साइन-इन अकाउंट का पासवर्ड बदलें।',
 alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका ID कोड जानने वाला कोई भी आपका नाम और देश खोजकर आपको पहले मैसेज कर सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। आप फिर भी लोगों को खोजकर खुद मैसेज कर सकते हैं। जिन्हें आप मैसेज करें, या जिनके पास आपकी चैट लिंक या @यूज़रनेम हो, वे जवाब दे सकते हैं।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
 historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए रोकें दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'रोकें',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है — अपडेट के लिए ऐप फिर से खोलें।',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? चालू रहने पर आपका ID कोड जानने वाला कोई भी आपका नाम और देश देखकर आपको पहले मैसेज कर सकता है। बंद रहने पर भी आप लोगों को खोजकर खुद मैसेज कर सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
@@ -5113,7 +5136,7 @@ function applyStaticI18n(){
     metaStarredBtn:'starredMessages',metaBalancesBtn:'balances',metaThemeBtn:'chatTheme',installAppBtn:'installApp',metaLeaveBtn:'leaveGroup',metaCloseBtn:'close',
     memberMoreBtn:'showMoreMembers',metaMembersBackBtn:'back',metaEditBackBtn:'back',logoChangeBtn:'changeLogo',logoRemoveBtn:'removeLogo',
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
-    settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',settingsServerLabel:'serverAccount',settingsRecoveryNote:'recoveryNote',settingsRecoveryEnableBtn:'recoveryTurnOnAuto',settingsRecoveryBackupBtn:'recoveryBackupNow',homeSigninTitle:'signinTitle',homeSigninNote:'signinNote',homeSigninBtn:'signIn',homeSigninCreateBtn:'createAccount',homeSigninForgotBtn:'forgotPassword',homeSigninContinueBtn:'continueWithout',settingsForgotBtn:'forgotPassword',settingsContinueWithoutBtn:'continueWithout',settingsForgotNote:'forgotNote',settingsForgotSubmitBtn:'setNewPassword',settingsForgotCancelBtn:'cancel',settingsChangePassBtn:'changePassword',settingsChangePassSubmitBtn:'changePassword',settingsChangePassCancelBtn:'cancel',settingsDeleteAccountBtn:'deleteAccount',settingsDeleteAccountNote:'deleteAccountNote',
+    settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',settingsServerLabel:'serverAccount',settingsRecoveryNote:'recoveryNote',settingsRecoveryEnableBtn:'recoveryTurnOnAuto',settingsRecoveryBackupBtn:'recoveryBackupNow',homeSigninTitle:'signinTitle',homeSigninNote:'signinNote',homeSigninBtn:'signIn',homeSigninCreateBtn:'createAccount',homeSigninForgotBtn:'forgotPassword',homeSigninContinueBtn:'continueWithout',profileMsgBtn:'message',profileChatInfoBtn:'chatInfo',profileCloseBtn:'close',settingsForgotBtn:'forgotPassword',settingsToolsForgotBtn:'forgotPassword',settingsChangePassNote:'changePasswordNote',myForgotPasswordBtn:'forgotPassword',myAccountPwLabel:'alsoUpdatePassword',myAccountPwNote:'alsoUpdatePasswordNote',myAccountPwHint:'accountPwHint',myAccountPwOpenBtn:'serverAccountShort',settingsContinueWithoutBtn:'continueWithout',settingsForgotNote:'forgotNote',settingsForgotSubmitBtn:'setNewPassword',settingsForgotCancelBtn:'cancel',settingsChangePassBtn:'changePassword',settingsChangePassSubmitBtn:'changePassword',settingsChangePassCancelBtn:'cancel',settingsDeleteAccountBtn:'deleteAccount',settingsDeleteAccountNote:'deleteAccountNote',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
     themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
     checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:historyWordingKey(),directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:historySettingsKey(),settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeFabSuperLabel:'superTitle',homeFabSuperDesc:'superFabDesc',hdrMenuSuperLabel:'superTitle',metaToolkitBtn:'toolkitBtn',superTitle:'superTitle',superSub:'superSub',superCloseBtn:'close',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
@@ -5138,7 +5161,7 @@ function applyStaticI18n(){
   var shareLbl=document.querySelector ? document.querySelector('.lbl-share') : null;
   if(shareLbl) shareLbl.textContent=L('share');
   var placeholders={homeSearchInput:'searchPlaceholder',searchInput:'searchMessages',msgInput:'messagePlaceholder',
-    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',settingsRecoveryPass:'recoveryEnableAuto',homeSigninUser:'username',homeSigninPass:'password',settingsForgotUser:'username',settingsForgotCode:'recoveryCode',settingsForgotPass:'newPassword',settingsChangeCurrentPass:'currentPassword',settingsChangeNewPass:'newPassword',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder',setupUsernameInput:'unamePlaceholder',inviteUsernameInput:'unamePlaceholder',myUsernameInput:'unamePlaceholder'};
+    memberSearchInput:'searchMembers',checklistTitleInput:'checklistTitlePlaceholder',expenseTitleInput:'expenseTitlePlaceholder',settingsServerUser:'username',settingsServerPass:'password',settingsRecoveryPass:'recoveryEnableAuto',homeSigninUser:'username',homeSigninPass:'password',settingsForgotUser:'username',settingsForgotCode:'recoveryCode',settingsForgotPass:'newPassword',settingsChangeCurrentPass:'currentPassword',settingsChangeNewPass:'newPassword',myAccountCurrentPass:'currentPassword',myAccountNewPass:'newPassword',statusInput:'statusPlaceholder',descInput:'descPlaceholder',welcomeInput:'welcomePlaceholder',safetyKeywordsInput:'keywordsPlaceholder',ncGroupName:'groupNamePlaceholder',ncJoinLink:'joinPlaceholder',ncDmSearch:'searchNameCode',newGroupName:'groupNamePlaceholder',joinGroupLink:'joinPlaceholder',pollQuestionInput:'askQuestion',settingsBackupPaste:'pasteBackup',settingsIdentityPaste:'pasteIdentity',settingsIdentityExportPass:'choosePassword',settingsIdentityExportPass2:'repeatPassword',settingsIdentityImportPass:'identityImportPasswordPlaceholder',topicNameInput:'topicNamePlaceholder',setupUsernameInput:'unamePlaceholder',inviteUsernameInput:'unamePlaceholder',myUsernameInput:'unamePlaceholder'};
   Object.keys(placeholders).forEach(function(id){ var el=$(id); if(el) el.placeholder=L(placeholders[id]); });
   var titles={chatBackBtn:'allChats',shareHeaderBtn:'shareChat',hdrMenuBtn:'menu',emojiBtn:'emoji',homeSearchClear:'clearSearch',
     homeSettingsBtn:'settings',attachBtn:'attach',cameraBtn:'sendPhoto',micBtn:'voiceNote',sendBtn:'send',
@@ -5529,7 +5552,7 @@ async function usernameLookup(raw){
   var person={peerId:'', peerPub:j.pubkey,
     name:(typeof j.name==='string'&&j.name.trim())?String(j.name).trim().slice(0,30):'@'+v.username,
     code:(typeof j.code==='string'&&/^[0-9A-Z]{4}$/.test(j.code))?j.code:'',
-    country:'', photo:'', username:cleanPeerUsername(j.username)||v.username};
+    country:cleanCountryCode(j.country||''), photo:'', username:cleanPeerUsername(j.username)||v.username};
   try{ person.peerId=(typeof E2EE!=='undefined'&&E2EE.idForPub)?(E2EE.idForPub(person.peerPub)||''):''; }catch(e){}
   return {ok:true, person:person, username:v.username};
 }
@@ -5839,33 +5862,102 @@ function dismissUsernameClaimCard(){
   var d=$('usernameClaimDismiss');
   if(d) d.addEventListener('click', dismissUsernameClaimCard);
 })();
-/* ---- home search: @name (or a bare username) resolves to a DM ---- */
+/* ---- home People search (Instagram-style profile search) ----
+   Three sources merge into the People section, exact identifiers
+   first: (1) exact @username and exact 4-char code through the
+   existing lookup endpoints — always findable, and they keep
+   working on a server that predates people search; (2) people
+   this device already knows (local, instant); (3) name /
+   @username / code search over directory-LISTED people via
+   GET /people/search (opt-in listing only — partial search
+   never enumerates unlisted people). Debounced 350 ms; stale
+   replies for an older query are dropped by sequence. */
 var homeUsernameResult=null, homeUsernameQuery='', homeUsernameTimer=null, homeUsernameSeq=0;
-function scheduleHomeUsernameLookup(raw){
-  var token=String(raw||'').trim();
-  if(!token || /\s/.test(token) || token.indexOf(':')>=0){
+var homePeopleResults=[], homePeopleQuery='', homePeopleState='', homePeopleTimer=null, homePeopleSeq=0;
+var homeSearchPeopleByKey={};   /* pub||id -> person, for the profile tap */
+function normalizePeopleQuery(raw){
+  return String(raw==null?'':raw).trim().replace(/\s+/g,' ');
+}
+function sanitizeSearchPerson(j){
+  if(!j || !/^[0-9a-f]{64}$/.test(j.pubkey||'')) return null;
+  var username=cleanPeerUsername(j.username||'');
+  var person={id:'', peerPub:j.pubkey,
+    name:(typeof j.name==='string' && j.name.trim()) ? cleanCtl(j.name,30).trim() : (username?'@'+username:'Someone'),
+    code:(typeof j.code==='string' && /^[0-9A-Z]{4}$/.test(j.code)) ? j.code : '',
+    country:cleanCountryCode(j.country||''), photo:'', username:username};
+  try{ person.id=(typeof E2EE!=='undefined' && E2EE.idForPub) ? (E2EE.idForPub(person.peerPub)||'') : ''; }catch(e){}
+  if(!person.id) person.id=person.peerPub;
+  var mine='';
+  try{ mine=(typeof myNostrPub==='function') ? myNostrPub() : ''; }catch(e){}
+  if(mine && person.peerPub===mine) return null;
+  return person;
+}
+async function peopleSearchLookup(q){
+  if(typeof serverApiOn!=='function' || !serverApiOn()) return null;
+  var resp=null;
+  try{ resp=await serverFetch('/people/search?q='+encodeURIComponent(q), {method:'GET'}, 8000); }catch(e){ resp=null; }
+  if(!resp || !resp.ok) return null;   /* older server: exact endpoints below still answer */
+  var j=null;
+  try{ j=await resp.json(); }catch(e){ j=null; }
+  if(!j || j.ok!==true || !Array.isArray(j.people)) return null;
+  var out=[];
+  j.people.forEach(function(row){ var person=sanitizeSearchPerson(row); if(person) out.push(person); });
+  return out.slice(0,20);
+}
+function scheduleHomePeopleSearch(raw){
+  var q=normalizePeopleQuery(raw);
+  if(q.length<2 || /(^|\s)(from|has|before|after|in):/i.test(q)){
+    homePeopleResults=[]; homePeopleQuery=''; homePeopleState='';
     homeUsernameResult=null; homeUsernameQuery='';
+    if(homePeopleTimer){ clearTimeout(homePeopleTimer); homePeopleTimer=null; }
+    homePeopleSeq++;
     return;
   }
-  var u=normalizeUsername(token);
-  if(!validateUsername(u).ok || (myUsername && u===myUsername)){
-    homeUsernameResult=null; homeUsernameQuery='';
-    return;
-  }
-  if(homeUsernameQuery===u) return;   /* already resolved or in flight for this exact query */
-  homeUsernameQuery=u;
-  homeUsernameResult=null;
-  if(homeUsernameTimer) clearTimeout(homeUsernameTimer);
-  var seq=++homeUsernameSeq;
-  homeUsernameTimer=setTimeout(function(){
-    homeUsernameTimer=null;
-    usernameLookup(u).then(function(res){
-      if(seq!==homeUsernameSeq || homeUsernameQuery!==u) return;
-      homeUsernameResult=(res && res.ok)?res.person:null;
+  var key=q.toLowerCase();
+  if(homePeopleQuery===key) return;   /* resolved or in flight for this exact query */
+  homePeopleQuery=key;
+  homePeopleResults=[];
+  homePeopleState='searching';
+  homeUsernameResult=null; homeUsernameQuery='';
+  if(homePeopleTimer) clearTimeout(homePeopleTimer);
+  var seq=++homePeopleSeq;
+  homePeopleTimer=setTimeout(function(){
+    homePeopleTimer=null;
+    var token=q.replace(/^@+/,'');
+    var singleToken=!/\s/.test(q);
+    var jobs=[peopleSearchLookup(q).catch(function(){ return null; })];
+    var exactUsername=null, exactCode=null;
+    if(singleToken && validateUsername(token).ok && !(myUsername && normalizeUsername(token)===myUsername)){
+      jobs.push(usernameLookup(token).then(function(res){
+        if(res && res.ok){ exactUsername=res.person; exactUsername.exact=true; }
+      }).catch(function(){}));
+    }
+    if(singleToken && /^[0-9A-Za-z]{4}$/.test(token) && typeof directoryLookup==='function'){
+      jobs.push(directoryLookup(token).then(function(res){
+        if(res && res.ok && res.person){ exactCode=res.person; exactCode.exact=true; }
+      }).catch(function(){}));
+    }
+    Promise.all(jobs).then(function(results){
+      if(seq!==homePeopleSeq || homePeopleQuery!==key) return;
+      var merged=[], seen={};
+      [exactUsername, exactCode].concat(results[0]||[]).forEach(function(person){
+        if(!person || !person.peerPub || seen[person.peerPub]) return;
+        seen[person.peerPub]=true;
+        merged.push(person);
+      });
+      homePeopleResults=merged;
+      homePeopleState='done';
+      homeUsernameResult=exactUsername;
+      homeUsernameQuery=exactUsername ? normalizeUsername(token) : '';
       try{ if(typeof renderHomeList==='function') renderHomeList(); }catch(e){}
-    }).catch(function(){});
+    }).catch(function(){
+      if(seq!==homePeopleSeq || homePeopleQuery!==key) return;
+      homePeopleResults=[]; homePeopleState='done';
+      try{ if(typeof renderHomeList==='function') renderHomeList(); }catch(e){}
+    });
   }, 350);
 }
+function scheduleHomeUsernameLookup(raw){ scheduleHomePeopleSearch(raw); }
 
 
 applyStaticI18n();
@@ -8630,6 +8722,7 @@ function renderMyProfileModal(){
   }
   /* Your personal 1-to-1 chat link — share it and anyone can start
      a DM with you (see openNewChat for the same link). */
+  try{ if(typeof renderMyAccountPwArea==='function') renderMyAccountPwArea(); }catch(e){}
   var dmEl=$('myDmLink');
   if(dmEl){
     var pub=myNostrPub();
@@ -10485,18 +10578,39 @@ function renderHomeList(){
     }
   }
   var people = plainQ ? searchKnownPeople(plainQ) : [];
-  /* @username search: a bare username or @name also resolves on the
-     server (debounced) to a person row that opens a DM. */
-  try{ if(typeof scheduleHomeUsernameLookup==='function') scheduleHomeUsernameLookup(qRaw); }catch(e){}
+  /* People search: exact @username/code + directory-listed name
+     search on the server (debounced), merged with the local
+     known people above. Exact identifier matches rank first,
+     then local known, then listed name matches. People who
+     already have a DM chat row stay in Chats only. */
+  try{ if(typeof scheduleHomePeopleSearch==='function') scheduleHomePeopleSearch(plainQ); }catch(e){}
+  var peopleSearchState='';
   try{
-    if(q && typeof homeUsernameResult!=='undefined' && homeUsernameResult && homeUsernameQuery===normalizeUsername(qRaw)){
-      var _hp=homeUsernameResult;
-      var _blockedHp=false;
-      try{ _blockedHp=(typeof isBlockedId==='function' && isBlockedId('pub:'+_hp.peerPub)) || (_hp.peerId && typeof isBlockedSender==='function' && isBlockedSender(_hp.peerId)); }catch(e2){}
-      var _dup=_blockedHp || people.some(function(pp){ return pp.peerPub && pp.peerPub===_hp.peerPub; })
-        || all.some(function(cc){ return cc.kind==='dm' && cc.peerPub===_hp.peerPub; });
-      if(!_dup) people.push({id:_hp.peerId||_hp.peerPub, name:_hp.name, code:_hp.code||'', country:_hp.country||'', photo:'', peerPub:_hp.peerPub, username:_hp.username||''});
+    if(q && plainQ && typeof homePeopleQuery!=='undefined'
+        && homePeopleQuery===normalizePeopleQuery(plainQ).toLowerCase()){
+      peopleSearchState=homePeopleState||'';
+      var _exact=[], _listed=[];
+      (homePeopleResults||[]).forEach(function(_hp){
+        if(!_hp || !_hp.peerPub) return;
+        var _blockedHp=false;
+        try{ _blockedHp=(typeof isBlockedId==='function' && isBlockedId('pub:'+_hp.peerPub)) || (_hp.id && typeof isBlockedSender==='function' && isBlockedSender(_hp.id)); }catch(e2){}
+        if(_blockedHp) return;
+        if(all.some(function(cc){ return cc.kind==='dm' && cc.peerPub===_hp.peerPub; })) return;
+        (_hp.exact?_exact:_listed).push({id:_hp.id||_hp.peerPub, name:_hp.name, code:_hp.code||'', country:_hp.country||'', photo:_hp.photo||'', peerPub:_hp.peerPub, username:_hp.username||'', exact:!!_hp.exact});
+      });
+      var _seenPub={}, _merged=[];
+      _exact.concat(people).concat(_listed).forEach(function(pp){
+        var _k=pp.peerPub||pp.id;
+        if(_k && _seenPub[_k]) return;
+        if(_k) _seenPub[_k]=true;
+        _merged.push(pp);
+      });
+      people=_merged.slice(0,20);
     }
+  }catch(e){}
+  try{
+    homeSearchPeopleByKey={};
+    people.forEach(function(pp){ if(pp.peerPub) homeSearchPeopleByKey[pp.peerPub]=pp; if(pp.id) homeSearchPeopleByKey[pp.id]=pp; });
   }catch(e){}
   try{ if(typeof renderUsernameClaimCard==='function') renderUsernameClaimCard(); }catch(e){}
   try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
@@ -10504,7 +10618,7 @@ function renderHomeList(){
   var msgResults = (q && parsed && !parsed.invalid) ? searchStoredMessages(parsed, all) : [];
   var empty=$('homeEmptyNote');
   if(empty){
-    var showEmpty=!(chats.length || people.length || msgResults.length || (archivedChats.length && !q && !homeShowArchived && homeFilter==='all'));
+    var showEmpty=!(chats.length || people.length || msgResults.length || (q && plainQ) || (archivedChats.length && !q && !homeShowArchived && homeFilter==='all'));
     empty.style.display = showEmpty ? 'block' : 'none';
     if(q && parsed && parsed.invalid) empty.textContent=L('searchInvalid');
     else if(q) empty.textContent=L('noSearchMatch',{q:qRaw});
@@ -10595,19 +10709,26 @@ function renderHomeList(){
   }
   if(chats.length) html+='<div class="search-sec" data-sec="chats">'+esc(L('chatsHeading'))+'</div>';
   chats.forEach(function(c){ html+=homeChatRowHtml(c); });
-  if(q && people.length) html+='<div class="search-sec" data-sec="people">'+esc(L('people'))+'</div>';
+  if(q && plainQ) html+='<div class="search-sec" data-sec="people">'+esc(L('people'))+'</div>';
   people.forEach(function(p){
     var av = safeImgData(p.photo)
       ? '<img class="chat-avatar" src="'+esc(safeImgData(p.photo))+'" alt="">'
       : '<span class="chat-avatar" style="background:'+avatarColorFor(p.id)+'">'+esc(initialsFor(p.name))+'</span>';
     var flag = p.country ? flagHtml(p.country) : '';
-    var code = (p.username ? ' <span class="chat-code">@'+esc(p.username)+'</span>' : '') + (p.code ? ' <span class="chat-code">'+esc(p.code)+'</span>' : '');
-    html += '<button type="button" class="chat-row chat-row-person" data-kind="person" data-id="'+esc(p.id)+'" data-pub="'+esc(p.peerPub||'')+'">'
+    var subParts=[];
+    if(p.username) subParts.push('@'+p.username);
+    if(p.code) subParts.push(p.code);
+    var sub=subParts.join(' · ');
+    html += '<button type="button" class="chat-row chat-row-person" data-kind="person" data-id="'+esc(p.id)+'" data-pub="'+esc(p.peerPub||'')+'" aria-label="'+esc(L('viewProfile')+': '+p.name+(sub?' '+sub:''))+'">'
       + av
-      + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc(p.name)+code+'</span></span>'
-      + '<span class="chat-preview">'+flag+esc(p.peerPub ? L('tapStartChat') : L('chatLinkUnknown'))+'</span></span>'
+      + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc(p.name)+'</span></span>'
+      + '<span class="chat-preview">'+flag+esc(sub || (p.peerPub ? L('tapStartChat') : L('chatLinkUnknown')))+'</span></span>'
       + '</button>';
   });
+  if(q && plainQ && peopleSearchState==='searching')
+    html+='<div class="people-search-state" role="status">'+esc(L('peopleSearching'))+'</div>';
+  else if(q && plainQ && !people.length)
+    html+='<div class="people-search-state" role="status">'+esc(L('peopleNoResults',{q:qRaw}))+'</div>';
   if(q && msgResults.length){
     html+='<div class="search-sec" data-sec="messages">'+esc(L('messagesSection'))+'</div>';
     msgResults.forEach(function(r){ html+=homeSearchMessageRowHtml(r); });
@@ -11517,7 +11638,9 @@ function profileForId(id, fallback){
   return info;
 }
 var profilePeerPub='';   /* the pubkey of the member the profile modal is showing, for the Message button */
+var profileFallbackPerson=null;   /* search-result person behind the open profile, to seed the DM header */
 function openProfileModal(id, fallback){
+  profileFallbackPerson=fallback||null;
   var info=profileForId(id, fallback);
   var isMe=(id===myId);
   profilePeerPub='';
@@ -11549,7 +11672,7 @@ function openProfileModal(id, fallback){
     if(fpText) fp.title='Public-key fingerprint — compare it with this person outside the app to be sure nobody is in the middle';
   }
   var mb=$('profileMsgBtn');
-  if(mb) mb.style.display=isMe?'none':'';
+  if(mb){ mb.style.display=isMe?'none':''; mb.textContent=L('message'); }
   var ci=$('profileChatInfoBtn');
   if(ci){
     ci.style.display=(profilePeerPub && !isMe)?'':'none';   /* works from a group too: opens/creates the DM */
@@ -11585,11 +11708,13 @@ $('dpViewerClose').addEventListener('click', function(e){ e.stopPropagation(); c
 $('profileMsgBtn').addEventListener('click', function(){
   var pub=profilePeerPub||'';
   if(!pub){ showToast(L('toastChatLinkSettingUp')); return; }
+  try{ if(profileFallbackPerson && profileFallbackPerson.peerPub===pub && typeof seedDmProfile==='function') seedDmProfile(profileFallbackPerson); }catch(e){}
   closeProfileModal();
   if(switchDM(pub)) showChatView();
 });
 $('profileChatInfoBtn').addEventListener('click', function(){
   var pub=profilePeerPub||'';
+  try{ if(pub && profileFallbackPerson && profileFallbackPerson.peerPub===pub && typeof seedDmProfile==='function') seedDmProfile(profileFallbackPerson); }catch(e){}
   closeProfileModal();
   if(pub && !(isDM(currentGroupId) && dmEntryByRoom(currentGroupId) && dmEntryByRoom(currentGroupId).peerPub===pub)){
     if(!switchDM(pub)) return;
@@ -11768,11 +11893,13 @@ $('homeList').addEventListener('click', function(e){
   if(kind==='dm'){
     if(pub && switchDM(pub)) showChatView();
   }else if(kind==='person'){
-    /* A known person with no chat row yet (from home search): open
-       a 1-to-1 chat if their chat link is known, otherwise say so. */
-    try{ if(pub && typeof homeUsernameResult!=='undefined' && homeUsernameResult && homeUsernameResult.peerPub===pub && typeof seedDmProfile==='function') seedDmProfile(homeUsernameResult); }catch(e){}
-    if(pub && switchDM(pub)) showChatView();
-    else showToast(L('chatLinkUnknownToast'));
+    /* Instagram-style: tapping a People result opens their
+       profile (photo, name, @username, code, flag); the
+       Message button there starts the 1-to-1 chat. */
+    var _person=null;
+    try{ _person=(typeof homeSearchPeopleByKey!=='undefined' && (homeSearchPeopleByKey[pub] || homeSearchPeopleByKey[id])) || null; }catch(e){}
+    if(typeof openProfileModal==='function') openProfileModal(id||pub, _person || {peerPub:pub});
+    else if(pub && switchDM(pub)) showChatView();
   }else if(id){
     if(switchGroup(id)) showChatView();
   }
@@ -13712,6 +13839,8 @@ function renderIdentityCard(){
   wirePwEye('settingsForgotPassEye','settingsForgotPass');
   wirePwEye('settingsChangeCurrentEye','settingsChangeCurrentPass');
   wirePwEye('settingsChangeNewEye','settingsChangeNewPass');
+  wirePwEye('myAccountCurrentEye','myAccountCurrentPass');
+  wirePwEye('myAccountNewEye','myAccountNewPass');
   async function attemptSignIn(userId, passId, noteId){
     var u=$(userId), p=$(passId);
     var un=u?String(u.value||'').trim():'', pw=p?String(p.value||''):'';
@@ -13789,18 +13918,50 @@ function renderIdentityCard(){
       try{ serverRenderAccount(); }catch(e){}
     }
   }
-  function openForgotForm(){
+  function expandAccountSection(){
+    /* Account & recovery lives in a collapsed <details> section:
+       opening Settings alone left the form buried behind its
+       summary. Expand it so the form is actually on screen. */
+    var f=$('settingsForgotForm') || $('settingsServerForm');
+    var d=(f && f.closest) ? f.closest('details') : null;
+    if(d) d.open=true;
+    return d;
+  }
+  function openForgotForm(sourceUserId){
+    forgotFormOpen=true;
     var f=$('settingsForgotForm');
     if(f) f.style.display='block';
     var u=$('settingsForgotUser');
-    if(u && !u.value) u.value=lastAccountUsername();
+    if(u){
+      /* Prefill from the username field the user was just typing
+         in (Home card or Settings form), else the last account. */
+      var src=sourceUserId ? $(sourceUserId) : null;
+      var typed=(src && String(src.value||'').trim()) ? String(src.value).trim() : '';
+      if(typed) u.value=typed;
+      else if(!u.value) u.value=(typeof serverAccountName==='function' && serverAccountName()) || lastAccountUsername();
+    }
     if(typeof openSettings==='function' && !($('settingsView') && $('settingsView').classList.contains('open'))){
       try{ openSettings(); }catch(e){}
       f=$('settingsForgotForm'); if(f) f.style.display='block';
     }
+    expandAccountSection();
     if(f){ try{ f.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ try{ f.scrollIntoView(); }catch(e2){} } }
     var c=$('settingsForgotCode'); if(c){ try{ c.focus(); }catch(e){} }
   }
+  function openAccountRecoveryForm(){
+    if(typeof openSettings==='function' && !($('settingsView') && $('settingsView').classList.contains('open'))){
+      try{ openSettings(); }catch(e){}
+    }
+    expandAccountSection();
+    try{ serverRenderAccount(); }catch(e){}
+    expandAccountSection();
+    var target=$('settingsServerForm') || $('settingsServerLabel');
+    if(target){ try{ target.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ try{ target.scrollIntoView(); }catch(e2){} } }
+    var u=$('settingsServerUser');
+    if(u && !(typeof serverAccountName==='function' && serverAccountName())){ try{ u.focus(); }catch(e){} }
+  }
+  /* The profile sheet (a later section) needs these two. */
+  try{ window.openForgotForm=openForgotForm; window.openAccountRecoveryForm=openAccountRecoveryForm; }catch(e){}
   var st=$('settingsServerToggleBtn');
   if(st) st.addEventListener('click', function(){
     var f=$('settingsServerForm');
@@ -13843,9 +14004,11 @@ function renderIdentityCard(){
     attemptCreate('homeSigninUser','homeSigninPass','homeSigninStatus');
   });
   var sfb=$('settingsForgotBtn');
-  if(sfb) sfb.addEventListener('click', openForgotForm);
+  if(sfb) sfb.addEventListener('click', function(){ openForgotForm('settingsServerUser'); });
+  var stfb=$('settingsToolsForgotBtn');
+  if(stfb) stfb.addEventListener('click', function(){ openForgotForm(); });
   var hfb=$('homeSigninForgotBtn');
-  if(hfb) hfb.addEventListener('click', openForgotForm);
+  if(hfb) hfb.addEventListener('click', function(){ openForgotForm('homeSigninUser'); });
   function dismissSigninCard(){
     try{ localStorage.setItem(LS_SIGNIN_DISMISSED,'1'); }catch(e){}
     signinFormCollapsed=true;
@@ -13870,6 +14033,7 @@ function renderIdentityCard(){
       var r=null;
       try{ r=await forgotPasswordReset(un, code, pw); }catch(ex){ r=null; }
       if(r && r.ok){
+        forgotFormOpen=false;
         if(sff) sff.style.display='none';
         try{ await handleRecoveryLogin(r, pw); }catch(ex){}
         say(L('forgotDone')); try{ showToast(L('forgotDone')); }catch(ex){}
@@ -13884,6 +14048,7 @@ function renderIdentityCard(){
   });
   var sfc=$('settingsForgotCancelBtn');
   if(sfc) sfc.addEventListener('click', function(){
+    forgotFormOpen=false;
     var f=$('settingsForgotForm'); if(f) f.style.display='none';
     if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
   });
@@ -23221,13 +23386,15 @@ function refreshRecoveryState(){
    field, and remove the sign-in password fields from the DOM
    entirely while signed in (re-attached on sign-out). */
 var detachedPwWraps={};
+var forgotFormOpen=false;   /* a forgot form the user opened stays open across account re-renders (incl. while signed in) */
 function clearAccountPasswordFields(){
   ['settingsServerPass','homeSigninPass','settingsRecoveryPass','settingsForgotPass',
-   'settingsChangeCurrentPass','settingsChangeNewPass','settingsForgotCode'].forEach(function(id){
+   'settingsChangeCurrentPass','settingsChangeNewPass','settingsForgotCode',
+   'myAccountCurrentPass','myAccountNewPass'].forEach(function(id){
     var el=$(id); if(el){ el.value=''; if(el.type==='text' && id!=='settingsForgotCode') el.type='password'; }
   });
   ['settingsServerPassEye','homeSigninPassEye','settingsRecoveryPassEye','settingsForgotPassEye',
-   'settingsChangeCurrentEye','settingsChangeNewEye'].forEach(function(id){
+   'settingsChangeCurrentEye','settingsChangeNewEye','myAccountCurrentEye','myAccountNewEye'].forEach(function(id){
     var b=$(id); if(b){ b.textContent=L('showPassword'); b.setAttribute('aria-pressed','false'); b.setAttribute('aria-label',L('showPasswordAria')); }
   });
 }
@@ -23276,7 +23443,7 @@ function serverRenderAccount(){
     if(form) form.style.display='none';
     detachPwWrap('settingsServerPassWrap','settingsServerPass');
     detachPwWrap('homeSigninPassWrap','homeSigninPass');
-    var forgot=$('settingsForgotForm'); if(forgot) forgot.style.display='none';
+    var forgot=$('settingsForgotForm'); if(forgot && !forgotFormOpen) forgot.style.display='none';
   }else{
     attachPwWrap('settingsServerPassWrap','settingsServerPassAnchor');
     attachPwWrap('homeSigninPassWrap','homeSigninPassAnchor');
@@ -23307,6 +23474,7 @@ function serverRenderAccount(){
     refreshRecoveryState();
   }
   try{ renderHomeSigninCard(); }catch(e){}
+  try{ if(typeof renderMyAccountPwArea==='function') renderMyAccountPwArea(); }catch(e){}
 }
 /* --- server push subscription: ONE per device, ALL rooms --- */
 /* Push rework (single server VAPID): a browser holds exactly ONE
@@ -31410,6 +31578,89 @@ function scheduleFitToVisibleViewport(){
    silently randomizes here: it shows a plain validation note and
    the stored name is untouched. */
 var myNameTakenConfirm=false;
+/* Profile @username + account password: Forgot password sits
+   directly under the @username field; signed-in users may also
+   update the account password in the same Save, signed-out users
+   get a hint + a button into Settings > Account & recovery. */
+function myAccountPwDraft(){
+  var cur=$('myAccountCurrentPass'), next=$('myAccountNewPass');
+  return {cur:cur?String(cur.value||''):'', next:next?String(next.value||''):'',
+    wants:!!((cur && cur.value) || (next && next.value))};
+}
+function myAccountPwWants(){ try{ return myAccountPwDraft().wants; }catch(e){ return false; } }
+function myAccountPwShowError(msg){
+  var err=$('myAccountPwError');
+  if(err){ err.textContent=msg||''; err.style.display=msg?'block':'none';
+    if(msg && err.scrollIntoView){ try{ err.scrollIntoView({block:'center'}); }catch(e){} } }
+}
+function renderMyAccountPwArea(){
+  var signedIn=!!(typeof serverAccountName==='function' && serverAccountName());
+  var inEl=$('myAccountPwSignedIn'), outEl=$('myAccountPwSignedOut');
+  if(inEl) inEl.style.display=signedIn?'block':'none';
+  if(outEl) outEl.style.display=signedIn?'none':'block';
+  var fb=$('myForgotPasswordBtn'); if(fb) fb.textContent=L('forgotPassword');
+  var lbl=$('myAccountPwLabel'); if(lbl) lbl.textContent=L('alsoUpdatePassword');
+  var note=$('myAccountPwNote'); if(note) note.textContent=L('alsoUpdatePasswordNote');
+  var hint=$('myAccountPwHint'); if(hint) hint.textContent=L('accountPwHint');
+  var ob=$('myAccountPwOpenBtn'); if(ob) ob.textContent=L('serverAccountShort');
+  [['myAccountCurrentPass','currentPassword'],['myAccountNewPass','newPassword']].forEach(function(pair){
+    var el=$(pair[0]); if(el){ el.placeholder=L(pair[1]); el.setAttribute('aria-label',L(pair[1])); }
+  });
+  return signedIn;
+}
+/* Validate BEFORE anything is saved, so a bad optional password
+   never leaves a half-done save behind. Returns {wants:false} to
+   keep the current password, {error,focusId}, or {wants,cur,next}. */
+function validateMyAccountPw(){
+  var d=myAccountPwDraft();
+  if(!d.wants) return {wants:false};
+  if(!(typeof serverAccountName==='function' && serverAccountName()))
+    return {wants:true, error:L('accountPwHint'), focusId:'myAccountPwOpenBtn'};
+  if(!d.cur) return {wants:true, error:L('accountPwCurrentNeeded'), focusId:'myAccountCurrentPass'};
+  if(!d.next) return {wants:true, error:L('accountPwNewNeeded'), focusId:'myAccountNewPass'};
+  if(d.next.length<8) return {wants:true, error:L('recoveryPasswordShort'), focusId:'myAccountNewPass'};
+  return {wants:true, cur:d.cur, next:d.next};
+}
+/* After the name/@username save succeeded: reuse the existing
+   change-password logic. On failure the profile stays open with a
+   visible error saying the name was saved but the password was
+   not — the username change is never lost silently. */
+async function applyMyAccountPw(pw){
+  var r=null;
+  try{ r=await changeAccountPassword(pw.cur, pw.next); }catch(e){ r=null; }
+  if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
+  if(r && r.ok){
+    myAccountPwShowError('');
+    showToast(L('changePasswordDone'));
+    closeMyName();
+    return true;
+  }
+  var msg=(r && r.error==='bad_password') ? L('recoveryPasswordShort') : L('accountPwFailedAfterSave');
+  myAccountPwShowError(msg);
+  try{ showToast(msg); }catch(e){}
+  syncMyNameSave();
+  var cur=$('myAccountCurrentPass'); if(cur){ try{ cur.focus(); }catch(e){} }
+  return false;
+}
+/* Close the profile and land in Settings > Account & recovery,
+   optionally with the forgot form already open. navReplace swaps
+   the profile route for Settings (no extra Back step). */
+function openSettingsAccountRecovery(forgot){
+  if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
+  myAccountPwShowError('');
+  if(typeof navOverlay==='function' && navOverlay()==='myname' && typeof navReplace==='function'){
+    navReplace(navRouteFor('settings'));
+  }else if(typeof openSettings==='function'){
+    openSettings();
+  }else{
+    var bg=$('myNameModalBg'); if(bg) bg.classList.remove('open');
+  }
+  if(forgot){
+    if(typeof window.openForgotForm==='function') window.openForgotForm();
+  }else if(typeof window.openAccountRecoveryForm==='function'){
+    window.openAccountRecoveryForm();
+  }
+}
 function myNameDraft(){ var el=$('myNameInput'); return el ? String(el.value||'').trim().slice(0,30) : ''; }
 function myUpiChanged(){ var el=$('myUpiInput'); return !!(el && String(el.value||'').trim()!==myUpiId()); }
 function syncMyNameSave(){
@@ -31437,7 +31688,7 @@ function syncMyNameSave(){
   }catch(e){}
   var inline=$('myNameInlineSaveBtn'); if(inline) inline.disabled=!nameReady;   /* inline Save = display name only, never blocked by @username */
   var foot=$('myNameSaveBtn');
-  if(foot) foot.disabled=!(nameReady || (unameChanged && !!uname) || (unameReady && (valid || !draft)) || (myUpiChanged() && (valid || !draft)));   /* tappable even when username blocked, so tap shows why */
+  if(foot) foot.disabled=!(nameReady || (unameChanged && !!uname) || (unameReady && (valid || !draft)) || (myUpiChanged() && (valid || !draft)) || myAccountPwWants());   /* tappable even when username blocked, so tap shows why; also for a password-only retry */
   var inp=$('myNameInput');
   if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', (!valid && draft!=='') ? 'true' : 'false');
   return {draft:draft, valid:valid, changed:changed, username:uname, usernameChanged:unameChanged, usernameBlocked:unameBlocked};
@@ -31460,6 +31711,9 @@ function openMyName(){
   try{ initUsernameField('profile', (typeof myUsername==='string'&&myUsername)?myUsername:pendingUsername()); if(!myUsername&&pendingUsername()) setUsernameFieldState('profile','unknown',pendingUsername(),'unknown'); }catch(e){}
   var _upi=$('myUpiInput'); if(_upi) _upi.value=myUpiId();
   var rule=$('myNameRule'); if(rule) rule.textContent=L('nameRule');
+  if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
+  myAccountPwShowError('');
+  renderMyAccountPwArea();
   var ib=$('myNameInlineSaveBtn'); if(ib) ib.textContent=L('saveBtn');
   var fb=$('myNameSaveBtn'); if(fb) fb.textContent=L('saveName');
   renderMyProfileModal();   /* photo, code, country */
@@ -31468,6 +31722,7 @@ function openMyName(){
   $('myNameInput').focus(); $('myNameInput').select();
 }
 function closeMyName(){
+  if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
   if(navOverlay()==='myname' && !navRendering){ navBack(); return; }
   $('myNameModalBg').classList.remove('open');
 }
@@ -31480,7 +31735,21 @@ $('myNameRandomBtn').addEventListener('click', function(){
 });
 function saveMyName(opts){
   opts=opts||{};
-  if(opts.nameOnly) return saveMyNameInternal(opts, null);
+  if(opts.nameOnly && !myAccountPwWants()) return saveMyNameInternal(opts, null);
+  var pw=validateMyAccountPw();
+  if(pw.error){
+    myAccountPwShowError(pw.error);
+    var pf=$(pw.focusId); if(pf){ try{ pf.focus(); }catch(e){} }
+    syncMyNameSave();
+    return false;
+  }
+  myAccountPwShowError('');
+  if(pw.wants) opts.keepOpenForPw=true;
+  function finish(unameRes){
+    var res=saveMyNameInternal(opts, unameRes);
+    if(res===true && pw.wants) return applyMyAccountPw(pw);
+    return res;
+  }
   var st0=syncMyNameSave();
   if(st0.usernameBlocked){
     var f0=usernameField('profile');
@@ -31493,7 +31762,7 @@ function saveMyName(opts){
        suggestions); offline saves the name and prompts later.
        Unchanged usernames keep the fully synchronous path below. */
     return usernameGateAction('profile', function(unameRes){
-      return saveMyNameInternal(opts, unameRes);
+      return finish(unameRes);
     }, function(msg){
       myNameShowError(msg);
       var uinp2=$('myUsernameInput'); if(uinp2){ try{ uinp2.focus(); }catch(e){} }
@@ -31501,7 +31770,7 @@ function saveMyName(opts){
       return false;
     });
   }
-  return saveMyNameInternal(opts, null);
+  return finish(null);
 }
 function saveMyNameInternal(opts, unameRes){
   opts=opts||{};
@@ -31513,7 +31782,7 @@ function saveMyNameInternal(opts, unameRes){
     if(!opts.nameOnly && !st.draft && !(typeof myName==='string' && myName.trim()) && myUpiChanged()){
       var _u0=$('myUpiInput');
       if(_u0 && !setMyUpiId(_u0.value)){ myNameShowError(L('upiInvalid')); _u0.focus(); return false; }
-      showToast(L('profileSaved')); closeMyName(); return true;
+      showToast(L('profileSaved')); if(!opts.keepOpenForPw) closeMyName(); return true;
     }
     myNameShowError(L('nameNeeded'));
     var inp=$('myNameInput'); if(inp) inp.focus();
@@ -31534,7 +31803,7 @@ function saveMyNameInternal(opts, unameRes){
     else if(unameRes && unameRes.pending) showToast(L('unameSavedPending',{name:unameRes.username}));
     else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
     else showToast(L('nameSaved',{name:myName}));
-    closeMyName(); return true;
+    if(!opts.keepOpenForPw) closeMyName(); return true;
   }
   var res=setMyName(st.draft);   /* persists + presence/profile/directory */
   if(res.wasTaken){
@@ -31555,9 +31824,20 @@ function saveMyNameInternal(opts, unameRes){
   else if(unameRes && unameRes.pending) showToast(L('unameSavedPending',{name:unameRes.username}));
     else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
   else showToast(L('nameSaved',{name:res.name}));
-  closeMyName(); return true;
+  if(!opts.keepOpenForPw) closeMyName(); return true;
 }
 $('myNameSaveBtn').addEventListener('click', function(){ saveMyName(); });
+(function(){
+  var fb=$('myForgotPasswordBtn');
+  if(fb) fb.addEventListener('click', function(){ openSettingsAccountRecovery(true); });
+  var ob=$('myAccountPwOpenBtn');
+  if(ob) ob.addEventListener('click', function(){ openSettingsAccountRecovery(false); });
+  ['myAccountCurrentPass','myAccountNewPass'].forEach(function(id){
+    var el=$(id); if(!el) return;
+    el.addEventListener('input', function(){ myAccountPwShowError(''); syncMyNameSave(); });
+    el.addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(e.preventDefault) e.preventDefault(); saveMyName(); } });
+  });
+})();
 $('myNameInlineSaveBtn').addEventListener('click', function(){ saveMyName({nameOnly:true}); });
 $('myNameInput').addEventListener('input', function(){
   if(myNameDraft()!==String(myName||'').trim()) myNameTakenConfirm=false;
