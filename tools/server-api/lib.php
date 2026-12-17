@@ -47,15 +47,37 @@ set_exception_handler(function ($e) {
     }
 });
 
-function xg_config() {
+/* Load config.php ONCE per request and cache it. Every reader
+   (xg_config, xg_db_try, xg_rate_key) shares this loader: the
+   file must never be require()d twice in one request — a
+   config that declares constants/functions/classes fatals on
+   the second include, and that is exactly what broke every
+   rate-limited route (register/login included) when
+   xg_rate_key() started requiring config.php on top of
+   xg_db_try()'s require (18 Dec 2026 live bug: health/vapid,
+   which never rate-limit, stayed up; everything else 500'd).
+   Returns the config array, or null when missing/unreadable/
+   not an array — never exits, never throws. */
+function xg_config_try() {
     static $cfg = null;
-    if ($cfg !== null) return $cfg;
-    $file = __DIR__ . '/config.php';
-    if (!is_file($file)) {
-        xg_error(500, 'server_misconfigured', 'server is not configured');
+    static $tried = false;
+    if ($tried) return $cfg;
+    $tried = true;
+    try {
+        $file = __DIR__ . '/config.php';
+        if (!is_file($file)) return null;
+        $c = require $file;
+        if (is_array($c)) $cfg = $c;
+    } catch (Throwable $e) {
+        error_log('x-group api: config load failed: ' . $e->getMessage());
+        $cfg = null;
     }
-    $cfg = require $file;
-    if (!is_array($cfg)) xg_error(500, 'server_misconfigured', 'server is not configured');
+    return $cfg;
+}
+
+function xg_config() {
+    $cfg = xg_config_try();
+    if ($cfg === null) xg_error(500, 'server_misconfigured', 'server is not configured');
     return $cfg;
 }
 
@@ -69,9 +91,7 @@ function xg_db_try() {
     if ($tried) return $pdo;
     $tried = true;
     try {
-        $file = __DIR__ . '/config.php';
-        if (!is_file($file)) return null;
-        $c = require $file;
+        $c = xg_config_try();
         if (!is_array($c) || !isset($c['db_host'], $c['db_name'], $c['db_user'], $c['db_pass'])) return null;
         $dsn = 'mysql:host=' . $c['db_host'] . ';dbname=' . $c['db_name'] . ';charset=utf8mb4';
         $pdo = new PDO($dsn, $c['db_user'], $c['db_pass'], array(
@@ -100,7 +120,7 @@ function xg_json($data, $status = 200) {
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: no-referrer');
     header("Content-Security-Policy: default-src 'none'; sandbox");
-    echo json_encode($data, JSON_UNESCAPED_SLASHES);
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -376,17 +396,12 @@ function xg_preview($s) {
    secret simply starts fresh windows (old rows prune in a day). */
 function xg_rate_key($key) {
     $secret = '';
-    /* Read config.php directly (not xg_config(), which exits):
-       a missing config must degrade to the unkeyed hash, never
-       turn a rate-limit check into a config error. */
-    static $cfgCache = null;
-    if ($cfgCache === null) {
-        $cfgCache = array();
-        $file = __DIR__ . '/config.php';
-        if (is_file($file)) {
-            try { $c = require $file; if (is_array($c)) $cfgCache = $c; } catch (Throwable $e) { $cfgCache = array(); }
-        }
-    }
+    /* Shared once-per-request config loader (not xg_config(),
+       which exits, and never a second require of config.php —
+       see xg_config_try): a missing config degrades to the
+       unkeyed hash, never a config error. */
+    $cfgCache = xg_config_try();
+    if (!is_array($cfgCache)) $cfgCache = array();
     foreach (array('rate_hmac_secret', 'cron_secret', 'vapid_private') as $k) {
         if (isset($cfgCache[$k]) && is_string($cfgCache[$k]) && strlen($cfgCache[$k]) >= 16) { $secret = $cfgCache[$k]; break; }
     }
@@ -399,11 +414,17 @@ function xg_rate_key($key) {
     return substr($ns, 0, 24) . ':' . substr($digest, 0, 48);
 }
 function xg_rate_limit($key, $limit, $windowSec) {
-    $key = xg_rate_key($key);
-    $pdo = xg_db();
-    $now = time();
-    $windowStart = $now - ($now % $windowSec);
+    /* Fail OPEN on ANY failure, key derivation included: a
+       rate-limit check must never 500 the endpoint it guards
+       (18 Dec 2026: key derivation sat outside the try, so one
+       config-loading fault took down register/login and every
+       other rate-limited route while /health stayed green). */
     try {
+        $key = xg_rate_key((string)$key);
+        $pdo = xg_db_try();
+        if ($pdo === null) return true;
+        $now = time();
+        $windowStart = $now - ($now % max(1, (int)$windowSec));
         /* ONE atomic upsert (audit track B): the old
            SELECT ... FOR UPDATE + INSERT had no row to lock on
            first use, so parallel requests raced the insert,
@@ -426,7 +447,7 @@ function xg_rate_limit($key, $limit, $windowSec) {
             $st->execute(array($key, $windowStart - $windowSec));
         }
         return $cnt <= $limit;
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         /* A rate-limit failure must never block the API itself
            (e.g. table not imported yet on a partial deploy).
            With the atomic upsert this path is a genuine DB
@@ -447,12 +468,18 @@ function xg_client_ip() {
        ever puts a proxy in front, every visitor would share
        one budget — verify REMOTE_ADDR is the real client.) */
     if (strpos($ip, ':') !== false) {
-        $bin = @inet_pton($ip);
-        if ($bin !== false && strlen($bin) === 16) {
-            $masked = substr($bin, 0, 8) . str_repeat("\x00", 8);
-            $net = defined('AF_INET6') ? @inet_ntop(AF_INET6, $masked) : false;
-            if (is_string($net) && $net !== '') return $net . '/64';
-        }
+        /* @ does not suppress PHP 8 ValueErrors from inet_* —
+           this runs while EVALUATING rate-limit arguments, so a
+           throw here would 500 the route before the fail-open
+           rate limiter even starts. Never throw. */
+        try {
+            $bin = @inet_pton($ip);
+            if ($bin !== false && strlen($bin) === 16) {
+                $masked = substr($bin, 0, 8) . str_repeat("\x00", 8);
+                $net = defined('AF_INET6') ? @inet_ntop(AF_INET6, $masked) : false;
+                if (is_string($net) && $net !== '') return $net . '/64';
+            }
+        } catch (Throwable $e) { /* fall through to the raw address */ }
     }
     return substr($ip, 0, 64);
 }
@@ -471,23 +498,56 @@ function xg_token_account($body = null) {
     if ($token === null && is_array($body) && isset($body['token']) && is_string($body['token'])) $token = $body['token'];
     if ($token === null || preg_match('/^[0-9a-f]{64}$/', $token) !== 1) return null;
     $hash = hash('sha256', $token);
-    $pdo = xg_db();
-    $st = $pdo->prepare('SELECT a.id, a.username FROM account_tokens t JOIN accounts a ON a.id = t.account_id WHERE t.token_hash = ? AND t.expires_at > NOW() LIMIT 1');
-    $st->execute(array($hash));
-    $row = $st->fetch();
-    return $row ? $row : null;
+    /* Never throw: a schema-drifted account_tokens (missing
+       expires_at) or a DB hiccup answers "no session" (401 at
+       the caller), not a 500. */
+    try {
+        $pdo = xg_db_try();
+        if ($pdo === null) return null;
+        $expiry = xg_table_has_column('account_tokens', 'expires_at') ? ' AND t.expires_at > NOW()' : '';
+        $st = $pdo->prepare('SELECT a.id, a.username FROM account_tokens t JOIN accounts a ON a.id = t.account_id WHERE t.token_hash = ?' . $expiry . ' LIMIT 1');
+        $st->execute(array($hash));
+        $row = $st->fetch();
+        return $row ? $row : null;
+    } catch (Throwable $e) {
+        return null;
+    }
 }
 
 /* Mint a new token for an account: random_bytes(32), stored only
    as a SHA-256 hash, 30-day expiry. Returns the PLAINTEXT token
    (the only time it exists) or null on failure. */
 function xg_mint_token($accountId, $deviceId, $pubkey) {
-    $token = bin2hex(random_bytes(32));
+    /* Never throw (callers turn null into a clean error, and a
+       register that already created the account must not 500
+       here). Column-drift tolerant: device_id/pubkey/expires_at
+       are included only when the live table has them, with a
+       minimal-insert retry if the probe cache was stale. */
+    try {
+        $token = bin2hex(random_bytes(32));
+    } catch (Throwable $e) {
+        return null;
+    }
     $hash = hash('sha256', $token);
-    $pdo = xg_db();
-    $st = $pdo->prepare('INSERT INTO account_tokens (account_id, token_hash, device_id, pubkey, expires_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))');
-    $ok = $st->execute(array($accountId, $hash, $deviceId, $pubkey));
-    if (!$ok) return null;
+    $pdo = xg_db_try();
+    if ($pdo === null) return null;
+    $cols = array('account_id', 'token_hash');
+    $vals = array($accountId, $hash);
+    $marks = array('?', '?');
+    if (xg_table_has_column('account_tokens', 'device_id')) { $cols[] = 'device_id'; $vals[] = $deviceId; $marks[] = '?'; }
+    if (xg_table_has_column('account_tokens', 'pubkey')) { $cols[] = 'pubkey'; $vals[] = $pubkey; $marks[] = '?'; }
+    if (xg_table_has_column('account_tokens', 'expires_at')) { $cols[] = 'expires_at'; $marks[] = 'DATE_ADD(NOW(), INTERVAL 30 DAY)'; }
+    try {
+        $st = $pdo->prepare('INSERT INTO account_tokens (' . implode(', ', $cols) . ') VALUES (' . implode(', ', $marks) . ')');
+        if (!$st->execute($vals)) return null;
+    } catch (Throwable $e) {
+        try {
+            $st = $pdo->prepare('INSERT INTO account_tokens (account_id, token_hash) VALUES (?, ?)');
+            if (!$st->execute(array($accountId, $hash))) return null;
+        } catch (Throwable $e2) {
+            return null;
+        }
+    }
     /* Bound token rows per account: drop expired ones and keep
        only the newest 20 sessions, so repeated logins cannot
        grow the table (or leave a pile of live tokens) forever. */
@@ -502,7 +562,7 @@ function xg_mint_token($accountId, $deviceId, $pubkey) {
             $st = $pdo->prepare('DELETE FROM account_tokens WHERE id IN (' . implode(',', array_fill(0, count($old), '?')) . ')');
             $st->execute($old);
         }
-    } catch (Exception $e) { /* pruning is best-effort */ }
+    } catch (Throwable $e) { /* pruning is best-effort */ }
     return $token;
 }
 
@@ -513,21 +573,31 @@ function xg_mint_token($accountId, $deviceId, $pubkey) {
    drift; the server enforces its own list, for server-routed
    messages only. */
 function xg_is_room_admin($accountId, $room) {
-    $pdo = xg_db();
-    $st = $pdo->prepare('SELECT 1 FROM room_admins WHERE room = ? AND account_id = ? LIMIT 1');
-    $st->execute(array($room, $accountId));
-    return (bool)$st->fetch();
+    try {
+        $pdo = xg_db_try();
+        if ($pdo === null) return false;
+        $st = $pdo->prepare('SELECT 1 FROM room_admins WHERE room = ? AND account_id = ? LIMIT 1');
+        $st->execute(array($room, $accountId));
+        return (bool)$st->fetch();
+    } catch (Throwable $e) {
+        return false;
+    }
 }
 
 /* Distinct senders in a room (server-routed messages only, last
    30 days — older rows are cleaned by the cron). Used for the
    5,000-member cap. */
 function xg_room_sender_count($room) {
-    $pdo = xg_db();
-    $st = $pdo->prepare('SELECT COUNT(DISTINCT sender_pubkey) AS c FROM messages WHERE room = ?');
-    $st->execute(array($room));
-    $row = $st->fetch();
-    return $row ? (int)$row['c'] : 0;
+    try {
+        $pdo = xg_db_try();
+        if ($pdo === null) return 0;
+        $st = $pdo->prepare('SELECT COUNT(DISTINCT sender_pubkey) AS c FROM messages WHERE room = ?');
+        $st->execute(array($room));
+        $row = $st->fetch();
+        return $row ? (int)$row['c'] : 0;
+    } catch (Throwable $e) {
+        return 0;
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -540,30 +610,51 @@ function xg_room_sender_count($room) {
 /* of assumed. A failed probe answers "absent" (legacy behaviour),    */
 /* never an error.                                                    */
 /* ------------------------------------------------------------------ */
+/* One shared probe cache (in $GLOBALS so the opportunistic
+   CREATE/ALTER helpers can invalidate it — a stale "absent"
+   cached before an ALTER in the same request otherwise makes
+   later writes feature-detect against yesterday's schema). */
+function xg_schema_cache_forget($table, $column = null) {
+    if (!isset($GLOBALS['xg_schema_cache']) || !is_array($GLOBALS['xg_schema_cache'])) return;
+    if ($column !== null) {
+        unset($GLOBALS['xg_schema_cache'][$table . '.' . $column]);
+        return;
+    }
+    foreach (array_keys($GLOBALS['xg_schema_cache']) as $k) {
+        if ($k === $table || strpos($k, $table . '.') === 0) unset($GLOBALS['xg_schema_cache'][$k]);
+    }
+}
+
 function xg_table_exists($table) {
-    static $cache = array();
-    if (isset($cache[$table])) return $cache[$table];
+    if (!isset($GLOBALS['xg_schema_cache']) || !is_array($GLOBALS['xg_schema_cache'])) $GLOBALS['xg_schema_cache'] = array();
+    if (isset($GLOBALS['xg_schema_cache'][$table])) return $GLOBALS['xg_schema_cache'][$table];
     $ok = false;
     try {
-        $st = xg_db()->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
-        $st->execute(array($table));
-        $ok = (bool)$st->fetch();
-    } catch (Exception $e) { $ok = false; }
-    $cache[$table] = $ok;
+        $pdo = xg_db_try();
+        if ($pdo !== null) {
+            $st = $pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+            $st->execute(array($table));
+            $ok = (bool)$st->fetch();
+        }
+    } catch (Throwable $e) { $ok = false; }
+    $GLOBALS['xg_schema_cache'][$table] = $ok;
     return $ok;
 }
 
 function xg_table_has_column($table, $column) {
-    static $cache = array();
+    if (!isset($GLOBALS['xg_schema_cache']) || !is_array($GLOBALS['xg_schema_cache'])) $GLOBALS['xg_schema_cache'] = array();
     $k = $table . '.' . $column;
-    if (isset($cache[$k])) return $cache[$k];
+    if (isset($GLOBALS['xg_schema_cache'][$k])) return $GLOBALS['xg_schema_cache'][$k];
     $ok = false;
     try {
-        $st = xg_db()->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1');
-        $st->execute(array($table, $column));
-        $ok = (bool)$st->fetch();
-    } catch (Exception $e) { $ok = false; }
-    $cache[$k] = $ok;
+        $pdo = xg_db_try();
+        if ($pdo !== null) {
+            $st = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1');
+            $st->execute(array($table, $column));
+            $ok = (bool)$st->fetch();
+        }
+    } catch (Throwable $e) { $ok = false; }
+    $GLOBALS['xg_schema_cache'][$k] = $ok;
     return $ok;
 }
 
@@ -576,12 +667,12 @@ function xg_table_has_column($table, $column) {
    back to defaults instead of trusting the header. */
 function xg_site_base() {
     try {
-        $c = xg_config();
-        if (isset($c['site_base']) && is_string($c['site_base'])) {
+        $c = xg_config_try();
+        if (is_array($c) && isset($c['site_base']) && is_string($c['site_base'])) {
             $b = rtrim(trim($c['site_base']), '/');
             if (preg_match('#^https://[A-Za-z0-9.-]+(?::443)?$#', $b) === 1) return $b;
         }
-    } catch (Exception $e) { /* fall through to host check */ }
+    } catch (Throwable $e) { /* fall through to host check */ }
     $host = isset($_SERVER['HTTP_HOST']) ? strtolower((string)$_SERVER['HTTP_HOST']) : '';
     if (preg_match('/^[a-z0-9-]+\.hostingersite\.com$/', $host) === 1) return 'https://' . $host;
     return '';
@@ -698,9 +789,9 @@ function xg_push_endpoint_allowed($endpoint) {
    a 500. */
 function xg_vapid_config() {
     try {
-        $file = __DIR__ . '/config.php';
-        if (!is_file($file)) return null;
-        $c = require $file;
+        /* Shared once-per-request loader — never a second
+           require of config.php (see xg_config_try). */
+        $c = xg_config_try();
         if (!is_array($c)) return null;
         $pub = isset($c['vapid_public']) && is_string($c['vapid_public']) ? trim($c['vapid_public']) : '';
         $priv = isset($c['vapid_private']) && is_string($c['vapid_private']) ? trim($c['vapid_private']) : '';
