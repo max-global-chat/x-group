@@ -2378,12 +2378,25 @@ if ($method === 'GET' && $seg(0) === 'directory' && $seg(1) === null) {
         xg_error(404, 'not_found', 'no directory entry for that code');
     }
     if (!$row) xg_error(404, 'not_found', 'no directory entry for that code');
+    /* Enrich with the active @username when there is one (public
+       identifier, same as /usernames/lookup). Absent table/row
+       answers null — the code lookup never fails for it. */
+    $username = null;
+    if (xg_table_exists('usernames')) {
+        try {
+            $st = $pdo->prepare('SELECT username FROM usernames WHERE pubkey = ? AND held_until IS NULL LIMIT 1');
+            $st->execute(array($row['pubkey']));
+            $uRow = $st->fetch() ?: null;
+            if ($uRow !== null && is_string($uRow['username']) && $uRow['username'] !== '') $username = $uRow['username'];
+        } catch (PDOException $e) { $username = null; }
+    }
     xg_json(array(
         'ok' => true,
         'code' => (string)$row['code'],
         'pubkey' => (string)$row['pubkey'],
         'name' => (string)$row['name'],
         'country' => (string)($row['country'] ?? ''),
+        'username' => $username,
     ));
 }
 
@@ -2412,6 +2425,110 @@ if ($method === 'DELETE' && $seg(0) === 'directory' && $seg(1) === null) {
         xg_error(500, 'store_failed', 'could not delete the directory entry');
     }
     xg_json(array('ok' => true, 'deleted' => $deleted));
+}
+
+/* ------------------------------------------------------------------ */
+/* People search — Instagram-style profile search for Home.
+   GET /api/people/search?q=<name|@username|code>
+
+   Privacy model (the directory is opt-in): partial/name search
+   ONLY ever returns directory-listed people (they chose "let
+   people find me by my ID"), joined with their active @username
+   when they have one. The two exact identifiers stay findable
+   for everyone, exactly as before: an exact @username resolves
+   through the usernames table even when its owner is not
+   directory-listed, and an exact code resolves through the
+   directory row that listing created. No partial-username or
+   partial-code enumeration of unlisted people, ever.
+
+   Returns {ok:true, people:[{pubkey,name,username,code,
+   country}]} — public profile fields only, never updated_at,
+   prev_pubkey, held_until or anything account-shaped. At most
+   20 rows, exact identifier first, then name-prefix, then name.
+   Queries under 2 or over 30 characters answer an empty list.
+   LIKE wildcards in q are escaped (ESCAPE '!'), so % and _ are
+   literal. Rate limit 60/min/IP. Feature-detected tables: with
+   only one of directory/usernames imported, the half that can
+   answer does; with neither, 503 people_search_unavailable —
+   older servers 404 this route and the client degrades to
+   local people + the exact-identifier endpoints.              */
+/* ------------------------------------------------------------------ */
+if ($method === 'GET' && $seg(0) === 'people' && $seg(1) === 'search' && $seg(2) === null) {
+    if (!xg_rate_limit('people:search:ip:' . xg_client_ip(), 60, 60)) xg_error(429, 'rate_limited', 'too many people searches from this address');
+    $qRaw = $_GET['q'] ?? null;
+    $q = is_string($qRaw) ? trim((string)preg_replace('/\s+/u', ' ', $qRaw)) : '';
+    $qLen = function_exists('mb_strlen') ? mb_strlen($q, 'UTF-8') : strlen($q);
+    if ($qLen < 2 || $qLen > 30) xg_json(array('ok' => true, 'people' => array()));
+    $hasDirectory = xg_table_exists('directory');
+    $hasUsernames = xg_table_exists('usernames');
+    if (!$hasDirectory && !$hasUsernames) xg_error(503, 'people_search_unavailable', 'people search is not available on this server yet');
+    $pdo = xg_db();
+    $people = array();   /* pubkey -> public profile row */
+    $bare = ltrim($q, '@');
+    try {
+        /* Exact @username: always findable, listed or not. */
+        if ($hasUsernames) {
+            $u = xg_username_normalize($bare);
+            if ($u !== null && xg_username_format_ok($u) && !xg_username_is_reserved($u)) {
+                $st = $pdo->prepare('SELECT username, pubkey FROM usernames WHERE username = ? AND held_until IS NULL LIMIT 1');
+                $st->execute(array($u));
+                $row = $st->fetch() ?: null;
+                if ($row !== null && xg_valid_pubkey($row['pubkey'] ?? '')) {
+                    $person = array('pubkey' => (string)$row['pubkey'], 'name' => null,
+                        'username' => (string)$row['username'], 'code' => null, 'country' => '');
+                    if ($hasDirectory) {
+                        $st = $pdo->prepare('SELECT code, name, country FROM directory WHERE pubkey = ? LIMIT 1');
+                        $st->execute(array($row['pubkey']));
+                        $dir = $st->fetch() ?: null;
+                        if ($dir !== null) {
+                            $person['code'] = (string)$dir['code'];
+                            $person['name'] = ($dir['name'] !== '') ? (string)$dir['name'] : null;
+                            $person['country'] = (string)($dir['country'] ?? '');
+                        }
+                    }
+                    $people[$person['pubkey']] = $person;
+                }
+            }
+        }
+        /* Name / @username / code search over directory-listed
+           people only. */
+        if ($hasDirectory) {
+            $like = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $q);
+            $likeBare = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $bare);
+            $codeQ = strtoupper($bare);
+            if (preg_match('/^[0-9A-Z]{1,4}$/', $codeQ) !== 1) $codeQ = '';
+            $usernameSelect = $hasUsernames ? 'u.username AS username' : 'NULL AS username';
+            $usernameJoin = $hasUsernames
+                ? ' LEFT JOIN usernames u ON u.pubkey = d.pubkey AND u.held_until IS NULL' : '';
+            $usernameWhere = $hasUsernames ? " OR u.username LIKE ? ESCAPE '!'" : '';
+            $sql = 'SELECT d.code, d.pubkey, d.name, d.country, ' . $usernameSelect
+                . ' FROM directory d' . $usernameJoin
+                . " WHERE (d.name LIKE ? ESCAPE '!' OR d.code = ? OR d.code LIKE ? ESCAPE '!'" . $usernameWhere . ')'
+                . " ORDER BY (d.code = ?) DESC, (d.name LIKE ? ESCAPE '!') DESC, d.name ASC, d.code ASC LIMIT 20";
+            $params = array('%' . $like . '%', $codeQ, $codeQ === '' ? '' : $codeQ . '%');
+            if ($hasUsernames) $params[] = '%' . $likeBare . '%';
+            $params[] = $codeQ;
+            $params[] = $like . '%';
+            $st = $pdo->prepare($sql);
+            $st->execute($params);
+            foreach ($st->fetchAll() as $r) {
+                if (!xg_valid_pubkey($r['pubkey'] ?? '')) continue;
+                if (isset($people[$r['pubkey']])) continue;   /* exact match already first */
+                $people[$r['pubkey']] = array(
+                    'pubkey' => (string)$r['pubkey'],
+                    'name' => ($r['name'] !== '') ? (string)$r['name'] : null,
+                    'username' => (isset($r['username']) && $r['username'] !== null && $r['username'] !== '')
+                        ? (string)$r['username'] : null,
+                    'code' => (string)$r['code'],
+                    'country' => (string)($r['country'] ?? ''),
+                );
+                if (count($people) >= 20) break;
+            }
+        }
+    } catch (PDOException $e) {
+        xg_error(503, 'people_search_unavailable', 'people search is not available on this server yet');
+    }
+    xg_json(array('ok' => true, 'people' => array_values($people)));
 }
 
 /* ------------------------------------------------------------------ */
@@ -3022,10 +3139,10 @@ if ($method === 'GET' && $seg(0) === 'usernames' && $seg(1) === 'lookup' && $seg
        the member's 4-char code and display name. Absent table,
        absent row and empty name all answer null — a lookup
        never fails because the directory did. */
-    $code = null; $name = null;
+    $code = null; $name = null; $country = null;
     if (xg_table_exists('directory')) {
         try {
-            $st = $pdo->prepare('SELECT code, name FROM directory WHERE pubkey = ? LIMIT 1');
+            $st = $pdo->prepare('SELECT code, name, country FROM directory WHERE pubkey = ? LIMIT 1');
             $st->execute(array($row['pubkey']));
             $dir = $st->fetch() ?: null;
             if ($dir !== null) {
@@ -3035,8 +3152,11 @@ if ($method === 'GET' && $seg(0) === 'usernames' && $seg(1) === 'lookup' && $seg
                 if (is_string($dir['name']) && $dir['name'] !== '') {
                     $name = $dir['name'];
                 }
+                if (is_string($dir['country'] ?? null) && $dir['country'] !== '') {
+                    $country = $dir['country'];
+                }
             }
-        } catch (PDOException $e) { $code = null; $name = null; }
+        } catch (PDOException $e) { $code = null; $name = null; $country = null; }
     }
     xg_json(array(
         'ok' => true,
@@ -3044,6 +3164,7 @@ if ($method === 'GET' && $seg(0) === 'usernames' && $seg(1) === 'lookup' && $seg
         'pubkey' => (string)$row['pubkey'],
         'code' => $code,
         'name' => $name,
+        'country' => $country,
     ));
 }
 
