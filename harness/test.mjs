@@ -2921,8 +2921,8 @@ async function main() {
     const cleared = inp.value === '' && c.$('homeSearchClear').style.display === 'none';
     check('ax156 search has a visible clear button; hint short and only while searching',
       clearShown && cleared && !HTML.includes('id="homeMyAvatar"'));
-    check('ax157 pinned chats get a Pinned label; FAB padding; sheets scroll; checklist width',
-      HTML.includes('pinned-sec') && /#homeList\{[^}]*padding:[^}]*112px/.test(HTML) &&
+    check('ax157 home Chats heading (no MESSAGES/pinned-sec); FAB padding; sheets scroll; checklist width',
+      HTML.includes('data-sec="chats"') && HTML.includes('chatsHeading') && /#homeList\{[^}]*padding:[^}]*112px/.test(HTML) &&
       /\.modal\{[^}]*max-height:92dvh/.test(HTML) && HTML.includes('overscroll-behavior:contain') &&
       /\.check-card\{[^}]*max-width:100%/.test(HTML));
   }
@@ -3206,7 +3206,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v28, share cache preserved on activate',
-    SW_SRC.includes("x-group-v28") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v29") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -3660,6 +3660,7 @@ async function main() {
       gc_display_name: name,
       gc_user_code_v1: JSON.stringify({ seq: 1, code: '1NTP', provisional: false }),
       gc_country_v1: JSON.stringify({ code: 'in', source: 'manual', manual: true }),
+      gc_directory_findable_v1: '1', /* opted in: directory is opt-in by default */
     } });
     const c = a.ctx;
     c.serverApiBase = 'https://api.example.com/api';
@@ -4373,7 +4374,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v28')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v29')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5942,7 +5943,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v28'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v29'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -6408,6 +6409,8 @@ async function main() {
       const blocked=!c.$('installBanner').classList.contains('show');
       c.$('myNameModalBg').className='modal-bg';
       a.tick(2500);
+      if(c.$('permSheet').classList.contains('open')) c.$('permSheetSkipAll').click(); /* permission ask first, banner after */
+      a.tick(300);
       check('ax342 install banner blocked by modal at boot retries and shows after it closes',
         blocked && c.$('installBanner').classList.contains('show')
         && c.$('app').classList.contains('install-banner-shown'));
@@ -7123,7 +7126,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v28'") && !SW_SRC.includes('x-group-v21')
+        && SW_SRC.includes("'x-group-v29'") && !SW_SRC.includes('x-group-v21')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7249,7 +7252,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v28'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v29'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7668,8 +7671,8 @@ async function main() {
       check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
         counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v28 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v28'") && !SW_SRC.includes('x-group-v21')
+      check('ax418 SW cache bumped to x-group-v29 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v29'") && !SW_SRC.includes('x-group-v21')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -7688,7 +7691,7 @@ async function main() {
       c.setView('chat');
       const hiddenInChat=!c.$('permSheet').classList.contains('open');
       c.setView('home'); a.tick(900);
-      const reshown=!c.$('permSheet').classList.contains('open'); /* asked once: Home return never re-offers */
+      const reshown=c.$('permSheet').classList.contains('open'); /* unanswered: Home return re-offers */
       c.$('permSheetSkipAll').click();
       const ch=c.permChoices();
       const skipped=!c.$('permSheet').classList.contains('open') && ch.skippedAt>0
@@ -7699,7 +7702,7 @@ async function main() {
       e.ctx.$('installBannerClose').click(); e.tick(2100);
       e.ctx.navOnEscape({key:'Escape'});
       const escSkips=!e.ctx.$('permSheet').classList.contains('open') && e.ctx.permChoices().skippedAt>0;
-      check('ax419 permissions sheet on browser first open: non-modal/Home-only, hides in chat and Home return never re-offers, Skip+Escape remembered, no re-show on reload, appinstalled sheet hook present',
+      check('ax419 permissions sheet on browser first open: non-modal/Home-only, hides in chat and Home return re-offers until answered, Skip+Escape remembered, no re-show on reload, appinstalled sheet hook present',
         shown && nonModal && hiddenInChat && reshown && skipped && noReshow && escSkips
         && HTML.includes('permSheetAfterInstall()') && HTML.includes("LS_PERM_SHEET='gc_perm_sheet_v1'"));
     }
@@ -7785,7 +7788,7 @@ async function main() {
       c.Notification={permission:'default',requestPermission:async()=>{ c.Notification.permission='granted'; return 'granted'; }};
       c.navigator.storage={persist:async()=>{ persisted=true; return true; },persisted:async()=>persisted};
       c.renderSettings(); await a.flush();
-      const skippedShown=!HTML.includes('id="permSetNotifBtn"')
+      const skippedShown=HTML.includes('id="permSetNotifBtn"')
         && c.$('permSetStorageStatus').textContent===c.STRINGS.en.permStorageSkipped
         && c.$('permSetFilesStatus').textContent===c.STRINGS.en.permFilesSkipped
         && c.$('permSettingsLocal').textContent===c.STRINGS.en.permLocalFirst
@@ -7806,7 +7809,7 @@ async function main() {
         && ic.$('permSheetStorageIosNote').style.display==='block'
         && ic.$('permSheetFilesStatus').textContent===ic.STRINGS.en.permFilesUnsupported
         && ic.$('permSheetFolderBtn').style.display==='none';
-      check('ax422 Settings Permissions section grants later (notifications deduped to its own toggle) + Review sheet; plain on-device/upload-only-on-send note, no IndexedDB jargon; iOS notification/storage/file-picker limits shown in UI',
+      check('ax422 Settings Permissions section grants later (notifications row first) + Review sheet; plain on-device/upload-only-on-send note, no IndexedDB jargon; iOS notification/storage/file-picker limits shown in UI',
         skippedShown && grantedLater && reviewOpens && iosHonest);
     }
     // ax423 attach direct to picker/fallback; Done remembered; no banner ever
@@ -8039,8 +8042,8 @@ async function main() {
       nc.ensureGroup('gc-aaaaaaaaaa','Alpha'); nc.switchGroup('gc-aaaaaaaaaa'); await n.flush(12);
       await nc.sendAttachFile({name:'pic.png',type:'image/png',size:3},false,true,'');
       n.tick(3000); await n.flush();
-      const freshQuiet=!nc.$('permSheet').classList.contains('open')
-        && nc.messages.some((m)=>m.fileName==='pic.png');
+      const freshQuiet=nc.maybeShowPermSheetForSend()===false
+        && nc.messages.some((m)=>m.fileName==='pic.png'); /* first-open sheet may show; send itself never prompts/blocks */
       check('ax428 sending a file/video/photo never prompts for permissions (no send-time sheet in fresh/ungranted/granted states, maybeShowPermSheetForSend false, no choices stamped) — send proceeds unblocked, Settings is the only later path',
         sentFirst && notBlocking && noSheetEver && noRenag && grantedQuiet && freshQuiet);
     }
@@ -8116,9 +8119,8 @@ async function main() {
         && c.$('permSetRecovery').style.display==='block';
       const rowIds=['Notif','Location','Camera','Mic','Files','Storage'].every((r)=>
         HTML.includes(`id="permSheet${r}Title"`) && HTML.includes(`id="permSheet${r}Why"`))
-        && ['Location','Camera','Mic','Files','Storage'].every((r)=>
-        HTML.includes(`id="permSet${r}Title"`) && HTML.includes(`id="permSet${r}Why"`))
-        && !HTML.includes('id="permSetNotifTitle"');
+        && ['Notif','Location','Camera','Mic','Files','Storage'].every((r)=>
+        HTML.includes(`id="permSet${r}Title"`) && HTML.includes(`id="permSet${r}Why"`));
       const icons=(HTML.match(/class="perm-icon"/g)||[]).length>=11;
       // live flip in browser settings (PermissionStatus.onchange) repaints
       states.camera.state='denied';
@@ -8129,7 +8131,7 @@ async function main() {
         && c.$('permSheetCameraBtn').textContent===c.STRINGS.en.permOpenSettings
         && !c.$('permSetCameraBtn').disabled
         && c.$('permSetCameraBtn').textContent===c.STRINGS.en.permOpenSettings;
-      check('ax430 permissions centre: all rows on onboarding sheet, Settings rows without duplicate notifications, icons, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied rows enabled as Open system settings with Android+iOS recovery steps, onchange repaints',
+      check('ax430 permissions centre: all rows on onboarding sheet and Settings (notifications first), icons, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied rows enabled as Open system settings with Android+iOS recovery steps, onchange repaints',
         queriedAll && sheetOk && recovery && settingsOk && rowIds && icons && liveFlip
         && HTML.includes('navigator.permissions.query({name:_permQueryNames[kind]})'));
     }
@@ -8812,12 +8814,12 @@ async function main() {
         && !HTML.includes('permPointer') && !HTML.includes('installedPointerAt')
         && c.$('permSheetIntro').textContent===c.STRINGS.en.permSheetIntroInstalled
         && c.$('permSheetTitle').textContent===c.STRINGS.en.permSheetTitle
-        && c.permChoices().installedSheetAt>0 && c.permChoices().seenAt>0 && !c.permChoices().installedDoneAt
+        && c.permChoices().installedSheetAt>0 && !c.permChoices().installedDoneAt
         && c.permChoices().showCount===0;   /* stamped on show: asked once ever */
       c.setView('chat');
       const hiddenInChat=!c.$('permSheet').classList.contains('open');
       c.setView('home'); a.tick(900);
-      const reshownSameSession=!c.$('permSheet').classList.contains('open'); /* never re-offered */
+      const reshownSameSession=c.$('permSheet').classList.contains('open'); /* unanswered re-offers */
       c.$('permSheetClose').click();
       const closed=c.permChoices().installedDoneAt>0 && c.permChoices().installedSheetAt>0
         && !c.$('permSheet').classList.contains('open');
@@ -8837,9 +8839,12 @@ async function main() {
       ai.tick(100); /* before the browser boot ask: install gets the one ask */
       const browserQuiet=!ai.ctx.$('permSheet').classList.contains('open');
       ai.ctx.dispatchEvent({type:'appinstalled'}); ai.tick(700);
-      const appInstalledAsks=browserQuiet && ai.ctx.$('permSheet').classList.contains('open')
-        && ai.ctx.permChoices().installedSheetAt>0
-        && ai.ctx.$('permSheetIntro').textContent===ai.ctx.STRINGS.en.permSheetIntroInstalled;
+      const tabQuiet=browserQuiet && !ai.ctx.$('permSheet').classList.contains('open')
+        && !ai.ctx.permChoices().installedSheetAt;
+      const aiInst=loadApp({standalone:true,seedLocalStorage:ai.lsDump()}); aiInst.tick(2600);
+      const appInstalledAsks=tabQuiet && aiInst.ctx.$('permSheet').classList.contains('open')
+        && aiInst.ctx.permChoices().installedSheetAt>0
+        && aiInst.ctx.$('permSheetIntro').textContent===aiInst.ctx.STRINGS.en.permSheetIntroInstalled;
       // ...but a browser-era Skip already answered the one ask:
       // installing must not ask again
       const skipSeed=JSON.stringify({v:1,seenAt:1,showCount:1,skippedAt:2,notifications:'skipped'});
@@ -8856,7 +8861,7 @@ async function main() {
       const e=loadApp({navigatorStandalone:true,seedLocalStorage:{gc_display_name:'InstIos'}}); e.tick(2600);
       const iosInstalled=e.ctx.$('permSheet').classList.contains('open')
         && e.ctx.permChoices().installedSheetAt>0 && !HTML.includes('permPointer');
-      check('ax449 installed app: permission sheet auto-asks once ever on first open (installed intro, no pointer card, stamped on show, chat hides + Home never re-offers, × completes), reload/appinstalled never re-ask, manual Review re-opens, appinstalled asks only if never asked (browser Skip suppresses), Skip completes, iOS standalone same',
+      check('ax449 installed app: permission sheet auto-asks once on installed first open (installed intro, stamped on show, chat hides + Home re-offers unanswered, × completes), reload never re-asks, manual Review re-opens, appinstalled in tab does not consume installed ask, Skip completes, iOS standalone same',
         first && hiddenInChat && reshownSameSession && closed && noReask && installNoReask
         && manualReview && manualClosed && appInstalledAsks && installAfterSkipQuiet && skipped && iosInstalled);
     }
@@ -8919,8 +8924,8 @@ async function main() {
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v28 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v28'") && !SW_SRC.includes('x-group-v21')
+      check('ax452 SW cache x-group-v29 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v29'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
@@ -8938,8 +8943,8 @@ async function main() {
     }
     // ax454 SW v20 precaches new logo icons
     {
-      check('ax454 SW cache x-group-v28 (v20 gone) precaches new logo icons',
-        SW_SRC.includes("'x-group-v28'") && !SW_SRC.includes('x-group-v21')
+      check('ax454 SW cache x-group-v29 (v20 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v29'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
     }
 
@@ -8951,17 +8956,18 @@ async function main() {
       const skippedSeed=JSON.stringify({v:1,seenAt:1,showCount:3,doneAt:0,skippedAt:2,installedPointerAt:3,notifications:'skipped',location:'skipped',camera:'skipped',microphone:'skipped',storage:'skipped',files:'skipped'});
       const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreSkip',gc_perm_sheet_v1:skippedSeed}});
       a.tick(6000);
-      const quietAfterSkip=!a.ctx.$('permSheet').classList.contains('open')
-        && a.ctx.maybeShowPermSheet()===false;
+      const quietAfterSkip=a.ctx.$('permSheet').classList.contains('open'); /* installed first open asks despite browser skip */
+      a.ctx.$('permSheetSkipAll').click();
       a.ctx.permSheetAfterInstall(); a.tick(2000);
-      const installQuietAfterSkip=!a.ctx.$('permSheet').classList.contains('open');
+      const installQuietAfterSkip=!a.ctx.$('permSheet').classList.contains('open')
+        && a.ctx.maybeShowPermSheet()===false;
       a.ctx.$('permReviewBtn').click();
       const manualStillWorks=a.ctx.$('permSheet').classList.contains('open');
       const doneSeed=JSON.stringify({v:1,seenAt:1,showCount:1,doneAt:2,notifications:'granted',storage:'granted'});
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreDone',gc_perm_sheet_v1:doneSeed}});
       d.tick(6000);
-      const quietAfterDone=!d.ctx.$('permSheet').classList.contains('open')
-        && d.ctx.maybeShowPermSheet()===false;
+      const quietAfterDone=d.ctx.$('permSheet').classList.contains('open'); /* installed asks despite browser done */
+      d.ctx.$('permSheetDone').click();
       const instDoneSeed=JSON.stringify({v:1,seenAt:1,installedSheetAt:2,installedDoneAt:3});
       const id2=loadApp({seedLocalStorage:{gc_display_name:'PreInstDone',gc_perm_sheet_v1:instDoneSeed}});
       id2.tick(6000);
@@ -8986,7 +8992,7 @@ async function main() {
       const corruptOk=x.ctx.$('permSheet').classList.contains('open')
         && x.ctx.permChoices().installedSheetAt>0
         && x.ctx.permChoices().skippedAt===0 && x.ctx.permChoices().doneAt===0;
-      check('ax455 permission sheet asked once ever: browser skipped/done and installedDone all suppress it in installed mode and after install (manual Review still opens), never-answered (showCount/legacy pointer only) asks once then silent on reload, corrupt completion timestamps sanitized',
+      check('ax455 permission sheet: browser skipped/done do not suppress installed first-open ask, installedDone suppresses (manual Review still opens), never-answered asks once then silent on reload, corrupt timestamps sanitized',
         quietAfterSkip && installQuietAfterSkip && manualStillWorks && quietAfterDone
         && quietAfterInstalledDone && asksWhenNeverAnswered && done && noReask && corruptOk);
     }
@@ -9010,7 +9016,7 @@ async function main() {
       const ig=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstIgnore'}});
       ig.tick(2600);
       const igAsked=ig.ctx.$('permSheet').classList.contains('open')
-        && ig.ctx.permChoices().installedSheetAt>0 && ig.ctx.permChoices().seenAt>0 && !ig.ctx.permChoices().installedDoneAt;
+        && ig.ctx.permChoices().installedSheetAt>0 && !ig.ctx.permChoices().installedDoneAt;
       const ig2=loadApp({standalone:true,seedLocalStorage:ig.lsDump()}); ig2.tick(6000);
       const igReasks=!ig2.ctx.$('permSheet').classList.contains('open'); /* shown once = asked once, even uncompleted */
       ig2.ctx.$('permSheetDone').click();
@@ -9386,12 +9392,12 @@ async function main() {
       const defaults = c.notifPrefs.enabled === true
         && c.permChoices().installedSheetAt === 0 && c.permChoices().showCount === 0
         && c.pushQuietRegistration().enabled === false
-        && SW_SRC.includes("'x-group-v28'") && !SW_SRC.includes("'x-group-v21'");
+        && SW_SRC.includes("'x-group-v29'") && !SW_SRC.includes("'x-group-v21'");
       c.Notification = { permission: 'default', requestPermission: async () => 'default' };
       c.renderSettings();
       const honestOff = c.$('settingsNotifBtn').textContent === 'Off'
         && c.$('pushDiagNote').textContent === c.STRINGS.en.pushDiagDefault;
-      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v28',
+      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v29',
         defaults && honestOff);
     }
     // ax472 Hindi parity + render for Track N strings
@@ -9534,13 +9540,13 @@ async function main() {
       c.renderSettings();
       const cats=(HTML.match(/<details class="settings-sec"/g)||[]).length>=8;
       const nav=!HTML.includes('id="settingsCatNav"'); /* chips duplicated accordion summaries: removed */
-      const deduped=!HTML.includes('id="permSetNotifBtn"')
+      const deduped=HTML.includes('id="permSetNotifBtn"')
         && !HTML.includes('id="settingsStorageExportBtn"')
         && !HTML.includes('id="settingsIdentityCopyBtn"');
       const gi=HTML.includes('class="meta-hero"') && HTML.includes('meta-action-row')
         && HTML.includes('id="metaMembersBtn"') && HTML.includes('id="metaToolkitBtn"')
         && HTML.includes('id="metaAboutFold"') && HTML.includes('id="metaAdminFold"');
-      check('ax479 Settings collapsible categories (no duplicate chip nav), backup/notifications deduped, disabled copy gone; Group info hero + action row (Members/Toolkit early) + collapsed about/admin folds',
+      check('ax479 Settings collapsible categories (no duplicate chip nav), notifications row in Permissions, backup deduped, disabled copy gone; Group info hero + action row (Members/Toolkit early) + collapsed about/admin folds',
         cats && nav && deduped && gi);
     }
     // ax480 desktop two-pane, delight: sticky date, drag-drop, shortcuts, SW toast
@@ -9616,8 +9622,8 @@ async function main() {
       const clean=!all.includes('30 days') && !all.includes('30-day') && !all.includes('30 दिन')
         && !all.includes('IndexedDB');
       const logo=HTML.includes('src="/icons/icon-192.png"') && HTML.includes('<title>X Group</title>');
-      const pristine=!HTML.includes('id="coachHint"') && SW_SRC.includes("'x-group-v28'");
-      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, no tip bubble, SW v28',
+      const pristine=!HTML.includes('id="coachHint"') && SW_SRC.includes("'x-group-v29'");
+      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, no tip bubble, SW v29',
         parity && clean && logo && pristine);
     }
 
@@ -9678,7 +9684,7 @@ async function main() {
         !HTML.includes('id="settingsCatNav"') && HTML.includes('class="push-diag-panel"')
         && HTML.includes('aria-labelledby="pushDiagLabel"') && panel);
     }
-    // ax488 fresh welcome only for fresh users; SW v28
+    // ax488 fresh welcome only for fresh users; SW v29
     {
       const fresh=loadApp({seedLocalStorage:{gc_display_name:'FreshU'}}); const fc=fresh.ctx;
       fc.renderHomeList();
@@ -9689,8 +9695,8 @@ async function main() {
       const dismissed=loadApp({seedLocalStorage:{gc_display_name:'DisU',gc_welcome_dismissed:'1'}}); const dc=dismissed.ctx;
       dc.renderHomeList();
       const dismissedHidden=dc.$('homeWelcome').style.display==='none';
-      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v28',
-        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v28'"));
+      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v29',
+        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v29'"));
     }
 
     // ax489 coach tips removed entirely; initial attach menu on-screen
@@ -9710,8 +9716,8 @@ async function main() {
       const srcOk=HTML.includes("menu.classList.add('open');\n  positionAttachMenu(x, y);")
         && !HTML.includes("positionPopup(menu, x, y);\n  menu.classList.add('open');")
         && HTML.includes('availW-ew-8');
-      check('ax489 coach tip bubbles removed entirely (no DOM/JS/strings, home+chat renders show none); initial attach menu opens then positions clamped inside app; SW v28',
-        noTips && onScreen && srcOk && SW_SRC.includes("'x-group-v28'"));
+      check('ax489 coach tip bubbles removed entirely (no DOM/JS/strings, home+chat renders show none); initial attach menu opens then positions clamped inside app; SW v29',
+        noTips && onScreen && srcOk && SW_SRC.includes("'x-group-v29'"));
     }
 
     // ax490 Escape closes superpowers; no tip bubble after reload
@@ -9728,8 +9734,8 @@ async function main() {
         && c.currentView==='chat' && c.currentGroupId==='gc-aaaaaaaaaa';
       const b=loadApp({seedLocalStorage:a.lsDump()}); b.tick(3000);
       const reloadNoTip=!HTML.includes('id="coachHint"');
-      check('ax490 no tip bubble in chat or after reload; Escape closes superpowers sheet without navigating home; SW v28',
-        noTip && escCloses && reloadNoTip && SW_SRC.includes("'x-group-v28'"));
+      check('ax490 no tip bubble in chat or after reload; Escape closes superpowers sheet without navigating home; SW v29',
+        noTip && escCloses && reloadNoTip && SW_SRC.includes("'x-group-v29'"));
     }
 
     // ax491 no banner ever + permission sheet once ever (incl. install/send)
@@ -9761,11 +9767,15 @@ async function main() {
       /* reload, browser and installed: silent; manual Review is the only path */
       const b=loadApp({seedLocalStorage:a.lsDump()}); b.tick(6000);
       const reloadQuiet=!b.ctx.$('permSheet').classList.contains('open');
+      /* browser Skip does not cancel the installed first-open ask (like other apps on download) */
       const inst=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); inst.tick(6000);
-      const installedQuiet=!inst.ctx.$('permSheet').classList.contains('open')
-        && inst.ctx.maybeShowPermSheet()===false;
-      inst.ctx.$('permReviewBtn').click();
-      const manualOnly=inst.ctx.$('permSheet').classList.contains('open');
+      const installedAsks=inst.ctx.$('permSheet').classList.contains('open');
+      inst.ctx.$('permSheetSkipAll').click();
+      const inst2=loadApp({standalone:true,seedLocalStorage:inst.lsDump()}); inst2.tick(6000);
+      const installedQuiet=installedAsks && !inst2.ctx.$('permSheet').classList.contains('open')
+        && inst2.ctx.maybeShowPermSheet()===false;
+      inst2.ctx.$('permReviewBtn').click();
+      const manualOnly=inst2.ctx.$('permSheet').classList.contains('open');
       /* Done variant: equally once-ever across install */
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'OnceDone'}});
       d.tick(2600);
@@ -9776,7 +9786,7 @@ async function main() {
       const doneQuiet=doneAsked && d.ctx.permChoices().doneAt>0
         && d.ctx.permChoices().installedDoneAt>0
         && !d2.ctx.$('permSheet').classList.contains('open');
-      check('ax491 no notification banner ever (no DOM, maybeShowPrompt false fresh/after send/after install) and permission sheet auto-asks once ever: Skip or Done suppresses reload, installed reload, appinstalled and send-time prompts; manual Review is the only later path',
+      check('ax491 no notification banner ever; permission sheet asks once in browser and once on installed first open (browser Skip does not cancel installed ask, appinstalled in tab does not consume it); answered installed/reload/send quiet; manual Review is the only later path',
         noBannerDom && bannerNever && askedOnce && answered && installQuiet
         && sendQuiet && reloadQuiet && installedQuiet && manualOnly && doneQuiet);
     }
@@ -9839,7 +9849,7 @@ async function main() {
         && HTML.includes('id="ctxPermSettingsBtn"'));
     }
 
-    // ax493 openSystemSettings platform behaviour + guidance parity + SW v28
+    // ax493 openSystemSettings platform behaviour + guidance parity + SW v29
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'SysSet'}}); const c=a.ctx;
       c.navigator.userAgent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
@@ -9873,11 +9883,11 @@ async function main() {
       c.setLanguage('hi');
       const hindiGuide=c.openSystemSettings('notifications')===false
         && c.$('toast').textContent===c.STRINGS.hi.permSettingsGuideDesktop;
-      check('ax493 openSystemSettings: Android intent to app notification settings (dev.xgroup.app) for notifications and application settings for other permissions with guidance toast; iOS/desktop return false with exact guidance keys, EN+Hindi parity; SW cache x-group-v28',
+      check('ax493 openSystemSettings: Android intent to app notification settings (dev.xgroup.app) for notifications and application settings for other permissions with guidance toast; iOS/desktop return false with exact guidance keys, EN+Hindi parity; SW cache x-group-v29',
         androidUrls && androidOpen && androidOther && iosGuide && desktopGuide
         && parity && hindiGuide
         && HTML.includes('dev.xgroup.app')
-        && SW_SRC.includes("'x-group-v28'") && !SW_SRC.includes('x-group-v26'));
+        && SW_SRC.includes("'x-group-v29'") && !SW_SRC.includes('x-group-v26'));
     }
 
     // ax494 permission ask literally once: stamp on show, row answer, home return, reload, reminder
@@ -9886,10 +9896,13 @@ async function main() {
       c.Notification={permission:'default',requestPermission:async()=>'granted'};
       a.tick(2600);
       const shownStamped=c.$('permSheet').classList.contains('open') && c.permChoices().seenAt>0;
-      /* navigate away undecided, return home: never re-offered */
+      /* navigate away undecided: not consumed; Home return re-offers until answered */
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      const hiddenInChat=!c.$('permSheet').classList.contains('open');
       c.setView('home'); a.tick(4000);
-      const homeQuiet=!c.$('permSheet').classList.contains('open') && c.maybeShowPermSheet()===false;
+      const homeReoffers=hiddenInChat && c.$('permSheet').classList.contains('open');
+      c.$('permSheetSkipAll').click();
+      const homeQuiet=homeReoffers && !c.$('permSheet').classList.contains('open') && c.maybeShowPermSheet()===false;
       /* reload after merely seeing it: silent */
       const b=loadApp({seedLocalStorage:a.lsDump()}); b.tick(6000);
       const reloadQuiet=!b.ctx.$('permSheet').classList.contains('open');
@@ -9906,7 +9919,7 @@ async function main() {
       rc.remindTargetMsg={id:'rm1',type:'text',text:'hi',ts:rc.Date.now()};
       rc.confirmReminder(rc.Date.now()+3600000);
       const reminderQuiet=asked===0;
-      check('ax494 notification permission asked once ever: auto sheet stamps seenAt on first show; chat->home, reload and already-granted never re-ask; reminder fires no native prompt',
+      check('ax494 notification permission: auto sheet stamps on first show; navigating away unanswered re-offers on Home return, answering suppresses reload; already-granted never asks; reminder fires no native prompt',
         shownStamped && homeQuiet && reloadQuiet && grantedQuiet && reminderQuiet);
     }
 
@@ -9947,6 +9960,55 @@ async function main() {
       const backHome=c.currentView==='home';
       check('ax496 invite join/member open seeds home under chat; landing+removed get history entries; seeded chat back=home',
         srcOk && seeded && backHome);
+    }
+
+    // ax497 fresh first-open ask + Settings notifications row + system settings
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'FreshAsk'}}); const c=a.ctx;
+      let asked=0;
+      c.Notification={permission:'default',requestPermission:async()=>{asked++; c.Notification.permission='granted'; return 'granted';}};
+      a.tick(2600);
+      const freshShows=c.$('permSheet').classList.contains('open')
+        && c.$('permSheetNotifBtn').textContent==='Allow notifications';
+      c.$('permSheetNotifBtn').click(); await a.flush();
+      const allowFires=asked===1;
+      const rowExists=!!c.$('permSetNotifBtn') && !!c.$('permSetNotifStatus')
+        && HTML.includes('id="permSetNotifTitle"');
+      c.Notification={permission:'denied',requestPermission:async()=>'denied'};
+      c.paintPermSurfaces();
+      const deniedRow=c.$('permSetNotifBtn').textContent===c.STRINGS.en.permOpenSettings;
+      /* unsupported does not consume */
+      const u=loadApp({seedLocalStorage:{gc_display_name:'UnsupU'}});
+      u.ctx.Notification=undefined; u.tick(6000);
+      const unsupQuiet=u.ctx.$('permSheet').classList.contains('open') && u.ctx.$('permSheetNotifBtn').disabled;
+      check('ax497 fresh first open shows permission sheet notifications-first, Allow fires system prompt; Settings>Permissions has notifications row with status and Open system settings when denied; unsupported shows sheet with Allow disabled; SW v29',
+        freshShows && allowFires && rowExists && deniedRow && unsupQuiet && SW_SRC.includes("'x-group-v29'"));
+    }
+    // ax498 Chats heading + Saved only-you bookmark
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'HeadU'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.renderHomeList();
+      const html=c.$('homeList').innerHTML;
+      const heading=html.includes('data-sec="chats"') && html.includes('>Chats<') && !html.includes('>Messages<');
+      const saved=html.includes('saved-avatar') && html.includes('Only you — your private notes')
+        && !/>SM</.test(html);
+      c.setLanguage('hi'); c.renderHomeList();
+      const hindi=c.$('homeList').innerHTML.includes('चैट्स')
+        && c.$('homeList').innerHTML.includes('सिर्फ़ आप — आपके निजी नोट्स');
+      check('ax498 home heading is Chats/चैट्स (not MESSAGES); Saved messages bookmark avatar + Only you private-notes subtitle EN+Hindi, no SM initials',
+        heading && saved && hindi);
+    }
+    // ax499 directory opt-in default + wording
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'DirFresh'}}); const c=a.ctx;
+      const offByDefault=c.directoryEnabled()===false && c.directoryChoiceMade()===false;
+      const wording=c.STRINGS.en.directoryChoice.includes('message you first')
+        && c.STRINGS.en.directoryChoice.includes('search for people and message them yourself')
+        && /[\u0900-\u097F]/.test(c.STRINGS.hi.directoryChoice);
+      c.chooseDirectoryListing(true);
+      const optIn=c.directoryEnabled()===true;
+      check('ax499 directory is opt-in (fresh user not listed), wording says listed people can message first and off still lets you reach out; explicit opt-in lists',
+        offByDefault && wording && optIn);
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
