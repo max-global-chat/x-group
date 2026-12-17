@@ -9195,6 +9195,10 @@ function navOnEscape(e){
   if(ab && ab.classList.contains('open')){ closeAnonModal(); return; }
   var il=$('inviteLandingBg');
   if(il && il.classList.contains('open')){ closeInviteLanding(true); return; }
+  /* Superpowers / Group toolkit sheet holds no history entry:
+     Escape closes the sheet itself, never navigates home behind it. */
+  var sup=$('superModalBg');
+  if(sup && sup.classList.contains('open')){ if(typeof closeSuperSheet==='function') closeSuperSheet(); else sup.classList.remove('open'); return; }
   if(fsOpen){ fsCloseViaBack(); return; }
   /* Transient popups close first, without touching history. */
   if($('ctxPermSheet') && $('ctxPermSheet').classList.contains('open')){ ctxPermDecline(); return; }
@@ -37211,16 +37215,64 @@ function runSuperAction(id){
 /* Coach hints: at most three, one at a time, dismissible, remembered.
    They teach gestures that have no visible button — nothing else. */
 var LS_COACH='gc_coach_v1';
+var COACH_IDS=['fab','longpress','attach'];
+var _coachSeenCache=[]; /* merged seen set: localStorage + IndexedDB mirror */
+function coachClean(list){
+  var out=[];
+  (Array.isArray(list)?list:[]).forEach(function(id){
+    if(COACH_IDS.indexOf(id)>=0 && out.indexOf(id)<0) out.push(id);
+  });
+  return out;
+}
 function coachSeen(){
-  try{ var v=JSON.parse(localStorage.getItem(LS_COACH)||'[]'); return Array.isArray(v)?v:[]; }
-  catch(e){ return []; }
+  var stored=[];
+  try{ stored=coachClean(JSON.parse(localStorage.getItem(LS_COACH)||'[]')); }catch(e){}
+  _coachSeenCache=coachClean(_coachSeenCache.concat(stored));
+  return _coachSeenCache.slice();
+}
+function coachPersist(seen){
+  var text=JSON.stringify(coachClean(seen));
+  /* localStorage can silently refuse (quota full of chat history) —
+     that is how a dismissed tip came back after reload live. Write
+     both stores; either one surviving is enough, and the boot merge
+     below heals whichever was lost. */
+  try{ localStorage.setItem(LS_COACH,text); }catch(e){}
+  try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet(LS_COACH,text); }catch(e){}
 }
 function markCoachSeen(id){
   _coachSessionDone=true;
   var seen=coachSeen();
-  if(seen.indexOf(id)<0){ seen.push(id); try{ localStorage.setItem(LS_COACH,JSON.stringify(seen.slice(0,3))); }catch(e){} }
+  if(seen.indexOf(id)<0) seen.push(id);
+  _coachSeenCache=coachClean(seen);
+  coachPersist(_coachSeenCache);
   var el=$('coachHint'); if(el && el.getAttribute('data-coach')===id) el.classList.remove('open');
 }
+/* Boot merge: if localStorage lost the dismissal (quota, partial
+   clear) but the IndexedDB mirror kept it, restore it before the
+   tip can reappear — and hide it if it already slipped on screen. */
+(function coachRestoreSeen(){
+  try{
+    if(typeof mirrorIdbGet!=='function') return;
+    mirrorIdbGet(LS_COACH).then(function(text){
+      if(!text) return;
+      var fromMirror=[];
+      try{ fromMirror=coachClean(JSON.parse(text)); }catch(e){ return; }
+      if(!fromMirror.length) return;
+      var before=_coachSeenCache.length;
+      _coachSeenCache=coachClean(_coachSeenCache.concat(fromMirror));
+      coachPersist(_coachSeenCache);
+      var el=$('coachHint');
+      if(el && el.classList.contains('open') && _coachSeenCache.indexOf(el.getAttribute('data-coach'))>=0){
+        coachClearTimer();
+        el.classList.remove('open');
+        _coachCurrent='';
+        _coachSessionDone=true; /* dismissed on an earlier load: no chained tip either */
+      } else if(_coachSeenCache.length!==before && typeof showCoachHint==='function'){
+        showCoachHint();
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
 var _coachCurrent='';
 var _coachTimer=null;
 var _coachSessionDone=false; /* one tip per page load: dismissing must stay dismissed, never chain the next tip in its place */
