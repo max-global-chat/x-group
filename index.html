@@ -888,6 +888,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .member-sub .flag{margin-left:0;}
   /* Home search: the results are grouped under small "Chats" /
      "People" headers so the two kinds stop looking like one list. */
+  .chat-avatar.saved-avatar{display:inline-flex;align-items:center;justify-content:center;background:#b34700;color:#fff;}.chat-avatar.saved-avatar svg{width:24px;height:24px;}
   .search-sec{font-size:12px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px; padding:10px 12px 2px;}
   .admin-badge{display:inline-block; font-size:10px; font-weight:700; color:var(--only-text); background:var(--only-bg); border:1px solid var(--border); border-radius:8px; padding:1px 6px; margin-left:6px; vertical-align:1px;}
   [data-theme="dark"] .admin-badge{color:var(--only-text); background:var(--only-bg); border-color:var(--border);}
@@ -3297,6 +3298,16 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <p class="small" id="permSettingsIntro">Every permission is optional. Skipping one never blocks your chats — grant it here later whenever you like.</p>
         <p class="perm-local" id="permSettingsLocal">Your chats stay on this device. A photo or file is uploaded only when you send it.</p>
         <div class="settings-perm-row">
+          <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span id="permSetNotifTitle">Notifications</span></div>
+          <p class="perm-row-why" id="permSetNotifWhy">So you know when a new message arrives, even when X Group is in the background.</p>
+          <p class="perm-status" id="permSetNotifStatus" role="status"></p>
+          <p class="perm-ios" id="permSetIosNote" style="display:none"></p>
+          <div class="perm-actions">
+            <button class="btn ghost" id="permSetNotifBtn" type="button">Allow notifications</button>
+            <button class="btn ghost perm-skip" id="permSetNotifSkip" type="button">Skip</button>
+          </div>
+        </div>
+        <div class="settings-perm-row">
           <div class="perm-row-title"><span class="perm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span id="permSetLocationTitle">Location</span></div>
           <p class="perm-row-why" id="permSetLocationWhy">Only when you share your location in a chat. Checking here reads it once, sends nothing, and does not share it.</p>
           <p class="perm-status" id="permLocState" role="status"></p>
@@ -4337,7 +4348,7 @@ archivedCountOne:'{n} chat',archivedCountMany:'{n} chats',backArchived:'‹ Arch
 settings:'Settings',onlyDevice:'Only on this device',homeWelcome:'Download the X Group app for group chats and direct messages — no account, no phone number. Or continue in your browser: create a group, start a chat, or open an invite link.',
 noChatsYet:'No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.',noArchived:'No archived chats.',
 noUnread:'No unread chats.',noGroupsYet:'No groups yet.',noMentions:'No mentions yet.',noSearchMatch:'No chats or people match “{q}”.',
-searchInvalid:'Check the search words — try has:photo or before:2026-12-01.',people:'People',messagesSection:'Messages',
+searchInvalid:'Check the search words — try has:photo or before:2026-12-01.',people:'People',messagesSection:'Messages',chatsHeading:'Chats',
 tapStartChat:'Tap to start a 1-to-1 chat',chatLinkUnknown:'Chat link not known yet — they need to be online once',draft:'Draft: {text}',
 noMessagesYet:'No messages yet',muted:'Muted',pinned:'Pinned',markedUnread:'Marked unread',pinTop:'Pin to top',unpin:'Unpin',
 archive:'Archive',unarchive:'Unarchive',markUnread:'Mark as unread',markRead:'Mark as read',share:'Share',groupInfo:'Group info',
@@ -4536,13 +4547,13 @@ deleteChat:'Delete chat',myGroups:'My groups',
 myGroupsNote:'Every group is its own room, with its own messages. Tap a group to open it. Share a group’s invite link and anyone can join — no login.',
 joinInviteLink:'Join with an invite link',waitingGroupInfo:'Waiting for group info…',
 noGroupFound:'No group found after 30 seconds — this invite may be for a group that does not exist.',
-removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesNote:'Only on this device. Notes and forwarded messages stay here.',shareToChat:'Share to chat',votesTitle:'Votes',whosComing:"Who's coming",forwardTo:'Forward to',pickerNoChats:'No chats yet — create a group or start a 1-to-1 chat first.',viewProfilePicture:'View profile picture',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
-findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
+removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesSub:'Only you — your private notes',savedMessagesNote:'Only you — your private notes. Nobody else can see or message you here.',shareToChat:'Share to chat',votesTitle:'Votes',whosComing:"Who's coming",forwardTo:'Forward to',pickerNoChats:'No chats yet — create a group or start a 1-to-1 chat first.',viewProfilePicture:'View profile picture',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
+findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Off unless you turn it on: anyone who knows your ID code could then find your name and country and message you first.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
-safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: your name, ID code and country can be found by anyone who knows your code. Turn this off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. Turn this on to publish your name, ID code and country.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
+safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Server account form opened below.',alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: anyone who knows your ID code can find your name and country and message you first. Turn off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. You can still search for people and message them yourself. People you message, or who have your chat link or @username, can still reply.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
 historyHonest:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',historySettings:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',ticksLegend:'Clock = sending · One tick = sent to the network, not delivered or read · ! = could not send yet and will retry. There are no read receipts.',permMore:'More permissions (optional)',permMoreNote:'We will ask for these only when you use them — camera, microphone, location and files. You can also allow them here.',attachMore:'More…',voiceRecording:'Recording… tap Stop to listen before sending.',voicePreviewLabel:'Listen, then send or cancel.',voiceStop:'Stop',e2eeNoticeOnce:'Messages in this chat are end-to-end encrypted. Only people in this chat can read them.',dropFiles:'Drop files to send them in this chat',desktopPick:'Pick a chat on the left, or start a new group or chat. Unlimited messages, no account, no phone number.',updateReady:'A new version of X Group is ready — reopen the app to update.',aboutThisGroup:'About this group',topicsAdminsSafety:'Topics, admins & safety',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
-directoryChoice:'Let people find you by your ID? Your name, ID code and country would be listed. You can change this anytime in Settings.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
+directoryChoice:'Let people find you by your ID? If on, anyone who knows your ID code can see your name and country and message you first. If off, you can still search for people and message them yourself.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
 smartReplies:'Suggested replies',mentionEveryone:'Everyone in the group',photoCaption:'Add a caption (optional)',photoPreview:'Photo preview',sendPhotoTitle:'Send photo',attachFileHint:'Any file — photos, videos and other files',attachDocumentHint:'Documents such as PDF, Word or spreadsheets',replyHint:'Reply in this chat',threadHint:'Open a separate thread for replies',starHint:'Save for yourself in Starred messages',keepHint:'Keep past the disappearing timer on this device',newMessagesCount:'{n} new message{s} ↓',jumpLatestCount:'Jump to latest ({n} new)',
@@ -4611,7 +4622,7 @@ archivedCountOne:'{n} चैट',archivedCountMany:'{n} चैट',backArchived:
 settings:'सेटिंग',onlyDevice:'सिर्फ़ इस डिवाइस पर',homeWelcome:'ग्रुप चैट और डायरेक्ट मैसेज के लिए X Group ऐप डाउनलोड करें — कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं। या ब्राउज़र में जारी रखें: ग्रुप बनाएँ, चैट शुरू करें, या इनवाइट लिंक खोलें।',
 noChatsYet:'अभी कोई चैट नहीं है — अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से 1-to-1 चैट शुरू करें।',noArchived:'कोई आर्काइव चैट नहीं है।',
 noUnread:'कोई बिना पढ़ी चैट नहीं है।',noGroupsYet:'अभी कोई ग्रुप नहीं है।',noMentions:'अभी कोई मेंशन नहीं है।',noSearchMatch:'“{q}” से कोई चैट या व्यक्ति नहीं मिला।',
-searchInvalid:'खोज के शब्द जाँचें — has:photo या before:2026-12-01 जैसा लिखें।',people:'लोग',messagesSection:'मैसेज',
+searchInvalid:'खोज के शब्द जाँचें — has:photo या before:2026-12-01 जैसा लिखें।',people:'लोग',messagesSection:'मैसेज',chatsHeading:'चैट्स',
 tapStartChat:'1-to-1 चैट शुरू करने के लिए दबाएँ',chatLinkUnknown:'चैट लिंक अभी पता नहीं है — उन्हें एक बार ऑनलाइन आना होगा',draft:'ड्राफ्ट: {text}',
 noMessagesYet:'अभी कोई मैसेज नहीं',muted:'म्यूट',pinned:'पिन किया',markedUnread:'बिना पढ़ा दिखाया',pinTop:'ऊपर पिन करें',unpin:'पिन हटाएँ',
 archive:'आर्काइव करें',unarchive:'आर्काइव से निकालें',markUnread:'बिना पढ़ा दिखाएँ',markRead:'पढ़ा हुआ दिखाएँ',share:'शेयर',groupInfo:'ग्रुप जानकारी',
@@ -4810,13 +4821,13 @@ deleteChat:'चैट मिटाएँ',myGroups:'मेरे ग्रुप
 myGroupsNote:'हर ग्रुप अपना अलग कमरा है, अपने मैसेज के साथ। ग्रुप खोलने के लिए दबाएँ। ग्रुप का इनवाइट लिंक शेयर करें, कोई भी जुड़ सकता है — लॉगिन नहीं चाहिए।',
 joinInviteLink:'इनवाइट लिंक से जुड़ें',waitingGroupInfo:'ग्रुप जानकारी का इंतज़ार…',
 noGroupFound:'30 सेकंड बाद भी ग्रुप नहीं मिला — यह इनवाइट किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं।',
-removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesNote:'सिर्फ़ इस डिवाइस पर। नोट्स और फ़ॉरवर्ड किए संदेश यहीं रहते हैं।',shareToChat:'चैट में शेयर करें',votesTitle:'वोट',whosComing:'कौन आ रहा है',forwardTo:'किसे आगे भेजें',pickerNoChats:'अभी कोई चैट नहीं है — पहले एक ग्रुप बनाएँ या 1-to-1 चैट शुरू करें।',viewProfilePicture:'प्रोफ़ाइल फ़ोटो देखें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
+removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesSub:'सिर्फ़ आप — आपके निजी नोट्स',savedMessagesNote:'सिर्फ़ आप — आपके निजी नोट्स। यहाँ कोई और आपको देख या मैसेज नहीं कर सकता।',shareToChat:'चैट में शेयर करें',votesTitle:'वोट',whosComing:'कौन आ रहा है',forwardTo:'किसे आगे भेजें',pickerNoChats:'अभी कोई चैट नहीं है — पहले एक ग्रुप बनाएँ या 1-to-1 चैट शुरू करें।',viewProfilePicture:'प्रोफ़ाइल फ़ोटो देखें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
 findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12 — या @यूज़रनेम लिखें, जैसे @ram.kumar।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
-safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका नाम, ID कोड और देश आपका कोड जानने वाला कोई भी खोज सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। नाम, ID कोड और देश प्रकाशित करने के लिए चालू करें।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
+safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका ID कोड जानने वाला कोई भी आपका नाम और देश खोजकर आपको पहले मैसेज कर सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। आप फिर भी लोगों को खोजकर खुद मैसेज कर सकते हैं। जिन्हें आप मैसेज करें, या जिनके पास आपकी चैट लिंक या @यूज़रनेम हो, वे जवाब दे सकते हैं।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
 historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',permMore:'और अनुमति (मर्ज़ी से)',permMoreNote:'ये तभी माँगी जाएँगी जब आप इस्तेमाल करेंगे — कैमरा, माइक्रोफ़ोन, लोकेशन और फ़ाइलें। यहाँ से भी अनुमति दे सकते हैं।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए Stop दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'Stop',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है — अपडेट के लिए ऐप फिर से खोलें।',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
-directoryChoice:'क्या लोग आपको ID से खोज सकें? आपका नाम, ID कोड और देश सूची में रहेगा। आप इसे सेटिंग में कभी भी बदल सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
+directoryChoice:'क्या लोग आपको ID से खोज सकें? चालू रहने पर आपका ID कोड जानने वाला कोई भी आपका नाम और देश देखकर आपको पहले मैसेज कर सकता है। बंद रहने पर भी आप लोगों को खोजकर खुद मैसेज कर सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
 smartReplies:'सुझाए गए जवाब',mentionEveryone:'ग्रुप में सभी',photoCaption:'कैप्शन जोड़ें (वैकल्पिक)',photoPreview:'फ़ोटो झलक',sendPhotoTitle:'फ़ोटो भेजें',attachFileHint:'कोई भी फ़ाइल — फ़ोटो, वीडियो और अन्य फ़ाइलें',attachDocumentHint:'PDF, Word या स्प्रेडशीट जैसे दस्तावेज़',replyHint:'इसी चैट में जवाब दें',threadHint:'जवाबों के लिए अलग थ्रेड खोलें',starHint:'अपने लिए स्टार किए मैसेज में सेव करें',keepHint:'इस डिवाइस पर गायब होने वाले टाइमर के बाद भी रखें',newMessagesCount:'{n} नए मैसेज ↓',jumpLatestCount:'आख़िरी पर जाएँ ({n} नए)',
@@ -8729,7 +8740,8 @@ function setView(v){
   /* Permissions sheet is asked ONCE ever (boot/install only):
      leaving for a chat hides it, returning Home never re-offers. */
   try{
-    if(v==='chat'){ var _ps=$('permSheet'); if(_ps) _ps.classList.remove('open'); }
+    if(v==='chat'){ if(typeof permSheetHideUnanswered==='function') permSheetHideUnanswered(); }
+    else if(v==='home' && typeof schedulePermSheet==='function') schedulePermSheet(600);
   }catch(e){}
   var app=$('app'); if(app) app.setAttribute('data-view', v);
   try{ renderPhantomBanner(); }catch(e){}
@@ -9121,7 +9133,7 @@ if(window.addEventListener){
     try{ if(landed.o!=='inviteLanding' && typeof inviteLanding!=='undefined' && inviteLanding && inviteLandingOpen()) clearInviteLanding(); }catch(err){}
     try{ if(landed.o!=='removed') closeRemovedGroup(); }catch(err){}
     try{ var _sup=$('superModalBg'); if(_sup && _sup.classList.contains('open')) closeSuperSheet(); }catch(err){}
-    try{ var _ps2=$('permSheet'); if(_ps2) _ps2.classList.remove('open'); }catch(err){}
+    try{ if(typeof permSheetHideUnanswered==='function') permSheetHideUnanswered(); }catch(err){}
     navRender(landed);
   });
   /* A deep link opened in a tab that already has the app loaded:
@@ -9697,21 +9709,25 @@ function openFolderAssignModal(chatId){
   folderSheetBtn(bg, 'data-folder-done', closeFolderSheet);
 }
 function homeChatRowHtml(c){
-  var av = safeImgData(c.logo)
+  var isSaved=(c.kind==='saved');
+  var av = isSaved
+    ? '<span class="chat-avatar saved-avatar" aria-hidden="true">'+IC.keep+'</span>'
+    : safeImgData(c.logo)
     ? '<img class="chat-avatar" src="'+esc(safeImgData(c.logo))+'" alt="">'
     : '<span class="chat-avatar" style="background:'+avatarColorFor(c.id)+'">'+esc(initialsFor(c.name))+'</span>';
   var draft=''; try{draft=localStorage.getItem(roomKeyFor(LS_DRAFT_BASE,c.id))||'';}catch(e){}
   var pv = c.waiting ? joinWaitingLabel(c.id) : (draft ? L('draft',{text:draft.replace(/\s+/g,' ').slice(0,80)}) : (c.last ? chatPreviewText(c.last,c.id) : L('noMessagesYet')));
   if(c.parentId) pv=L('topicInGroup',{name:c.parentName||parentDisplayName(c.parentId,'')})+' · '+pv;
+  if(isSaved) pv=c.last ? (L('savedMessagesSub')+' · '+pv) : L('savedMessagesSub');
   var muteIcon=isRoomMuted(c.id)?'<span class="chat-mute" title="Muted" aria-label="Muted">'+IC.micOff+'</span>':'';
-  var pinIcon=c.pinned?'<span class="chat-pin" title="Pinned" aria-label="Pinned">'+IC.pin+'</span>':'';
+  var pinIcon=(c.pinned && !isSaved)?'<span class="chat-pin" title="Pinned" aria-label="Pinned">'+IC.pin+'</span>':'';
   var tm = c.ts ? homeTime(c.ts) : '';
   var un = c.unread>0 ? '<span class="chat-unread">'+(c.unread>99?'99+':c.unread)+'</span>'
     : (c.markedUnread ? '<span class="chat-unread-dot" title="'+esc(L('markedUnread'))+'" aria-label="'+esc(L('markedUnread'))+'"></span>' : '');
   var flag = (c.kind==='dm' && c.country) ? flagHtml(c.country) : '';
   var code = (c.kind==='dm' && c.code) ? ' <span class="chat-code">'+esc(c.code)+'</span>' : '';
   var archTag = c.archived ? ' <span class="chat-archived-tag">'+esc(L('archived'))+'</span>' : '';
-  return '<button type="button" class="chat-row'+(c.markedUnread?' marked-unread':'')+((typeof currentGroupId!=='undefined'&&c.id===currentGroupId)?' active-chat':'')+'" data-kind="'+c.kind+'" data-id="'+esc(c.id)+'" data-pub="'+esc(c.peerPub||'')+'" aria-haspopup="menu"'+((typeof currentGroupId!=='undefined'&&c.id===currentGroupId)?' aria-current="true"':'')+'>'
+  return '<button type="button" class="chat-row'+(c.markedUnread?' marked-unread':'')+((typeof currentGroupId!=='undefined'&&c.id===currentGroupId)?' active-chat':'')+'" data-kind="'+c.kind+'" data-id="'+esc(c.id)+'" data-pub="'+esc(c.peerPub||'')+'" aria-haspopup="menu"'+(isSaved?' aria-label="'+esc(L('savedMessages')+' — '+L('savedMessagesSub'))+'"':'')+((typeof currentGroupId!=='undefined'&&c.id===currentGroupId)?' aria-current="true"':'')+'>'
     + av
     + '<span class="chat-main"><span class="chat-top"><span class="chat-name">'+esc((c.parentId&&c.topicIcon?c.topicIcon+' ':'')+c.name)+code+'</span>'+archTag+'<span class="chat-time">'+esc(tm)+'</span></span>'
     + '<span class="chat-preview">'+flag+esc(pv)+'</span></span>'
@@ -10094,16 +10110,9 @@ function renderHomeList(){
       + (archUnread>0?'<span class="chat-unread">'+(archUnread>99?'99+':archUnread)+'</span>':'')
       + '</button>';
   }
-  if(q && chats.length) html+='<div class="search-sec">Chats</div>';
-  var pinnedLabelShown=false;
-  chats.forEach(function(c){
-    if(!q && c.pinned && !pinnedLabelShown){
-      html+='<div class="search-sec pinned-sec">'+esc(L('pinnedSection'))+'</div>';
-      pinnedLabelShown=true;
-    }
-    html+=homeChatRowHtml(c);
-  });
-  if(q && people.length) html+='<div class="search-sec">People</div>';
+  if(chats.length) html+='<div class="search-sec" data-sec="chats">'+esc(L('chatsHeading'))+'</div>';
+  chats.forEach(function(c){ html+=homeChatRowHtml(c); });
+  if(q && people.length) html+='<div class="search-sec" data-sec="people">'+esc(L('people'))+'</div>';
   people.forEach(function(p){
     var av = safeImgData(p.photo)
       ? '<img class="chat-avatar" src="'+esc(safeImgData(p.photo))+'" alt="">'
@@ -10117,7 +10126,7 @@ function renderHomeList(){
       + '</button>';
   });
   if(q && msgResults.length){
-    html+='<div class="search-sec">Messages</div>';
+    html+='<div class="search-sec" data-sec="messages">'+esc(L('messagesSection'))+'</div>';
     msgResults.forEach(function(r){ html+=homeSearchMessageRowHtml(r); });
   }
   listEl.innerHTML=html;
@@ -10128,8 +10137,8 @@ function renderHomeList(){
     for(var mii=0;mii<muteIcons.length;mii++){ muteIcons[mii].title=L('muted'); muteIcons[mii].setAttribute('aria-label',L('muted')); }
     var secs=listEl.querySelectorAll('.search-sec');
     for(var sci=0;sci<secs.length;sci++){
-      var secText=secs[sci].textContent;
-      secs[sci].textContent=secText==='Chats'?L('chats'):(secText==='People'?L('people'):L('messagesSection'));
+      var secKey=secs[sci].getAttribute('data-sec');
+      secs[sci].textContent=secKey==='chats'?L('chatsHeading'):(secKey==='people'?L('people'):L('messagesSection'));
     }
   }catch(e){}
   renderHomeHeader();
@@ -13533,13 +13542,13 @@ function clearMyPhoto(){
    remembered hash+time (same listing re-registered at most
    daily). Every failure is silent and retried on the next boot
    or profile change — chat never depends on the directory. */
-var LS_DIRECTORY_PREF='gc_directory_findable_v1';  /* '0' = opted out; anything else (incl. absent) = listed */
+var LS_DIRECTORY_PREF='gc_directory_findable_v1';  /* opt-in: only '1' = listed; absent/'0' = not listed */
 var LS_DIRECTORY_STATE='gc_directory_state_v1';    /* {hash, at, registered, pendingDelete} — last listing this device published */
 var DIRECTORY_REREGISTER_MS=24*60*60*1000;         /* same listing: re-register at most daily */
 var DIRECTORY_ATTEMPT_MIN_MS=60*1000;              /* failed attempts retry at most once a minute in-session */
 var _directoryInFlight=null, _directoryLastAttempt=0, _directoryLastAttemptKey='';
 function directoryEnabled(){
-  try{ return localStorage.getItem(LS_DIRECTORY_PREF)!=='0'; }catch(e){ return true; }
+  try{ return localStorage.getItem(LS_DIRECTORY_PREF)==='1'; }catch(e){ return false; }
 }
 function directoryChoiceMade(){
   try{ var v=localStorage.getItem(LS_DIRECTORY_PREF); return v==='1'||v==='0'; }catch(e){ return false; }
@@ -16521,12 +16530,13 @@ function renderHeader(){
   }
   $('groupName').textContent = groupName;
   try{
-    var _infoLbl=L(isDM(currentGroupId)?'chatInfo':'groupInfo');
+    var _infoLbl=(typeof isSavedRoom==='function' && isSavedRoom(currentGroupId))?L('savedMessagesSub'):L(isDM(currentGroupId)?'chatInfo':'groupInfo');
     var _glb=$('groupLogoBtn'); if(_glb){ _glb.title=_infoLbl; _glb.setAttribute('aria-label',_infoLbl); }
     var _gi=$('groupInfo'); if(_gi){ _gi.title=_infoLbl; _gi.setAttribute('aria-label',_infoLbl); }
   }catch(e){}
   var initial = (groupName.trim().charAt(0) || 'G').toUpperCase();
-  $('groupLogo').textContent = initial;
+  if(typeof isSavedRoom==='function' && isSavedRoom(currentGroupId)){ $('groupLogo').innerHTML=IC.keep; }
+  else $('groupLogo').textContent = initial;
   $('logoPreviewFallback').textContent = initial;
   if(groupLogo){
     $('groupLogoImg').src = groupLogo; $('groupLogoImg').style.display='block';
@@ -16585,6 +16595,10 @@ function renderHeader(){
   var nb=$('hdrMenuName'); if(nb) nb.title='Your display name: '+myName+' — tap to change it';
 }
 function renderMembers(){
+  if(typeof isSavedRoom==='function' && isSavedRoom(currentGroupId)){
+    var _sm=$('memberCount'); if(_sm) _sm.textContent=L('savedMessagesSub');
+    return;
+  }
   var now = Date.now(), others = 0;
   if(!isDM(currentGroupId) && typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)){
     var _mc=$('memberCount'); if(_mc) _mc.textContent=joinWaitingLabel(currentGroupId);
@@ -24649,7 +24663,7 @@ $('notifToggleBtn').addEventListener('click', function(){
    never blocks chat. */
 var LS_PERM_SHEET='gc_perm_sheet_v1';
 var _permPersisted=null;   /* null=unknown, true/false, 'unsupported' */
-var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false, _permInstalledAskThisSession=false, _permSheetCountedThisSession=false, _permSheetManualOpen=false;
+var _permSheetTimer=null, _permSheetTries=0, _permSheetShownThisSession=false, _permInstalledAskThisSession=false, _permSheetCountedThisSession=false, _permSheetManualOpen=false, _permSheetAutoOpen=false;
 function permCleanName(v){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,80); }
 function permChoices(){
   var d={v:1,seenAt:0,showCount:0,doneAt:0,skippedAt:0,installedSheetAt:0,installedDoneAt:0,notifications:'',location:'',camera:'',microphone:'',storage:'',files:'',fileName:'',folderName:'',updatedAt:0};
@@ -25059,15 +25073,12 @@ function skipPerm(kind){ permSetChoice(kind,'skipped'); paintPermSurfaces(); }
 function permSheetIsOpen(){ var s=$('permSheet'); return !!(s && s.classList.contains('open')); }
 function showPermSheet(manual){
   var s=$('permSheet'); if(!s) return false;
-  _permSheetManualOpen=!!manual;
+  _permSheetManualOpen=!!manual; _permSheetAutoOpen=!manual;
   /* Asked ONCE, ever: the auto ask stamps itself the moment it is
      shown. Answering a row, navigating to a chat, reloading or
      the app being killed mid-sheet never brings it back — after
      this, Settings > Permissions (Open system settings) only. */
-  if(!manual){
-    var _pc=permChoices();
-    if(!_pc.seenAt){ _pc.seenAt=Date.now(); if(permInstalledMode() && !_pc.installedSheetAt) _pc.installedSheetAt=Date.now(); savePermChoices(_pc); }
-  }
+  /* stamp after the sheet is actually open (below), never before paint */
   if(!manual && permInstalledMode() && !_permInstalledAskThisSession){
     _permInstalledAskThisSession=true;
     _permSheetShownThisSession=true;
@@ -25076,11 +25087,19 @@ function showPermSheet(manual){
   }
   renderPermSheet();
   s.classList.add('open');
+  if(!manual){
+    var _pc=permChoices();
+    if(permInstalledMode()){ if(!_pc.installedSheetAt) _pc.installedSheetAt=Date.now(); }
+    else if(!_pc.seenAt) _pc.seenAt=Date.now();
+    savePermChoices(_pc);
+    try{ var _ib=$('installBanner'); if(_ib) _ib.classList.remove('show'); }catch(e){}
+  }
   try{ Notif.hidePrompt(); }catch(e){}
   if(manual){ var b=$('permSheetClose'); if(b && b.focus) try{ b.focus(); }catch(e){} }
   return true;
 }
 function closePermSheet(mode){
+  _permSheetAutoOpen=false;
   var s=$('permSheet'); if(s) s.classList.remove('open');
   /* Manual Review closed with ×/Escape: not an answer, consumes nothing. */
   if(mode==='manual-close'){ _permSheetManualOpen=false; paintPermSurfaces(); return; }
@@ -25110,7 +25129,28 @@ function closePermSheet(mode){
   try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){}
 }
 function permInstalledMode(){
-  try{ return (typeof isStandaloneApp==='function') && isStandaloneApp(); }catch(e){ return false; }
+  try{
+    if(typeof navigator!=='undefined' && navigator && navigator.standalone===true) return true;
+    if(typeof document!=='undefined' && document && /^android-app:\/\//.test(document.referrer||'')) return true;
+    if(typeof window!=='undefined' && window && window.matchMedia){
+      if(window.matchMedia('(display-mode: standalone)').matches) return true;
+      if(window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+    }
+  }catch(e){}
+  return false;
+}
+function permSheetHideUnanswered(){
+  /* Navigating away before answering does not consume the one
+     ask: roll back the show stamp and re-offer on Home return.
+     An explicit Done/Skip/Allow answer is never rolled back. */
+  var sh=$('permSheet'); if(sh) sh.classList.remove('open');
+  if(!_permSheetAutoOpen) return;
+  _permSheetAutoOpen=false;
+  var c=permChoices();
+  if(c.doneAt || c.skippedAt || c.installedDoneAt || c.notifications) return;
+  if(permInstalledMode()) c.installedSheetAt=0; else c.seenAt=0;
+  savePermChoices(c);
+  _permSheetShownThisSession=false; _permInstalledAskThisSession=false; _permSheetCountedThisSession=false;
 }
 function maybeShowPermSheet(){
   var c=permChoices();
@@ -25118,20 +25158,26 @@ function maybeShowPermSheet(){
      stamps seenAt, so it never auto-shows again — not on Home
      return, reload, install, send or after a row answer. Settings
      > Permissions / Review is the only later path. */
-  if(c.seenAt || c.doneAt || c.skippedAt || c.installedDoneAt) return false;
+  var _installed=permInstalledMode();
+  if(_installed){ if(c.installedDoneAt || c.installedSheetAt) return false; }
+  else if(c.seenAt || c.doneAt || c.skippedAt) return false;
   if(_permSheetShownThisSession || _permInstalledAskThisSession) return false;
-  if(['granted','denied','skipped','unsupported'].indexOf(c.notifications)>=0) return false;
-  try{ var _np2=Notif.permission(); if(_np2==='granted' || _np2==='denied') return false; }catch(e){}   /* already decided in system settings: never ask */
+  try{ var _np2=Notif.permission();
+    /* unsupported: sheet still shows (other rows + install guidance), Allow disabled */
+    if(_np2==='granted'){ try{ if(typeof notifPrefs!=='undefined' && !notifPrefs.enabled) Notif.setEnabled(true); }catch(e){} return false; }
+    if(_np2==='denied') return false;
+  }catch(e){}
+  if(!_installed && ['granted','denied','skipped','unsupported'].indexOf(c.notifications)>=0) return false;
   if(permSheetIsOpen()) return true;
   var blocked=false;
   try{
     if(typeof currentView!=='undefined' && currentView!=='home') blocked=true;   /* never cover a chat */
     var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
-    var ib=$('installBanner'); if(ib && ib.classList.contains('show')) blocked=true;
     if(document.querySelector && document.querySelector('.modal-bg.open')) blocked=true;
   }catch(e){}
+  try{ if(typeof document!=='undefined' && document.hidden) blocked=true; }catch(e){}
   if(blocked){
-    if(_permSheetTries<60){ _permSheetTries++; schedulePermSheet(2000); }
+    _permSheetTries++; schedulePermSheet(2000);   /* keep re-arming until answered: chat/setup/banner never exhausts the ask */
     return false;
   }
   _permSheetTries=0;
@@ -25142,15 +25188,12 @@ function schedulePermSheet(delay){
   _permSheetTimer=setTimeout(function(){ _permSheetTimer=null; maybeShowPermSheet(); },delay||2500);
 }
 function permSheetAfterInstall(){
-  /* Just installed: ask for permissions once, like a native app
-     (notifications first), unless the installed ask already
-     happened. A browser-era skip/done does not cancel this ask. */
-  var c=permChoices();
-  if(c.doneAt || c.skippedAt || c.installedDoneAt) return;   /* asked once already: Settings only */
-  _permSheetTries=0;
-  schedulePermSheet(600);
+  /* Just installed: the ask happens on the installed app's first
+     open (boot, installed context), not in this browser tab —
+     showing/stamping here would consume it unseen. */
+  if(permInstalledMode()){ _permSheetTries=0; schedulePermSheet(600); }
 }
-function permSheetBoot(){ try{ refreshPermanentStorageMode(); paintStorageModeWording(); }catch(e){} schedulePermSheet(2500); }
+function permSheetBoot(){ try{ refreshPermanentStorageMode(); paintStorageModeWording(); }catch(e){} schedulePermSheet(permInstalledMode()?700:2500); }
 /* ---- Contextual first-use permission prompts ----
    The first tap on camera / voice record / location share /
    attach-gallery shows a plain pre-prompt sheet (why, Allow /
@@ -25427,7 +25470,7 @@ if(_permMediaInput) _permMediaInput.addEventListener('change',function(){
 try{
   if(typeof document!=='undefined' && typeof document.addEventListener==='function'){
     document.addEventListener('visibilitychange',function(){
-      if(!document.hidden){ refreshPermStatuses(); refreshPermStorageStatus(); }
+      if(!document.hidden){ refreshPermStatuses(); refreshPermStorageStatus(); try{ schedulePermSheet(600); }catch(e){} }
     });
   }
 }catch(e){}
@@ -29875,7 +29918,8 @@ $('settingsNotifBtn').addEventListener('click', function(){
   /* Same flow as the Group info toggle: a denied permission cannot
      be re-asked, a default permission is requested first, otherwise
      the persisted per-device preference flips. */
-  if(Notif.permission()==='denied' || Notif.permission()==='unsupported'){ renderSettings(); return; }
+  if(Notif.permission()==='denied'){ try{ openSystemSettings('notifications'); }catch(e){} renderSettings(); return; }
+  if(Notif.permission()==='unsupported'){ renderSettings(); return; }
   if(Notif.permission()==='default'){ Notif.requestPermission().then(function(){ renderSettings(); }); renderSettings(); return; }
   Notif.setEnabled(!notifPrefs.enabled);
   renderSettings();
