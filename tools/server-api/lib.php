@@ -132,15 +132,20 @@ function xg_cors() {
 }
 
 /* Decode a JSON request body. Returns [] for an empty body.
-   Enforces a 256 KB cap so a flood cannot fill memory. */
-function xg_input() {
+   Enforces a 256 KB cap so a flood cannot fill memory. The
+   account-recovery routes pass a larger cap: an encrypted
+   identity bundle may be up to 1,500,000 chars, and JSON
+   string escaping makes the wire body larger still. Those
+   routes rate-limit (and, for /auth/bundle, authenticate)
+   BEFORE reading the body. */
+function xg_input($maxBytes = 256 * 1024) {
     /* Reject on the declared length BEFORE reading the body
        into memory (a chunked body is still capped below). */
     $declared = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
-    if ($declared > 256 * 1024) xg_error(413, 'too_large', 'request body too large');
+    if ($declared > $maxBytes) xg_error(413, 'too_large', 'request body too large');
     $raw = file_get_contents('php://input');
     if ($raw === false || $raw === '') return array();
-    if (strlen($raw) > 256 * 1024) xg_error(413, 'too_large', 'request body too large');
+    if (strlen($raw) > $maxBytes) xg_error(413, 'too_large', 'request body too large');
     $d = json_decode($raw, true);
     if (!is_array($d)) xg_error(400, 'bad_json', 'request body is not valid JSON');
     return $d;

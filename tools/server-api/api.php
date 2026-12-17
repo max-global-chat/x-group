@@ -30,6 +30,11 @@
  *  - unique usernames (@name -> pubkey, one per pubkey, 7-day
  *    hold on released/changed-away names), with signed-proof
  *    claim/change/release (13 Dec 2026; schema-usernames.sql).
+ *  - account recovery bundles: the client's encrypted identity
+ *    export stored opaque per account (register/login/bundle),
+ *    returned at login for restore on a new device; the server
+ *    cannot decrypt it and never logs it (17 Dec 2026;
+ *    account_bundles, created opportunistically).
  */
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/webpush.php';
@@ -535,53 +540,177 @@ if ($method === 'POST' && $seg(0) === 'rooms' && $seg(1) === 'admins') {
 }
 
 /* ------------------------------------------------------------------ */
+/* Account recovery bundles (17 Dec 2026).
+   A bundle is the client's OWN encrypted identity export
+   (kind x-group-identity-encrypted or
+   x-group-recovery-encrypted), stored OPAQUE: the server
+   cannot decrypt it, never tries, and never logs it — only
+   its kind + version are checked so junk cannot be parked
+   here. Signing in on a new device returns the bundle, the
+   client decrypts it locally (password-derived key), and
+   the identity is restored. One bundle per account;
+   POST /api/auth/bundle replaces it, login only ever fills
+   an EMPTY slot (first backup) and never overwrites.
+   The table is created opportunistically (the xg_meta
+   heartbeat pattern), so deploying api.php + lib.php is
+   enough — no manual schema import;
+   schema-account-recovery.sql carries the same CREATE for
+   phpMyAdmin. bundleUpdatedAt is epoch milliseconds.
+   Future Google sign-in plugs in HERE, beside password
+   login: verify the Google ID token, map its subject to an
+   accounts row (an auth_provider column defaulting to
+   'password' plus a provider-subject column, added then),
+   mint the same session token, and bundle storage/return
+   below is reused unchanged. No provider column exists yet
+   — password is the only provider today.                   */
+/* ------------------------------------------------------------------ */
+define('XG_BUNDLE_MAX_CHARS', 1500000);
+/* Wire cap for auth bodies: a max-size bundle (1.5M chars)
+   JSON-escaped inside the request object, plus headroom. */
+define('XG_AUTH_BODY_MAX_BYTES', 3500 * 1024);
+
+function xg_bundle_valid($bundle) {
+    if (!is_string($bundle)) return false;
+    $len = function_exists('mb_strlen') ? mb_strlen($bundle, 'UTF-8') : strlen($bundle);
+    if ($len < 1 || $len > XG_BUNDLE_MAX_CHARS) return false;
+    $d = json_decode($bundle);
+    if (!($d instanceof stdClass)) return false;
+    $kind = $d->kind ?? null;
+    if ($kind !== 'x-group-identity-encrypted' && $kind !== 'x-group-recovery-encrypted') return false;
+    $v = $d->v ?? null;
+    if (is_int($v)) return $v >= 1;
+    return is_string($v) && preg_match('/^[0-9]+$/', $v) === 1 && (int)$v >= 1;
+}
+
+/* The optional "bundle" field of register/login (and the
+   required field of /auth/bundle): absent or null means
+   "none supplied"; anything supplied must validate, else
+   400 bad_bundle. The bundle value itself is never logged
+   or echoed in an error. */
+function xg_optional_bundle($body) {
+    if (!array_key_exists('bundle', $body) || $body['bundle'] === null) return null;
+    if (!xg_bundle_valid($body['bundle'])) xg_error(400, 'bad_bundle', 'bundle must be an encrypted identity bundle');
+    return $body['bundle'];
+}
+
+/* Create account_bundles if needed (opportunistic, like
+   xg_meta). Returns false only when the table is genuinely
+   unavailable: a failed CREATE on an EXISTING table (no
+   CREATE privilege) still counts as ready. */
+function xg_account_bundles_ensure($pdo) {
+    static $ready = null;
+    if ($ready !== null) return $ready;
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS account_bundles (account_id INT UNSIGNED NOT NULL, bundle MEDIUMTEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (account_id), CONSTRAINT fk_account_bundles_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $ready = true;
+    } catch (Throwable $e) {
+        $ready = xg_table_exists('account_bundles');
+    }
+    return $ready;
+}
+
+/* The stored bundle + when it was stored, or null. */
+function xg_bundle_fetch($pdo, $accountId) {
+    $st = $pdo->prepare('SELECT bundle, UNIX_TIMESTAMP(updated_at) AS updated_sec FROM account_bundles WHERE account_id = ? LIMIT 1');
+    $st->execute(array($accountId));
+    $row = $st->fetch();
+    if (!$row) return null;
+    return array('bundle' => $row['bundle'], 'bundleUpdatedAt' => (int)$row['updated_sec'] * 1000);
+}
+
+/* Just the stored-at time (epoch ms), or null — /auth/me and
+   the bundle replace never need to load the bundle itself. */
+function xg_bundle_updated_ms($pdo, $accountId) {
+    $st = $pdo->prepare('SELECT UNIX_TIMESTAMP(updated_at) AS updated_sec FROM account_bundles WHERE account_id = ? LIMIT 1');
+    $st->execute(array($accountId));
+    $row = $st->fetch();
+    return $row ? (int)$row['updated_sec'] * 1000 : null;
+}
+
+/* The raw Bearer token (header only), or null. Logout needs
+   the token itself, not the account: deleting by hash also
+   clears an expired row, and a missing/garbage token is a
+   no-op success (idempotent). */
+function xg_bearer_token() {
+    $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (!is_string($auth) || stripos($auth, 'Bearer ') !== 0) return null;
+    $token = trim(substr($auth, 7));
+    return preg_match('/^[0-9a-f]{64}$/', $token) === 1 ? $token : null;
+}
+
+/* ------------------------------------------------------------------ */
 /* POST /api/auth/register — create an OPTIONAL account.
    Body: {"username": "...", "password": "...",
+          "bundle": "<encrypted identity bundle>?",
           "pubkey": "...?", "deviceId": "...?"}
-   Usernames are unique, 3–32 chars. The password is stored ONLY
-   as a password_hash() (bcrypt) hash, never plaintext. Returns a
-   token (plaintext, once). An account links a device identity to
-   a username so the same person can sign in on another device —
-   the fix for "the password doesn't work on another device".
-   Transport never requires a token.                                */
+   Usernames are unique, 3–32 chars. NEW passwords are
+   8–72 chars (existing accounts keep logging in with their
+   old shorter password — the minimum is register-only).
+   The password is stored ONLY as a password_hash() (bcrypt)
+   hash, never plaintext. A supplied bundle is stored with
+   the account in one transaction, so a failed bundle write
+   never leaves a bundle-less account behind. Returns a
+   token (plaintext, once) plus hasBundle/bundleUpdatedAt.
+   Transport never requires a token.                        */
 /* ------------------------------------------------------------------ */
 if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'register') {
-    $body = xg_input();
     if (!xg_rate_limit('auth:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many attempts from this address');
+    $body = xg_input(XG_AUTH_BODY_MAX_BYTES);
     $username = $body['username'] ?? null;
     $password = $body['password'] ?? null;
     if (!is_string($username) || !preg_match('/^[A-Za-z0-9._-]{3,32}$/', $username)) xg_error(400, 'bad_username', 'username must be 3–32 letters, digits, . _ or -');
     /* bcrypt silently ignores bytes past 72, so longer passwords would collide with their own prefix. */
-    if (!is_string($password) || strlen($password) < 4 || strlen($password) > 72) xg_error(400, 'bad_password', 'password must be 4-72 characters');
+    if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72) xg_error(400, 'bad_password', 'password must be 8-72 characters');
+    $bundle = xg_optional_bundle($body);
     $pdo = xg_db();
+    if ($bundle !== null && !xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
     $st = $pdo->prepare('SELECT id FROM accounts WHERE username = ? LIMIT 1');
     $st->execute(array($username));
     if ($st->fetch()) xg_error(409, 'username_taken', 'that username is already taken');
     $hash = password_hash($password, PASSWORD_BCRYPT);
     if ($hash === false) xg_error(500, 'hash_failed', 'could not hash the password');
-    $st = $pdo->prepare('INSERT INTO accounts (username, password_hash) VALUES (?, ?)');
+    $accountId = 0;
+    $pdo->beginTransaction();
     try {
+        $st = $pdo->prepare('INSERT INTO accounts (username, password_hash) VALUES (?, ?)');
         $st->execute(array($username, $hash));
+        $accountId = (int)$pdo->lastInsertId();
+        if ($bundle !== null) {
+            $st = $pdo->prepare('INSERT INTO account_bundles (account_id, bundle) VALUES (?, ?)');
+            $st->execute(array($accountId, $bundle));
+        }
+        $pdo->commit();
     } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         /* Concurrent register of the same name: 409, not a 500. */
         if ((string)$e->getCode() === '23000') xg_error(409, 'username_taken', 'that username is already taken');
         throw $e;
     }
-    $accountId = (int)$pdo->lastInsertId();
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId'])) ? substr($body['deviceId'], 0, 128) : null;
     $pubkey = (isset($body['pubkey']) && xg_valid_pubkey($body['pubkey'])) ? $body['pubkey'] : null;
     $token = xg_mint_token($accountId, $deviceId, $pubkey);
     if ($token === null) xg_error(500, 'token_failed', 'could not create a session');
-    xg_json(array('ok' => true, 'username' => $username, 'token' => $token), 201);
+    xg_json(array(
+        'ok' => true, 'username' => $username, 'token' => $token,
+        'hasBundle' => $bundle !== null,
+        'bundleUpdatedAt' => $bundle !== null ? xg_bundle_updated_ms($pdo, $accountId) : null,
+    ), 201);
 }
 
 /* ------------------------------------------------------------------ */
-/* POST /api/auth/login — same shape as register. A wrong password
-   is a 401; nothing about the account leaks in the error.          */
+/* POST /api/auth/login — same shape as register. A wrong
+   password is a 401; nothing about the account leaks in the
+   error. The response carries the stored bundle +
+   bundleUpdatedAt (both null when none is stored) so a new
+   device can restore the identity. A bundle supplied WITH
+   the login is stored only when the account has none yet
+   (first backup, INSERT IGNORE so a race's first writer
+   wins) — login NEVER overwrites an existing bundle;
+   replacing one is POST /api/auth/bundle's job.            */
 /* ------------------------------------------------------------------ */
 if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'login') {
-    $body = xg_input();
     if (!xg_rate_limit('auth:ip:' . xg_client_ip(), 10, 60)) xg_error(429, 'rate_limited', 'too many attempts from this address');
+    $body = xg_input(XG_AUTH_BODY_MAX_BYTES);
     $username = $body['username'] ?? null;
     $password = $body['password'] ?? null;
     if (!is_string($username) || !is_string($password) || strlen($password) > 128) xg_error(400, 'bad_credentials', 'username and password are required');
@@ -600,22 +729,92 @@ if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'login') {
     if (!$acct || !$passwordOk) {
         xg_error(401, 'bad_credentials', 'wrong username or password');
     }
+    /* Bundle validation AFTER the password check: a bad
+       bundle is a 400 and mints no session. */
+    $bundle = xg_optional_bundle($body);
+    $accountId = (int)$acct['id'];
+    $stored = null;
+    if (xg_account_bundles_ensure($pdo)) {
+        $stored = xg_bundle_fetch($pdo, $accountId);
+        if ($stored === null && $bundle !== null) {
+            $st = $pdo->prepare('INSERT IGNORE INTO account_bundles (account_id, bundle) VALUES (?, ?)');
+            $st->execute(array($accountId, $bundle));
+            $stored = xg_bundle_fetch($pdo, $accountId);
+        }
+    } elseif ($bundle !== null) {
+        /* The client asked us to keep a first backup and we
+           cannot — say so instead of silently dropping it. */
+        xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
+    }
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId'])) ? substr($body['deviceId'], 0, 128) : null;
     $pubkey = (isset($body['pubkey']) && xg_valid_pubkey($body['pubkey'])) ? $body['pubkey'] : null;
-    $token = xg_mint_token((int)$acct['id'], $deviceId, $pubkey);
+    $token = xg_mint_token($accountId, $deviceId, $pubkey);
     if ($token === null) xg_error(500, 'token_failed', 'could not create a session');
-    xg_json(array('ok' => true, 'username' => $acct['username'], 'token' => $token));
+    xg_json(array(
+        'ok' => true, 'username' => $acct['username'], 'token' => $token,
+        'bundle' => $stored !== null ? $stored['bundle'] : null,
+        'bundleUpdatedAt' => $stored !== null ? $stored['bundleUpdatedAt'] : null,
+    ));
 }
 
 /* ------------------------------------------------------------------ */
 /* GET /api/auth/me — who is this token? (Authorization header
-   only; tokens are never accepted in a URL).                       */
+   only; tokens are never accepted in a URL). Also reports
+   whether a recovery bundle is stored and when, without
+   returning the bundle itself.                             */
 /* ------------------------------------------------------------------ */
 if ($method === 'GET' && $seg(0) === 'auth' && $seg(1) === 'me') {
     if (!xg_rate_limit('authme:ip:' . xg_client_ip(), 120, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
     $acct = xg_token_account(null);
     if (!$acct) xg_error(401, 'auth_required', 'invalid or expired token');
-    xg_json(array('ok' => true, 'username' => $acct['username']));
+    $pdo = xg_db();
+    $updatedMs = xg_account_bundles_ensure($pdo) ? xg_bundle_updated_ms($pdo, (int)$acct['id']) : null;
+    xg_json(array(
+        'ok' => true, 'username' => $acct['username'],
+        'hasBundle' => $updatedMs !== null, 'bundleUpdatedAt' => $updatedMs,
+    ));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/bundle — replace the account's recovery
+   bundle. Body: {"bundle": "<encrypted identity bundle>"}
+   with Authorization: Bearer <token> (header only, never a
+   body token). Returns {ok, bundleUpdatedAt}. Auth and the
+   per-IP+account rate limit run BEFORE the (potentially
+   1.5M-char) body is read.                                 */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'bundle') {
+    if (!xg_rate_limit('bundle:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $acct = xg_token_account(null);
+    if (!$acct) xg_error(401, 'auth_required', 'a signed-in server account is required');
+    if (!xg_rate_limit('bundle:ipacct:' . xg_client_ip() . ':' . (int)$acct['id'], 10, 60)) xg_error(429, 'rate_limited', 'too many bundle updates from this address');
+    $body = xg_input(XG_AUTH_BODY_MAX_BYTES);
+    $bundle = xg_optional_bundle($body);
+    if ($bundle === null) xg_error(400, 'bad_bundle', 'bundle must be an encrypted identity bundle');
+    $pdo = xg_db();
+    if (!xg_account_bundles_ensure($pdo)) xg_error(500, 'bundle_unavailable', 'recovery bundle storage is unavailable');
+    $st = $pdo->prepare('INSERT INTO account_bundles (account_id, bundle) VALUES (?, ?) ON DUPLICATE KEY UPDATE bundle = VALUES(bundle), updated_at = CURRENT_TIMESTAMP');
+    $st->execute(array((int)$acct['id'], $bundle));
+    xg_json(array('ok' => true, 'bundleUpdatedAt' => xg_bundle_updated_ms($pdo, (int)$acct['id'])));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/logout — delete THIS session token
+   (Authorization: Bearer <token>). Idempotent: a missing,
+   malformed, expired or already-deleted token is still
+   {ok:true} — the desired end state already holds, and the
+   response must not become a token-validity oracle. Other
+   sessions of the account are untouched.                   */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'auth' && $seg(1) === 'logout') {
+    if (!xg_rate_limit('logout:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $token = xg_bearer_token();
+    if ($token !== null) {
+        $pdo = xg_db();
+        $st = $pdo->prepare('DELETE FROM account_tokens WHERE token_hash = ?');
+        $st->execute(array(hash('sha256', $token)));
+    }
+    xg_json(array('ok' => true));
 }
 
 /* ------------------------------------------------------------------ */
