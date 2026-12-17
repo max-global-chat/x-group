@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v35';
+var CACHE = 'x-group-v36';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -323,7 +323,8 @@ function showPushNotification(title, opts){
       /* Last resort: a bare generic notification still honours
          userVisibleOnly better than silence. */
       try{ return self.registration.showNotification('X Group', {body:'New message', tag:'gc-generic',
-        icon:'/icons/icon-192.png', badge:'/icons/favicon-32.png', data:{url:'/', g:''}}); }catch(e){ return null; }
+        icon:'/icons/icon-192.png', badge:'/icons/favicon-32.png', renotify:true, vibrate:[120,60,120],
+        data:{url:'/', g:''}}); }catch(e){ return null; }
     });
   }catch(e){ return Promise.resolve(null); }
 }
@@ -331,6 +332,7 @@ function genericPushFallback(){
   return showPushNotification('X Group', {
     body: 'New message', tag: 'gc-generic',
     icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+    renotify: true, vibrate: [120, 60, 120],
     data: { url: '/', g: '' }
   });
 }
@@ -353,15 +355,51 @@ function clientViewingRoom(c, g, url){
 self.addEventListener('push', function (e) {
   var data = null;
   try { if (e.data) data = e.data.json(); } catch (err) { data = null; }
-  /* Declarative twin: derive g/u/t from notification.navigate
-     when the classic fields are absent. */
-  if(data && typeof data.g!=='string' && data.notification && typeof data.notification.navigate==='string'){
-    var nav=data.notification.navigate;
-    var gm=/#g=(gc-[a-z0-9]{10})/.exec(nav);
-    if(gm){ data.g=gm[1]; data.u='/#g='+gm[1]; }
-    if(typeof data.t!=='string' && typeof data.notification.title==='string') data.t=data.notification.title;
+  /* Server test push (Settings > Send test push): g is empty by
+     design, so the room-interest gate below would replace it
+     with the generic fallback. Show it as sent — title/body
+     from the declarative twin, else the classic fields — with
+     no badge count and a tap that just opens the app. */
+  if (data && data.test === true) {
+    var twin = (data.notification && typeof data.notification === 'object') ? data.notification : {};
+    var clean = function (v, max) {
+      return (typeof v === 'string' && v.trim())
+        ? v.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max) : '';
+    };
+    var testTitle = clean(twin.title, 60) || clean(data.t, 60) || 'X Group';
+    var testBody = clean(twin.body, 120) || clean(data.preview, 120) || clean(data.body, 120) || 'Test notification';
+    var rawTag = (typeof data.tag === 'string' && data.tag) ? data.tag : twin.tag;
+    var testTag = /^gc-[a-z0-9-]{1,40}$/.test(String(rawTag || '')) ? rawTag : 'gc-test';
+    var testWork = showPushNotification(testTitle, {
+      body: testBody, tag: testTag,
+      icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+      renotify: true, vibrate: [120, 60, 120],
+      data: { url: '/', g: '' }
+    });
+    if (e.waitUntil) e.waitUntil(testWork);
+    return;
   }
   var work = pushRoomsEnsure().then(function (rooms) {
+    /* Declarative twin: derive g/u/t from notification.navigate
+       when the classic fields are absent. Done after the room
+       state loads, because a DM navigate (#d=<peer pubkey>) can
+       only become a room id once this device's own pubkey is
+       known: dm-<sorted 24-char truncs>, as the page builds it. */
+    if(data && typeof data.g!=='string' && data.notification && typeof data.notification.navigate==='string'){
+      var nav=data.notification.navigate;
+      var gm=/#g=(gc-[a-z0-9]{10})/.exec(nav);
+      if(gm){ data.g=gm[1]; data.u='/#g='+gm[1]; }
+      else{
+        var dmNav=/#d=([0-9a-f]{64})/.exec(nav);
+        var mine=pushMyPubTrunc();
+        if(dmNav && mine && dmNav[1].slice(0,24)!==mine){
+          var pair=[mine,dmNav[1].slice(0,24)].sort();
+          data.g='dm-'+pair[0]+'-'+pair[1];
+          data.u='/#d='+dmNav[1];
+        }
+      }
+      if(typeof data.t!=='string' && typeof data.notification.title==='string') data.t=data.notification.title;
+    }
     var g=(data && typeof data.g==='string') ? data.g : '';
     var validRoom=/^gc-[a-z0-9]{10}$/.test(g) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(g);
     if(!validRoom) return genericPushFallback();          /* H2: never silent */
@@ -390,6 +428,7 @@ self.addEventListener('push', function (e) {
           body: n > 1 ? (n + ' new messages') : 'New message',
           tag: 'gc-' + g,
           icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+          renotify: true, vibrate: [120, 60, 120],
           data: { url: url, g: g }
         }),
         pushStateSave()   /* M6/H7: counts survive a worker restart */
@@ -515,9 +554,17 @@ self.addEventListener('pushsubscriptionchange', function (e) {
               end:pushAlerts.quietEnd, offsetMin:-new Date().getTimezoneOffset()}};
           var oldEp=e && e.oldSubscription ? String(e.oldSubscription.endpoint||'') : '';
           if(oldEp && oldEp!==js.endpoint) body.oldEndpoint=oldEp;
-          jobs.push(fetch(pushApiBase+'/push/subscribe', {method:'POST',
-            headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
-            .catch(function(){ return null; }));
+          /* A non-OK answer is a failed registration, not a
+             success: retry the POST once before giving up (the
+             next page open re-registers with the signed proof
+             either way). */
+          var postSub=function(){
+            return fetch(pushApiBase+'/push/subscribe', {method:'POST',
+              headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+              .then(function(r){ return (r && r.ok) ? r : null; })
+              .catch(function(){ return null; });
+          };
+          jobs.push(postSub().then(function(r){ return r || postSub(); }));
         }
       }
     }catch(err){}
