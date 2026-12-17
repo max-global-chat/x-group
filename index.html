@@ -4654,7 +4654,7 @@ unameRequired:'Pick an @username first — it is how people find you.',unameCard
 unameCardNote:'Pick a unique @username so people can find and message you by it — like @yourname.',
 unameClaimBtn:'Claim',unameLater:'Later',unameNotFound:'No one found with @{name}.',unameOwn:'That’s your @username.',
 unameAlreadyHave:'You already have @{name}.',unameChangeFailed:'Couldn’t save that @username — try again.',
-unameCurrent:'Your @username is @{name}. Change it below if you like.',findIdPlaceholder:'ID code or @username',appearance:'Appearance',helpFeedback:'Help & feedback',enterIsSend:'Enter is send',
+unameCurrent:'Your @username is @{name}. Change it below if you like.',unamePending:'@{name} is saved on this device and will be claimed automatically when the server is reachable.',unameSavedPending:'@{name} saved — it will be claimed automatically when the server is reachable.',findIdPlaceholder:'ID code or @username',appearance:'Appearance',helpFeedback:'Help & feedback',enterIsSend:'Enter is send',
 enterSendNote:'Pressing Enter sends. Shift+Enter starts a new line. Off: Enter starts a new line and you tap Send.',
 keepArchived:'Keep chats archived',keepArchivedNote:'Archived chats stay archived when a new message arrives. Off: a new message moves the chat back to your chat list.',
 mediaVisibility:'Media visibility',mediaVisNote:'On the web there is no gallery to show media in: On downloads new incoming photos, videos and files to your device automatically (auto-download and data saver still apply). Off: media stays in the chat and saves only when you tap Download. Each group can override this in Group info.',
@@ -4945,7 +4945,7 @@ unameRequired:'पहले एक @यूज़रनेम चुनें —
 unameCardNote:'एक अनोखा @यूज़रनेम चुनें ताकि लोग आपको खोजकर मैसेज कर सकें — जैसे @yourname।',
 unameClaimBtn:'लें',unameLater:'बाद में',unameNotFound:'@{name} से कोई नहीं मिला।',unameOwn:'यह आपका @यूज़रनेम है।',
 unameAlreadyHave:'आपके पास पहले से @{name} है।',unameChangeFailed:'वह @यूज़रनेम सेव नहीं हो सका — फिर कोशिश करें।',
-unameCurrent:'आपका @यूज़रनेम @{name} है। चाहें तो नीचे बदलें।',findIdPlaceholder:'ID कोड या @यूज़रनेम',appearance:'दिखावट',helpFeedback:'मदद और सुझाव',enterIsSend:'Enter से भेजें',
+unameCurrent:'आपका @यूज़रनेम @{name} है। चाहें तो नीचे बदलें।',unamePending:'@{name} इस डिवाइस पर सेव है और सर्वर उपलब्ध होते ही अपने-आप क्लेम हो जाएगा।',unameSavedPending:'@{name} सेव हो गया — सर्वर उपलब्ध होते ही अपने-आप क्लेम हो जाएगा।',findIdPlaceholder:'ID कोड या @यूज़रनेम',appearance:'दिखावट',helpFeedback:'मदद और सुझाव',enterIsSend:'Enter से भेजें',
 enterSendNote:'Enter दबाने से मैसेज भेजा जाएगा। Shift+Enter से नई लाइन शुरू होगी। बंद: Enter से नई लाइन शुरू होगी और भेजने के लिए Send दबाएँ।',
 keepArchived:'चैट आर्काइव में रखें',keepArchivedNote:'नया मैसेज आने पर भी आर्काइव की गई चैट आर्काइव में रहेगी। बंद: नया मैसेज चैट को आपकी चैट सूची में वापस ले आएगा।',
 mediaVisibility:'मीडिया दृश्यता',mediaVisNote:'वेब पर मीडिया दिखाने के लिए कोई गैलरी नहीं होती: चालू करने पर नए आने वाले फ़ोटो, वीडियो और फ़ाइलें अपने आप आपके डिवाइस पर डाउनलोड होंगी (ऑटो-डाउनलोड और डेटा सेवर फिर भी लागू होंगे)। बंद: मीडिया चैट में रहेगा और सिर्फ़ Download दबाने पर सेव होगा। हर ग्रुप इसे ग्रुप जानकारी में अलग से बदल सकता है।',
@@ -5279,6 +5279,19 @@ function setLanguage(v){
    claim later; a taken name (including a 409 race) always stops
    and shows suggestions instead of proceeding silently. */
 var LS_USERNAME='gc_username';
+var LS_USERNAME_PENDING='gc_username_pending_v1';
+var LS_USERNAME_CLAIMED_AT='gc_username_claimed_at_v1';
+var myUsernamePending='';
+try{ myUsernamePending=cleanPeerUsername(localStorage.getItem(LS_USERNAME_PENDING)||''); }catch(e){}
+function setMyUsernamePending(raw){
+  var u=cleanPeerUsername(raw||'');
+  myUsernamePending=u;
+  try{ if(u) localStorage.setItem(LS_USERNAME_PENDING,u); else localStorage.removeItem(LS_USERNAME_PENDING); }catch(e){}
+  try{ if(typeof mirrorIdbSet==='function' && u) mirrorIdbSet('id:usernamePending',u); }catch(e){}
+  try{ if(typeof mirrorIdbDel==='function' && !u) mirrorIdbDel('id:usernamePending'); }catch(e){}
+  return u;
+}
+function pendingUsername(){ return myUsernamePending||''; }
 var LS_USERNAME_SNOOZE='gc_username_card_snooze_v1';
 var USERNAME_RESERVED={admin:1,xgroup:1,support:1,official:1,system:1,root:1,help:1,staff:1,team:1,security:1,mod:1,moderator:1,everyone:1,all:1,here:1,channel:1,owner:1,founder:1,abuse:1,spam:1,billing:1,legal:1,privacy:1,terms:1,about:1,login:1,signup:1,register:1,settings:1,profile:1,home:1,chat:1,message:1,messages:1,user:1,users:1,guest:1,anonymous:1,unknown:1,someone:1,deleted:1,api:1,www:1,mail:1,email:1,contact:1,info:1,news:1,app:1,whatsapp:1,telegram:1,instagram:1,meta:1,google:1,apple:1};
 var usernameServerState='unknown';   /* unknown | up | down — learned from real username API answers */
@@ -5311,6 +5324,7 @@ function setMyUsernameLocal(raw, opts){
   opts=opts||{};
   var u=cleanPeerUsername(raw);
   myUsername=u;
+  if(u){ try{ localStorage.setItem(LS_USERNAME_CLAIMED_AT,String(Date.now())); }catch(e){} if(myUsernamePending===u) setMyUsernamePending(''); }
   try{ if(u) localStorage.setItem(LS_USERNAME,u); else localStorage.removeItem(LS_USERNAME); }catch(e){}
   try{ if(typeof mirrorIdbSet==='function'){ if(u) mirrorIdbSet('id:username',u); } }catch(e){}
   try{ if(typeof mirrorIdbDel==='function' && !u) mirrorIdbDel('id:username'); }catch(e){}
@@ -5472,10 +5486,31 @@ async function syncMyUsername(force){
     if(!r || r.status===503 || !r.ok || !r.json || !('username' in r.json)) return myUsername;   /* unreachable: keep the local copy */
     _unameMineAt=Date.now();
     var serverName=cleanPeerUsername(r.json.username||'');
-    if(serverName!==myUsername) setMyUsernameLocal(serverName, {announce:true});   /* server wins */
+    if(serverName && serverName!==myUsername) setMyUsernameLocal(serverName, {announce:true});
+    else if(!serverName && myUsername){
+      /* Never wipe a just-claimed name on a stale/empty mine answer;
+         after 10 minutes an empty answer means released elsewhere. */
+      var claimedAt=0; try{ claimedAt=Number(localStorage.getItem(LS_USERNAME_CLAIMED_AT)||0); }catch(e){}
+      if(!claimedAt || Date.now()-claimedAt>10*60*1000) setMyUsernameLocal('', {announce:true});
+    }
+    if(!myUsername && myUsernamePending){ try{ await retryPendingUsername(); }catch(e){} }
     return myUsername;
   })();
   return _unameMineInFlight;
+}
+var _unamePendingRetry=null;
+async function retryPendingUsername(){
+  if(_unamePendingRetry) return _unamePendingRetry;
+  var u=myUsernamePending;
+  if(!u || myUsername===u){ if(u) setMyUsernamePending(''); return myUsername; }
+  _unamePendingRetry=(async function(){
+    var claim=await claimUsername(u);
+    _unamePendingRetry=null;
+    if(claim.ok){ try{ showToast(L('unameYours',{name:u})); }catch(e){} }
+    else if(claim.error==='taken'){ setMyUsernamePending(''); }
+    return myUsername;
+  })();
+  return _unamePendingRetry;
 }
 /* ---- the three @username fields (setup / invite / profile) ---- */
 var USERNAME_FIELDS={
@@ -5622,7 +5657,7 @@ function refreshUsernameLabels(){
   Object.keys(USERNAME_FIELDS).forEach(function(key){
     var cfg=USERNAME_FIELDS[key];
     var lab=$(cfg.label); if(lab) lab.textContent=L('unameLabel');
-    var note=$(cfg.note); if(note) note.textContent=(key==='profile'&&myUsername)?L('unameCurrent',{name:myUsername}):L('unameNote');
+    var note=$(cfg.note); if(note) note.textContent=(key==='profile'&&myUsername)?L('unameCurrent',{name:myUsername}):((key==='profile'&&pendingUsername())?L('unamePending',{name:pendingUsername()}):L('unameNote'));
     var inp=$(cfg.input); if(inp) inp.placeholder=L('unamePlaceholder');
     var f=usernameField(key);
     if(f.state && f.state!=='idle') setUsernameFieldState(key,f.state,f.username,f.reason);
@@ -5672,7 +5707,7 @@ function usernameGateAction(key, proceed, block){
     return false;
   }
   if(f.username===u && f.state==='unknown'){
-    proceed({username:'', offline:true});   /* server unreachable at check time: never block chat forever */
+    setMyUsernamePending(u); proceed({username:u, pending:true, offline:true});   /* saved on device, auto-claimed later — never discarded */
     return true;
   }
   var needCheck=!(f.username===u && f.state==='available');
@@ -5680,7 +5715,7 @@ function usernameGateAction(key, proceed, block){
     if(needCheck){
       var res=await runUsernameCheck(key);
       if(usernameFieldValue(key)!==u){ block(L('unameUnknown')); return false; }
-      if(res.available===null){ proceed({username:'', offline:true}); return true; }
+      if(res.available===null){ setMyUsernamePending(u); proceed({username:u, pending:true, offline:true}); return true; }
       if(res.available!==true){ block(usernameStatusText(usernameField(key).state,u,usernameField(key).reason)); return false; }
     }
     var claim=await claimUsername(u);
@@ -5690,6 +5725,7 @@ function usernameGateAction(key, proceed, block){
       return true;
     }
     if(claim.error==='taken'){
+      if(myUsernamePending===u) setMyUsernamePending('');
       setUsernameFieldState(key,'taken',u,'taken');
       var sugg=await fetchUsernameSuggestions(u, typeof myName==='string'?myName:'');
       if(usernameFieldValue(key)===u) renderUsernameSuggestions(key,sugg);
@@ -5704,7 +5740,8 @@ function usernameGateAction(key, proceed, block){
     }
     if(claim.error==='unavailable'){
       setUsernameFieldState(key,'unknown',u,'unknown');
-      proceed({username:'', offline:true});
+      setMyUsernamePending(u);
+      proceed({username:u, pending:true, offline:true});
       return true;
     }
     block(L('unameChangeFailed'));
@@ -10431,7 +10468,8 @@ function renderHomeList(){
       /* Track U one-ask: welcome and empty never stack. Welcome is
          the first-run card; the slim empty state appears only after
          it is dismissed (install banner then carries Download). */
-      var showEmptyState=(!q && !homeShowArchived && homeFilter==='all' && realChats.length===0 && _welDismissed);
+      var _installedW=false; try{ _installedW=appInstalledKnown(); }catch(e){}
+      var showEmptyState=(!q && !homeShowArchived && homeFilter==='all' && realChats.length===0 && (_welDismissed || _installedW));
       es.style.display=showEmptyState ? 'flex' : 'none';
       if(showEmptyState){
         var et=$('homeEmptyTitle'); if(et) et.textContent=L('yourChats');
@@ -10449,7 +10487,8 @@ function renderHomeList(){
       /* Directory choice lives in Settings > Privacy now — it no
          longer holds the welcome card open. */
       var _realW=all.filter(function(c){ return c.kind!=='saved' && !c.hideHome; }).length;
-      hw.style.display = (!q && !dismissed && homeFilter==='all' && !homeShowArchived && _realW===0) ? 'flex' : 'none';
+      var _instW=false; try{ _instW=appInstalledKnown(); }catch(e){}
+      hw.style.display = (!q && !dismissed && !_instW && homeFilter==='all' && !homeShowArchived && _realW===0) ? 'flex' : 'none';   /* never download card inside installed app */
       try{ if(typeof renderDirectoryChoice==='function') renderDirectoryChoice(); }catch(e){}
       try{ renderHomeWelcomeIdentity(); }catch(e){}
     }
@@ -12178,16 +12217,25 @@ var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off 
    after which the browser rule applies again via purgeExpired. */
 var LS_PERMANENT_HINT='gc_permanent_storage_v1';
 var _persistentGranted=null;   /* null=not checked yet, true/false from persisted()/persist() */
+var LS_INSTALLED='gc_installed_v1';
+function markAppInstalled(){ try{ localStorage.setItem(LS_INSTALLED,'1'); }catch(e){} try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:installed','1'); }catch(e){} }
+function appInstalledKnown(){
+  try{ if(localStorage.getItem(LS_INSTALLED)==='1') return true; }catch(e){}
+  try{ if(typeof location!=='undefined' && /[?&]source=pwa(?:&|$)/.test(location.search||'')){ markAppInstalled(); return true; } }catch(e){}
+  return isStandaloneApp();
+}
 function isStandaloneApp(includeJustInstalled){
   try{
-    if(includeJustInstalled!==false && typeof pwaInstalled!=='undefined' && pwaInstalled) return true;
-    if(typeof navigator!=='undefined' && navigator && navigator.standalone===true) return true;
-    if(typeof document!=='undefined' && document && /^android-app:\/\//.test(document.referrer||'')) return true;
-    if(typeof window!=='undefined' && window && window.matchMedia){
-      if(window.matchMedia('(display-mode: standalone)').matches) return true;
-      if(window.matchMedia('(display-mode: fullscreen)').matches) return true;
-      if(window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+    var installed=false;
+    if(includeJustInstalled!==false && typeof pwaInstalled!=='undefined' && pwaInstalled) installed=true;
+    else if(typeof navigator!=='undefined' && navigator && navigator.standalone===true) installed=true;
+    else if(typeof document!=='undefined' && document && /^android-app:\/\//.test(document.referrer||'')) installed=true;
+    else if(typeof window!=='undefined' && window && window.matchMedia){
+      if(window.matchMedia('(display-mode: standalone)').matches) installed=true;
+      else if(window.matchMedia('(display-mode: fullscreen)').matches) installed=true;
+      else if(window.matchMedia('(display-mode: minimal-ui)').matches) installed=true;
     }
+    if(installed){ try{ localStorage.setItem('gc_installed_v1','1'); }catch(e){} return true; }
   }catch(e){}
   return false;
 }
@@ -13204,6 +13252,7 @@ function resolveIdentity(){
       var mCountry=await mirrorIdbGet('id:country');
       var mSk=await mirrorIdbGet('id:nostrSk');
       var mUname=await mirrorIdbGet('id:username');
+      var mUnamePending=await mirrorIdbGet('id:usernamePending');
       var mPw=await mirrorIdbGet('id:pwhash');
       var mLock=await mirrorIdbGet('id:lock');
       /* Validate the mirror the same way the localStorage readers do;
@@ -13263,6 +13312,10 @@ function resolveIdentity(){
         if(mUname!==unameAdopted) mirrorIdbSet('id:username', unameAdopted);
         myUsername=unameAdopted;
       }
+      var lsUnamePending=null; try{ lsUnamePending=localStorage.getItem(LS_USERNAME_PENDING); }catch(e){}
+      var pendingAdopted=cleanPeerUsername(lsUnamePending||'')||cleanPeerUsername(mUnamePending||'');
+      if(pendingAdopted && pendingAdopted!==myUsername) setMyUsernamePending(pendingAdopted);
+      else if(pendingAdopted) setMyUsernamePending('');
       /* Legacy (9 Dec 2026): a password hash and lock flag stored by
          an older build mirror like the rest of the identity, so the
          stored values are never lost by a partial clear. No feature
@@ -13310,6 +13363,7 @@ function resolveIdentity(){
         try{ if(typeof detectCountry==='function') detectCountry(); }catch(e){}
         try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}
         try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}
+        try{ if(typeof retryPendingUsername==='function') retryPendingUsername(); }catch(e){}
         try{ if(typeof connectTransports==='function') connectTransports(); }catch(e){}
         try{ if(typeof Profiles!=='undefined' && Profiles.publishMyProfile) Profiles.publishMyProfile(true); }catch(e){}
         try{ if(typeof renderAll==='function') renderAll(); }catch(e){}
@@ -29979,7 +30033,7 @@ var pwaInstalled = false;   /* set on appinstalled, so the button hides at once 
 /* Installed = running from the home screen/launcher: standalone,
    fullscreen, minimal-ui, or iOS navigator.standalone. */
 function isAppInstalled(){
-  return isStandaloneApp();   /* one standalone check, shared with permanentStorageMode */
+  return appInstalledKnown();   /* standalone/TWA/source=pwa/remembered install */
 }
 function isIosSafari(){
   try{
@@ -30021,7 +30075,7 @@ function updateInstallUI(){
   ['homeWelcomeDownload','homeWelcomeBrowser'].forEach(function(id){
     var el = $(id); if(el) el.style.display = dlDisplay;
   });
-  if(isAppInstalled()) hideInstallBanner();   /* never prompt someone who already installed */
+  if(isAppInstalled()){ hideInstallBanner(); var _hw2=$('homeWelcome'); if(_hw2) _hw2.style.display='none'; }
   var hint = $('iosInstallHint');
   if(hint){
     hint.style.display = (!isAppInstalled() && !deferredInstallPrompt && isIosSafari() && !iosHintDismissed()) ? '' : 'none';
@@ -30040,7 +30094,9 @@ if(window.addEventListener){
   window.addEventListener('appinstalled', function(){
     deferredInstallPrompt = null;
     pwaInstalled = true;
+    try{ markAppInstalled(); }catch(e){}
     updateInstallUI();
+    try{ var _hw=$('homeWelcome'); if(_hw) _hw.style.display='none'; if(typeof renderHomeList==='function') renderHomeList(); }catch(e){}
     try{ paintStorageModeWording(); }catch(e){}   /* installed: saved on your phone until you delete it */
     try{ permSheetAfterInstall(); }catch(e){}   /* installed first open gets its own one attempt */
   });
@@ -30383,16 +30439,16 @@ function syncMyNameSave(){
       else unameReady=!!uname;
     }
   }catch(e){}
-  var inline=$('myNameInlineSaveBtn'); if(inline) inline.disabled=unameBlocked || !(nameReady || (unameReady && valid));
+  var inline=$('myNameInlineSaveBtn'); if(inline) inline.disabled=!nameReady;   /* inline Save = display name only, never blocked by @username */
   var foot=$('myNameSaveBtn');
-  if(foot) foot.disabled=unameBlocked || !(nameReady || (unameReady && (valid || !draft)) || (myUpiChanged() && (valid || !draft)));
+  if(foot) foot.disabled=!(nameReady || (unameChanged && !!uname) || (unameReady && (valid || !draft)) || (myUpiChanged() && (valid || !draft)));   /* tappable even when username blocked, so tap shows why */
   var inp=$('myNameInput');
   if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', (!valid && draft!=='') ? 'true' : 'false');
   return {draft:draft, valid:valid, changed:changed, username:uname, usernameChanged:unameChanged, usernameBlocked:unameBlocked};
 }
 function myNameShowError(msg){
   var err=$('myNameError');
-  if(err){ err.textContent=msg||''; err.style.display=msg?'block':'none'; }
+  if(err){ err.textContent=msg||''; err.style.display=msg?'block':'none'; if(msg && err.scrollIntoView){ try{ err.scrollIntoView({block:'center'}); }catch(e){} } }
   var inp=$('myNameInput');
   if(inp && inp.setAttribute) inp.setAttribute('aria-invalid', msg?'true':'false');
 }
@@ -30405,7 +30461,7 @@ function openMyName(){
   $('myNameNote').textContent=(typeof myName==='string' && myName)
     ? L('myNameCurrent',{name:myName}) : L('myNameNone');
   $('myNameInput').value=myName;
-  try{ initUsernameField('profile', (typeof myUsername==='string')?myUsername:''); }catch(e){}
+  try{ initUsernameField('profile', (typeof myUsername==='string'&&myUsername)?myUsername:pendingUsername()); if(!myUsername&&pendingUsername()) setUsernameFieldState('profile','unknown',pendingUsername(),'unknown'); }catch(e){}
   var _upi=$('myUpiInput'); if(_upi) _upi.value=myUpiId();
   var rule=$('myNameRule'); if(rule) rule.textContent=L('nameRule');
   var ib=$('myNameInlineSaveBtn'); if(ib) ib.textContent=L('saveBtn');
@@ -30428,6 +30484,7 @@ $('myNameRandomBtn').addEventListener('click', function(){
 });
 function saveMyName(opts){
   opts=opts||{};
+  if(opts.nameOnly) return saveMyNameInternal(opts, null);
   var st0=syncMyNameSave();
   if(st0.usernameBlocked){
     var f0=usernameField('profile');
@@ -30478,6 +30535,7 @@ function saveMyNameInternal(opts, unameRes){
     renderHeader(); renderHomeHeader();
     try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
     if(unameRes && unameRes.claimed) showToast(L('unameYours',{name:unameRes.username}));
+    else if(unameRes && unameRes.pending) showToast(L('unameSavedPending',{name:unameRes.username}));
     else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
     else showToast(L('nameSaved',{name:myName}));
     closeMyName(); return true;
@@ -30498,7 +30556,8 @@ function saveMyNameInternal(opts, unameRes){
   renderHeader(); renderHomeHeader();
   try{ if(typeof renderSettings==='function') renderSettings(); }catch(e){}
   if(unameRes && unameRes.claimed) showToast(L('unameYours',{name:unameRes.username}));
-  else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
+  else if(unameRes && unameRes.pending) showToast(L('unameSavedPending',{name:unameRes.username}));
+    else if(unameRes && unameRes.offline) showToast(L('unameClaimLater'));
   else showToast(L('nameSaved',{name:res.name}));
   closeMyName(); return true;
 }
@@ -38082,7 +38141,8 @@ if(typeof document!=='undefined' && document.addEventListener){
    removed-group screen — see bootSwitch. */
 try{ bootSwitch(); }catch(e){}
 try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){}   /* directory: register/refresh listing, or retry a pending removal */
-try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}   /* @username: server wins over the local copy */
+try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}   /* @username: server wins, pending auto-claims */
+try{ if(typeof retryPendingUsername==='function') retryPendingUsername(); }catch(e){}
 try{ if(typeof removedGroupMigrationRan!=='undefined' && removedGroupMigrationRan && typeof mediaStoreDeleteRoom==='function') mediaStoreDeleteRoom(REMOVED_GROUP_ID); }catch(e){}   /* migration: the removed group's on-device media refs go too */
 initTheme(); persistStorageOnce();     /* theme follows the device; storage persist only if already granted in the permissions sheet/Settings — never a silent ask */
 try{ mediaStoreRefresh(); }catch(e){}   /* round 3b: warm the media index for the storage manager */
