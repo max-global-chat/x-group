@@ -672,8 +672,14 @@ async function main() {
     check('cap5 a smaller meta count never lowers the stored count',
       ctx.groupMemberCount === 100);
     ctx.applyMeta({ name: 'X', memberCount: 150, memberCountTs: 2500, ts: 2500 });
-    check('cap5b a larger count with a newer clock is adopted',
-      ctx.groupMemberCount === 150 && ctx.lastMemberCountTs === 2500);
+    check('cap5b an unproven larger count above seen is rejected (poisoning guard)',
+      ctx.groupMemberCount === 100);
+    ctx.currentGroupId = 'gc-aaaaaaaaaa';
+    for (let i = 0; i < 150; i++) ctx.noteMemberSeen('gc-aaaaaaaaaa', 'cap5-seen-' + i);
+    ctx.applyMeta({ name: 'X', memberCount: 150, memberCountTs: 2500, ts: 2500 });
+    check('cap5b2 a seen-corroborated larger count with a newer clock is adopted',
+      ctx.groupMemberCount >= 150);
+    ctx.groupMemberCount = 150; ctx.lastMemberCountTs = 2500; ctx.currentGroupId = ''; ctx.saveMetaLocal();
     ctx.applyMeta({ name: 'X', memberCount: 200, memberCountTs: 500, ts: 500 });
     check('cap5c a larger count with a stale clock is ignored',
       ctx.groupMemberCount === 150);
