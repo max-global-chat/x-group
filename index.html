@@ -784,18 +784,22 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   html[data-theme="dark"][data-wallpaper="rose"] #messages{background-color:#2e1c22; background-image:none;}
   html[data-wallpaper="slate"] #messages{background-color:#dfe3e6; background-image:none;}
   html[data-theme="dark"][data-wallpaper="slate"] #messages{background-color:#11181d; background-image:none;}
-  html[data-accent="green"]{--wa-bubble-out:#ffe3d3;}
-  html[data-theme="dark"][data-accent="green"]{--wa-bubble-out:#3a2348;}
-  html[data-accent="teal"]{--wa-bubble-out:#c9f2e7; --wa-teal:#128c7e;}
-  html[data-theme="dark"][data-accent="teal"]{--wa-bubble-out:#075e54; --wa-teal:#128c7e;}
-  html[data-accent="blue"]{--wa-bubble-out:#d5e9ff; --wa-teal:#1e88e5;}
-  html[data-theme="dark"][data-accent="blue"]{--wa-bubble-out:#0b4a6f; --wa-teal:#1e88e5;}
-  html[data-accent="purple"]{--wa-bubble-out:#e9dcf9; --wa-teal:#7e57c2;}
-  html[data-theme="dark"][data-accent="purple"]{--wa-bubble-out:#4a2d6e; --wa-teal:#7e57c2;}
-  html[data-accent="orange"]{--wa-bubble-out:#ffe7c7; --wa-teal:#ef6c00;}
-  html[data-theme="dark"][data-accent="orange"]{--wa-bubble-out:#6e3d0b; --wa-teal:#ef6c00;}
-  html[data-accent="pink"]{--wa-bubble-out:#ffd8e7; --wa-teal:#d81b60;}
-  html[data-theme="dark"][data-accent="pink"]{--wa-bubble-out:#6e2b47; --wa-teal:#d81b60;}
+  html{--accent-text:#9a3d00;}
+  html[data-theme="dark"]{--accent-text:#ffb37a;}
+  html[data-accent="green"]{--wa-bubble-out:#ffe3d3; --accent-text:#9a3d00;}
+  html[data-theme="dark"][data-accent="green"]{--wa-bubble-out:#3a2348; --accent-text:#ffb37a;}
+  html[data-accent="teal"]{--wa-bubble-out:#c9f2e7; --wa-teal:#128c7e; --accent-text:#075e54;}
+  html[data-theme="dark"][data-accent="teal"]{--wa-bubble-out:#075e54; --wa-teal:#5eead4; --accent-text:#5eead4;}
+  html[data-accent="blue"]{--wa-bubble-out:#d5e9ff; --wa-teal:#1e88e5; --accent-text:#0b4a6f;}
+  html[data-theme="dark"][data-accent="blue"]{--wa-bubble-out:#0b4a6f; --wa-teal:#93c5fd; --accent-text:#93c5fd;}
+  html[data-accent="purple"]{--wa-bubble-out:#e9dcf9; --wa-teal:#7e57c2; --accent-text:#4a2d6e;}
+  html[data-theme="dark"][data-accent="purple"]{--wa-bubble-out:#4a2d6e; --wa-teal:#d8b4fe; --accent-text:#d8b4fe;}
+  html[data-accent="orange"]{--wa-bubble-out:#ffe7c7; --wa-teal:#ef6c00; --accent-text:#7a3500;}
+  html[data-theme="dark"][data-accent="orange"]{--wa-bubble-out:#6e3d0b; --wa-teal:#fdba74; --accent-text:#fdba74;}
+  html[data-accent="pink"]{--wa-bubble-out:#ffd8e7; --wa-teal:#d81b60; --accent-text:#880e4f;}
+  html[data-theme="dark"][data-accent="pink"]{--wa-bubble-out:#6e2b47; --wa-teal:#f9a8d4; --accent-text:#f9a8d4;}
+  .msg a{color:var(--accent-text);}
+  #typingBar{color:var(--accent-text);}
   .swatches{display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 4px;}
   .swatch{width:48px; height:48px; min-width:48px; min-height:48px; border-radius:12px; border:2px solid var(--border); cursor:pointer; padding:0; position:relative;}
   .swatch.sel{border-color:var(--wa-green-light); box-shadow:0 0 0 2px var(--wa-green-light);}
@@ -812,11 +816,18 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     font-size:12.5px; padding:6px 12px; border-radius:8px; box-shadow:var(--shadow);
     max-width:92%; text-align:center; margin:6px 0;
   }
+  #appErrorBanner{flex:0 0 auto; align-self:center; background:var(--danger-bg,#fdecea); color:var(--danger,#8b1a1a); font-size:13px; padding:8px 12px; border-radius:10px; box-shadow:var(--shadow); max-width:94%; text-align:center; margin:6px 0; display:none; align-items:center; gap:10px; justify-content:center; flex-wrap:wrap;}
+  #appErrorBanner.show{display:flex;}
   #pagerBar{
     flex:0 0 auto; display:flex; gap:8px; justify-content:center; align-items:center;
     padding:4px 8px; background:var(--wa-bg); font-size:12.5px; color:var(--text-dim);
   }
   #pagerBar .btn{padding:6px 12px; font-size:13px;}
+  .link-preview-load{display:block; width:100%; padding:18px 10px; border:0; background:var(--surface-2); color:var(--accent-text); font-weight:600; cursor:pointer;}
+  .meta-media-thumb-btn{padding:0; border:0; background:none; cursor:pointer;}
+  .meta-media-list{display:flex; flex-direction:column; gap:2px; margin:6px 0;}
+  .meta-media-row{display:flex; gap:10px; align-items:center; width:100%; text-align:left; padding:8px; border:0; border-radius:10px; background:none; color:var(--wa-text); cursor:pointer;}
+  .meta-media-row:hover{background:var(--surface-2);}
   .sys-chip{
     align-self:center; background:var(--sys-bg); color:var(--sys-text); font-size:12.5px; padding:6px 12px;
     border-radius:8px; box-shadow:var(--shadow); max-width:90%; text-align:center;
@@ -2084,6 +2095,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <h2 id="permSheetTitle">Notifications</h2>
       <p class="perm-intro" id="permSheetIntro">Tap Continue and your phone will ask if X Group can send notifications.</p>
       <button class="btn primary perm-continue" id="permContinueBtn" type="button">Continue</button>
+      <button class="btn ghost perm-skip" id="permNotNowBtn" type="button">Not now</button>
     </div>
   </div>
 
@@ -2113,6 +2125,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   </div>
 
   <!-- ===== Messages ===== -->
+  <div id="appErrorBanner" role="alert"><span id="appErrorText">Something went wrong in the app.</span><button class="btn primary" id="appErrorReloadBtn" type="button">Reload app</button><button class="btn ghost" id="appErrorDismissBtn" type="button">Dismiss</button></div>
   <div id="floodBanner" style="display:none" role="status"></div>
   <div id="pagerBar" style="display:none">
     <button class="btn ghost" id="loadOlderBtn" type="button">↑ Load older messages</button>
@@ -2269,7 +2282,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <button class="btn primary" id="memberTagSaveBtn" type="button">Save tag</button>
           <button class="btn ghost" id="memberTagClearBtn" type="button">Clear</button>
         </div>
-        <p class="small" id="memberTagNote">Shown next to your name in this group, on this device.</p>
+        <p class="small" id="memberTagNote">Only on this device — other members do not see this tag.</p>
       </div>
       <div id="memberList"></div>
       <div class="row" style="margin-top:4px;">
@@ -2281,6 +2294,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <div class="meta-tab-panel" id="metaPanelMedia" role="tabpanel">
       <button class="gi-row" id="metaMediaLinksBtn" type="button"><span class="gi-main"><span id="metaMediaLinksLabel">Media, links and docs</span><span class="gi-sub" id="metaMediaLinksCount"></span></span></button>
       <div class="meta-media-thumbs" id="metaMediaThumbs"></div>
+      <div class="meta-media-list" id="metaMediaList"></div>
       <button class="gi-row" id="metaManageStorageBtn" type="button"><span class="gi-main"><span id="metaManageStorageLabel">Manage storage</span><span class="gi-sub" id="metaManageStorageSize"></span></span></button>
       <label id="metaKeptLabel">Kept messages</label>
       <p class="small" id="metaKeptNote">Only admins can keep or unkeep messages in this group.</p>
@@ -3272,6 +3286,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       </div>
     </div>
     <div id="settingsBody">
+      <div class="settings-search-wrap"><input class="settings-input" type="search" id="settingsSearchInput" placeholder="Search settings" autocomplete="off" aria-label="Search settings"><p class="small" id="settingsSearchNone" style="display:none">No settings match your search.</p></div>
       <div class="settings-sec">
         <button id="settingsProfileRow" class="settings-profile" type="button" aria-label="Edit your profile">
           <span id="settingsAvatar">?</span>
@@ -3372,6 +3387,14 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <p class="small" id="settingsBroadcastNote" role="status" aria-live="polite"></p>
       </details>
       <details class="settings-sec" data-settings-cat="appearance"><summary class="settings-label">Appearance</summary>
+        <div class="settings-row">
+          <span class="settings-row-text" id="appearanceModeLabel">Appearance mode<small id="appearanceModeNote">System follows your phone</small></span>
+          <select id="appearanceSelect" aria-label="Appearance mode">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
         <div class="settings-row">
           <span class="settings-row-text">Dark mode<small>Dark background, easier on the eyes at night</small></span>
           <button id="settingsDarkBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="false" role="switch" aria-checked="false" aria-label="Dark mode">Off</button>
@@ -4396,7 +4419,7 @@ alertWords:'Alert words',saveAlertWords:'Save alert words',alertWordsNote:'Up to
 quietHours:'Quiet hours',quietHoursNote:'Silence message notifications for part of every day',from:'From',to:'To',
 quietExceptions:'Allow keyword alerts and mentions',quietExceptionsNote:'Turn off for complete quiet',quietKeepNote:'Keyword alerts and mentions still notify during quiet hours.',
 permissions:'Permissions — ask the browser for what the app needs',allowLocation:'Allow location',allowed:'Allowed',
-permStartTitle:'Notifications',permStartText:'Tap Continue and your phone will ask if X Group can send notifications.',permStartContinue:'Continue',
+permStartTitle:'Notifications',permStartText:'Tap Continue and your phone will ask if X Group can send notifications.',permStartContinue:'Continue',badInviteLink:'That invite link does not look right. Check it and try again.',dmShareNote:'This link opens a private chat with you. Only share it with people you trust.',dmShareText:'Chat with me on X Group',group:'Group',ok:'OK',them:'Them',appError:'Something went wrong in the app. Your chats on this device are safe.',reloadApp:'Reload app',dismiss:'Dismiss',appearanceMode:'Appearance mode',appearanceSystem:'System',appearanceLight:'Light',appearanceDark:'Dark',appearanceModeNote:'System follows your phone',settingsSearch:'Search settings',settingsSearchNone:'No settings match your search.',declineConfirm:'Decline this join request?',declineConfirmBody:'They will not be added to the group. They can request again later.',mediaCounts:'{media} media · {links} links · {docs} docs',mediaKindMedia:'Media',mediaKindLink:'Link',mediaKindDoc:'Document',linkPreviewLoad:'Tap to load preview image',voiceMaxWarn:'Voice note is nearly at the 5-minute limit.',voiceMaxReached:'Voice note stopped at the 5-minute limit. Listen, then send or cancel.',memberTagLocal:'Member tag (only on this device)',
 permNotifGranted:'Notifications: allowed',permNotifDenied:'Notifications: blocked — turn them on in system settings if you want them',permNotifDefault:'Notifications: not turned on yet',permNotifUnsupported:'Notifications: not available in this browser',permNotifSkipped:'Notifications: not turned on — turn them on in system settings if you want them',permFilePickFailed:'That file could not be opened — nothing was sent.',
 ctxPermAllow:'Allow',ctxPermNotNow:'Not now',ctxPermTryAgain:'Try again',ctxPermClose:'Close',permOpenSettings:'Open system settings',permSettingsGuideAndroid:'Opening Android settings\u2026 if nothing opens: Phone Settings > Apps > X Group (or Chrome) > Permissions / Notifications, turn it on, then come back.',permSettingsGuideIos:'iPhone/iPad: open the Settings app > Notifications (or Privacy & Security) > X Group / Safari, turn it on, then come back. A web page cannot open Settings for you.',permSettingsGuideDesktop:'Use your browser\u2019s site settings: tap the lock/tune icon by the address bar > Permissions, turn it on, then come back.',
 ctxPermCameraTitle:'Use your camera?',ctxPermCameraWhy:'X Group uses the camera only when you tap the camera button, to take a photo for this chat. Your browser will ask first. Nothing is recorded or sent until you choose to send the photo, and you can keep chatting without it.',
@@ -4451,7 +4474,7 @@ autoDlStatusUnknown:'This browser cannot tell whether you are on Wi-Fi, so Wi-Fi
 inviteFriendsTo:'Invite friends to {name}',lastOpenedChat:'Last opened chat: {name} — {n} message{s} loaded on this device.',
 currentChat:'Current chat: {name} — {n} message{s} loaded on this device.',alertWordsSavedOne:'{n} alert word saved on this device.',
 alertWordsSavedMany:'{n} alert words saved on this device.',noAlertWords:'No alert words saved.',quietTimesToast:'Quiet hours need different From and To times.',
-editNameLogo:'Edit name & logo',members:'Members',membersButton:'Members ({live} online · {seen} seen)',giTabMedia:'Media',giTabSettings:'Settings',addMembers:'Add members',pendingRequests:'Pending Requests',addMemberTag:'Add member tag',yourMemberTag:'Your member tag',memberTagNote:'Shown next to your name in this group, on this device.',saveTag:'Save tag',seeAllMore:'See all ({n} more)',viewMemberChanges:'View member changes',noMemberChanges:'No member changes recorded on this device yet.',changeJoined:'{name} joined',changeLeft:'{name} left',changeAdminAdded:'{name} became an admin',changeAdminRemoved:'{name} is no longer an admin',changeApproved:'{name} was approved to join',changeDeclined:'{name} was declined',groupAdminBadge:'Group Admin',mediaLinksDocs:'Media, links and docs',manageStorage:'Manage storage',keptMessages:'Kept messages',keptAdminOnly:'Only admins can keep or unkeep messages in this group.',noKeptMessages:'No kept messages yet.',groupPermissions:'Group permissions',groupReactions:'Group reactions',groupReactionsNote:'Members can react to messages',transcripts:'Transcripts',translateMessages:'Translate messages',translateGroupNote:'On this device, into your app language',addToFavorites:'Add to Favorites',removeFromFavorites:'Remove from Favorites',addToList:'Add to list',exportChat:'Export chat',clearChat:'Clear chat',reportGroup:'Report group',reportGroupTitle:'Report this group?',reportGroupBody:'The report is saved on this device and the group is muted here. There is no central server to send it to — leave the group or block a member for stronger action.',reportedToast:'Group reported and muted on this device.',createdByLine:'Created by {name}, {date}',createdUnknown:'Created date is not known on this device.',addGroupDescription:'Add group description',statusAction:'Status',favoritesList:'Favorites',addedToFavorites:'Added to Favorites',removedFromFavorites:'Removed from Favorites',reactionsOffToast:'Reactions are off in this group.',keepAdminOnlyToast:'Only admins can keep or unkeep messages in this group.',groupFullAddNote:'This group is full at 5,000 members — no one new can be added until someone leaves. Existing members keep full access.',groupStatus:'Group status',
+editNameLogo:'Edit name & logo',members:'Members',membersButton:'Members ({live} online · {seen} seen)',giTabMedia:'Media',giTabSettings:'Settings',addMembers:'Add members',pendingRequests:'Pending Requests',addMemberTag:'Add member tag',yourMemberTag:'Your member tag',memberTagNote:'Only on this device — other members do not see this tag. Shown next to your name in this group here.',saveTag:'Save tag',seeAllMore:'See all ({n} more)',viewMemberChanges:'View member changes',noMemberChanges:'No member changes recorded on this device yet.',changeJoined:'{name} joined',changeLeft:'{name} left',changeAdminAdded:'{name} became an admin',changeAdminRemoved:'{name} is no longer an admin',changeApproved:'{name} was approved to join',changeDeclined:'{name} was declined',groupAdminBadge:'Group Admin',mediaLinksDocs:'Media, links and docs',manageStorage:'Manage storage',keptMessages:'Kept messages',keptAdminOnly:'Only admins can keep or unkeep messages in this group.',noKeptMessages:'No kept messages yet.',groupPermissions:'Group permissions',groupReactions:'Group reactions',groupReactionsNote:'Members can react to messages',transcripts:'Transcripts',translateMessages:'Translate messages',translateGroupNote:'On this device, into your app language',addToFavorites:'Add to Favorites',removeFromFavorites:'Remove from Favorites',addToList:'Add to list',exportChat:'Export chat',clearChat:'Clear chat',reportGroup:'Report group',reportGroupTitle:'Report this group?',reportGroupBody:'The report is saved on this device and the group is muted here. There is no central server to send it to — leave the group or block a member for stronger action.',reportedToast:'Group reported and muted on this device.',createdByLine:'Created by {name}, {date}',createdUnknown:'Created date is not known on this device.',addGroupDescription:'Add group description',statusAction:'Status',favoritesList:'Favorites',addedToFavorites:'Added to Favorites',removedFromFavorites:'Removed from Favorites',reactionsOffToast:'Reactions are off in this group.',keepAdminOnlyToast:'Only admins can keep or unkeep messages in this group.',groupFullAddNote:'This group is full at 5,000 members — no one new can be added until someone leaves. Existing members keep full access.',groupStatus:'Group status',
 setStatus:'Set status',clear:'Clear',groupDescription:'Group description',setDescription:'Set description',welcomeMessage:'Welcome message',
 setWelcome:'Set welcome',groupAdmins:'Group admins',groupSafety:'Group safety',slowMode:'Slow mode',onlyAdminsSend:'Only admins can send',
 newMembersTextOnly:'New members: text only for 24 hours',hiddenWords:'Hidden words',saveHiddenWords:'Save hidden words',addPeople:'Add people',
@@ -4514,7 +4537,7 @@ badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Passw
 couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your server account works on any device.',serverNotSignedInLine:'Not signed in. A server account is optional: it links this device to a username so you can sign in on another device.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',
 welcomeTitle:'Welcome to X Group',welcomeLine:'Download the X Group app for notifications and one-tap access. No account, no phone number.',
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
-createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is full — about 5,000 known members. Create your own group instead.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
+createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is reported full (about 5,000 members). That count can be out of date, so you can still try to join.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
 lockedMessage:'Locked message — sent before this device had the key. It may unlock when the sender is online.',
 tryAgain:'Try again',joinAnyway:'Join anyway',inviteNotFoundAnywayNote:'We could not load this group\'s details — it may be quiet or the connection is slow. The link itself is valid, so you can still join.',clearSearch:'Clear search',pinnedSection:'Pinned',membersCount:'{n} members',
 scanToJoin:'Scan to join {name}',scanToChat:'Scan to chat with me',sending:'Sending…',
@@ -4687,7 +4710,7 @@ alertWords:'अलर्ट शब्द',saveAlertWords:'अलर्ट शब
 quietHours:'शांत समय',quietHoursNote:'हर दिन कुछ समय के लिए मैसेज नोटिफ़िकेशन बंद रखें',from:'से',to:'तक',
 quietExceptions:'कीवर्ड अलर्ट और मेंशन आने दें',quietExceptionsNote:'पूरी शांति के लिए बंद करें',quietKeepNote:'शांत समय में भी कीवर्ड अलर्ट और मेंशन का नोटिफ़िकेशन आता है।',
 permissions:'अनुमति — ऐप को जो चाहिए, ब्राउज़र से माँगें',allowLocation:'लोकेशन की अनुमति दें',allowed:'अनुमति है',
-permStartTitle:'नोटिफ़िकेशन',permStartText:'आगे बढ़ें दबाएँ, फिर आपका फ़ोन पूछेगा कि X Group नोटिफ़िकेशन भेज सकता है या नहीं।',permStartContinue:'आगे बढ़ें',
+permStartTitle:'नोटिफ़िकेशन',permStartText:'आगे बढ़ें दबाएँ, फिर आपका फ़ोन पूछेगा कि X Group नोटिफ़िकेशन भेज सकता है या नहीं।',permStartContinue:'आगे बढ़ें',badInviteLink:'यह न्योता लिंक सही नहीं लग रहा। जाँचकर फिर कोशिश करें।',dmShareNote:'यह लिंक आपके साथ निजी चैट खोलता है। सिर्फ़ भरोसेमंद लोगों को भेजें।',dmShareText:'X Group पर मुझसे चैट करें',group:'ग्रुप',ok:'ठीक है',them:'वे',appError:'ऐप में कुछ गड़बड़ हुई। इस डिवाइस पर आपकी चैट सुरक्षित है।',reloadApp:'ऐप फिर लोड करें',dismiss:'बंद करें',appearanceMode:'दिखावट मोड',appearanceSystem:'सिस्टम',appearanceLight:'हल्का',appearanceDark:'गहरा',appearanceModeNote:'सिस्टम आपके फ़ोन के अनुसार रहेगा',settingsSearch:'सेटिंग खोजें',settingsSearchNone:'आपकी खोज से कोई सेटिंग नहीं मिली।',declineConfirm:'यह जुड़ने का अनुरोध ठुकराएँ?',declineConfirmBody:'वे ग्रुप में नहीं जुड़ेंगे। वे बाद में फिर अनुरोध कर सकते हैं।',mediaCounts:'{media} मीडिया · {links} लिंक · {docs} दस्तावेज़',mediaKindMedia:'मीडिया',mediaKindLink:'लिंक',mediaKindDoc:'दस्तावेज़',linkPreviewLoad:'झलक तस्वीर लोड करने के लिए दबाएँ',voiceMaxWarn:'वॉइस नोट 5 मिनट की सीमा के करीब है।',voiceMaxReached:'वॉइस नोट 5 मिनट की सीमा पर रुक गया। सुनें, फिर भेजें या रद्द करें।',memberTagLocal:'मेंबर टैग (सिर्फ़ इस डिवाइस पर)',
 permNotifGranted:'नोटिफ़िकेशन: अनुमति है',permNotifDenied:'नोटिफ़िकेशन: बंद हैं — चाहिए तो सिस्टम सेटिंग में चालू करें',permNotifDefault:'नोटिफ़िकेशन: अभी चालू नहीं हैं',permNotifUnsupported:'नोटिफ़िकेशन: इस ब्राउज़र में उपलब्ध नहीं हैं',permNotifSkipped:'नोटिफ़िकेशन: चालू नहीं हैं — चाहिए तो सिस्टम सेटिंग में चालू करें',permFilePickFailed:'वह फ़ाइल नहीं खुल सकी — कुछ भी नहीं भेजा गया।',
 ctxPermAllow:'अनुमति दें',ctxPermNotNow:'अभी नहीं',ctxPermTryAgain:'फिर कोशिश करें',ctxPermClose:'बंद करें',permOpenSettings:'सिस्टम सेटिंग खोलें',permSettingsGuideAndroid:'Android सेटिंग खुल रही है… अगर कुछ न खुले: फ़ोन की Settings > Apps > X Group (या Chrome) > Permissions / Notifications चालू करके वापस आएँ।',permSettingsGuideIos:'iPhone/iPad: Settings ऐप > Notifications (या Privacy & Security) > X Group / Safari चालू करके वापस आएँ। वेब पेज आपके लिए Settings नहीं खोल सकता।',permSettingsGuideDesktop:'ब्राउज़र की साइट सेटिंग इस्तेमाल करें: एड्रेस बार के पास ताला/ट्यून आइकन > Permissions चालू करके वापस आएँ।',
 ctxPermCameraTitle:'आपका कैमरा इस्तेमाल करें?',ctxPermCameraWhy:'X Group कैमरा सिर्फ़ तब इस्तेमाल करता है जब आप कैमरा बटन दबाएँ, इस चैट के लिए फ़ोटो लेने के लिए। ब्राउज़र पहले पूछेगा। जब तक आप फ़ोटो भेजना न चुनें, कुछ भी रिकॉर्ड या भेजा नहीं जाता, और बिना इसके भी आप चैट कर सकते हैं।',
@@ -4742,7 +4765,7 @@ autoDlStatusUnknown:'यह ब्राउज़र नहीं बता स�
 inviteFriendsTo:'{name} में दोस्तों को बुलाएँ',lastOpenedChat:'आख़िरी खुली चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',
 currentChat:'अभी की चैट: {name} — इस डिवाइस पर {n} मैसेज लोड हैं।',alertWordsSavedOne:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुआ।',
 alertWordsSavedMany:'{n} अलर्ट शब्द इस डिवाइस पर सेव हुए।',noAlertWords:'कोई अलर्ट शब्द सेव नहीं है।',quietTimesToast:'शांत समय के लिए से और तक का समय अलग होना चाहिए।',
-editNameLogo:'नाम और लोगो बदलें',members:'सदस्य',membersButton:'सदस्य ({live} ऑनलाइन · {seen} देखे गए)',giTabMedia:'मीडिया',giTabSettings:'सेटिंग',addMembers:'सदस्य जोड़ें',pendingRequests:'लंबित अनुरोध',addMemberTag:'मेंबर टैग जोड़ें',yourMemberTag:'आपका मेंबर टैग',memberTagNote:'इस ग्रुप में आपके नाम के साथ, इस डिवाइस पर दिखेगा।',saveTag:'टैग सेव करें',seeAllMore:'सभी देखें ({n} और)',viewMemberChanges:'सदस्य बदलाव देखें',noMemberChanges:'इस डिवाइस पर अभी कोई सदस्य बदलाव दर्ज नहीं है।',changeJoined:'{name} जुड़े',changeLeft:'{name} चले गए',changeAdminAdded:'{name} एडमिन बने',changeAdminRemoved:'{name} अब एडमिन नहीं हैं',changeApproved:'{name} को जुड़ने की मंज़ूरी मिली',changeDeclined:'{name} को मना किया गया',groupAdminBadge:'ग्रुप एडमिन',mediaLinksDocs:'मीडिया, लिंक और दस्तावेज़',manageStorage:'स्टोरेज संभालें',keptMessages:'रखे गए मैसेज',keptAdminOnly:'इस ग्रुप में सिर्फ़ एडमिन मैसेज रख या हटा सकते हैं।',noKeptMessages:'अभी कोई रखा गया मैसेज नहीं है।',groupPermissions:'ग्रुप अनुमतियाँ',groupReactions:'ग्रुप रिएक्शन',groupReactionsNote:'सदस्य मैसेज पर रिएक्ट कर सकते हैं',transcripts:'ट्रांसक्रिप्ट',translateMessages:'मैसेज अनुवाद करें',translateGroupNote:'इस डिवाइस पर, आपकी ऐप भाषा में',addToFavorites:'पसंदीदा में जोड़ें',removeFromFavorites:'पसंदीदा से हटाएँ',addToList:'सूची में जोड़ें',exportChat:'चैट एक्सपोर्ट करें',clearChat:'चैट साफ़ करें',reportGroup:'ग्रुप की रिपोर्ट करें',reportGroupTitle:'इस ग्रुप की रिपोर्ट करें?',reportGroupBody:'रिपोर्ट इस डिवाइस पर सेव होगी और ग्रुप यहाँ म्यूट हो जाएगा। भेजने के लिए कोई केंद्रीय सर्वर नहीं है — मज़बूत कार्रवाई के लिए ग्रुप छोड़ें या सदस्य ब्लॉक करें।',reportedToast:'ग्रुप की रिपोर्ट हो गई और इस डिवाइस पर म्यूट हो गया।',createdByLine:'{name} द्वारा बनाया गया, {date}',createdUnknown:'इस डिवाइस पर बनने की तारीख़ ज्ञात नहीं है।',addGroupDescription:'ग्रुप विवरण जोड़ें',statusAction:'स्टेटस',favoritesList:'पसंदीदा',addedToFavorites:'पसंदीदा में जुड़ गया',removedFromFavorites:'पसंदीदा से हट गया',reactionsOffToast:'इस ग्रुप में रिएक्शन बंद हैं।',keepAdminOnlyToast:'इस ग्रुप में सिर्फ़ एडमिन मैसेज रख या हटा सकते हैं।',groupFullAddNote:'यह ग्रुप 5,000 सदस्यों पर भर गया है — कोई नया सदस्य नहीं जुड़ सकता। मौजूदा सदस्यों की पहुँच बनी रहेगी।',groupStatus:'ग्रुप स्टेटस',
+editNameLogo:'नाम और लोगो बदलें',members:'सदस्य',membersButton:'सदस्य ({live} ऑनलाइन · {seen} देखे गए)',giTabMedia:'मीडिया',giTabSettings:'सेटिंग',addMembers:'सदस्य जोड़ें',pendingRequests:'लंबित अनुरोध',addMemberTag:'मेंबर टैग जोड़ें',yourMemberTag:'आपका मेंबर टैग',memberTagNote:'सिर्फ़ इस डिवाइस पर — दूसरे सदस्य यह टैग नहीं देखते। यहाँ इस ग्रुप में आपके नाम के साथ दिखेगा।',saveTag:'टैग सेव करें',seeAllMore:'सभी देखें ({n} और)',viewMemberChanges:'सदस्य बदलाव देखें',noMemberChanges:'इस डिवाइस पर अभी कोई सदस्य बदलाव दर्ज नहीं है।',changeJoined:'{name} जुड़े',changeLeft:'{name} चले गए',changeAdminAdded:'{name} एडमिन बने',changeAdminRemoved:'{name} अब एडमिन नहीं हैं',changeApproved:'{name} को जुड़ने की मंज़ूरी मिली',changeDeclined:'{name} को मना किया गया',groupAdminBadge:'ग्रुप एडमिन',mediaLinksDocs:'मीडिया, लिंक और दस्तावेज़',manageStorage:'स्टोरेज संभालें',keptMessages:'रखे गए मैसेज',keptAdminOnly:'इस ग्रुप में सिर्फ़ एडमिन मैसेज रख या हटा सकते हैं।',noKeptMessages:'अभी कोई रखा गया मैसेज नहीं है।',groupPermissions:'ग्रुप अनुमतियाँ',groupReactions:'ग्रुप रिएक्शन',groupReactionsNote:'सदस्य मैसेज पर रिएक्ट कर सकते हैं',transcripts:'ट्रांसक्रिप्ट',translateMessages:'मैसेज अनुवाद करें',translateGroupNote:'इस डिवाइस पर, आपकी ऐप भाषा में',addToFavorites:'पसंदीदा में जोड़ें',removeFromFavorites:'पसंदीदा से हटाएँ',addToList:'सूची में जोड़ें',exportChat:'चैट एक्सपोर्ट करें',clearChat:'चैट साफ़ करें',reportGroup:'ग्रुप की रिपोर्ट करें',reportGroupTitle:'इस ग्रुप की रिपोर्ट करें?',reportGroupBody:'रिपोर्ट इस डिवाइस पर सेव होगी और ग्रुप यहाँ म्यूट हो जाएगा। भेजने के लिए कोई केंद्रीय सर्वर नहीं है — मज़बूत कार्रवाई के लिए ग्रुप छोड़ें या सदस्य ब्लॉक करें।',reportedToast:'ग्रुप की रिपोर्ट हो गई और इस डिवाइस पर म्यूट हो गया।',createdByLine:'{name} द्वारा बनाया गया, {date}',createdUnknown:'इस डिवाइस पर बनने की तारीख़ ज्ञात नहीं है।',addGroupDescription:'ग्रुप विवरण जोड़ें',statusAction:'स्टेटस',favoritesList:'पसंदीदा',addedToFavorites:'पसंदीदा में जुड़ गया',removedFromFavorites:'पसंदीदा से हट गया',reactionsOffToast:'इस ग्रुप में रिएक्शन बंद हैं।',keepAdminOnlyToast:'इस ग्रुप में सिर्फ़ एडमिन मैसेज रख या हटा सकते हैं।',groupFullAddNote:'यह ग्रुप 5,000 सदस्यों पर भर गया है — कोई नया सदस्य नहीं जुड़ सकता। मौजूदा सदस्यों की पहुँच बनी रहेगी।',groupStatus:'ग्रुप स्टेटस',
 setStatus:'स्टेटस लगाएँ',clear:'साफ़ करें',groupDescription:'ग्रुप जानकारी',setDescription:'जानकारी लगाएँ',welcomeMessage:'स्वागत मैसेज',
 setWelcome:'स्वागत मैसेज लगाएँ',groupAdmins:'ग्रुप एडमिन',groupSafety:'ग्रुप सुरक्षा',slowMode:'स्लो मोड',onlyAdminsSend:'सिर्फ़ एडमिन भेज सकते हैं',
 newMembersTextOnly:'नए सदस्य: 24 घंटे सिर्फ़ टेक्स्ट',hiddenWords:'छिपे शब्द',saveHiddenWords:'छिपे शब्द सेव करें',addPeople:'लोग जोड़ें',
@@ -4805,7 +4828,7 @@ badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ य
 couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका सर्वर अकाउंट किसी भी डिवाइस पर चलता है।',serverNotSignedInLine:'साइन इन नहीं है। सर्वर अकाउंट वैकल्पिक है: यह इस डिवाइस को यूज़रनेम से जोड़ता है ताकि आप दूसरे डिवाइस पर साइन इन कर सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',
 welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'नोटिफ़िकेशन और एक टैप में खोलने के लिए X Group ऐप डाउनलोड करें। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
-createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भर गया है — करीब 5,000 ज्ञात सदस्य। इसके बजाय अपना ग्रुप बनाएँ।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
+createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भरा हुआ बताया गया है (करीब 5,000 सदस्य)। यह संख्या पुरानी हो सकती है, इसलिए आप फिर भी जुड़ने की कोशिश कर सकते हैं।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
 lockedMessage:'लॉक मैसेज — यह उस समय भेजा गया था जब इस डिवाइस के पास चाबी नहीं थी। भेजने वाला ऑनलाइन आए तो खुल सकता है।',
 tryAgain:'फिर कोशिश करें',joinAnyway:'फिर भी जुड़ें',inviteNotFoundAnywayNote:'इस ग्रुप की जानकारी लोड नहीं हुई — ग्रुप शांत हो सकता है या कनेक्शन धीमा है। लिंक सही है, आप फिर भी जुड़ सकते हैं।',clearSearch:'खोज साफ़ करें',pinnedSection:'पिन किए',membersCount:'{n} सदस्य',
 scanToJoin:'{name} से जुड़ने के लिए स्कैन करें',scanToChat:'मुझसे चैट करने के लिए स्कैन करें',sending:'भेजा जा रहा है…',
@@ -4852,7 +4875,7 @@ findById:'ID से खोजें',find:'खोजें',enterIdCode:'उन�
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'सर्वर अकाउंट फ़ॉर्म नीचे खुल गया है।',alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका ID कोड जानने वाला कोई भी आपका नाम और देश खोजकर आपको पहले मैसेज कर सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। आप फिर भी लोगों को खोजकर खुद मैसेज कर सकते हैं। जिन्हें आप मैसेज करें, या जिनके पास आपकी चैट लिंक या @यूज़रनेम हो, वे जवाब दे सकते हैं।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
-historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए Stop दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'Stop',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है — अपडेट के लिए ऐप फिर से खोलें।',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
+historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए रोकें दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'रोकें',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है — अपडेट के लिए ऐप फिर से खोलें।',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? चालू रहने पर आपका ID कोड जानने वाला कोई भी आपका नाम और देश देखकर आपको पहले मैसेज कर सकता है। बंद रहने पर भी आप लोगों को खोजकर खुद मैसेज कर सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
@@ -7070,8 +7093,8 @@ function mergeSavedMeta(roomId, data){
       var mmcts=metaClock(data.memberCountTs,gts);
       if(mmcts>=(sm.memberCountTs||0)){
         var nmc=Math.min(5000,Math.max(0, Math.floor(data.memberCount)));
-        if(nmc>(sm.memberCount||0)){ sm.memberCount=nmc; changed=true; }
-        if(mmcts>(sm.memberCountTs||0)){ sm.memberCountTs=mmcts; changed=true; }
+        if(nmc>(sm.memberCount||0) && memberCountIncreaseAllowed(data, roomId, nmc)){ sm.memberCount=nmc; changed=true; }
+        if(mmcts>(sm.memberCountTs||0) && nmc<=(sm.memberCount||0)){ sm.memberCountTs=mmcts; changed=true; }
       }
     }
     if(gts>oldTs) sm.ts=gts;
@@ -8306,12 +8329,13 @@ function renderMemberList(){
     var tagLine='';
     if(m.id===myId){
       var myTag=memberTagFor(currentGroupId);
-      tagLine=myTag?'<span class="member-tag-line">'+esc(myTag)+'</span>'
-        :'<button class="member-tag-line" type="button" data-member-tag="1" style="background:none;border:none;padding:0;cursor:pointer;text-align:left">'+esc(L('addMemberTag'))+'</button>';
+      /* Always editable (tap the tag), honest local-only label. */
+      tagLine='<button class="member-tag-line" type="button" data-member-tag="1" title="'+esc(L('memberTagLocal'))+'" style="background:none;border:none;padding:0;cursor:pointer;text-align:left">'+esc(myTag||L('addMemberTag'))+'</button>';
     }
     html+='<div class="member-row" data-profile="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+'">'+avatarHtml(m.id, m.name, m.photo)+
       '<span class="member-main"><span class="member-name">'+esc(m.id===myId?L('you'):m.name)+'</span>'+
-      (tagLine?tagLine:'<span class="member-sub">'+(m.username?esc('@'+m.username)+(m.code?' · ':''):'')+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span>')+'</span>'+
+      '<span class="member-sub">'+(m.username?esc('@'+m.username)+(m.code?' · ':''):'')+(m.code?esc(m.code):'')+flagHtml(m.country)+'</span>'+
+      tagLine+'</span>'+
       adminBadge+
       makeAdmin+
       blockBtn+
@@ -8849,6 +8873,7 @@ function refreshDmProfile(e){
       if(mi.photo) e.logo=mi.photo;
       if(mi.code){ e.code=mi.code; e.codeProv=!!mi.codeProv; }   /* the flag comes from memberInfo's prov-aware resolution — a stored profile code is not automatically live (see round 6) */
       if(mi.country) e.country=mi.country;
+      if(mi.username) e.username=cleanPeerUsername(mi.username);
     }
   }catch(err){}
 }
@@ -8867,9 +8892,9 @@ function syncDmEntryFromPeer(deviceId){
     if(!pub) return false;
     var e=dmEntry(pub);
     if(!e) return false;
-    var before=(e.code||'')+'|'+(e.name||'');
+    var before=(e.code||'')+'|'+(e.name||'')+'|'+(e.username||'');
     refreshDmProfile(e);
-    var after=(e.code||'')+'|'+(e.name||'');
+    var after=(e.code||'')+'|'+(e.name||'')+'|'+(e.username||'');
     if(after!==before){
       saveDMs();
       if(typeof currentView!=='undefined' && currentView==='home'){ try{ renderHomeList(); }catch(err){} }
@@ -9738,6 +9763,7 @@ function homeChats(){
     c.archived=isChatArchived(c.id);
     c.markedUnread=!c.waiting && isChatMarkedUnread(c.id);
     if(c.kind==='saved'){ c.pinned=true; c.archived=false; c.markedUnread=false; c.unread=0; c.mentionUnread=0; c.waiting=false; }
+    c.ownUnread=c.unread||0;   /* pre-aggregation: app badge sums this, topics counted once */
   });
   /* A parent group's home badge includes its topics' unread —
      opening the parent shows exactly which topic it came from. */
@@ -9774,11 +9800,13 @@ function searchKnownPeople(q){
     seen[id]=true;
     var mi=null; try{ mi=memberInfo(id); }catch(e){}
     if(!mi) return;
+    if(typeof isBlockedSender==='function' && isBlockedSender(id)) return;
     var name=(mi.name||'').toLowerCase(), code=(mi.code||'').toLowerCase();
-    var qq=q.replace(/^@+/,'');
-    if(name.indexOf(q)<0 && code.indexOf(q)<0 && (mi.username||'').toLowerCase().indexOf(qq)<0) return;
+    var qq=q.replace(/^@+/,'');   /* @CODE / @username / @name all normalize the same */
+    if(name.indexOf(qq)<0 && code.indexOf(qq)<0 && (mi.username||'').toLowerCase().indexOf(qq)<0) return;
     var pub='';
     try{ pub=(typeof E2EE!=='undefined' && E2EE.pubForId) ? E2EE.pubForId(id) : ''; }catch(e){}
+    if(pub && typeof isBlockedId==='function' && isBlockedId('pub:'+pub)) return;
     if(pub && have[pub]) return;   /* already has a chat row */
     out.push({id:id, name:(mi.name&&mi.name!=='Someone')?mi.name:'Someone', code:mi.code||'', country:mi.country||'', photo:mi.photo||'', peerPub:pub, username:mi.username||''});
   }
@@ -10336,7 +10364,7 @@ function renderHomeList(){
     /* Search finds archived chats too (labelled), like WhatsApp.
        With operators, chats/people match the plain words only;
        an operator-only query is a message search. */
-    chats=plainQ ? all.filter(function(c){ return (c.name||'').toLowerCase().indexOf(plainQ)>=0 || (c.code||'').toLowerCase().indexOf(plainQ)>=0 || (c.username||'').toLowerCase().indexOf(plainQ.replace(/^@+/,''))>=0; }) : [];
+    chats=plainQ ? all.filter(function(c){ var _pq=plainQ.replace(/^@+/,''); return (c.name||'').toLowerCase().indexOf(_pq)>=0 || (c.code||'').toLowerCase().indexOf(_pq)>=0 || (c.username||'').toLowerCase().indexOf(_pq)>=0; }) : [];
   }else{
     chats=all.filter(function(c){ return !c.archived && !c.hideHome; });
     if(homeFilter==='unread') chats=chats.filter(function(c){ return c.unread>0 || c.markedUnread; });
@@ -10355,7 +10383,9 @@ function renderHomeList(){
   try{
     if(q && typeof homeUsernameResult!=='undefined' && homeUsernameResult && homeUsernameQuery===normalizeUsername(qRaw)){
       var _hp=homeUsernameResult;
-      var _dup=people.some(function(pp){ return pp.peerPub && pp.peerPub===_hp.peerPub; })
+      var _blockedHp=false;
+      try{ _blockedHp=(typeof isBlockedId==='function' && isBlockedId('pub:'+_hp.peerPub)) || (_hp.peerId && typeof isBlockedSender==='function' && isBlockedSender(_hp.peerId)); }catch(e2){}
+      var _dup=_blockedHp || people.some(function(pp){ return pp.peerPub && pp.peerPub===_hp.peerPub; })
         || all.some(function(cc){ return cc.kind==='dm' && cc.peerPub===_hp.peerPub; });
       if(!_dup) people.push({id:_hp.peerId||_hp.peerPub, name:_hp.name, code:_hp.code||'', country:_hp.country||'', photo:'', peerPub:_hp.peerPub, username:_hp.username||''});
     }
@@ -11217,6 +11247,7 @@ async function sendGroupInvite(peerId, peerPub, groupId, force, profile){
   groupId=groupId||currentGroupId;
   if(!validGroupId(groupId) || !/^[0-9a-f]{64}$/.test(peerPub||'')) return false;
   if(peerPub===myNostrPub()) return false;   /* cannot invite yourself */
+  if(groupIsFull(groupId)){ showToast(L('toastGroupFull')); return false; }
   if(!force && isInvited(peerId, peerPub, groupId)) return false;
   var snap=inviteSnapshotFor(groupId);
   var link=snap.url;
@@ -11409,9 +11440,7 @@ function openProfileModal(id, fallback){
   if(mb) mb.style.display=isMe?'none':'';
   var ci=$('profileChatInfoBtn');
   if(ci){
-    var hasDm=false;
-    try{ hasDm=!!profilePeerPub && !!dmEntry(profilePeerPub); }catch(e){}
-    ci.style.display=(hasDm && !isMe)?'':'none';
+    ci.style.display=(profilePeerPub && !isMe)?'':'none';   /* works from a group too: opens/creates the DM */
   }
   var bg=$('profileModalBg'); if(bg) bg.classList.add('open');
 }
@@ -11448,7 +11477,12 @@ $('profileMsgBtn').addEventListener('click', function(){
   if(switchDM(pub)) showChatView();
 });
 $('profileChatInfoBtn').addEventListener('click', function(){
+  var pub=profilePeerPub||'';
   closeProfileModal();
+  if(pub && !(isDM(currentGroupId) && dmEntryByRoom(currentGroupId) && dmEntryByRoom(currentGroupId).peerPub===pub)){
+    if(!switchDM(pub)) return;
+    showChatView();
+  }
   openDmInfo();
 });
 /* The DM header opens the peer's profile (WhatsApp style); the
@@ -11478,7 +11512,8 @@ function renderDmInfo(){
       : '<span style="width:72px;height:72px;border-radius:50%;background:'+avatarColorFor(e.peerPub)+';color:#fff;font-size:28px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">'+esc(initialsFor(name))+'</span>';
   }
   var line=$('dmInfoLine');
-  if(line) line.innerHTML = esc(name) + (code?' · <b>'+esc(code)+'</b>':'') + ' ' + flagHtml(cc);
+  var uname=(mi&&mi.username)||cleanPeerUsername(e.username||'');
+  if(line) line.innerHTML = esc(name) + (uname?' · @'+esc(uname):'') + (code?' · <b>'+esc(code)+'</b>':'') + ' ' + flagHtml(cc);
   var sec=$('dmE2eeSection');
   if(sec){
     var sn='';
@@ -12131,10 +12166,11 @@ var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off 
    after which the browser rule applies again via purgeExpired. */
 var LS_PERMANENT_HINT='gc_permanent_storage_v1';
 var _persistentGranted=null;   /* null=not checked yet, true/false from persisted()/persist() */
-function isStandaloneApp(){
+function isStandaloneApp(includeJustInstalled){
   try{
-    if(typeof pwaInstalled!=='undefined' && pwaInstalled) return true;
+    if(includeJustInstalled!==false && typeof pwaInstalled!=='undefined' && pwaInstalled) return true;
     if(typeof navigator!=='undefined' && navigator && navigator.standalone===true) return true;
+    if(typeof document!=='undefined' && document && /^android-app:\/\//.test(document.referrer||'')) return true;
     if(typeof window!=='undefined' && window && window.matchMedia){
       if(window.matchMedia('(display-mode: standalone)').matches) return true;
       if(window.matchMedia('(display-mode: fullscreen)').matches) return true;
@@ -12391,6 +12427,27 @@ function sanitizeMessage(m){
  if(!m.type) m=Object.assign(Object.create(null),m,{type:'text'});
  var types=['text','image','video','audio','file','file-offer','hosted-video','hosted-video-pending','sticker','poll','event','checklist','expense','expense-settle','location','location-update','notice','p2p-signal','group-note'];
  if(types.indexOf(m.type)<0) return null;
+ /* Deleted-for-everyone tombstone: whitelist only. A stored copy
+    that still carries expense/poll/event/location/keys/captions
+    must never resurrect that content on load. */
+ if(m.deleted===true){
+   var t={id:cleanCtl(m.id,128), type:m.type, fromId:cleanCtl(m.fromId,128),
+     name:cleanCtl(m.name,60)||'Someone', code:cleanCtl(m.code,8),
+     country:/^[A-Za-z]{2}$/.test(m.country||'')?String(m.country).toUpperCase():'',
+     ts:(typeof m.ts==='number'&&isFinite(m.ts))?boundedNum(m.ts,0,4102444800000,Date.now()):undefined,
+     text:'', data:'', thumb:'', url:'', fileName:'', fileSize:0, duration:0,
+     title:'', checkItems:[], checkState:{}, edited:false, editedTs:null,
+     deleted:true, deletedBy:cleanCtl(m.deletedBy,60)||'Someone',
+     deletedByAdmin:m.deletedByAdmin===true,
+     deletedTs:(typeof m.deletedTs==='number'&&isFinite(m.deletedTs))?boundedNum(m.deletedTs,0,4102444800000,0):0};
+   if(m.v!=null) t.v=m.v;
+   if(m.expiresAt!=null) t.expiresAt=boundedNum(m.expiresAt,0,Date.now()+400*86400000,0);
+   if(typeof m.threadOf==='string' && m.threadOf && m.threadOf!==m.id) t.threadOf=cleanCtl(m.threadOf,128);
+   if(m._room) t._room=cleanCtl(m._room,128);
+   if(m._e2ee) t._e2ee=true;
+   if(/^[0-9a-f]{64}$/.test(m._authorPub||'')) t._authorPub=m._authorPub;
+   return t;
+ }
  var o={}; var keep=['id','type','v','fromId','name','code','country','ts','expiresAt','text','data','thumb','url','fileName','fileSize','fileType','fileId','fileFromId','fileKey','mediaKey','mediaIv','mediaTag','mediaHash','duration','transcript','imgW','imgH','stickerId','question','options','allowMultiple','hideVoters','anonymous','voterVis','endAt','ended','title','checkItems','checkState','expense','settle','when','location','description','cancelled','lat','lng','accuracy','viewOnce','deleted','deletedBy','deletedByAdmin','deletedTs','edited','editedTs','forwardOf','replyTo','threadOf','anonQ','_undecryptable','_e2ee','_e2eeFrom','_authorPub','_plain','_unverified','_claimedFromId','skm','dist','mediaDropped','hostedExpired','pending','sendFailed','sendFailReason','_room','photo','peaks','linkPreview','p2pKind','p2pSid','p2pTo','p2pWinner','p2pSdp','p2pIce','p2pHash','notePrevText','notePrevById','notePrevByName','notePrevTs','liveId','liveUntil','liveEnded','liveUpdatedAt','effect','destructSec','destructAt'];
  keep.forEach(function(k){ if(k in m)o[k]=m[k]; });
  o.id=cleanCtl(o.id,128); o.fromId=cleanCtl(o.fromId,128); o.name=cleanCtl(o.name,60)||'Someone'; o.code=cleanCtl(o.code,8); o.country=/^[A-Za-z]{2}$/.test(o.country||'')?String(o.country).toUpperCase():'';
@@ -12515,7 +12572,7 @@ function sanitizeMessage(m){
 }
 function storageFullBanner(){ var b=$('floodBanner'); if(b){b.textContent='Storage is nearly full on this device — oldest saved media was cleared to make room. You can keep sending.';b.style.display='block';} }
 function persistStorageOnce(){ try{ var _c=JSON.parse(localStorage.getItem('gc_perm_sheet_v1')||'null'); if(!_c||_c.storage!=='granted')return; if(!window.__gcPersistAsked&&navigator.storage&&navigator.storage.persist){window.__gcPersistAsked=true; Promise.resolve(navigator.storage.persist()).then(function(v){ try{ setPersistentGranted(!!v); }catch(e){} }).catch(function(){});} }catch(e){} }
-function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playing','playFailed','_canplay','_stallChecker','_playStartedAt','_lastProgressAt','_room','_decryptedUrl','_ingress','_actorPub','_dsLoaded','_decrypting','_decryptPct','_decryptPromise','_mediaBroken'].indexOf(k)<0)c[k]=m[k]; } if(c.data&&String(c.data).length>LS_MEDIA_MAX){c.data='';c.mediaDropped=true;} if(c.thumb&&String(c.thumb).length>LS_MEDIA_MAX)c.thumb=''; return c; }
+function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playing','playFailed','_canplay','_stallChecker','_playStartedAt','_lastProgressAt','_room','_decryptedUrl','_ingress','_actorPub','_dsLoaded','_lpLoaded','_decrypting','_decryptPct','_decryptPromise','_mediaBroken'].indexOf(k)<0)c[k]=m[k]; } if(c.data&&String(c.data).length>LS_MEDIA_MAX){c.data='';c.mediaDropped=true;} if(c.thumb&&String(c.thumb).length>LS_MEDIA_MAX)c.thumb=''; return c; }
 
 /* ---------------- unlimited messaging: on-device history store ----------------
    Sending is unlimited — there is no message quota. What is bounded
@@ -14735,7 +14792,7 @@ function cleanAdminList(list){
 }
 function saveMetaLocal(){
   try{ refreshGroupMemberCount(); }catch(e){}
-  try{ localStorage.setItem(LS_META, JSON.stringify({name:groupName, logo:groupLogo, ts:lastMetaTs, nameTs:lastNameTs, logoTs:lastLogoTs, disappear:disappearMs, disappearTs:lastDisappearTs, admins:admins, adminsTs:lastAdminsTs, adminsBy:lastAdminsBy, disappearBy:lastDisappearBy, status:groupStatus, statusTs:lastStatusTs, description:groupDescription, descriptionTs:lastDescTs, wallpaper:sharedWallpaper, wallpaperTs:lastWallpaperTs, resetAt:roomResetAt, resetTs:lastResetTs, e2ee:e2eeOn, e2eeTs:lastE2eeTs, memberCount:groupMemberCount, memberCountTs:lastMemberCountTs, safety:groupSafety, safetyTs:lastSafetyTs, safetyBy:lastSafetyBy, welcome:groupWelcome, welcomeTs:lastWelcomeTs, welcomeBy:lastWelcomeBy, topics:groupTopics, topicsTs:lastTopicsTs, topicsBy:lastTopicsBy, parent:topicParent, parentTs:lastTopicParentTs, parentBy:lastTopicParentBy})); }catch(e){}
+  try{ localStorage.setItem(LS_META, JSON.stringify({name:groupName, logo:groupLogo, ts:lastMetaTs, nameTs:lastNameTs, logoTs:lastLogoTs, disappear:disappearMs, disappearTs:lastDisappearTs, admins:admins, adminsTs:lastAdminsTs, adminsBy:lastAdminsBy, disappearBy:lastDisappearBy, status:groupStatus, statusTs:lastStatusTs, description:groupDescription, descriptionTs:lastDescTs, wallpaper:sharedWallpaper, wallpaperTs:lastWallpaperTs, resetAt:roomResetAt, resetTs:lastResetTs, e2ee:e2eeOn, e2eeTs:lastE2eeTs, memberCount:groupMemberCount, memberCountTs:lastMemberCountTs, memberCountBy:myId, safety:groupSafety, safetyTs:lastSafetyTs, safetyBy:lastSafetyBy, welcome:groupWelcome, welcomeTs:lastWelcomeTs, welcomeBy:lastWelcomeBy, topics:groupTopics, topicsTs:lastTopicsTs, topicsBy:lastTopicsBy, parent:topicParent, parentTs:lastTopicParentTs, parentBy:lastTopicParentBy})); }catch(e){}
 }
 function isAdminById(id){
   if(!id) return false;
@@ -14884,7 +14941,7 @@ function tagPlainSide(data){
    signatures can be checked at all: pre-fix clients' admin-gated
    changes stop applying until they update (the SW auto-updates),
    which is the price of closing the replay. */
-var META_VALUE_FIELDS={adminsTs:'admins',disappearTs:'disappear',safetyTs:'safety',welcomeTs:'welcome',topicsTs:'topics',parentTs:'parent',resetTs:'resetAt'};
+var META_VALUE_FIELDS={adminsTs:'admins',disappearTs:'disappear',safetyTs:'safety',welcomeTs:'welcome',topicsTs:'topics',parentTs:'parent',resetTs:'resetAt',memberCountTs:'memberCount'};
 function metaStableStringify(v){
   if(v===null || typeof v!=='object') return JSON.stringify(v===undefined?null:v);
   if(Array.isArray(v)) return '['+v.map(function(x){ return metaStableStringify(x===undefined?null:x); }).join(',')+']';
@@ -14931,6 +14988,17 @@ function verifyMetaActor(data, actorId, clockField, roomId, requireBound){
     }
     return true;
   }catch(e){ return false; }
+}
+/* Member-count poisoning guard: an increase ABOVE what this
+   device has itself seen needs a bound actor proof for the count
+   value; at/below seen is locally corroborated. Without this a
+   forged memberCount=5000 could lock a group. */
+function memberCountIncreaseAllowed(data, roomId, newCount){
+  var seen=0;
+  try{ seen=Object.keys(membersSeenIds(roomId)).length; }catch(e){}
+  if(newCount<=seen) return true;
+  var by=(data && typeof data.memberCountBy==='string')?data.memberCountBy:'';
+  return !!by && verifyMetaActor(data, by, 'memberCountTs', roomId, true);
 }
 /* ---- Group safety helpers ---- */
 function cleanSafetyKeywords(list){
@@ -15110,8 +15178,12 @@ function joinRequestsForRoom(roomId){
   var all=readJoinRequests();
   var list=Array.isArray(all[roomId])?all[roomId]:[];
   var sf=safetyForRoom(roomId);
+  var _now=Date.now();
   return list.filter(function(r){
     if(!r || !r.id) return false;
+    /* Stored requests expire like ingress ones (7 days, small
+       future-skew allowance) — they must not linger forever. */
+    if(typeof r.ts!=='number' || !isFinite(r.ts) || r.ts<_now-JOIN_REQUEST_MAX_AGE_MS || r.ts>_now+60*60*1000) return false;
     if(isApprovedInRoom(roomId,r.id)) return false;
     var d=joinDeclinedAt(roomId,r.id);
     /* A declined request stays hidden until a fresh request arrives
@@ -15284,6 +15356,7 @@ function refreshJoinApproval(roomId){
 }
 function approveJoinMember(id){
   if(!id || isDM(currentGroupId) || !isAdminById(myId)) return false;
+  if(groupIsFull(currentGroupId) && !(groupSafety.approved||[]).some(function(e){ return e[0]===id; })){ showToast(L('toastGroupFull')); return false; }
   var now=Date.now();
   /* Bind the approval to the requester's key (from their signed
      join request, else the known id->pub mapping) so nobody else
@@ -16200,8 +16273,8 @@ function applyMeta(data, ts){
   if(!dmRoom && typeof data.memberCount==='number' && isFinite(data.memberCount) && mcts >= lastMemberCountTs){
     var mc=Math.min(5000,Math.max(0, Math.floor(data.memberCount)));
     appliedMemberCount=true;
-    if(mc>groupMemberCount){ groupMemberCount=mc; lastMemberCountTs=mcts; memberCountChanged=true; }
-    else if(mcts>lastMemberCountTs){ lastMemberCountTs=mcts; }
+    if(mc>groupMemberCount && memberCountIncreaseAllowed(data, currentGroupId, mc)){ groupMemberCount=mc; lastMemberCountTs=mcts; memberCountChanged=true; }
+    else if(mc<=groupMemberCount && mcts>lastMemberCountTs){ lastMemberCountTs=mcts; }
   }
   /* Legacy group VAPID fields in old metas are ignored: push is
      one subscription under the server key for all rooms. */
@@ -16720,6 +16793,30 @@ function flushDeferredSaveHistory(){
   if(_saveHistoryDirty && _saveHistoryDefer===0) saveHistory();
 }
 
+/* ---------------- global error banner ----------------
+   Any uncaught error / unhandled rejection shows one calm banner
+   with Reload — never a raw stack, never a flood (deduped). */
+var _appErrorShownAt=0;
+function showAppError(){
+  try{
+    var now=Date.now();
+    if(now-_appErrorShownAt<5000) return;
+    _appErrorShownAt=now;
+    var b=$('appErrorBanner'); if(!b) return;
+    var t=$('appErrorText'); if(t) t.textContent=L('appError');
+    var r=$('appErrorReloadBtn'); if(r) r.textContent=L('reloadApp');
+    var d=$('appErrorDismissBtn'); if(d) d.textContent=L('dismiss');
+    b.classList.add('show');
+  }catch(e){}
+}
+try{
+  window.addEventListener('error', function(){ showAppError(); });
+  window.addEventListener('unhandledrejection', function(){ showAppError(); });
+  var _aer=$('appErrorReloadBtn');
+  if(_aer) _aer.addEventListener('click', function(){ try{ location.reload(); }catch(e){} });
+  var _aed=$('appErrorDismissBtn');
+  if(_aed) _aed.addEventListener('click', function(){ var b=$('appErrorBanner'); if(b) b.classList.remove('show'); });
+}catch(e){}
 /* ---------------- dark mode ("night vision") ---------------- */
 function applyTheme(theme, persist){
   if(theme!=='light' && theme!=='dark') theme='light';
@@ -16735,17 +16832,30 @@ function applyTheme(theme, persist){
   if(st) st.textContent = onOffLabel(theme==='dark');
   if(persist){ try{ localStorage.setItem(LS_THEME, theme); }catch(e){} }
 }
-function initTheme(){
+function appearanceMode(){
   var saved=null; try{ saved=localStorage.getItem(LS_THEME); }catch(e){}
-  if(saved==='light' || saved==='dark'){ applyTheme(saved); return; }
-  /* no stored choice: follow the device */
-  var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(dark ? 'dark' : 'light');
-  if(window.matchMedia){
+  return (saved==='light' || saved==='dark' || saved==='system') ? saved : 'system';
+}
+function effectiveTheme(){
+  var mode=appearanceMode();
+  if(mode==='light' || mode==='dark') return mode;
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+function setAppearanceMode(mode){
+  if(['system','light','dark'].indexOf(mode)<0) mode='system';
+  try{ localStorage.setItem(LS_THEME, mode); }catch(e){}
+  applyTheme(effectiveTheme());
+  var sel=$('appearanceSelect'); if(sel) sel.value=mode;
+  return mode;
+}
+var _themeMediaWired=false;
+function initTheme(){
+  applyTheme(effectiveTheme());
+  if(window.matchMedia && !_themeMediaWired){
+    _themeMediaWired=true;
     try{
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e){
-        var s2=null; try{ s2=localStorage.getItem(LS_THEME); }catch(err){}
-        if(!s2) applyTheme(e.matches ? 'dark' : 'light');
+        if(appearanceMode()==='system') applyTheme(e.matches ? 'dark' : 'light');
       });
     }catch(e){}
   }
@@ -17815,6 +17925,12 @@ function startWarm(id, url){
 }
 function warmVideo(id, url){
   if(!id || !url || warmVideos[id]) return;
+  /* Auto-download gate: prefetching hosted bytes is a download —
+     data saver / videos-never / wifi-only all stop it. An explicit
+     play tap is unaffected. */
+  var _wm=findWarmMessage(id);
+  if(dataSaverOn) return;
+  if(_wm && typeof autoDownloadAllows==='function' && !autoDownloadAllows(_wm)) return;
   if(warmActive>=MAX_WARM){
     for(var i=0;i<warmQueue.length;i++){ if(warmQueue[i].id===id) return; }
     warmQueue.push({id:id, url:url});
@@ -17849,7 +17965,7 @@ function ensureWarmObserver(){
       var t=en.target; if(!t || !t.getAttribute) return;
       var id=t.getAttribute('data-mid'); if(!id) return;
       var m=findWarmMessage(id);
-      if(!m || m.type!=='hosted-video' || m.playing || m.hostedExpired || !m.url || m.viewOnce){ if(!en.isIntersecting) stopWarm(id); return; }   /* a View Once is never pre-fetched: its bytes move only when the user opens it */
+      if(!m || m.type!=='hosted-video' || m.playing || m.hostedExpired || !m.url || m.viewOnce || dataSaverOn || (typeof autoDownloadAllows==='function' && !autoDownloadAllows(m))){ stopWarm(id); return; }   /* a View Once is never pre-fetched; auto-download/data-saver gate prefetch too */
       if(en.isIntersecting) warmVideo(id, m.url);
       else stopWarm(id);
     });
@@ -17877,7 +17993,7 @@ function observeWarmTargets(){
     /* E2EE: an encrypted video is never warmed — warming would fetch
        ciphertext the player cannot use, and the decrypt happens on
        tap (see the play tap). */
-    if(m && m.type==='hosted-video' && !m.playing && !m.hostedExpired && m.url && !m.mediaKey && ob){
+    if(m && m.type==='hosted-video' && !m.playing && !m.hostedExpired && m.url && !m.mediaKey && !m.viewOnce && (typeof autoDownloadAllows!=='function' || autoDownloadAllows(m)) && ob){
       ob.observe(nodes[i]);
     }
   }
@@ -17885,7 +18001,7 @@ function observeWarmTargets(){
     if(!inWindow[wid]) stopWarm(wid);
     else{
       var wm=findWarmMessage(wid);
-      if(!wm || wm.playing || wm.hostedExpired) stopWarm(wid);
+      if(!wm || wm.playing || wm.hostedExpired || (typeof autoDownloadAllows==='function' && !autoDownloadAllows(wm))) stopWarm(wid);
     }
   }
 }
@@ -18304,6 +18420,14 @@ function wireMessageButtons(wrap, m){
   wrap.addEventListener('touchcancel', cancelLp);
   /* Tapping a rendered quote jumps to the original message. */
   wireVoicePlayer(wrap, m);
+  var lpLoadBtn=wrap.querySelector('[data-link-preview-load]');
+  if(lpLoadBtn) lpLoadBtn.addEventListener('click', function(e){
+    if(e && e.preventDefault) e.preventDefault();
+    if(e && e.stopPropagation) e.stopPropagation();
+    if(justLongPressed()) return;
+    m._lpLoaded=true;
+    updateMessageRow(m.id);
+  });
   var loadMediaBtn=wrap.querySelector('[data-load-media]');
   if(loadMediaBtn) loadMediaBtn.addEventListener('click', function(){
     if(justLongPressed()) return;
@@ -19802,6 +19926,14 @@ function dlvSend(m, attemptFn){
      rendered object, or a confirmation would flip the copy's tick
      and the bubble would stay on ⏳ forever. */
   try{ var live=(typeof findMessage==='function') ? findMessage(m.id) : null; if(live) m=live; }catch(e){}
+  /* Plaintext-leak guard: the bare dlvSend path publishes m as-is.
+     If this message/room is known E2EE, refuse plaintext here —
+     park it in the outbox for the encrypted path instead. The
+     encrypted cycle passes attemptFn, so it is unaffected. */
+  if(!attemptFn && (m._e2ee || (typeof roomE2eeKnown==='function' && roomE2eeKnown(m._room||currentGroupId)))){
+    try{ outboxPush(m); renderAll(); }catch(e){}
+    return Promise.resolve(false);
+  }
   if(m.pending!==true && !m.sendFailed) return Promise.resolve(true);
   var rec={m:m, attempts:0, timer:null, resolve:null, settled:false, attemptFn:attemptFn||null};
   rec.promise=new Promise(function(res){ rec.resolve=res; });
@@ -19952,7 +20084,9 @@ function retrySend(m){
   m.sendFailed=false; m.pending=true;
   try{ saveHistory(); }catch(e){}
   try{ renderAll(); }catch(e){}
-  dlvSend(m);
+  /* Route through the async path so an E2EE room re-encrypts —
+     bare dlvSend would publish the local plaintext copy. */
+  try{ publishMessageAsync(m); }catch(e){ try{ outboxPush(m); }catch(e2){} }
 }
 function clearFailoverTimers(){
   if(failoverTimer){ clearTimeout(failoverTimer); failoverTimer=null; }
@@ -22917,9 +23051,29 @@ var E2EE = (function(){
      on: only a peer whose bound/learned device id is approved.
      An unknown id is withheld — a bundle without deviceId and no
      learned mapping cannot prove approval. */
+  /* Central DM guard: in a 1-to-1 room ONLY the peer may receive
+     or supply sender keys (distribution, archive, keyreq, bundle).
+     A third party who learns the DM room id must not be recorded
+     as a member or served keys. Peer identity comes from the DM
+     entry, or from the room id itself (dm-<24hex>-<24hex> of the
+     two sorted pubkeys) so first contact still works. */
+  function dmKeyEligible(roomId, peerPub){
+    var room=roomId||currentGroupId;
+    if(!room || typeof isDM!=='function' || !isDM(room)) return true;
+    if(!peerPub || typeof peerPub!=='string' || peerPub===myPub) return false;
+    try{
+      var e=(typeof dmEntryByRoom==='function')?dmEntryByRoom(room):null;
+      if(e && e.peerPub) return peerPub===e.peerPub;
+    }catch(err){}
+    var m=/^dm-([0-9a-f]{24})-([0-9a-f]{24})$/.exec(room);
+    if(!m) return false;
+    var seg=peerPub.slice(0,24);
+    return seg===m[1] || seg===m[2];
+  }
   function peerApprovedForRoom(roomId, peerPub, peerId){
     var room=roomId||currentGroupId;
-    if(!room || (typeof isDM==='function' && isDM(room))) return true;
+    if(room && typeof isDM==='function' && isDM(room)) return dmKeyEligible(room,peerPub);
+    if(!room) return true;
     var sf=(typeof safetyForRoom==='function')?safetyForRoom(room):null;
     if(!sf || !sf.approveJoin) return true;
     var id=peerId||boundDeviceId(peerPub)||idByPub[peerPub]||'';
@@ -23166,6 +23320,9 @@ var E2EE = (function(){
     if(!b || typeof b.nostrPub!=='string' || b.nostrPub!==authorPub) return 'pubkey-mismatch';
     if(b.nostrPub===myPub) return 'self';
     if(!b.identityKey || !b.signedPreKey || !b.kyberPreKey || typeof b.regId!=='number') return 'bad-bundle';
+    /* DM third party: record nothing (no bundle/member/seen state),
+       answer nothing. */
+    if(!dmKeyEligible(roomId||currentGroupId, b.nostrPub)) return 'dm-third-party';
     var prev=bundles[b.nostrPub];
     /* Stale-bundle replay (audit C): bundles are public signed
        events; replaying a member's OLD bundle (pre-reinstall
@@ -23347,6 +23504,7 @@ var E2EE = (function(){
     }catch(e){}
   }
   async function sendEncryptedTo(peerPub, bytes, dist, roomId){
+    if(!dmKeyEligible(roomId||currentGroupId, peerPub)) return false;
     if(!(await ensureSession(peerPub))) return false;
     var ct=await W.encryptMessage(bytes, new W.WasmProtocolAddress(peerPub, 1), myAddr, sessionStore, identityStore);
     await persistSession(peerPub);
@@ -23424,6 +23582,7 @@ var E2EE = (function(){
      retries belong to the room open now. */
   async function ingressKeyDist(data, via, background, roomId){
     if(!data || data.to!==myPub) return 'not-for-me';
+    if(!dmKeyEligible(roomId||data.room||currentGroupId, data.from)) return 'dm-third-party';
     if(waitingRoom(roomId||data.room||currentGroupId)) return 'waiting';
     if(!booted || !W){ queueKeyDist(data, roomId); return 'queued'; }
     if(!bundles[data.from]){ queueKeyDist(data, roomId); return 'no-bundle'; }
@@ -23493,6 +23652,7 @@ var E2EE = (function(){
     if(!booted || !W || !myPub || !senderPub || senderPub===myPub) return false;
     var room=roomId||currentGroupId;
     if(waitingRoom(room)) return false;
+    if(!dmKeyEligible(room,senderPub)) return false;
     if(!isDM(room) && safetyForRoom(room).approveJoin && !peerApprovedForRoom(room,senderPub)) return false;
     /* Signed request: the whole keyreq is a Nostr event signed by
        my key, naming the room and (when known) the distribution
@@ -23531,6 +23691,7 @@ var E2EE = (function(){
     if(data.from===myPub || data.need!==myPub) return 'not-for-me';
     var room=roomId||data.room||currentGroupId;
     if(data.room && roomId && data.room!==roomId) return 'room-mismatch';
+    if(!dmKeyEligible(room,data.from)) return 'dm-third-party';   /* no bundle answer either */
     /* Freshness: a replayed request must not re-trigger answers. */
     if(typeof data.ts!=='number' || Math.abs(Date.now()-data.ts)>30*24*60*60*1000) return 'stale';   /* wide window: device clocks skew; replay only re-sends a key to its owner */
     var now=Date.now();
@@ -23657,7 +23818,7 @@ var E2EE = (function(){
       var c={type:'meta-actor', room:roomId, deviceId:myId, ts:Date.now(),
         adminsTs:meta.adminsTs, disappearTs:meta.disappearTs, safetyTs:meta.safetyTs, welcomeTs:meta.welcomeTs,
         topicsTs:meta.topicsTs, parentTs:meta.parentTs,
-        resetTs:meta.resetTs, vals:{}};
+        resetTs:meta.resetTs, memberCountTs:meta.memberCountTs, vals:{}};
       /* Bind the proof to the gated VALUES, not just their clocks
          (see metaValueDigest): a replayed proof cannot carry a
          forged admin list / safety / wipe at the same clock. */
@@ -24399,7 +24560,7 @@ var E2EE = (function(){
     boot: boot, onWasmReady: onWasmReady, onNostrReady: onNostrReady, onWasmFailed: onWasmFailed,
     onRoomEncrypted: onRoomEncrypted, flipE2ee: flipE2ee, onRoomSwitch: onRoomSwitch,
     ingressEnvelope: ingressEnvelope, ingressSide: ingressSide,
-    ingressKeyBundle: ingressKeyBundle, ingressKeyDist: ingressKeyDist,
+    ingressKeyBundle: ingressKeyBundle, ingressKeyDist: ingressKeyDist, dmKeyEligible: dmKeyEligible, peerApprovedForRoom: peerApprovedForRoom,
     /* Background rooms (see handleBackgroundEvent): a v2 envelope,
        a keydist, or a key bundle for a room that is not open. The
        crypto is room-agnostic, so these decrypt/import exactly like
@@ -24473,7 +24634,7 @@ function publishMeta(retained){
   if(isDM(currentGroupId)){
     meta = {v:1, ts:Date.now(), disappear:disappearMs, disappearTs:lastDisappearTs, disappearBy:lastDisappearBy, e2ee:true, e2eeTs:lastE2eeTs};
   }else{
-    meta = {v:1, name:groupName, logo:groupLogo, nameTs:lastNameTs, logoTs:lastLogoTs, ts:Date.now(), disappear:disappearMs, disappearTs:lastDisappearTs, admins:admins, adminsTs:lastAdminsTs, adminsBy:lastAdminsBy, disappearBy:lastDisappearBy, status:groupStatus, statusTs:lastStatusTs, description:groupDescription, descriptionTs:lastDescTs, wallpaper:sharedWallpaper, wallpaperTs:lastWallpaperTs, resetAt:roomResetAt, resetTs:lastResetTs, e2ee:e2eeOn, e2eeTs:lastE2eeTs, memberCount:groupMemberCount, memberCountTs:lastMemberCountTs, safety:groupSafety, safetyTs:lastSafetyTs, safetyBy:lastSafetyBy, welcome:groupWelcome, welcomeTs:lastWelcomeTs, welcomeBy:lastWelcomeBy, topics:groupTopics, topicsTs:lastTopicsTs, topicsBy:lastTopicsBy, parent:topicParent, parentTs:lastTopicParentTs, parentBy:lastTopicParentBy};
+    meta = {v:1, name:groupName, logo:groupLogo, nameTs:lastNameTs, logoTs:lastLogoTs, ts:Date.now(), disappear:disappearMs, disappearTs:lastDisappearTs, admins:admins, adminsTs:lastAdminsTs, adminsBy:lastAdminsBy, disappearBy:lastDisappearBy, status:groupStatus, statusTs:lastStatusTs, description:groupDescription, descriptionTs:lastDescTs, wallpaper:sharedWallpaper, wallpaperTs:lastWallpaperTs, resetAt:roomResetAt, resetTs:lastResetTs, e2ee:e2eeOn, e2eeTs:lastE2eeTs, memberCount:groupMemberCount, memberCountTs:lastMemberCountTs, memberCountBy:myId, safety:groupSafety, safetyTs:lastSafetyTs, safetyBy:lastSafetyBy, welcome:groupWelcome, welcomeTs:lastWelcomeTs, welcomeBy:lastWelcomeBy, topics:groupTopics, topicsTs:lastTopicsTs, topicsBy:lastTopicsBy, parent:topicParent, parentTs:lastTopicParentTs, parentBy:lastTopicParentBy};
   }
   try{ if(typeof E2EE!=='undefined' && E2EE.signMetaActor) meta._actorEv=E2EE.signMetaActor(currentGroupId, meta); }catch(e){}
   lastMetaTs = meta.ts;
@@ -24506,7 +24667,7 @@ Safe: gated on lastMetaTs>0 (the live
     /* DM rooms re-publish the same minimal meta (timer + E2EE) with its original ts — see publishMeta. */
     meta={v:1, ts:lastMetaTs, disappear:disappearMs, disappearTs:lastDisappearTs, disappearBy:lastDisappearBy, e2ee:true, e2eeTs:lastE2eeTs};
   }else{
-    meta={v:1, name:groupName, logo:groupLogo, nameTs:lastNameTs, logoTs:lastLogoTs, ts:lastMetaTs, disappear:disappearMs, disappearTs:lastDisappearTs, admins:admins, adminsTs:lastAdminsTs, adminsBy:lastAdminsBy, disappearBy:lastDisappearBy, status:groupStatus, statusTs:lastStatusTs, description:groupDescription, descriptionTs:lastDescTs, wallpaper:sharedWallpaper, wallpaperTs:lastWallpaperTs, resetAt:roomResetAt, resetTs:lastResetTs, e2ee:e2eeOn, e2eeTs:lastE2eeTs, memberCount:groupMemberCount, memberCountTs:lastMemberCountTs, safety:groupSafety, safetyTs:lastSafetyTs, safetyBy:lastSafetyBy, welcome:groupWelcome, welcomeTs:lastWelcomeTs, welcomeBy:lastWelcomeBy, topics:groupTopics, topicsTs:lastTopicsTs, topicsBy:lastTopicsBy, parent:topicParent, parentTs:lastTopicParentTs, parentBy:lastTopicParentBy};
+    meta={v:1, name:groupName, logo:groupLogo, nameTs:lastNameTs, logoTs:lastLogoTs, ts:lastMetaTs, disappear:disappearMs, disappearTs:lastDisappearTs, admins:admins, adminsTs:lastAdminsTs, adminsBy:lastAdminsBy, disappearBy:lastDisappearBy, status:groupStatus, statusTs:lastStatusTs, description:groupDescription, descriptionTs:lastDescTs, wallpaper:sharedWallpaper, wallpaperTs:lastWallpaperTs, resetAt:roomResetAt, resetTs:lastResetTs, e2ee:e2eeOn, e2eeTs:lastE2eeTs, memberCount:groupMemberCount, memberCountTs:lastMemberCountTs, memberCountBy:myId, safety:groupSafety, safetyTs:lastSafetyTs, safetyBy:lastSafetyBy, welcome:groupWelcome, welcomeTs:lastWelcomeTs, welcomeBy:lastWelcomeBy, topics:groupTopics, topicsTs:lastTopicsTs, topicsBy:lastTopicsBy, parent:topicParent, parentTs:lastTopicParentTs, parentBy:lastTopicParentBy};
   }
   try{ if(typeof E2EE!=='undefined' && E2EE.signMetaActor) meta._actorEv=E2EE.signMetaActor(currentGroupId, meta); }catch(e){}
   publish(T_META, meta, {retain:true, qos:0});
@@ -24629,7 +24790,7 @@ function publishMessage(m){
      confirmation, false when the bound is hit or no transport is
      up; the message is already in the outbox from the first
      attempt, so it is never lost either way. */
-  return dlvSend(m);
+  return publishMessageAsync(m);
 }
 /* E2EE: the async publish path. When the room is encrypted the
    published copy is a v2 envelope (see E2EE.sendEncrypted); the
@@ -24648,7 +24809,7 @@ async function publishMessageAsync(m){
     renderAll();
     return false;
   }
-  if(e2eeOn){
+  if(e2eeOn || m._e2ee || (typeof roomE2eeKnown==='function' && roomE2eeKnown(m._room))){
     if(!E2EE.isBooted() || E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){
       /* Held, never plaintext — and visibly failed (not a silent
          clock) when encryption itself failed/needs reload. */
@@ -24686,7 +24847,7 @@ async function publishMessageAsync(m){
    callers fire and forget, and re-queue on false. */
 function publishEvent(topic, chan, obj, onFail){
   if(typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)){ if(onFail) onFail(); return Promise.resolve(false); }
-  if(e2eeOn){
+  if(e2eeOn || (typeof roomE2eeKnown==='function' && roomE2eeKnown(currentGroupId))){
     if(!E2EE.isBooted() || E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){ if(onFail) onFail(); return Promise.resolve(false); }
     return E2EE.sendEncrypted(obj, topic, chan).then(function(ok){ if(!ok && onFail) onFail(); return ok; });
   }
@@ -24812,7 +24973,7 @@ var Badge={
     try{ if(this.supported()){ if(badgeCount>0) navigator.setAppBadge(badgeCount); else if(navigator.clearAppBadge) navigator.clearAppBadge(); } }catch(e){}
   },
   inc: function(){ this.sync(); },
-  sync: function(){ var total=0; try{ homeChats().forEach(function(c){ total+=c.unread||0; }); }catch(e){ total=badgeCount; } this.set(total); if(total===0){ try{ if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'gc-badge-reset'}); }catch(e){} } },
+  sync: function(){ var total=0; try{ homeChats().forEach(function(c){ total+=(typeof c.ownUnread==='number'?c.ownUnread:(c.unread||0)); }); }catch(e){ total=badgeCount; } this.set(total); if(total===0){ try{ if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'gc-badge-reset'}); }catch(e){} } },
   clearRoom: function(room){ try{ if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.controller && room) navigator.serviceWorker.controller.postMessage({type:'gc-badge-reset', room:room}); }catch(e){} },
   clear: function(){
     this.set(0);
@@ -25210,6 +25371,7 @@ function paintPermSurfaces(){
   permSetText('permSheetTitle','permStartTitle');
   permSetText('permSheetIntro','permStartText');
   permSetText('permContinueBtn','permStartContinue');
+  permSetText('permNotNowBtn','notNow');
   permPaintStatus('permSetStatus',permNotifStatus(permChoices()));
   permSetText('permOpenSettingsBtn','permOpenSettings');
 }
@@ -25277,15 +25439,9 @@ async function requestPermNotifications(){
   return r;
 }
 function permInstalledMode(){
-  try{
-    if(typeof navigator!=='undefined' && navigator && navigator.standalone===true) return true;
-    if(typeof document!=='undefined' && document && /^android-app:\/\//.test(document.referrer||'')) return true;
-    if(typeof window!=='undefined' && window && window.matchMedia){
-      if(window.matchMedia('(display-mode: standalone)').matches) return true;
-      if(window.matchMedia('(display-mode: minimal-ui)').matches) return true;
-    }
-  }catch(e){}
-  return false;
+  /* One standalone detector; the just-installed flag alone (still
+     in the browser tab) does not consume the installed ask. */
+  return isStandaloneApp(false);
 }
 function permSheetIsOpen(){ var s=$('permSheet'); return !!(s && s.classList.contains('open')); }
 function permSheetHideUnanswered(){
@@ -25625,6 +25781,13 @@ async function pickAttachFile(){
 }
 var _permContinueBtn=$('permContinueBtn');
 if(_permContinueBtn) _permContinueBtn.addEventListener('click',function(){ permContinueTap(); });
+var _permNotNowBtn=$('permNotNowBtn');
+if(_permNotNowBtn) _permNotNowBtn.addEventListener('click',function(){
+  if(_permAskInFlight) return;
+  try{ permSetChoice('notifications','skipped'); }catch(e){}
+  dismissPermStart();
+  paintPermSurfaces();
+});
 var _permOpenSettingsBtn=$('permOpenSettingsBtn');
 if(_permOpenSettingsBtn) _permOpenSettingsBtn.addEventListener('click',function(){ openSystemSettings('notifications'); });
 /* Returning from browser/OS settings (where a blocked permission
@@ -26103,7 +26266,7 @@ function sendMessage(m, opts){
   if(isSavedRoom(_targetRoom)){
     /* Local only: never published, never queued, auto-kept so the
        retention-window rule never eats a note. */
-    try{ kept[m.id]=true; saveKept(); }catch(e){}
+    try{ if(!m.viewOnce){ kept[m.id]=true; saveKept(); } }catch(e){}
     try{ saveHistory(); }catch(e){}
     return Promise.resolve(true);
   }
@@ -26128,6 +26291,9 @@ function loadComposerDraft(){
        draft sitting in the composer after a switch, so typing in
        the new room silently edited the old room's text. */
     inp.value=v||'';
+    try{ if(typeof autoGrow==='function') autoGrow(); }catch(e2){}
+    try{ updateCharCount(); }catch(e2){}
+    try{ if(typeof updateComposerSwap==='function') updateComposerSwap(); }catch(e2){}
   }catch(e){}
 }
 function clearComposerDraft(){ try{ localStorage.removeItem(roomKeyFor(LS_DRAFT_BASE, currentGroupId)); }catch(e){} }
@@ -28341,6 +28507,8 @@ function startVoiceTranscription(){
   return session;
 }
 var voicePreviewState=null;   /* {blob,duration,voiceSession,url} awaiting Send/Cancel */
+var _voiceStarting=false;
+var VOICE_MAX_SEC=300, VOICE_WARN_SEC=270;
 var voiceCancelled=false, voiceTimerInt=null;
 function fmtVoiceClock(sec){
   sec=Math.max(0,Math.floor(sec||0));
@@ -28455,6 +28623,8 @@ function voiceStopToPreview(){
 async function toggleMic(){
   var btn=$('micBtn');
   if(recording){ voiceStopToPreview(); return; }
+  if(_voiceStarting) return;   /* double-tap while getUserMedia is pending starts one recorder only */
+  _voiceStarting=true;
   if(voicePreviewState) voiceDiscardPreview();   /* mic again = start over */
   try{
     var stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -28491,14 +28661,20 @@ async function toggleMic(){
     recordingStartedAt=Date.now();
     wakeLockAcquire();
     mediaRecorder.start();
-    recording=true; btn.classList.add('recording'); btn.innerHTML=IC.stop;
+    recording=true; _voiceStarting=false; btn.classList.add('recording'); btn.innerHTML=IC.stop;
     voiceBarShow('recording');
     if(voiceTimerInt) clearInterval(voiceTimerInt);
+    var _voiceWarned=false;
     voiceTimerInt=setInterval(function(){
       var t=$('voiceTimer');
-      if(t && recordingStartedAt) t.textContent=fmtVoiceClock((Date.now()-recordingStartedAt)/1000);
+      if(!recordingStartedAt) return;
+      var secs=(Date.now()-recordingStartedAt)/1000;
+      if(t) t.textContent=fmtVoiceClock(secs);
+      if(secs>=VOICE_WARN_SEC && !_voiceWarned){ _voiceWarned=true; showToast(L('voiceMaxWarn')); }
+      if(secs>=VOICE_MAX_SEC && recording){ showToast(L('voiceMaxReached')); voiceStopToPreview(); }
     },250);
   }catch(e){
+    _voiceStarting=false;
     try{
       if(typeof voiceSession!=='undefined' && voiceSession && voiceSession.transcription)
         voiceSession.transcription.stopAndWait();
@@ -28875,27 +29051,59 @@ function renderMetaPending(){
   try{ n=(!isDM(currentGroupId)&&groupSafety.approveJoin&&isAdminById(myId))?joinRequestsForRoom(currentGroupId).length:0; }catch(e){}
   btn.style.display=n>0?'':'none';
   badge.textContent=n.toLocaleString(userLocale());
-  if(n===0){ var pl=$('metaPendingList'); if(pl) pl.style.display='none'; }
+  if(n===0){ var pl=$('metaPendingList'); if(pl) pl.style.display='none';
+    var jr=$('joinRequestList'); if(jr) jr.innerHTML=''; }
 }
 function groupMediaItems(){
   return (messages||[]).filter(function(m){
     if(!m||m.deleted||m.viewOnce) return false;
-    if(['image','video','file','file-offer','audio','sticker','gif'].indexOf(m.type)>=0) return true;
+    if(['image','video','hosted-video','file','file-offer','audio','sticker','gif'].indexOf(m.type)>=0) return true;
     return m.type==='text' && /https?:\/\//i.test(String(m.text||''));
   });
+}
+function metaMediaKind(m){
+  if(!m) return 'doc';
+  if(m.type==='text') return 'link';
+  if(['image','video','hosted-video','audio','sticker','gif'].indexOf(m.type)>=0) return 'media';
+  var ft=String(m.fileType||'');
+  if(/^(image|video|audio)\//.test(ft)) return 'media';
+  return 'doc';
+}
+function openMetaMediaItem(id){
+  var m=findMessage(id); if(!m) return;
+  if(['image','video','hosted-video'].indexOf(m.type)>=0 && typeof openFsPlayer==='function'){
+    try{ if(openFsPlayer(id)) return; }catch(e){}
+  }
+  var bg=$('metaModalBg'); if(bg) bg.classList.remove('open');
+  try{ jumpToMessage(id); }catch(e){}
 }
 function renderMetaMediaTab(){
   var items=groupMediaItems();
   var cnt=$('metaMediaLinksCount');
-  if(cnt) cnt.textContent=String(items.length);
+  var _counts={media:0,link:0,doc:0};
+  items.forEach(function(m){ _counts[metaMediaKind(m)]++; });
+  if(cnt) cnt.textContent=L('mediaCounts',{media:_counts.media,links:_counts.link,docs:_counts.doc});
   var thumbs=$('metaMediaThumbs');
   if(thumbs){
-    var imgs=items.filter(function(m){ return (m.type==='image'||m.type==='video'||m.type==='gif') && (m.thumb||m.data); }).slice(-12).reverse();
+    var imgs=items.filter(function(m){ return (m.type==='image'||m.type==='video'||m.type==='hosted-video'||m.type==='gif') && (m.thumb||m.data); }).slice(-12).reverse();
     thumbs.innerHTML=imgs.map(function(m){
       var src=safeImgData(m.thumb||m.data||'');
-      return src?'<img src="'+esc(src)+'" alt="">':'';
+      return src?'<button type="button" class="meta-media-thumb-btn" data-meta-media="'+esc(m.id)+'" aria-label="'+esc(m.fileName||L('mediaKindMedia'))+'"><img src="'+esc(src)+'" alt=""></button>':'';
     }).join('');
     thumbs.style.display=imgs.length?'flex':'none';
+  }
+  var mlist=$('metaMediaList');
+  if(mlist){
+    var rows=items.slice(-100).reverse();
+    mlist.innerHTML=rows.map(function(m){
+      var kind=metaMediaKind(m);
+      var label=m.fileName||replySnippet(m)||m.type;
+      var when=''; try{ when=m.ts?new Date(m.ts).toLocaleDateString(userLocale()):''; }catch(e){}
+      return '<button type="button" class="meta-media-row" data-meta-media="'+esc(m.id)+'">'
+        +'<span class="small">'+esc(L(kind==='media'?'mediaKindMedia':(kind==='link'?'mediaKindLink':'mediaKindDoc')))+'</span>'
+        +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(label)+'</span>'
+        +'<span class="small">'+esc(when)+'</span></button>';
+    }).join('');
   }
   var sizeEl=$('metaManageStorageSize');
   if(sizeEl){
@@ -29015,6 +29223,13 @@ function renderMetaSettingsTab(){
     if(show) renderMemberChanges();
   });
   on('metaMediaLinksBtn',function(){ renderMetaMediaTab(); });
+  ['metaMediaThumbs','metaMediaList'].forEach(function(_id){
+    var _el=$(_id);
+    if(_el) _el.addEventListener('click',function(e){
+      var b=e.target&&e.target.closest?e.target.closest('[data-meta-media]'):null;
+      if(b) openMetaMediaItem(b.getAttribute('data-meta-media'));
+    });
+  });
   on('metaManageStorageBtn',function(){ confirmClearChatMedia(currentGroupId,groupName); });
   var keptList=$('metaKeptList');
   if(keptList) keptList.addEventListener('click',function(e){
@@ -29152,8 +29367,14 @@ function openMeta(page){
   renderDescSection();
   var wi=$('welcomeInput'); if(wi) wi.value = (groupWelcome && groupWelcome.text) ? groupWelcome.text : '';
   renderWelcomeSection();
+  /* Reset per-room expansions so another room's pending/tag/
+     changes state never shows here. */
+  try{ var _pl=$('metaPendingList'); if(_pl) _pl.style.display='none';
+    var _te=$('memberTagEditor'); if(_te) _te.style.display='none';
+    var _mc=$('metaMemberChangesList'); if(_mc) _mc.style.display='none'; }catch(e){}
   renderAdminSection();
   renderSafetySection();
+  try{ renderMetaPending(); }catch(e){}
   try{ renderTopicsSection(); }catch(e){}
   renderAddPeople();       /* invite link + invite a seen member by DM */
   renderE2EESection();   /* encryption state line only */
@@ -29281,8 +29502,13 @@ $('joinRequestList').addEventListener('click', function(e){
   var t=e.target;
   var ab=t && t.closest ? t.closest('[data-join-approve]') : null;
   var db=t && t.closest ? t.closest('[data-join-decline]') : null;
-  if(ab){ approveJoinMember(ab.getAttribute('data-join-approve')); renderSafetySection(); }
-  else if(db){ declineJoinMember(db.getAttribute('data-join-decline')); renderSafetySection(); }
+  if(ab){ approveJoinMember(ab.getAttribute('data-join-approve')); renderSafetySection(); renderMetaPending(); }
+  else if(db){
+    var _did=db.getAttribute('data-join-decline');
+    confirmAction(L('declineConfirm'), L('declineConfirmBody'), L('declineMember'), function(){
+      declineJoinMember(_did); renderSafetySection(); renderMetaPending();
+    });
+  }
 });
 $('joinWaitingLeaveBtn').addEventListener('click', function(){
   var id=currentGroupId;
@@ -30583,6 +30809,21 @@ function renderSettings(){
   var dark=document.documentElement.getAttribute('data-theme')==='dark';
   var db=$('settingsDarkBtn');
   if(db){ setSwitch(db,dark,onOffLabel(dark)); }
+  var asel=$('appearanceSelect');
+  if(asel){
+    asel.value=appearanceMode();
+    asel.setAttribute('aria-label', L('appearanceMode'));
+    if(asel.options) for(var aoi=0;aoi<asel.options.length;aoi++){
+      var av2=asel.options[aoi].value;
+      asel.options[aoi].textContent=L(av2==='light'?'appearanceLight':(av2==='dark'?'appearanceDark':'appearanceSystem'));
+    }
+  }
+  var aml=$('appearanceModeLabel');
+  if(aml && aml.childNodes && aml.childNodes[0]) aml.childNodes[0].textContent=L('appearanceMode');
+  var amn=$('appearanceModeNote'); if(amn) amn.textContent=L('appearanceModeNote');
+  var ssi=$('settingsSearchInput');
+  if(ssi){ ssi.placeholder=L('settingsSearch'); ssi.setAttribute('aria-label', L('settingsSearch')); }
+  var ssn=$('settingsSearchNone'); if(ssn) ssn.textContent=L('settingsSearchNone');
   renderSettingsSwatches();
   var ee=$('settingsE2eeNote');
   if(ee){
@@ -30708,6 +30949,36 @@ $('settingsNotifBtn').addEventListener('click', function(){
   renderSettings();
 });
 $('settingsDarkBtn').addEventListener('click', function(){ toggleTheme(); renderSettings(); });
+(function(){
+  var asel=$('appearanceSelect');
+  if(asel) asel.addEventListener('change', function(){ setAppearanceMode(this.value); renderSettings(); });
+})();
+function filterSettingsSections(q){
+  q=String(q||'').trim().toLowerCase();
+  var _sb=$('settingsBody'); var secs=(_sb && _sb.querySelectorAll) ? _sb.querySelectorAll('.settings-sec') : (document.querySelectorAll ? document.querySelectorAll('#settingsBody .settings-sec') : []);
+  var any=false;
+  for(var i=0;i<secs.length;i++){
+    var sec=secs[i];
+    if(!q){
+      sec.style.display='';
+      if(sec.tagName && String(sec.tagName).toLowerCase()==='details' && typeof sec._wasOpen==='boolean'){ sec.open=sec._wasOpen; sec._wasOpen=undefined; }
+      any=true;
+      continue;
+    }
+    if(typeof sec._wasOpen!=='boolean') sec._wasOpen=!!sec.open;
+    var hay=((sec.getAttribute && sec.getAttribute('data-settings-cat'))||'')+' '+(sec.textContent||'');
+    var hit=hay.toLowerCase().indexOf(q)>=0;
+    sec.style.display=hit?'':'none';
+    if(hit){ any=true; if(sec.tagName && String(sec.tagName).toLowerCase()==='details') sec.open=true; }
+  }
+  var none=$('settingsSearchNone');
+  if(none) none.style.display=(q && !any)?'block':'none';
+  return any;
+}
+(function(){
+  var ssi=$('settingsSearchInput');
+  if(ssi) ssi.addEventListener('input', function(){ filterSettingsSections(this.value); });
+})();
 $('settingsDirectoryBtn').addEventListener('click', function(){
   var next=!directoryEnabled();
   if(typeof setDirectoryEnabled==='function') setDirectoryEnabled(next);
@@ -31288,7 +31559,7 @@ function toggleHdrMenu(){
 }
 function toggleTheme(){
   var cur=document.documentElement.getAttribute('data-theme')==='dark' ? 'dark' : 'light';
-  applyTheme(cur==='dark' ? 'light' : 'dark', true);
+  setAppearanceMode(cur==='dark' ? 'light' : 'dark');
 }
 function toggleSearchBar(){
   var bar=$('searchBar');
@@ -31642,6 +31913,7 @@ function refreshInviteUi(){
 }
 function openInvite(){
   if(!validRoomId(currentGroupId) || (typeof isSavedRoom==='function' && isSavedRoom(currentGroupId))) return;
+  if(!isDM(currentGroupId) && groupIsFull(currentGroupId)){ showToast(L('toastGroupFull')); return; }
   if(!isDM(currentGroupId) && typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)){ showToast(joinWaitingText(currentGroupId)); return; }
   try{ probePreviewServer(); }catch(e){}
   if(!navRendering) navGo(navRouteFor('invite'));
@@ -31675,6 +31947,7 @@ function shareChatPayload(){
   return groupInviteSharePayload(currentGroupId, groupName || 'Group');
 }
 async function shareChatLink(){
+  if(!isDM(currentGroupId) && validGroupId(currentGroupId) && groupIsFull(currentGroupId)){ showToast(L('toastGroupFull')); return; }
   var data = shareChatPayload();
   if(!data){ showToast(L('toastChatLinkSettingUp')); return; }
   if(navigator.canShare && navigator.canShare(data)){
@@ -31735,6 +32008,7 @@ var longPressFiredAt=0;
 function justLongPressed(){ return Date.now()-longPressFiredAt<700; }
 function replySnippet(m){
   if(!m) return '';
+  if(m.deleted) return L('deletedMessage');
   if(keywordHiddenFor(currentGroupId,m)) return L('hiddenFilter');
   if(m.type==='poll') return String(m.question||L('poll')).replace(/\s+/g,' ').slice(0,120);
   if(m.type==='event') return L('eventLabel',{title:String(m.title||L('event')).replace(/\s+/g,' ').slice(0,120)});
@@ -31980,7 +32254,7 @@ function openMsgMenu(m, x, y){
      the label flips to Unkeep when the message is already kept. */
   var kp=$('msgMenuKeep'); try{ var stEl=$('msgMenuStar'); if(stEl) stEl.setAttribute('aria-pressed', (typeof isStarred==='function'&&msgMenuMsg&&isStarred(msgMenuMsg.id))?'true':'false'); if(kp){ kp.setAttribute('aria-pressed',(typeof isKept==='function'&&msgMenuMsg&&isKept(msgMenuMsg.id))?'true':'false'); if(msgMenuMsg&&msgMenuMsg.viewOnce) kp.style.display='none'; } }catch(e){}
   if(kp){
-    kp.style.display=pinnable?'':'none';
+    kp.style.display=(pinnable && !m.viewOnce)?'':'none';   /* View Once can never be kept */
     var kl=kp.querySelector('.menu-label'); if(kl) kl.textContent=isKept(m.id)?L('unkeep'):L('keep');
     kp.setAttribute('title', isKept(m.id)?L('unkeep'):L('keep'));
   }
@@ -32423,6 +32697,7 @@ function applyEdit(e){
     m.location=typeof e.location==='string'?String(e.location).slice(0,EV_LOC_MAX):'';
     m.description=typeof e.description==='string'?String(e.description).slice(0,EV_DESC_MAX):'';
     m.edited=true; m.editedTs=e.ts;
+    messages.forEach(function(x){ if(x.replyTo&&x.replyTo.id===m.id){x.replyTo.snippet=replySnippet(m); updateMessageRow(x.id);} });
     saveHistory();
     updateMessageRow(m.id);
     return;
@@ -32438,6 +32713,7 @@ function applyEdit(e){
     if(m.edited && m.question===e.question) return;
     m.question=String(e.question).slice(0,POLL_Q_MAX);
     m.edited=true; m.editedTs=e.ts;
+    messages.forEach(function(x){ if(x.replyTo&&x.replyTo.id===m.id){x.replyTo.snippet=replySnippet(m); updateMessageRow(x.id);} });
     saveHistory();
     updateMessageRow(m.id);
     return;
@@ -32450,7 +32726,7 @@ function applyEdit(e){
   m.text=String(e.text).slice(0,MAX_TEXT_LEN);
   m.edited=true; m.editedTs=e.ts;
   dropTranslation(m.id);   /* round 3d: cached translation is stale now */
-  messages.forEach(function(x){ if(x.replyTo&&x.replyTo.id===m.id){x.replyTo.snippet='This message was deleted'; updateMessageRow(x.id);} });
+  messages.forEach(function(x){ if(x.replyTo&&x.replyTo.id===m.id){x.replyTo.snippet=replySnippet(m); updateMessageRow(x.id);} });
   saveHistory();
   updateMessageRow(m.id);
   try{ refreshThreadUi(m); }catch(e){}
@@ -32534,6 +32810,18 @@ function sendDelete(targetId){
   applyDelete(d);
   publishDelete(d);
 }
+/* Whitelist tombstone: keep only identity/rendering fields, drop
+   every content field (expense/settle, poll, event, location,
+   media/file keys, captions, previews, effects…) in place so
+   existing references become the placeholder. */
+function scrubToTombstone(m){
+  var keep={id:1,type:1,v:1,fromId:1,name:1,code:1,country:1,ts:1,expiresAt:1,
+    deleted:1,deletedBy:1,deletedByAdmin:1,deletedTs:1,_room:1,_e2ee:1,_authorPub:1,threadOf:1};
+  Object.keys(m).forEach(function(k){ if(!keep[k]) delete m[k]; });
+  m.text=''; m.data=''; m.thumb=''; m.url=''; m.fileName=''; m.fileSize=0; m.duration=0;
+  m.title=''; m.checkItems=[]; m.checkState={}; m.edited=false; m.editedTs=null;
+  return m;
+}
 function applyDelete(d){
   if(!d || !d.targetId || !d.byId) return;
   if(!actorVerified(d)) return;
@@ -32550,14 +32838,25 @@ function applyDelete(d){
   var mts=usableTs(m); if(mts===null) return;
   if((d.ts||0)-mts > DELETE_WINDOW_MS) return;   /* outside the ~2-day window */
   var byAdmin = d.byId!==m.fromId && isAdminById(d.byId);
+  var _delFileId=m.fileId||'', _delType=m.type;
   m.deleted=true; m.deletedBy=d.byName||'Someone'; m.deletedByAdmin=byAdmin; m.deletedTs=d.ts||Date.now();
   /* Drop the content: a deleted bubble is only a placeholder. */
-  m.text=''; m.data=''; m.thumb=''; m.url=''; m.fileName=''; m.fileSize=0; m.duration=0;
-  delete m.transcript; if(transcriptShown) delete transcriptShown[m.id];
-  m.title=''; m.checkItems=[]; m.checkState={};
+  scrubToTombstone(m);
+  if(transcriptShown) delete transcriptShown[m.id];
+  /* Side maps keyed by this message/file go too. */
+  try{ if(typeof pollVotes!=='undefined' && pollVotes[m.id]){ delete pollVotes[m.id]; if(typeof savePollVotes==='function') savePollVotes(); } }catch(e){}
+  try{ if(typeof pendingVotes!=='undefined' && pendingVotes[m.id]){ delete pendingVotes[m.id]; if(typeof savePendingVotes==='function') savePendingVotes(); } }catch(e){}
+  try{ if(typeof eventRsvps!=='undefined' && eventRsvps[m.id]){ delete eventRsvps[m.id]; if(typeof saveEventRsvps==='function') saveEventRsvps(); } }catch(e){}
+  try{ if(typeof pendingRsvps!=='undefined' && pendingRsvps[m.id]){ delete pendingRsvps[m.id]; if(typeof savePendingRsvps==='function') savePendingRsvps(); } }catch(e){}
+  try{ if(typeof pendingEdits!=='undefined' && pendingEdits[m.id]){ delete pendingEdits[m.id]; savePendingEdits(); } }catch(e){}
+  try{ if(typeof mediaState!=='undefined') delete mediaState[m.id]; }catch(e){}
+  try{ if(_delFileId && typeof downloadedMedia!=='undefined') delete downloadedMedia[_delFileId]; }catch(e){}
+  try{ if(_delFileId && typeof ownMediaUrls!=='undefined') delete ownMediaUrls[_delFileId]; }catch(e){}
+  try{ if(typeof reminders!=='undefined' && Array.isArray(reminders)){ var _rb=reminders.length; reminders=reminders.filter(function(x){ return !(x.roomId===currentGroupId && x.msgId===m.id); }); if(reminders.length!==_rb && typeof saveReminders==='function') saveReminders(); } }catch(e){}
+  /* Quoting replies now quote the placeholder, not the content. */
+  messages.forEach(function(x){ if(x.replyTo&&x.replyTo.id===m.id){ x.replyTo.snippet=L('deletedMessage'); updateMessageRow(x.id); } });
   if(checklistState[m.id]){ delete checklistState[m.id]; saveChecklistState(); }
   if(pendingChecklists[m.id]){ delete pendingChecklists[m.id]; savePendingChecklists(); }
-  m.edited=false; m.editedTs=null;
   if(reactions[m.id]){ delete reactions[m.id]; saveReactions(); }
   /* A deleted message has nothing left to pin or star: its pin is
      group state, so it leaves every client's pinned list, and its
@@ -32566,7 +32865,7 @@ function applyDelete(d){
   if(pendingPins[m.id]){ delete pendingPins[m.id]; savePendingPins(); }
   if(starred[m.id]){ delete starred[m.id]; saveStarred(); }
   if(kept[m.id]){ delete kept[m.id]; saveKept(); }   /* a deleted message has nothing left to keep */
-  if(m.type==='hosted-video') stopWarm(m.id);
+  if(_delType==='hosted-video') stopWarm(m.id);
   try{ mediaStoreDelete(currentGroupId, m.id); }catch(e){}   /* round 3b: deleted media leaves the device store too */
   if(fsOpen && fsMsgId===m.id){
     closeFsPlayer();
@@ -35008,7 +35307,7 @@ function insertMention(name){
   try{ inp.selectionStart=pos; inp.selectionEnd=pos; }catch(e){}
   closeMentionPicker();
   try{ inp.focus(); }catch(e){}
-  autoGrow(); sendTyping();
+  autoGrow(); sendTyping(); saveComposerDraft(); updateCharCount();
 }
 
 /* ---------------- Pin / star / search (WhatsApp parity) --------------
@@ -35074,7 +35373,7 @@ function pinnedList(){
   return messages.filter(function(m){ return m && m.id && pins[m.id] && !m.deleted; });
 }
 function starredList(){
-  return messages.filter(function(m){ return m && m.id && starred[m.id] && !m.deleted; });
+  return messages.filter(function(m){ return m && m.id && starred[m.id] && !m.deleted && !m.viewOnce; });
 }
 function oldestPinId(){
   var oldest=null, oldestTs=Infinity;
@@ -35176,6 +35475,7 @@ $('pinCapCancelBtn').addEventListener('click', closePinCapModal);
 /* ---- star: personal only, no sync event ---- */
 function toggleStar(m){
   if(!m || !m.id || m.deleted || m.type==='hosted-video-pending') return;
+  if(m.viewOnce && !starred[m.id]) return;   /* View Once can never be starred (legacy star can still be removed) */
   if(starred[m.id]){
     delete starred[m.id];
   }else{
@@ -35760,7 +36060,7 @@ function isExpired(m, now){
   if(!m) return false;
   /* Self-destruct beats Keep: the sender's timer is the promise. */
   if(typeof m.destructAt==='number' && isFinite(m.destructAt) && (now||Date.now())>=m.destructAt) return true;
-  if(kept[m.id]) return false;   /* a kept message never disappears */
+  if(kept[m.id] && !m.viewOnce) return false;   /* a kept message never disappears; View Once gains no keep exemption */
   var exp=msgExpiresAt(m);
   if(exp===null) return false;
   return (now||Date.now())>=exp;
@@ -36180,6 +36480,7 @@ function renderE2EESection(){
 function isKept(id){ return !!kept[id]; }
 function toggleKeep(m){
   if(!m || !m.id || m.deleted || m.type==='hosted-video-pending') return;
+  if(m.viewOnce && !kept[m.id]) return;   /* View Once can never be kept (legacy keep can still be removed) */
   if(!isDM(currentGroupId) && !(typeof isSavedRoom==='function' && isSavedRoom(currentGroupId)) && admins.length && !isAdminById(myId)){
     showToast(L('keepAdminOnlyToast')); return;
   }
@@ -36538,7 +36839,14 @@ EMOJIS.forEach(function(e){
       toggleReaction(target, e);
       return;
     }
-    var inp=$('msgInput'); inp.value+=e; inp.focus(); autoGrow(); sendTyping();
+    var inp=$('msgInput');
+    var _v=inp.value||'';
+    var _s=(typeof inp.selectionStart==='number')?inp.selectionStart:_v.length;
+    var _e=(typeof inp.selectionEnd==='number')?inp.selectionEnd:_s;
+    inp.value=_v.slice(0,_s)+e+_v.slice(_e);
+    var _pos=_s+e.length;
+    try{ inp.selectionStart=_pos; inp.selectionEnd=_pos; }catch(err){}
+    inp.focus(); autoGrow(); sendTyping(); saveComposerDraft(); updateCharCount();
   });
   emojiBtns.push(b); emojiPanel.appendChild(b);
 });
@@ -36569,7 +36877,7 @@ function wrapComposerSelection(before, after){
     try{ inp.setSelectionRange(s+before.length, e+before.length); }catch(err){}
   }
   try{ inp.focus(); }catch(err){}
-  autoGrow(); sendTyping();
+  autoGrow(); sendTyping(); saveComposerDraft(); updateCharCount();
 }
 $('emojiBtn').addEventListener('click', function(){
   closeMentionPicker();
@@ -36588,7 +36896,13 @@ function autoGrow(){
   updateComposerSwap();
 }
 $('msgInput').addEventListener('input', function(){ autoGrow(); sendTyping(); updateMentionPicker(); saveComposerDraft(); updateCharCount(); });
+var composerComposing=false;
+$('msgInput').addEventListener('compositionstart', function(){ composerComposing=true; });
+$('msgInput').addEventListener('compositionend', function(){ composerComposing=false; });
 $('msgInput').addEventListener('keydown', function(e){
+  /* IME: Enter confirms the composition candidate — never send
+     or insert a mention mid-composition. */
+  if((e.isComposing || composerComposing || e.keyCode===229) && (e.key==='Enter' || e.key==='Tab')) return;
   if(mentionQuery!==null){
     if(e.key==='Escape'){ e.preventDefault(); if(e.stopPropagation) e.stopPropagation(); closeMentionPicker(); return; }
     if(e.key==='ArrowDown'){ e.preventDefault(); if(mentionList.length) mentionActive=Math.min(mentionList.length-1, mentionActive+1); renderMentionPicker(); return; }
@@ -36600,7 +36914,14 @@ $('msgInput').addEventListener('keydown', function(e){
   }
   if(e.key==='Enter' && !e.shiftKey && enterToSendOn){ e.preventDefault(); sendText(); }
 });
-$('sendBtn').addEventListener('click', sendText);
+var sendLpFiredAt=0;
+$('sendBtn').addEventListener('click', function(){
+  /* A long-press opened Schedule: the click that ends it must
+     not also send. (Capture-phase suppression cannot work here —
+     at the target, listeners run in registration order.) */
+  if(Date.now()-sendLpFiredAt<700) return;
+  sendText();
+});
 (function(){
   /* Long-press Send (or the clock button next to it) schedules. */
   var lpTimer=null, lpFiredAt=0;
@@ -36608,14 +36929,14 @@ $('sendBtn').addEventListener('click', sendText);
   function cancelLp(){ if(lpTimer){ clearTimeout(lpTimer); lpTimer=null; } }
   btn.addEventListener('pointerdown', function(){
     cancelLp();
-    lpTimer=setTimeout(function(){ lpTimer=null; lpFiredAt=Date.now(); openSchedModal(); }, 500);
+    lpTimer=setTimeout(function(){ lpTimer=null; lpFiredAt=Date.now(); sendLpFiredAt=lpFiredAt; openSchedModal(); }, 500);
   });
   btn.addEventListener('pointerup', cancelLp);
   btn.addEventListener('pointerleave', cancelLp);
   btn.addEventListener('pointercancel', cancelLp);
   btn.addEventListener('contextmenu', function(e){
     if(e.preventDefault) e.preventDefault();
-    lpFiredAt=Date.now(); openSchedModal();
+    lpFiredAt=Date.now(); sendLpFiredAt=lpFiredAt; openSchedModal();
   });
   btn.addEventListener('click', function(e){
     if(Date.now()-lpFiredAt<700 && e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -37527,6 +37848,9 @@ try{
         try{ flushOutbox(); }catch(err){}
         try{ pumpSendQueue(); }catch(err){}
       }
+      if(e && e.data && e.data.type==='gc-open-room'){
+        try{ openPushRoom(e.data.url, e.data.g); }catch(err){}
+      }
       if(e && e.data && e.data.type==='gc-push-resubscribe'){
         /* The push service rotated this device's subscription:
            re-register the (single) new endpoint + room interest. */
@@ -37536,6 +37860,28 @@ try{
   }
 }catch(e){}
 
+/* Push tap on an already-open client: open the room in place
+   (the worker postMessages instead of navigating, so in-memory
+   state/drafts survive). Strict URL shapes only. */
+function openPushRoom(url, g){
+  var u=String(url||'');
+  var mg=/^\/#g=(gc-[a-z0-9]{10})$/.exec(u);
+  if(mg){
+    if(g && g!==mg[1]) return false;
+    if(typeof groupEntry==='function' && groupEntry(mg[1])){
+      if(switchGroup(mg[1])){ showChatView(); return true; }
+      return false;
+    }
+    return joinGroupByInvite(u);
+  }
+  var md=/^\/#d=([0-9a-f]{64})$/.exec(u);
+  if(md){
+    if(switchDM(md[1])){ showChatView(); return true; }
+    return false;
+  }
+  if(u==='/'){ showHome(); return true; }
+  return false;
+}
 /* ---- Share Target landing: the worker stashed the shared
    text/url/file in a cache and redirected to /?share=1 (POST
    multipart) — or a GET share arrives as query params. Either
@@ -37597,24 +37943,30 @@ function checkShareLanding(){
     var url=q.get('share_url')||q.get('url')||'';
     var joined=[title,text,url].filter(Boolean).join('\n').trim().slice(0,4000);
     if(q.get('share')==='1' && typeof caches!=='undefined'){
-      caches.open('gc-share-v1').then(function(c){ return c.match('/__gc_share__'); })
-        .then(function(r){ return r ? r.json() : null; })
-        .then(function(o){
-          try{ caches.open('gc-share-v1').then(function(c){ c.delete('/__gc_share__'); c.delete('/__gc_share_file__'); }); }catch(e){}
-          if(!o) return;
-          var payload={text:[o.title,o.text,o.url].filter(Boolean).join('\n').trim().slice(0,4000), file:null};
-          if(o.fileName && typeof caches!=='undefined'){
-            caches.open('gc-share-v1').then(function(c){ return c.match('/__gc_share_file__'); })
-              .then(function(fr){ return fr ? fr.blob() : null; })
-              .then(function(blob){
-                if(blob){
-                  try{ payload.file=new File([blob], o.fileName, {type:o.fileType||blob.type||''}); }
-                  catch(e){ payload.file=blob; try{ payload.file.name=o.fileName; }catch(e2){} }
-                }
-                openSharePicker(payload);
-              }).catch(function(){ openSharePicker(payload); });
-          }else openSharePicker(payload);
-        }).catch(function(){});
+      (async function(){
+        var payload=null;
+        try{
+          var c=await caches.open('gc-share-v1');
+          var r=await c.match('/__gc_share__');
+          var o=r ? await r.json() : null;
+          if(o){
+            payload={text:[o.title,o.text,o.url].filter(Boolean).join('\n').trim().slice(0,4000), file:null};
+            if(o.fileName){
+              /* Read the file blob BEFORE deleting either entry —
+                 deleting first raced the match and lost the file. */
+              var fr=await c.match('/__gc_share_file__');
+              var blob=fr ? await fr.blob() : null;
+              if(blob){
+                try{ payload.file=new File([blob], o.fileName, {type:o.fileType||blob.type||''}); }
+                catch(e){ payload.file=blob; try{ payload.file.name=o.fileName; }catch(e2){} }
+              }
+            }
+          }
+          try{ await c.delete('/__gc_share__'); }catch(e){}
+          try{ await c.delete('/__gc_share_file__'); }catch(e){}
+        }catch(e){}
+        if(payload) openSharePicker(payload);
+      })();
       try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname); }catch(e){}
       return;
     }
@@ -37895,11 +38247,18 @@ function linkPreviewHtml(m){
   if(!p) return '';
   var host=''; try{ host=new URL(p.url).hostname; }catch(e){}
   var img='';
-  if(p.image && !(typeof dataSaverHides==='function' && dataSaverOn && !m._dsLoaded)){
+  /* Receiver-side gate: my link-preview toggle, data saver and
+     auto-download-photos all stop the image auto-loading. A tap
+     (explicit consent) loads it. */
+  var _lpGated=!linkPreviewsEnabled() || dataSaverOn
+    || (typeof autoDownloadAllows==='function' && !autoDownloadAllows({type:'image', fromId:m.fromId}));
+  if(p.image && _lpGated && !m._lpLoaded){
+    img='<button type="button" class="link-preview-load" data-link-preview-load="'+esc(m.id)+'">'+esc(L('linkPreviewLoad'))+'</button>';
+  }else if(p.image){
     img='<img class="link-preview-img" loading="lazy" decoding="async" src="'+esc(p.image)+'" alt="">';
   }
-  return '<a class="link-preview" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">'
-    +img+'<span class="link-preview-body">'
+  return img+'<a class="link-preview" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">'
+    +'<span class="link-preview-body">'
     +(p.title?'<span class="link-preview-title">'+esc(p.title)+'</span>':'')
     +(p.description?'<span class="link-preview-desc">'+esc(p.description)+'</span>':'')
     +(host?'<span class="link-preview-host">'+esc(host)+'</span>':'')
