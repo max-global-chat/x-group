@@ -706,6 +706,14 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #usernameClaimCard .uname-card-title{font-weight:700; font-size:16px;}
   #usernameClaimCard p{margin:6px 0 10px; color:var(--text-dim); font-size:14px; line-height:1.4;}
   #usernameClaimCard .row{display:flex; gap:8px; flex-wrap:wrap;}
+  #notifOffCard{margin:10px 12px 0; padding:10px 12px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--wa-text); display:flex; align-items:center; gap:10px;}
+  #notifOffCard .notif-off-text{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.3;}
+  #notifOffCard .notif-off-text b{font-size:14.5px;}
+  #notifOffCard .notif-off-text span{font-size:12.5px; color:var(--text-dim); line-height:1.35;}
+  #notifOffTurnOnBtn{flex:0 0 auto; min-height:44px;}
+  #notifOffDismissBtn{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; width:44px; height:44px; min-width:44px; border-radius:50%; line-height:1; padding:0;}
+  #pushDiagNote{white-space:pre-line; overflow-wrap:anywhere;}
+  @media (max-width:480px){ #notifOffCard{margin:10px 10px 0;} }
   @media (max-width:480px){ .uname-chip{min-height:44px;} #usernameClaimCard{margin:10px 10px 0;} }
   @media (max-width:480px){ .my-name-scroll{padding:16px 16px 8px;} #myNameSaveBar{padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));} }
   #installBannerClose{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; width:32px; height:32px; min-width:32px; border-radius:50%; line-height:1; padding:0;}
@@ -3241,6 +3249,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <button type="button" class="home-filter" id="homeFolderAddBtn" aria-label="New folder" title="New folder">＋</button>
     </div>
     <div id="homeWelcome" class="home-welcome" style="display:none"><button class="hint-x" id="homeWelcomeClose" type="button" aria-label="Dismiss">×</button><img class="home-welcome-icon" src="/icons/icon-192.png" alt="X Group" width="44" height="44"><div class="home-welcome-title" id="homeWelcomeTitle">Welcome to X Group</div><p id="homeWelcomeLine">Download the X Group app for notifications and one-tap access. No account, no phone number.</p><p id="homeWelcomeIdentity" class="small"></p><p id="homeWelcomeHistory" class="small">Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.</p><div class="home-welcome-actions"><button class="btn primary home-download-btn" id="homeWelcomeDownload" type="button">Download app</button><p class="home-welcome-browser" id="homeWelcomeBrowser">Or continue in your browser:</p><button class="btn ghost" id="homeWelcomeCreate" type="button">Create a group</button><button class="btn ghost" id="homeWelcomeNewChat" type="button">New chat</button></div></div>
+    <div id="notifOffCard" style="display:none" role="region" aria-label="Notifications are off"><span class="notif-off-text"><b id="notifOffTitle">Notifications are off</b><span id="notifOffNote">Turn them on so new messages can reach you when the app is closed.</span></span><button class="btn primary" id="notifOffTurnOnBtn" type="button">Turn on</button><button id="notifOffDismissBtn" type="button" aria-label="Dismiss">×</button></div>
     <div id="usernameClaimCard" style="display:none"><div class="uname-card-title" id="usernameClaimTitle">Claim your @username</div><p id="usernameClaimNote">Pick a unique @username so people can find and message you by it — like @yourname.</p><div class="row"><button class="btn primary" id="usernameClaimBtn" type="button">Claim</button><button class="btn ghost" id="usernameClaimDismiss" type="button">Later</button></div></div>
     <div id="homeEmptyState" class="home-empty-state" style="display:none"><img src="/icons/icon-192.png" alt="X Group"><div class="home-empty-title" id="homeEmptyTitle">Your chats</div><p class="home-empty-line" id="homeEmptyLine">No chats yet. Create a group, or start a chat with someone you know.</p><div class="home-empty-actions"><button class="btn ghost" id="homeEmptyNewChat" type="button">New chat</button><button class="btn ghost" id="homeEmptyNewGroup" type="button">New group</button></div></div>
     <p class="small" id="homeEmptyNote" style="display:none">No chats yet — create a group of your own, or start a 1-to-1 chat with someone you know.</p>
@@ -3325,14 +3334,16 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
           <div class="settings-label2" id="pushDiagLabel">Notifications diagnostics — closed-app push</div>
           <p class="small" id="pushDiagNote" role="status" aria-live="polite"></p>
           <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap;">
-            <button class="btn ghost" id="pushTestBtn" type="button">Test notification</button>
+            <button class="btn ghost" id="pushTestBtn" type="button">Send test push</button>
+            <button class="btn ghost" id="pushLocalTestBtn" type="button">Local test notification</button>
             <button class="btn ghost" id="pushReregisterBtn" type="button">Re-register push</button>
           </div>
         </div>
       </details>
       <details class="settings-sec" data-settings-cat="permissions-ask-the-browser-for-what-the-app-needs"><summary class="settings-label">Permissions</summary>
         <p class="perm-status" id="permSetStatus" role="status"></p>
-        <div class="row"><button class="btn ghost" id="permOpenSettingsBtn" type="button">Open system settings</button></div>
+        <p class="small" id="permDeniedGuide" style="display:none"></p>
+        <div class="row" style="gap:8px; flex-wrap:wrap;"><button class="btn primary" id="permAllowNotifBtn" type="button" style="display:none">Allow notifications</button><button class="btn ghost" id="permOpenSettingsBtn" type="button">Open system settings</button></div>
       </details>
       <details class="settings-sec" data-settings-cat="chats"><summary class="settings-label">Chats</summary>
         <div class="settings-row">
@@ -4409,7 +4420,7 @@ reconnecting:'Reconnecting…',connecting:'Connecting…',connectedSlow:'Connect
 connectedEveryone:'Connected — messages go to everyone',online:'Online',lastSeenRecently:'Last seen recently',onlineCount:'{n} online',
 onlineApprox:'≈{n} online',onlinePlus:'{n}+ online',onlineSampled:'About {n} members online — the count is sampled because this room is busy, so it may miss a few people',
 someone:'Someone',you:'You',admin:'Admin',deletedMessage:'This message was deleted',deletedByAdmin:'This message was deleted by admin {name}',
-hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',
+hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',
 photo:'Photo',video:'Video',fileLabel:'File: {name}',pollLabel:'Poll: {title}',eventLabel:'Event: {title}',checklistLabel:'Checklist: {title}',
 sticker:'Sticker',location:'Location',viewOncePhoto:'View once photo',viewOnceVideo:'View once video',forwarded:'Forwarded',
 forwardedMany:'Forwarded many times',forwardedFrom:'Forwarded from {name}',shareInvite:'Share invite',shareMyChatLink:'Share my chat link',
@@ -4421,7 +4432,7 @@ quietExceptions:'Allow keyword alerts and mentions',quietExceptionsNote:'Turn of
 permissions:'Permissions — ask the browser for what the app needs',allowLocation:'Allow location',allowed:'Allowed',
 permStartTitle:'Notifications',permStartText:'Tap Continue and your phone will ask if X Group can send notifications.',permStartContinue:'Continue',badInviteLink:'That invite link does not look right. Check it and try again.',dmShareNote:'This link opens a private chat with you. Only share it with people you trust.',dmShareText:'Chat with me on X Group',group:'Group',ok:'OK',them:'Them',appError:'Something went wrong in the app. Your chats on this device are safe.',reloadApp:'Reload app',dismiss:'Dismiss',appearanceMode:'Appearance mode',appearanceSystem:'System',appearanceLight:'Light',appearanceDark:'Dark',appearanceModeNote:'System follows your phone',settingsSearch:'Search settings',settingsSearchNone:'No settings match your search.',declineConfirm:'Decline this join request?',declineConfirmBody:'They will not be added to the group. They can request again later.',mediaCounts:'{media} media · {links} links · {docs} docs',mediaKindMedia:'Media',mediaKindLink:'Link',mediaKindDoc:'Document',linkPreviewLoad:'Tap to load preview image',voiceMaxWarn:'Voice note is nearly at the 5-minute limit.',voiceMaxReached:'Voice note stopped at the 5-minute limit. Listen, then send or cancel.',memberTagLocal:'Member tag (only on this device)',
 permNotifGranted:'Notifications: allowed',permNotifDenied:'Notifications: blocked — turn them on in system settings if you want them',permNotifDefault:'Notifications: not turned on yet',permNotifUnsupported:'Notifications: not available in this browser',permNotifSkipped:'Notifications: not turned on — turn them on in system settings if you want them',permFilePickFailed:'That file could not be opened — nothing was sent.',
-ctxPermAllow:'Allow',ctxPermNotNow:'Not now',ctxPermTryAgain:'Try again',ctxPermClose:'Close',permOpenSettings:'Open system settings',permSettingsGuideAndroid:'Opening Android settings\u2026 if nothing opens: Phone Settings > Apps > X Group (or Chrome) > Permissions / Notifications, turn it on, then come back.',permSettingsGuideIos:'iPhone/iPad: open the Settings app > Notifications (or Privacy & Security) > X Group / Safari, turn it on, then come back. A web page cannot open Settings for you.',permSettingsGuideDesktop:'Use your browser\u2019s site settings: tap the lock/tune icon by the address bar > Permissions, turn it on, then come back.',
+ctxPermAllow:'Allow',ctxPermNotNow:'Not now',ctxPermTryAgain:'Try again',ctxPermClose:'Close',permOpenSettings:'Open system settings',permSettingsGuideAndroid:'Opening Android settings\u2026 that only helps if X Group was installed as an app package. If it was installed from Chrome: Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back.',permSettingsGuideIos:'iPhone/iPad: open the Settings app > Notifications (or Privacy & Security) > X Group / Safari, turn it on, then come back. A web page cannot open Settings for you.',permSettingsGuideDesktop:'Use your browser\u2019s site settings: tap the lock/tune icon by the address bar > Permissions, turn it on, then come back.',
 ctxPermCameraTitle:'Use your camera?',ctxPermCameraWhy:'X Group uses the camera only when you tap the camera button, to take a photo for this chat. Your browser will ask first. Nothing is recorded or sent until you choose to send the photo, and you can keep chatting without it.',
 ctxPermMicTitle:'Use your microphone?',ctxPermMicWhy:'X Group uses the microphone only while you record a voice note in this chat. Your browser will ask first. Recording stops when you tap stop, nothing is sent until the note is finished, and you can keep chatting by typing instead.',
 ctxPermLocationTitle:'Share your location?',ctxPermLocationWhy:'X Group reads your location only when you tap share location, so people in this chat can see where you are. Your browser will ask first. Live location stops when its time ends or you tap Stop, and nothing is shared in the background.',
@@ -4700,7 +4711,7 @@ reconnecting:'फिर से कनेक्ट हो रहा है…',co
 connectedEveryone:'कनेक्ट है — मैसेज सबको जाते हैं',online:'ऑनलाइन',lastSeenRecently:'कुछ देर पहले ऑनलाइन थे',onlineCount:'{n} ऑनलाइन',
 onlineApprox:'≈{n} ऑनलाइन',onlinePlus:'{n}+ ऑनलाइन',onlineSampled:'लगभग {n} सदस्य ऑनलाइन हैं — ग्रुप व्यस्त है, इसलिए गिनती कुछ लोगों को छोड़ सकती है',
 someone:'कोई',you:'आप',admin:'एडमिन',deletedMessage:'यह मैसेज मिटा दिया गया',deletedByAdmin:'एडमिन {name} ने यह मैसेज मिटाया',
-hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',
+hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',
 photo:'फ़ोटो',video:'वीडियो',fileLabel:'फ़ाइल: {name}',pollLabel:'पोल: {title}',eventLabel:'इवेंट: {title}',checklistLabel:'चेकलिस्ट: {title}',
 sticker:'स्टिकर',location:'लोकेशन',viewOncePhoto:'एक बार दिखने वाली फ़ोटो',viewOnceVideo:'एक बार दिखने वाली वीडियो',forwarded:'आगे भेजा गया',
 forwardedMany:'कई बार आगे भेजा गया',forwardedFrom:'{name} से आगे भेजा गया',shareInvite:'इनवाइट शेयर करें',shareMyChatLink:'मेरा चैट लिंक शेयर करें',
@@ -4712,7 +4723,7 @@ quietExceptions:'कीवर्ड अलर्ट और मेंशन आ�
 permissions:'अनुमति — ऐप को जो चाहिए, ब्राउज़र से माँगें',allowLocation:'लोकेशन की अनुमति दें',allowed:'अनुमति है',
 permStartTitle:'नोटिफ़िकेशन',permStartText:'आगे बढ़ें दबाएँ, फिर आपका फ़ोन पूछेगा कि X Group नोटिफ़िकेशन भेज सकता है या नहीं।',permStartContinue:'आगे बढ़ें',badInviteLink:'यह न्योता लिंक सही नहीं लग रहा। जाँचकर फिर कोशिश करें।',dmShareNote:'यह लिंक आपके साथ निजी चैट खोलता है। सिर्फ़ भरोसेमंद लोगों को भेजें।',dmShareText:'X Group पर मुझसे चैट करें',group:'ग्रुप',ok:'ठीक है',them:'वे',appError:'ऐप में कुछ गड़बड़ हुई। इस डिवाइस पर आपकी चैट सुरक्षित है।',reloadApp:'ऐप फिर लोड करें',dismiss:'बंद करें',appearanceMode:'दिखावट मोड',appearanceSystem:'सिस्टम',appearanceLight:'हल्का',appearanceDark:'गहरा',appearanceModeNote:'सिस्टम आपके फ़ोन के अनुसार रहेगा',settingsSearch:'सेटिंग खोजें',settingsSearchNone:'आपकी खोज से कोई सेटिंग नहीं मिली।',declineConfirm:'यह जुड़ने का अनुरोध ठुकराएँ?',declineConfirmBody:'वे ग्रुप में नहीं जुड़ेंगे। वे बाद में फिर अनुरोध कर सकते हैं।',mediaCounts:'{media} मीडिया · {links} लिंक · {docs} दस्तावेज़',mediaKindMedia:'मीडिया',mediaKindLink:'लिंक',mediaKindDoc:'दस्तावेज़',linkPreviewLoad:'झलक तस्वीर लोड करने के लिए दबाएँ',voiceMaxWarn:'वॉइस नोट 5 मिनट की सीमा के करीब है।',voiceMaxReached:'वॉइस नोट 5 मिनट की सीमा पर रुक गया। सुनें, फिर भेजें या रद्द करें।',memberTagLocal:'मेंबर टैग (सिर्फ़ इस डिवाइस पर)',
 permNotifGranted:'नोटिफ़िकेशन: अनुमति है',permNotifDenied:'नोटिफ़िकेशन: बंद हैं — चाहिए तो सिस्टम सेटिंग में चालू करें',permNotifDefault:'नोटिफ़िकेशन: अभी चालू नहीं हैं',permNotifUnsupported:'नोटिफ़िकेशन: इस ब्राउज़र में उपलब्ध नहीं हैं',permNotifSkipped:'नोटिफ़िकेशन: चालू नहीं हैं — चाहिए तो सिस्टम सेटिंग में चालू करें',permFilePickFailed:'वह फ़ाइल नहीं खुल सकी — कुछ भी नहीं भेजा गया।',
-ctxPermAllow:'अनुमति दें',ctxPermNotNow:'अभी नहीं',ctxPermTryAgain:'फिर कोशिश करें',ctxPermClose:'बंद करें',permOpenSettings:'सिस्टम सेटिंग खोलें',permSettingsGuideAndroid:'Android सेटिंग खुल रही है… अगर कुछ न खुले: फ़ोन की Settings > Apps > X Group (या Chrome) > Permissions / Notifications चालू करके वापस आएँ।',permSettingsGuideIos:'iPhone/iPad: Settings ऐप > Notifications (या Privacy & Security) > X Group / Safari चालू करके वापस आएँ। वेब पेज आपके लिए Settings नहीं खोल सकता।',permSettingsGuideDesktop:'ब्राउज़र की साइट सेटिंग इस्तेमाल करें: एड्रेस बार के पास ताला/ट्यून आइकन > Permissions चालू करके वापस आएँ।',
+ctxPermAllow:'अनुमति दें',ctxPermNotNow:'अभी नहीं',ctxPermTryAgain:'फिर कोशिश करें',ctxPermClose:'बंद करें',permOpenSettings:'सिस्टम सेटिंग खोलें',permSettingsGuideAndroid:'Android सेटिंग खुल रही है… यह तभी काम आएगी जब X Group ऐप पैकेज के रूप में इंस्टॉल हो। अगर Chrome से इंस्टॉल किया था: Chrome > मेनू > Settings > Site settings > Notifications में x-group.is-a.dev को अनुमति देकर वापस आएँ।',permSettingsGuideIos:'iPhone/iPad: Settings ऐप > Notifications (या Privacy & Security) > X Group / Safari चालू करके वापस आएँ। वेब पेज आपके लिए Settings नहीं खोल सकता।',permSettingsGuideDesktop:'ब्राउज़र की साइट सेटिंग इस्तेमाल करें: एड्रेस बार के पास ताला/ट्यून आइकन > Permissions चालू करके वापस आएँ।',
 ctxPermCameraTitle:'आपका कैमरा इस्तेमाल करें?',ctxPermCameraWhy:'X Group कैमरा सिर्फ़ तब इस्तेमाल करता है जब आप कैमरा बटन दबाएँ, इस चैट के लिए फ़ोटो लेने के लिए। ब्राउज़र पहले पूछेगा। जब तक आप फ़ोटो भेजना न चुनें, कुछ भी रिकॉर्ड या भेजा नहीं जाता, और बिना इसके भी आप चैट कर सकते हैं।',
 ctxPermMicTitle:'आपका माइक इस्तेमाल करें?',ctxPermMicWhy:'X Group माइक सिर्फ़ तब इस्तेमाल करता है जब आप इस चैट में वॉइस नोट रिकॉर्ड करें। ब्राउज़र पहले पूछेगा। रोकने का बटन दबाते ही रिकॉर्डिंग रुक जाती है, नोट पूरा होने से पहले कुछ नहीं भेजा जाता, और आप लिखकर भी चैट कर सकते हैं।',
 ctxPermLocationTitle:'आपकी लोकेशन शेयर करें?',ctxPermLocationWhy:'X Group आपकी लोकेशन सिर्फ़ तब पढ़ता है जब आप लोकेशन शेयर दबाएँ, ताकि इस चैट के लोग देख सकें कि आप कहाँ हैं। ब्राउज़र पहले पूछेगा। लाइव लोकेशन समय खत्म होने या Stop दबाने पर रुक जाती है, और बैकग्राउंड में कुछ शेयर नहीं होता।',
@@ -10391,6 +10402,7 @@ function renderHomeList(){
     }
   }catch(e){}
   try{ if(typeof renderUsernameClaimCard==='function') renderUsernameClaimCard(); }catch(e){}
+  try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
   var msgResults = (q && parsed && !parsed.invalid) ? searchStoredMessages(parsed, all) : [];
   var empty=$('homeEmptyNote');
   if(empty){
@@ -22362,12 +22374,21 @@ async function serverEnsurePushSub(force, _chained){
     if(!serverVapidPub){
       var resp=null;
       try{ resp=await serverFetch('/vapid', {}, SERVER_FETCH_TIMEOUT_MS); }catch(e){ resp=null; }
-      if(!resp || !resp.ok){ pushDebugSet({lastError:'vapid fetch failed'+(resp&&resp.status?' (HTTP '+resp.status+')':'')}); return null; }
       var j=null;
-      try{ j=await resp.json(); }catch(e){ j=null; }
-      if(!j || typeof j.vapidPublicKey!=='string' || !j.vapidPublicKey){ pushDebugSet({lastError:'server has no vapid key'}); return null; }
-      serverVapidPub=j.vapidPublicKey;
-      try{ localStorage.setItem(LS_SERVER_VAPID, serverVapidPub); }catch(e){}
+      if(resp && resp.ok){ try{ j=await resp.json(); }catch(e){ j=null; } }
+      if(j && typeof j.vapidPublicKey==='string' && j.vapidPublicKey){
+        serverVapidPub=j.vapidPublicKey;
+        try{ localStorage.setItem(LS_SERVER_VAPID, serverVapidPub); }catch(e){}
+      }else{
+        /* A failed /vapid fetch must not strand a device that
+           already knows the server key: fall back to the cached
+           key and let the subscribe POST itself prove the server
+           is reachable. Only a device with no cached key waits. */
+        var cachedVapid='';
+        try{ cachedVapid=localStorage.getItem(LS_SERVER_VAPID)||''; }catch(e){}
+        if(/^[A-Za-z0-9_-]{80,120}$/.test(cachedVapid)) serverVapidPub=cachedVapid;
+        else{ pushDebugSet({lastError:'vapid fetch failed'+(resp&&resp.status?' (HTTP '+resp.status+')':'')}); return null; }
+      }
       try{ lastPushRoomsSig=''; syncPushRoomsToSW(); }catch(e){}
     }
     var reg=await swReadyTimeout(3000);
@@ -22403,11 +22424,18 @@ async function serverEnsurePushSub(force, _chained){
     var muted=[];
     try{ muted=myRoomIds().filter(function(id){ return typeof isRoomMuted==='function' && isRoomMuted(id); }); }catch(e){ muted=[]; }
     var quiet=pushQuietRegistration();
+    /* The signed proof is built BEFORE the dedupe check: whether
+       a proof rides along is part of the signature, so a device
+       whose earlier registration went out unsigned (identity not
+       ready yet, server stored no pubkey) re-registers as soon
+       as it can sign instead of being deduped into silence. */
+    var proof=await buildPushSubscribeProof(js.endpoint, rooms, muted, quiet, oldEndpoint||'');
     /* H5: the dedupe signature covers auth + VAPID + quiet too —
        a rotated auth secret or server key must re-register, not
        silently keep pushing to stale keys. */
     var sig=rooms.slice().sort().join('|')+'!'+muted.slice().sort().join('|')+'@'+myPub
-      +'#'+js.keys.auth+'#'+serverVapidPub+'#'+JSON.stringify(quiet);
+      +'#'+js.keys.auth+'#'+serverVapidPub+'#'+JSON.stringify(quiet)
+      +'#proof:'+(proof?1:0);
     var last=null;
     try{ last=JSON.parse(localStorage.getItem(LS_SERVER_SUB)||'null'); }catch(e){}
     /* Dedupe (non-force only): same endpoint + same interest,
@@ -22416,7 +22444,7 @@ async function serverEnsurePushSub(force, _chained){
        depend on it); routine tick/room callers pass no force. */
     if(!force && !oldEndpoint && last && last.v===3 && last.endpoint===js.endpoint &&
        last.p256dh===js.keys.p256dh && last.sig===sig &&
-       typeof last.ts==='number' && Date.now()-last.ts<6*60*60*1000){
+       typeof last.ts==='number' && Date.now()-last.ts<60*60*1000){
       pushDebugSet({registeredAt:last.ts,rooms:rooms.length,lastError:''});
       return sub;
     }
@@ -22426,13 +22454,35 @@ async function serverEnsurePushSub(force, _chained){
     try{ if(typeof myId==='string' && myId) body.deviceId=myId; }catch(e){}
     var tok=serverToken();
     if(tok) body.token=tok;
-    var proof=await buildPushSubscribeProof(js.endpoint, rooms, muted, quiet, body.oldEndpoint||'');
     if(proof) body.proof=proof;
+    /* Notifications may have been switched off while the proof
+       was building (or a chained re-check outlived the toggle):
+       never POST a registration the user just turned off. */
+    if(typeof Notif==='undefined' || !Notif.enabled()) return null;
     var r2=null;
     try{ r2=await serverFetch('/push/subscribe', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}, SERVER_FETCH_TIMEOUT_MS); }catch(e){ r2=null; }
+    if(r2 && r2.ok && (typeof Notif==='undefined' || !Notif.enabled())){
+      /* Switched off mid-POST: the unsubscribe path deletes the
+         server rows; do not resurrect the local stamp. */
+      try{ localStorage.removeItem(LS_SERVER_SUB); }catch(e){}
+      return sub;
+    }
     if(r2 && r2.ok){
-      try{ localStorage.setItem(LS_SERVER_SUB, JSON.stringify({v:3, endpoint:js.endpoint, p256dh:js.keys.p256dh, sig:sig, rooms:rooms.length, ts:Date.now()})); }catch(e){}
-      pushDebugSet({registeredAt:Date.now(),rooms:rooms.length,lastError:'',lastStatus:r2.status||200});
+      var rj=null;
+      try{ if(r2.json) rj=await r2.json(); }catch(e){ rj=null; }
+      if(myPub && rj && rj.pubStored===false){
+        /* The server took the rooms but did NOT store the pubkey
+           (proof missing/unverifiable), so first-contact DMs
+           cannot reach this device. Do not write the dedupe
+           stamp — and drop any older one — so the next tick
+           retries instead of deduping the repair away. */
+        try{ localStorage.removeItem(LS_SERVER_SUB); }catch(e){}
+        pushDebugSet({registeredAt:Date.now(),rooms:rooms.length,
+          lastError:'server did not store your ID (pubStored=false) — will retry',lastStatus:r2.status||200});
+      }else{
+        try{ localStorage.setItem(LS_SERVER_SUB, JSON.stringify({v:3, endpoint:js.endpoint, p256dh:js.keys.p256dh, sig:sig, rooms:rooms.length, ts:Date.now()})); }catch(e){}
+        pushDebugSet({registeredAt:Date.now(),rooms:rooms.length,lastError:'',lastStatus:r2.status||200});
+      }
     }else{
       var errText='register failed'+(r2&&r2.status?' (HTTP '+r2.status+')':' (network)');
       try{
@@ -24950,6 +25000,9 @@ function notifPreview(m,roomId){
 var notifPrefs={enabled:true, dismissedAt:0};
 try{ var _np=JSON.parse(localStorage.getItem(LS_NOTIF)||'null'); if(_np && typeof _np==='object'){ if(typeof _np.enabled==='boolean') notifPrefs.enabled=!!_np.enabled; if(typeof _np.dismissedAt==='number') notifPrefs.dismissedAt=_np.dismissedAt; } }catch(e){}
 function saveNotifPrefs(){ try{ localStorage.setItem(LS_NOTIF, JSON.stringify(notifPrefs)); }catch(e){} }
+var LS_NOTIF_OFF_SNOOZE='gc_notif_off_snooze_v1';   /* Home recovery-card snooze-until stamp */
+var NOTIF_OFF_SNOOZE_MS=30*24*60*60*1000;
+var _notifDeliberateOffThisSession=false;   /* a switch-off tap this session is never auto-undone */
 /* ---- App-icon badge (unread count, like WhatsApp) ----
    The Badging API (navigator.setAppBadge / clearAppBadge) puts the
    unread count on the app icon. It works in Chrome/Edge (Android +
@@ -25003,13 +25056,13 @@ var Notif={
   supported: function(){ return typeof Notification!=='undefined'; },
   permission: function(){ try{ return (typeof Notification!=='undefined' && Notification.permission) ? Notification.permission : 'unsupported'; }catch(e){ return 'unsupported'; } },
   enabled: function(){ return notifPrefs.enabled && this.permission()==='granted'; },
-  setEnabled: function(on){ notifPrefs.enabled=!!on; saveNotifPrefs(); renderNotifSection(); if(typeof Push!=='undefined' && typeof Badge!=='undefined'){ if(on){ Push.ensureSubscription(); } else { Badge.clear(); Push.unsubscribe(); } } },
+  setEnabled: function(on){ notifPrefs.enabled=!!on; _notifDeliberateOffThisSession=!on; saveNotifPrefs(); renderNotifSection(); if(typeof renderNotifOffCard==='function') renderNotifOffCard(); if(typeof Push!=='undefined' && typeof Badge!=='undefined'){ if(on){ Push.ensureSubscription(); } else { Badge.clear(); Push.unsubscribe(); } } },
   showLocal: function(title, opts){
     try{ if(typeof Notification!=='undefined' && Notification.permission==='granted'){ new Notification(title, opts); } }catch(e){}
   },
   show: function(title, body, tag, roomId){
-    var opts={body:body, tag:tag||('gc-'+(roomId||currentGroupId||'group')), icon:'/icons/icon-192.png', badge:'/icons/favicon-32.png', renotify:false,
-      data:{url:(typeof pushUrlForRoom==='function' ? pushUrlForRoom(roomId||currentGroupId) : '') || '/'}};
+    var opts={body:body, tag:tag||('gc-'+(roomId||currentGroupId||'group')), icon:'/icons/icon-192.png', badge:'/icons/favicon-32.png', renotify:true, vibrate:[120,60,120],
+      data:{url:(typeof pushUrlForRoom==='function' ? pushUrlForRoom(roomId||currentGroupId) : '') || '/', g:roomId||currentGroupId||''}};
     if(typeof navigator==='undefined' || !navigator.serviceWorker || !navigator.serviceWorker.ready){
       Notif.showLocal(title, opts); return;
     }
@@ -25066,7 +25119,14 @@ var Notif={
          immediately refused by Notif.enabled() (its old early
          return: the pref was still off, so nothing ever subscribed
          and the toggle kept saying Off after Allow). */
-      var done=function(r){ if(r==='granted'){ notifPrefs.enabled=true; saveNotifPrefs(); Push.ensureSubscription(); } renderNotifSection(); return r; };
+      var done=function(r){
+        if(r==='granted'){ notifPrefs.enabled=true; _notifDeliberateOffThisSession=false; saveNotifPrefs(); Push.ensureSubscription(true); }
+        try{ if(typeof permSetChoice==='function' && ['granted','denied','default','unsupported'].indexOf(r)>=0) permSetChoice('notifications',r); }catch(e){}
+        renderNotifSection();
+        try{ if(typeof paintPermSurfaces==='function') paintPermSurfaces(); }catch(e){}
+        try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
+        return r;
+      };
       var res;
       try{ res=Notification.requestPermission(function(r){ done(r); }); }catch(e){ return Promise.resolve('denied'); }
       if(res && res.then) return res.then(function(r){ return done(r); });
@@ -25076,9 +25136,27 @@ var Notif={
   boot: function(){
     if(document.addEventListener){
       document.addEventListener('visibilitychange', function(){
-        if(!document.hidden){ if(typeof notifViewingRoom==='function' && notifViewingRoom(currentGroupId)){ Notif.resetCount(); Notif.closeShown(currentGroupId); try{markRoomRead(currentGroupId);}catch(e){} } Badge.sync(); }
+        if(!document.hidden){
+          if(typeof notifViewingRoom==='function' && notifViewingRoom(currentGroupId)){ Notif.resetCount(); Notif.closeShown(currentGroupId); try{markRoomRead(currentGroupId);}catch(e){} }
+          Badge.sync();
+          /* Coming back is the repair moment: permission may have
+             been granted in system settings, the subscription may
+             have rotated, the server may be back. Re-check
+             registration (deduped inside) instead of waiting for
+             the minute tick, and repaint the recovery card. */
+          if(Notif.enabled()){ try{ Push.ensureSubscription(false); }catch(e){} }
+          try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
+        }
       });
     }
+    try{
+      if(typeof window!=='undefined' && window.addEventListener){
+        window.addEventListener('focus', function(){
+          if(Notif.enabled()){ try{ Push.ensureSubscription(false); }catch(e){} }
+          try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
+        });
+      }
+    }catch(e){}
     /* Opening the app clears any stale badge left by pushes that
        arrived while it was closed. */
     if(!(typeof document!=='undefined' && document.hidden)) Badge.sync();
@@ -25128,28 +25206,207 @@ function renderNotifSection(){
     else dbg.style.display='none';
   }
   renderPushDiagnostics();
+  try{ renderNotifOffCard(); }catch(e){}
 }
-/* H5 diagnostics: one honest line in Settings — permission,
-   registration, room count, last error — plus a Test
-   notification and a forced Re-register. Never silent. */
-function renderPushDiagnostics(){
+/* ---- Recovery for never-granted existing users ----
+   The first-open ask is consumed once per context; a user who
+   never granted (dismissed it, or it never really showed) used
+   to have no visible way back except a toggle that read Off.
+   Two slim, non-modal paths now: an explicit Allow button in
+   Settings > Permissions while permission is still 'default'
+   (paintPermSurfaces), and this dismissible Home card. The card
+   shows only when permission is default/denied, the app switch
+   is on, the one first-open attempt for a context is already
+   consumed (a fresh user gets the first-open ask, not a card
+   stacked under it), and the snooze has expired. It never
+   blocks chat and never asks by itself — Turn on is the tap. */
+function notifAskConsumed(){
+  try{
+    if(typeof permChoices!=='function') return false;
+    var c=permChoices();
+    return !!(c.seenAt || c.doneAt || c.skippedAt || c.installedSheetAt || c.installedDoneAt
+      || ['granted','denied','default','skipped','unsupported'].indexOf(c.notifications)>=0);
+  }catch(e){ return false; }
+}
+function notifOffCardShouldShow(now){
+  var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+  if(perm!=='default' && perm!=='denied') return false;
+  if(!notifPrefs.enabled) return false;
+  if(!notifAskConsumed()) return false;
+  var until=0;
+  try{ until=Number(localStorage.getItem(LS_NOTIF_OFF_SNOOZE)||0)||0; }catch(e){}
+  return !(until > (typeof now==='number' ? now : Date.now()));
+}
+function renderNotifOffCard(){
+  var card=$('notifOffCard'); if(!card) return false;
+  var show=notifOffCardShouldShow();
+  card.style.display=show?'flex':'none';
+  if(show){
+    card.setAttribute('aria-label',L('notifOffTitle'));
+    var t=$('notifOffTitle'); if(t) t.textContent=L('notifOffTitle');
+    var n=$('notifOffNote'); if(n) n.textContent=L('notifOffNote');
+    var b=$('notifOffTurnOnBtn'); if(b) b.textContent=L('notifTurnOn');
+    var x=$('notifOffDismissBtn'); if(x) x.setAttribute('aria-label',L('dismiss'));
+  }
+  return show;
+}
+function dismissNotifOffCard(){
+  try{ localStorage.setItem(LS_NOTIF_OFF_SNOOZE,String(Date.now()+NOTIF_OFF_SNOOZE_MS)); }catch(e){}
+  renderNotifOffCard();
+}
+/* The one gesture path every recovery surface shares: default
+   asks the system (granting enables + registers push), denied
+   opens the honest settings guidance, granted just repairs. */
+async function allowNotificationsGesture(){
+  var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+  if(perm==='default'){
+    var r='default';
+    try{ r=(typeof requestPermNotifications==='function') ? await requestPermNotifications() : await Notif.requestPermission(); }
+    catch(e){ r='denied'; }
+    renderNotifOffCard();
+    try{ if(typeof paintPermSurfaces==='function') paintPermSurfaces(); }catch(e){}
+    try{ renderNotifSection(); }catch(e){}
+    return r;
+  }
+  if(perm==='denied'){
+    try{ if(typeof paintPermSurfaces==='function') paintPermSurfaces(); }catch(e){}
+    try{ openSystemSettings('notifications'); }catch(e){}
+    return 'denied';
+  }
+  if(perm==='granted'){
+    notifPrefs.enabled=true; _notifDeliberateOffThisSession=false; saveNotifPrefs();
+    try{ if(typeof Push!=='undefined') await Push.ensureSubscription(true); }catch(e){}
+    renderNotifOffCard();
+    try{ renderNotifSection(); }catch(e){}
+    return 'granted';
+  }
+  return perm;
+}
+(function(){
+  var on=$('notifOffTurnOnBtn');
+  if(on) on.addEventListener('click',function(){ allowNotificationsGesture(); });
+  var x=$('notifOffDismissBtn');
+  if(x) x.addEventListener('click',function(){ dismissNotifOffCard(); });
+  var ab=$('permAllowNotifBtn');
+  if(ab) ab.addEventListener('click',function(){ allowNotificationsGesture(); });
+})();
+
+/* ---- Closed-app push diagnostics (multi-line, honest) ----
+   Four lines, each from its own source, none inferred from
+   another: permission + app switch, the browser subscription
+   (async getSubscription), the server registration (hydrated
+   from the persisted marker, then confirmed by POST
+   /push/status when the server knows it), and the push
+   server's last check-in age from that same status call. An
+   old server without /push/status reads 'unknown', a network
+   failure reads 'unreachable' — never a fake success. */
+var _pushDiag={subState:'unknown',subHost:'',serverState:'unknown',registered:null,
+  rooms:null,pubStored:null,vapidConfigured:null,cronAgeSec:null,checkedAt:0};
+var _pushDiagInFlight=null;
+function pushDiagStoredSub(){
+  try{
+    var o=JSON.parse(localStorage.getItem(LS_SERVER_SUB)||'null');
+    return (o && typeof o==='object') ? o : null;
+  }catch(e){ return null; }
+}
+function pushEndpointHost(endpoint){
+  try{ return new URL(String(endpoint||'')).host || ''; }
+  catch(e){ return String(endpoint||'').replace(/^https?:\/\//,'').split('/')[0].slice(0,60); }
+}
+function paintPushDiagnostics(){
   var note=$('pushDiagNote'); if(!note) return;
   var lab=$('pushDiagLabel'); if(lab) lab.textContent=L('pushDiagLabel');
-  var tb=$('pushTestBtn'); if(tb) tb.textContent=L('pushTestBtn');
+  var tb=$('pushTestBtn'); if(tb) tb.textContent=L('pushServerTestBtn');
+  var lb=$('pushLocalTestBtn'); if(lb) lb.textContent=L('pushTestBtn');
   var rb=$('pushReregisterBtn'); if(rb) rb.textContent=L('pushReregisterBtn');
   var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
   var d=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
-  if(perm==='unsupported') note.textContent=L('pushDiagUnsupported');
-  else if(perm==='denied') note.textContent=L('pushDiagDenied');
-  else if(perm==='default') note.textContent=L('pushDiagDefault');
-  else if(d && d.lastError) note.textContent=L('pushDiagError',{error:d.lastError});
-  else if(d && d.registeredAt) note.textContent=L('pushDiagOn',{n:d.rooms||0});
-  else note.textContent=L('pushDiagOff');
+  var stored=pushDiagStoredSub();
+  var lines=[];
+  lines.push(L('pushDiagPermission',{perm:perm,pref:L(notifPrefs.enabled?'on':'off')}));
+  if(_pushDiag.subState==='present') lines.push(L('pushDiagSubPresent',{host:_pushDiag.subHost||'—'}));
+  else if(_pushDiag.subState==='absent') lines.push(L('pushDiagSubAbsent'));
+  else if(stored && stored.endpoint) lines.push(L('pushDiagSubPresent',{host:pushEndpointHost(stored.endpoint)}));
+  else lines.push(L('pushDiagSubUnknown'));
+  var rooms=(typeof _pushDiag.rooms==='number') ? _pushDiag.rooms
+    : (d && d.registeredAt ? (d.rooms||0) : (stored && typeof stored.rooms==='number' ? stored.rooms : null));
+  var regAt=(d && d.registeredAt) || (stored && stored.ts) || 0;
+  if(_pushDiag.registered===false) lines.push(L('pushDiagServerNotReg'));
+  else if(_pushDiag.pubStored===false && rooms!==null) lines.push(L('pushDiagPubNotStored',{n:rooms}));
+  else if(rooms!==null && regAt) lines.push(L('pushDiagServerReg',{n:rooms,when:new Date(regAt).toLocaleString()}));
+  else if(rooms!==null && _pushDiag.registered===true) lines.push(L('pushDiagServerReg',{n:rooms,when:new Date(_pushDiag.checkedAt||Date.now()).toLocaleString()}));
+  else lines.push(L('pushDiagServerNone'));
+  if(_pushDiag.vapidConfigured===false) lines.push(L('pushDiagNoVapid'));
+  if(d && d.lastError) lines.push(L('pushDiagError',{error:d.lastError}));
+  if(_pushDiag.serverState==='unreachable') lines.push(L('pushDiagCronUnreachable'));
+  else if(typeof _pushDiag.cronAgeSec==='number' && isFinite(_pushDiag.cronAgeSec))
+    lines.push(L('pushDiagCron',{s:Math.max(0,Math.round(_pushDiag.cronAgeSec))}));
+  else lines.push(L('pushDiagCronUnknown'));
+  note.textContent=lines.join('\n');
 }
+async function refreshPushDiagnostics(force){
+  if(_pushDiagInFlight) return _pushDiagInFlight;
+  if(!force && _pushDiag.checkedAt && Date.now()-_pushDiag.checkedAt<15000) return null;
+  _pushDiagInFlight=(async function(){
+    var endpoint='';
+    try{
+      var reg=await swReadyTimeout(3000);
+      if(reg && reg.pushManager && reg.pushManager.getSubscription){
+        var sub=null;
+        try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
+        if(sub && sub.endpoint){
+          endpoint=String(sub.endpoint);
+          _pushDiag.subState='present'; _pushDiag.subHost=pushEndpointHost(endpoint);
+        }else{ _pushDiag.subState='absent'; _pushDiag.subHost=''; }
+      }
+    }catch(e){}
+    if(!endpoint){
+      var stored=pushDiagStoredSub();
+      if(stored && stored.endpoint) endpoint=String(stored.endpoint);
+    }
+    _pushDiag.checkedAt=Date.now();
+    if(endpoint && typeof serverApiOn==='function' && serverApiOn() && typeof serverFetch==='function'){
+      var resp=null;
+      try{
+        resp=await serverFetch('/push/status',{method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({endpoint:endpoint})},SERVER_FETCH_TIMEOUT_MS);
+      }catch(e){ resp=null; }
+      if(!resp){ _pushDiag.serverState='unreachable'; _pushDiag.cronAgeSec=null; }
+      else if(resp.status===404){
+        /* Old server: the status route does not exist yet. */
+        _pushDiag.serverState='unknown'; _pushDiag.cronAgeSec=null;
+        _pushDiag.registered=null; _pushDiag.pubStored=null;
+      }else if(resp.ok){
+        var j=null;
+        try{ j=await resp.json(); }catch(e){ j=null; }
+        if(j && typeof j==='object'){
+          _pushDiag.serverState='ok';
+          _pushDiag.registered=(typeof j.registered==='boolean') ? j.registered : null;
+          _pushDiag.rooms=(typeof j.rooms==='number' && isFinite(j.rooms)) ? j.rooms : null;
+          _pushDiag.pubStored=(typeof j.pubStored==='boolean') ? j.pubStored : null;
+          _pushDiag.vapidConfigured=(typeof j.vapidConfigured==='boolean') ? j.vapidConfigured : null;
+          _pushDiag.cronAgeSec=(typeof j.cronLastRunAgeSec==='number' && isFinite(j.cronLastRunAgeSec))
+            ? j.cronLastRunAgeSec : null;
+        }else{ _pushDiag.serverState='unknown'; _pushDiag.cronAgeSec=null; }
+      }else{ _pushDiag.serverState='unreachable'; _pushDiag.cronAgeSec=null; }
+    }else if(!endpoint){
+      _pushDiag.serverState='unknown'; _pushDiag.cronAgeSec=null;
+    }
+    _pushDiag.checkedAt=Date.now();
+    paintPushDiagnostics();
+    return _pushDiag;
+  })();
+  try{ return await _pushDiagInFlight; }finally{ _pushDiagInFlight=null; }
+}
+function renderPushDiagnostics(){
+  paintPushDiagnostics();
+  try{ refreshPushDiagnostics(false); }catch(e){}
+}
+/* A LOCAL test only: it never flips the notification pref,
+   never requests permission, and does not claim to prove
+   closed-app push. Secondary to the server test below. */
 async function pushTestNotification(){
-  /* A LOCAL test only: it never flips the notification pref,
-     never requests permission, and does not claim to prove
-     closed-app push. */
   var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
   if(perm!=='granted'){ showToast(L('pushTestBlocked')); renderPushDiagnostics(); if(perm==='denied') openSystemSettings('notifications'); return false; }
   Notif.show(L('pushTestTitle'), L('pushTestBody'), 'gc-test', currentGroupId);
@@ -25157,19 +25414,123 @@ async function pushTestNotification(){
   renderPushDiagnostics();
   return true;
 }
+/* The real test: re-register, then ask the SERVER to send a
+   push to this device's endpoint (POST /push/test). Only a
+   server answer counts — a local notification is never
+   reported as closed-app success. An old server (404 without
+   the not_registered error) is named as such. */
+async function pushServerTestNotification(){
+  var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+  if(perm==='default'){ perm=await allowNotificationsGesture(); }
+  if(perm==='denied'){ showToast(L('pushTestBlocked')); openSystemSettings('notifications'); renderPushDiagnostics(); return false; }
+  if(perm!=='granted'){ showToast(L('pushTestBlocked')); renderPushDiagnostics(); return false; }
+  var sub=null;
+  try{ if(typeof Push!=='undefined') sub=await Push.ensureSubscription(true); }catch(e){ sub=null; }
+  var endpoint=(sub && sub.endpoint) ? String(sub.endpoint) : '';
+  if(!endpoint){
+    try{
+      var reg=await swReadyTimeout(3000);
+      if(reg && reg.pushManager && reg.pushManager.getSubscription){
+        var cur=await reg.pushManager.getSubscription();
+        if(cur && cur.endpoint) endpoint=String(cur.endpoint);
+      }
+    }catch(e){}
+  }
+  if(!endpoint){
+    showToast(L('pushServerTestNoSub'));
+    _pushDiag.checkedAt=0; renderPushDiagnostics();
+    return false;
+  }
+  var resp=null;
+  try{
+    resp=await serverFetch('/push/test',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({endpoint:endpoint})},SERVER_FETCH_TIMEOUT_MS);
+  }catch(e){ resp=null; }
+  var http=(resp && resp.status) || 0;
+  var j=null;
+  if(resp){ try{ j=await resp.json(); }catch(e){ j=null; } }
+  var ok=false;
+  var pushStatus=(j && typeof j.status==='number') ? j.status : null;
+  if(resp && resp.ok && !(j && j.ok===false) && pushStatus!==null && (pushStatus===404 || pushStatus===410)){
+    /* The push service says this endpoint is gone and the
+       server has deleted its rows: drop the dead browser
+       subscription and re-register fresh, then let the user
+       test the new address. */
+    try{
+      var reg2=await swReadyTimeout(3000);
+      if(reg2 && reg2.pushManager && reg2.pushManager.getSubscription){
+        var dead=await reg2.pushManager.getSubscription();
+        if(dead && dead.unsubscribe) await dead.unsubscribe();
+      }
+    }catch(e){}
+    try{ localStorage.removeItem(LS_SERVER_SUB); }catch(e){}
+    try{ if(typeof Push!=='undefined') await Push.ensureSubscription(true); }catch(e){}
+    showToast(L('pushServerTestDead',{status:pushStatus}));
+  }else if(resp && resp.ok && !(j && j.ok===false) && pushStatus!==null && pushStatus>=200 && pushStatus<300){
+    ok=true;
+    showToast(L('pushServerTestOk',{http:http,status:pushStatus}));
+  }else if(resp && resp.ok && !(j && j.ok===false) && pushStatus===null && j && 'status' in j){
+    /* 200 but status null: the server could not send at all. */
+    showToast(L('pushServerTestNoSend',{http:http}));
+  }else if(resp && resp.ok && !(j && j.ok===false)){
+    ok=true;
+    showToast(L('pushServerTestOk',{http:http,status:http}));
+  }else if(http===404 && j && j.error==='not_registered'){
+    showToast(L('pushServerTestNotReg',{http:http}));
+  }else if(http===404){
+    showToast(L('pushServerTestOldServer',{http:http}));
+  }else if(http===503 || (j && j.error==='push_unavailable')){
+    showToast(L('pushServerTestUnavailable',{http:http}));
+  }else if(http===429 || (j && j.error==='rate_limited')){
+    showToast(L('pushServerTestRateLimited',{http:http}));
+  }else{
+    var err=(j && j.error) ? ': '+String(j.error).slice(0,60) : '';
+    showToast(L('pushServerTestFail',{http:http,error:err}));
+  }
+  _pushDiag.checkedAt=0;
+  renderPushDiagnostics();
+  return ok;
+}
 (function(){
-  var tb=$('pushTestBtn'); if(tb) tb.addEventListener('click',function(){ pushTestNotification(); });
+  var tb=$('pushTestBtn'); if(tb) tb.addEventListener('click',async function(){
+    if(tb.disabled) return;
+    tb.disabled=true;
+    try{ await pushServerTestNotification(); }catch(e){}
+    tb.disabled=false;
+  });
+  var lb=$('pushLocalTestBtn'); if(lb) lb.addEventListener('click',function(){ pushTestNotification(); });
   var rb=$('pushReregisterBtn'); if(rb) rb.addEventListener('click',async function(){
     if(rb.disabled) return;
     rb.disabled=true;
     try{
-      var sub=null;
-      if(typeof Push!=='undefined') sub=await Push.ensureSubscription(true);
-      var d=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
-      if(sub && d && !d.lastError) showToast(L('pushReregisterOk',{n:d.rooms||0}));
-      else showToast(L('pushReregisterFail'));
+      var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+      if(perm==='default'){
+        /* Never a silent fail: this tap is the gesture the
+           system prompt needs. Granting registers push inside
+           the gesture path; anything else is reported. */
+        var r=await allowNotificationsGesture();
+        if(r!=='granted') showToast(L('pushReregisterFail'));
+        else{
+          var d0=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
+          showToast(L('pushReregisterOk',{n:(d0 && d0.rooms)||0}));
+        }
+      }else if(perm==='denied'){
+        openSystemSettings('notifications');
+        showToast(L('pushReregisterFail'));
+      }else if(perm!=='granted'){
+        showToast(L('pushReregisterFail'));
+      }else{
+        if(!notifPrefs.enabled){ notifPrefs.enabled=true; _notifDeliberateOffThisSession=false; saveNotifPrefs(); }
+        var sub=null;
+        if(typeof Push!=='undefined') sub=await Push.ensureSubscription(true);
+        var d=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
+        if(sub && d && !d.lastError) showToast(L('pushReregisterOk',{n:d.rooms||0}));
+        else showToast(L('pushReregisterFail'));
+      }
     }catch(e){ showToast(L('pushReregisterFail')); }
     rb.disabled=false;
+    _pushDiag.checkedAt=0;
     renderPushDiagnostics(); renderNotifSection();
   });
 })();
@@ -25299,7 +25660,7 @@ function permReconcile(kind,prev,next){
     if(kind==='notifications'){
       if(next==='granted'){
         permSetChoice('notifications','granted');
-        notifPrefs.enabled=true; saveNotifPrefs();
+        notifPrefs.enabled=true; _notifDeliberateOffThisSession=false; saveNotifPrefs();
         try{ if(typeof Push!=='undefined') Push.ensureSubscription(true); }catch(e){}
       }else if(next==='denied'){
         permSetChoice('notifications','denied');
@@ -25322,10 +25683,34 @@ function permReconcile(kind,prev,next){
     }
   }catch(e){}
 }
+var _permInitialQueryDone={};
+function permInitialGrantedReconcile(){
+  /* First look after load: permission is granted in the browser
+     but our stored choice never recorded a grant (granted in
+     system settings while the app was closed, or the ask was
+     consumed without an answer and later allowed elsewhere).
+     Treat it as the transition it is — switch on, register
+     push forced — unless the user deliberately switched
+     notifications off during this session. A recorded grant
+     with the switch off is a deliberate off and is left alone. */
+  try{
+    if(_permInitialQueryDone.notifications) return;
+    var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+    var live=permLiveState('notifications');
+    /* Not granted yet: stay armed, so a later grant (system
+       settings, then back to the app) is still caught on the
+       next refresh where no onchange ever fires. */
+    if(perm!=='granted' && live!=='granted') return;
+    _permInitialQueryDone.notifications=true;
+    if(_notifDeliberateOffThisSession) return;
+    if(permChoices().notifications==='granted') return;
+    permReconcile('notifications','prompt','granted');
+  }catch(e){}
+}
 function refreshPermStatuses(){
   var canQuery=false;
   try{ canQuery=!!(navigator && navigator.permissions && typeof navigator.permissions.query==='function'); }catch(e){}
-  if(!canQuery) return Promise.resolve(false);
+  if(!canQuery){ permInitialGrantedReconcile(); paintPermSurfaces(); return Promise.resolve(false); }
   var jobs=Object.keys(_permQueryNames).map(function(kind){
     var res;
     try{ res=navigator.permissions.query({name:_permQueryNames[kind]}); }catch(e){ _permLive[kind]='unsupported-query'; return null; }
@@ -25348,7 +25733,7 @@ function refreshPermStatuses(){
       }else _permLive[kind]='unsupported-query';
     }).catch(function(){ _permLive[kind]='unsupported-query'; });
   });
-  return Promise.all(jobs).then(function(){ paintPermSurfaces(); return true; });
+  return Promise.all(jobs).then(function(){ permInitialGrantedReconcile(); paintPermSurfaces(); return true; });
 }
 function permNotifStatus(c){
   var p='unsupported'; try{ p=Notif.permission(); }catch(e){}
@@ -25374,6 +25759,18 @@ function paintPermSurfaces(){
   permSetText('permNotNowBtn','notNow');
   permPaintStatus('permSetStatus',permNotifStatus(permChoices()));
   permSetText('permOpenSettingsBtn','permOpenSettings');
+  /* Recovery: while permission is still 'default' the system
+     can still be asked from a tap, so Settings offers the
+     explicit Allow button (the first-open ask is long consumed
+     for existing users). Once denied, no button can re-ask —
+     Open system settings stays, with the honest Chrome
+     site-settings guidance for a Chrome-installed app. */
+  var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+  var ab=$('permAllowNotifBtn');
+  if(ab){ ab.textContent=L('allowNotifications'); ab.style.display=(perm==='default')?'':'none'; }
+  var guide=$('permDeniedGuide');
+  if(guide){ guide.textContent=L('permDeniedGuide'); guide.style.display=(perm==='denied')?'block':'none'; }
+  try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
 }
 function refreshPermStorageStatus(){
   if(!permStorageSupported()){ _permPersisted='unsupported'; return Promise.resolve(_permPersisted); }
