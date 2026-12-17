@@ -699,6 +699,9 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .uname-suggestions{display:none; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;}
   .uname-suggestions.show{display:flex;}
   .uname-suggestions .uname-sugg-label{flex:1 1 100%; color:var(--text-dim); font-size:13px;}
+  .mp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+  .mp-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--chip-bg);color:var(--wa-text);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;font-weight:600;}
+  .mp-chip button{border:none;background:transparent;color:var(--wa-text);cursor:pointer;font-size:15px;line-height:1;padding:2px 6px;border-radius:999px;}
   .uname-chip{border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:999px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; min-height:40px; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
   .uname-chip:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
   .uname-note{margin-top:6px;}
@@ -2514,6 +2517,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <div id="groupsList"></div>
       <label for="newGroupName">Create a group</label>
       <input type="text" id="newGroupName" maxlength="40" placeholder="Group name" autocomplete="off">
+      <div id="gmMemberPicker"></div>
       <div class="row" style="margin-top:8px;">
         <button class="btn primary" id="createGroupBtn" type="button">Create group</button>
       </div>
@@ -2734,6 +2738,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     <div class="modal">
       <h2>Add people</h2>
       <p class="small" id="cgAddNote" style="margin-top:0;">They'll get an invite message. They tap the link to join — nobody is added without choosing to.</p>
+      <div id="cgMemberPicker"></div>
       <div id="cgFindById"></div>
       <p class="small" id="cgSelectedNote" style="display:none"></p>
       <label>People you know</label>
@@ -2785,6 +2790,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
       <label for="ncGroupName">New group</label>
       <p class="small" style="margin-top:0;">Anyone can create a group — no setup, no permission needed. You become its first admin.</p>
       <input type="text" id="ncGroupName" maxlength="40" placeholder="Group name" autocomplete="off">
+      <div id="ncMemberPicker"></div>
       <div class="row">
         <button class="btn primary" id="ncCreateGroupBtn" type="button">Create group</button>
       </div>
@@ -3344,6 +3350,10 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
         <div class="settings-row">
           <span class="settings-row-text">Message notifications<small id="settingsNotifNote"></small></span>
           <button id="settingsNotifBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Message notifications">On</button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-text"><span id="notifPreviewLabel">Show message preview in notifications</span><small id="notifPreviewNote">On this device: who sent it and a short snippet show on the lock screen. Off: only “New message”.</small></span>
+          <button id="notifPreviewBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Show message preview in notifications">On</button>
         </div>
         <div class="settings-label2">Alert words</div>
         <input class="settings-input" type="text" id="alertWordsInput" maxlength="430" placeholder="urgent, invoice" autocomplete="off" aria-label="Alert words, separated by commas">
@@ -4501,7 +4511,7 @@ reconnecting:'Reconnecting…',connecting:'Connecting…',connectedSlow:'Connect
 connectedEveryone:'Connected — messages go to everyone',online:'Online',lastSeenRecently:'Last seen recently',onlineCount:'{n} online',
 onlineApprox:'≈{n} online',onlinePlus:'{n}+ online',onlineSampled:'About {n} members online — the count is sampled because this room is busy, so it may miss a few people',
 someone:'Someone',you:'You',admin:'Admin',deletedMessage:'This message was deleted',deletedByAdmin:'This message was deleted by admin {name}',
-hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',
+hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',notifPreviewToggle:'Show message preview in notifications',notifPreviewNote:'On this device: who sent it and a short snippet show on the lock screen. The sender shares that snippet through the server just to wake your phone; it is not kept in chat storage. Off: only New message.',newMessagesPlural:'{n} new messages',memberSearchLabel:'Add members',memberSearchPlaceholder:'Search by name, @username or code',memberSearchNoteCreate:'Search people you know, or find someone by @username/code. They get an invite message when you create the group and tap the link to join — nobody is added without choosing to.',memberSearchNoteAdd:'Search people you know, or find someone by @username/code. Selected people get an invite message and tap the link to join — nobody is added without choosing to.',removePerson:'Remove {name}',findExactPerson:'Find {q}',
 photo:'Photo',video:'Video',fileLabel:'File: {name}',pollLabel:'Poll: {title}',eventLabel:'Event: {title}',checklistLabel:'Checklist: {title}',
 sticker:'Sticker',location:'Location',viewOncePhoto:'View once photo',viewOnceVideo:'View once video',forwarded:'Forwarded',
 forwardedMany:'Forwarded many times',forwardedFrom:'Forwarded from {name}',shareInvite:'Share invite',shareMyChatLink:'Share my chat link',
@@ -4793,7 +4803,7 @@ reconnecting:'फिर से कनेक्ट हो रहा है…',co
 connectedEveryone:'कनेक्ट है — मैसेज सबको जाते हैं',online:'ऑनलाइन',lastSeenRecently:'कुछ देर पहले ऑनलाइन थे',onlineCount:'{n} ऑनलाइन',
 onlineApprox:'≈{n} ऑनलाइन',onlinePlus:'{n}+ ऑनलाइन',onlineSampled:'लगभग {n} सदस्य ऑनलाइन हैं — ग्रुप व्यस्त है, इसलिए गिनती कुछ लोगों को छोड़ सकती है',
 someone:'कोई',you:'आप',admin:'एडमिन',deletedMessage:'यह मैसेज मिटा दिया गया',deletedByAdmin:'एडमिन {name} ने यह मैसेज मिटाया',
-hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',
+hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',notifPreviewToggle:'सूचनाओं में मैसेज की झलक दिखाएँ',notifPreviewNote:'इस डिवाइस पर: किसने भेजा और छोटी झलक लॉक स्क्रीन पर दिखेगी। भेजने वाला वह झलक सिर्फ़ आपके फ़ोन को जगाने के लिए सर्वर से भेजता है; वह चैट स्टोरेज में नहीं रखी जाती। बंद: सिर्फ़ नया मैसेज।',newMessagesPlural:'{n} नए मैसेज',memberSearchLabel:'सदस्य जोड़ें',memberSearchPlaceholder:'नाम, @यूज़रनेम या कोड से खोजें',memberSearchNoteCreate:'जान-पहचान के लोगों को खोजें, या @यूज़रनेम/कोड से किसी को खोजें। ग्रुप बनाते समय उन्हें इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',memberSearchNoteAdd:'जान-पहचान के लोगों को खोजें, या @यूज़रनेम/कोड से किसी को खोजें। चुने गए लोगों को इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',removePerson:'{name} हटाएँ',findExactPerson:'{q} खोजें',
 photo:'फ़ोटो',video:'वीडियो',fileLabel:'फ़ाइल: {name}',pollLabel:'पोल: {title}',eventLabel:'इवेंट: {title}',checklistLabel:'चेकलिस्ट: {title}',
 sticker:'स्टिकर',location:'लोकेशन',viewOncePhoto:'एक बार दिखने वाली फ़ोटो',viewOnceVideo:'एक बार दिखने वाली वीडियो',forwarded:'आगे भेजा गया',
 forwardedMany:'कई बार आगे भेजा गया',forwardedFrom:'{name} से आगे भेजा गया',shareInvite:'इनवाइट शेयर करें',shareMyChatLink:'मेरा चैट लिंक शेयर करें',
@@ -5173,7 +5183,7 @@ function applyStaticI18n(){
     searchCloseBtn:'closeSearch',replyCancelBtn:'cancelReply',editCancelBtn:'cancelEditing',languageSelect:'language',textSizeSelect:'textSize',
     homeFab:'newChat',homeList:'chats',homeFilters:'search',homeFolderAddBtn:'newFolder',schedBar:'scheduleTitle',homeProfileBtn:'editYourProfile',msgInput:'messagePlaceholder',attachFileBtn:'attachFileHint',attachDocBtn:'attachDocumentHint',fxPanel:'fxButton',profileAvatar:'viewProfilePicture',
     safetyAnnouncementBtn:'onlyAdminsSend',safetyNewMemberBtn:'newMembersTextOnly',safetyAnonBtn:'anonQuestions',safetyApproveJoinBtn:'approveNewMembers',
-    notifToggleBtn:'getNotified',muteToggleBtn:'muteChatDevice',dmMuteBtn:'muteChatDevice',settingsNotifBtn:'messageNotifications',
+    notifToggleBtn:'getNotified',muteToggleBtn:'muteChatDevice',dmMuteBtn:'muteChatDevice',settingsNotifBtn:'messageNotifications',notifPreviewBtn:'notifPreviewToggle',
     quietHoursBtn:'quietHours',quietExceptionsBtn:'quietExceptions',settingsDarkBtn:'darkMode',voiceTranscriptBtn:'voiceTranscript',
     linkPreviewBtn:'linkPreviews',onDeviceAiBtn:'onDeviceAi',reduceMotionBtn:'reduceMotion',settingsDirectoryBtn:'directoryFindable',
     settingsPresenceBtn:'hideOnline',scamShieldBtn:'scamShield',dataSaverBtn:'dataSaver',enterSendBtn:'enterIsSend',keepArchivedBtn:'keepArchived',mediaVisBtn:'mediaVisibility',mediaVisGroupSelect:'mediaVisGroup'};
@@ -7119,10 +7129,7 @@ function maybeNotifyBackground(roomId, m){
     if(isDM(roomId)){ var e=dmEntryByRoom(roomId); if(e && e.name) title=e.name; }
     else { var g=groupEntry(roomId); if(g && g.name) title=g.name; }
   }catch(err){}
-  Badge.inc();
-  notifLastFrom=senderDisplayName(roomId,m); notifLastPreview=notifPreview(m,roomId);
-  if(decision.keyword) Notif.show(title, 'Keyword alert: '+notifLastFrom+': '+notifLastPreview, 'gc-keyword-alert', roomId);
-  else { notifCount++; Notif.show(title, notifBody(), null, roomId); }
+  notifShowFor(roomId, m, title, decision.keyword);
 }
 /* Merge a background room's meta (name/logo) into that room's
    SAVED meta — pure localStorage surgery, no in-memory room
@@ -8610,6 +8617,7 @@ function renderGroupsList(){
 function openGroups(){
   if(!navRendering) navGo({v:'home', o:'groups'});
   renderGroupsList();
+  try{ renderMemberPicker('gmMemberPicker','create',''); }catch(e){}
   var note=$('groupsNote'); if(note) note.style.display='none';
   $('groupsModalBg').classList.add('open');
 }
@@ -8618,6 +8626,18 @@ function closeGroups(){
   $('groupsModalBg').classList.remove('open');
 }
 $('groupsCloseBtn').addEventListener('click', closeGroups);
+/* Create + invite pre-selected members: picks get a DM invite
+   with the group link (they tap to join). No picks = the usual
+   add-people step. Returns true when invites were started. */
+function finishCreateGroupWithPicks(id){
+  var picks=memberPickerSelected('create');
+  memberPickerClear('create');
+  if(!id || !picks.length) return false;
+  navReplace({v:'chat', r:id});
+  picks.forEach(function(person){ try{ seedDmProfile(person); }catch(e){} });
+  try{ var pr=inviteMembersToGroup(picks, id); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+  return true;
+}
 $('createGroupBtn').addEventListener('click', function(){
   var name=$('newGroupName').value.trim();
   if(!name){ $('newGroupName').focus(); showToast(L('toastGroupNameFirst')); return; }
@@ -8626,8 +8646,9 @@ $('createGroupBtn').addEventListener('click', function(){
   /* One replace: the groups entry becomes the new chat with its
      add-people step on top (Skip/Done lands in the group) — a
      close-then-open here would push while a back is still in
-     flight and the late popstate would clobber the new room. */
-  if(id) navReplace({v:'chat', r:id, o:'addpeople'});
+     flight and the late popstate would clobber the new room.
+     Pre-selected members are invited instead of the step. */
+  if(id && !finishCreateGroupWithPicks(id)) navReplace({v:'chat', r:id, o:'addpeople'});
   showToast(L('toastGroupCreated',{name:name}));
 });
 $('joinGroupBtn').addEventListener('click', function(){
@@ -8997,7 +9018,9 @@ function syncPushRoomsToSW(){
     }catch(e){}
     var alerts={words:smartAlerts.words,quietEnabled:smartAlerts.quietEnabled,quietStart:smartAlerts.quietStart,
       quietEnd:smartAlerts.quietEnd,quietExceptions:smartAlerts.quietExceptions,
-      name:(typeof myName==='string'?myName.slice(0,30):''),blockedIds:blockedIds,blockedNames:blockedNames};
+      name:(typeof myName==='string'?myName.slice(0,30):''),blockedIds:blockedIds,blockedNames:blockedNames,
+      preview:(typeof notifPreviewOn==='function')?notifPreviewOn():true,
+      lang:(typeof appLang==='string'&&appLang==='hi')?'hi':'en'};
     /* H6: the worker also needs the API base + server VAPID key
        so pushsubscriptionchange can re-subscribe and POST the new
        endpoint directly, with no page open. */
@@ -9010,7 +9033,9 @@ function syncPushRoomsToSW(){
        device's ONE subscription must follow (deduped by signature
        inside serverEnsurePushSub; fail-silent before it loads). */
     try{ if(typeof serverEnsurePushSub==='function') serverEnsurePushSub(); }catch(e){}
-    var msg={type:'gc-rooms', rooms:rooms, pub:myPub, muted:mutedList, alerts:alerts, apiBase:apiBase, vapid:vapidPub};
+    var badgeCounts={};
+    try{ if(typeof Badge!=='undefined' && Badge.mergedCounts){ var _bm=Badge.mergedCounts(); for(var _br in _bm) badgeCounts[_br]=_bm[_br].n; } }catch(e){}
+    var msg={type:'gc-rooms', rooms:rooms, pub:myPub, muted:mutedList, alerts:alerts, apiBase:apiBase, vapid:vapidPub, badgeCounts:badgeCounts};
     var sw=navigator.serviceWorker;
     if(sw.controller && sw.controller.postMessage){ try{ sw.controller.postMessage(msg); }catch(e){} }
     if(sw.ready && typeof sw.ready.then==='function'){
@@ -10840,6 +10865,7 @@ function openNewChat(mode){
   if(joinSec) joinSec.style.display='';
   if(!navRendering) navGo({v:'home', o:'newchat', d:newChatMode});
   clearFindById('nc');
+  if(newChatMode==='group'){ memberPickerClear('create'); memberPickerQuery['ncMemberPicker']=''; delete memberPickerFound['ncMemberPicker']; var _mp=$('ncMemberPicker'); if(_mp) _mp.removeAttribute('data-mp-scope'); renderMemberPicker('ncMemberPicker','create',''); }
   renderFindById('nc','dm');
   renderNcDmList('');
   var s=$('ncDmSearch'); if(s) s.value='';
@@ -11080,6 +11106,192 @@ function knownPeopleList(){
   out.sort(function(a,b){ return (a.name<b.name)?-1:(a.name>b.name?1:0); });
   return out;
 }
+/* ---------- Member search picker (create group + Add members) ----------
+   One component, three scopes: 'create' (before the group exists —
+   picks are invited by DM the moment it is created), 'step' (the
+   post-create add-people step) and 'add' (Group info > Add
+   members). Search reuses searchKnownPeople (name/@username/code
+   over people this device knows); an exact @username or 4-char
+   code can also be found in the directory. Add toggles a person
+   into removable chips; multiple people can be selected.
+   HONEST MECHANICS: there is no server-side membership to add
+   someone to — selected people get a DM invite with the group
+   link and tap to join (inviteMembersToGroup). Blocked people,
+   existing members and already-invited people cannot be picked,
+   and a full group (5,000 cap) disables Add entirely. */
+var memberPickerPicks={create:{},step:{},add:{}};   /* scope -> peerPub -> person */
+var memberPickerQuery={};   /* hostId -> query (survives re-renders) */
+var memberPickerFound={};   /* hostId -> directory-found person */
+var memberPickerPeople={};  /* hostId -> peerPub -> person (last rendered rows) */
+function memberPickerSelected(scope){
+  var map=memberPickerPicks[scope]||{}, out=[];
+  Object.keys(map).forEach(function(pub){ if(map[pub]) out.push(map[pub]); });
+  return out;
+}
+function memberPickerClear(scope){ memberPickerPicks[scope]={}; }
+function personBlocked(person){
+  try{
+    var key=(typeof blockKeyFor==='function')?blockKeyFor(person.peerId,person.peerPub):null;
+    if(key && typeof isBlockedId==='function' && isBlockedId(key)) return true;
+    if(person.peerId && typeof isBlockedSender==='function' && isBlockedSender(person.peerId)) return true;
+  }catch(e){}
+  return false;
+}
+function memberPickerState(scope, groupId, person){
+  if(!person || !person.peerPub) return {label:L('chatLinkUnknown'), disabled:true};
+  if(personBlocked(person)) return {label:L('blockedPerson'), disabled:true};
+  if(groupId && typeof groupIsFull==='function' && groupIsFull(groupId)) return {label:L('addPerson'), disabled:true};
+  if(scope==='create' && memberPickerSelected(scope).length+1>=5000) return {label:L('addPerson'), disabled:true};
+  if(groupId){
+    try{
+      var memberIds=(typeof membersSeenIds==='function')?membersSeenIds(groupId):{};
+      if(person.peerId && memberIds[person.peerId]) return {label:L('alreadyMember'), disabled:true};
+      var pid=(typeof E2EE!=='undefined' && E2EE.idForPub)?E2EE.idForPub(person.peerPub):'';
+      if(pid && memberIds[pid]) return {label:L('alreadyMember'), disabled:true};
+      if(typeof isInvited==='function' && isInvited(person.peerId,person.peerPub,groupId)
+         && !(memberPickerPicks[scope]||{})[person.peerPub])
+        return {label:L('alreadyInvited'), disabled:true};
+    }catch(e){}
+  }
+  var picked=!!(memberPickerPicks[scope]||{})[person.peerPub];
+  return {label:picked?L('addedPerson'):L('addPerson'), disabled:false, picked:picked};
+}
+function memberPickerToggle(scope, person){
+  if(!person || !person.peerPub) return false;
+  var map=memberPickerPicks[scope]||(memberPickerPicks[scope]={});
+  if(map[person.peerPub]) delete map[person.peerPub];
+  else {
+    if(personBlocked(person)) return false;
+    map[person.peerPub]={peerId:person.peerId||'', peerPub:person.peerPub,
+      name:person.name||'', code:person.code||'', country:person.country||'',
+      photo:person.photo||'', username:person.username||''};
+  }
+  return true;
+}
+function renderMemberPickerChips(hostId, scope){
+  var el=$(hostId+'Chips'); if(!el) return;
+  var picks=memberPickerSelected(scope);
+  el.innerHTML=picks.map(function(person){
+    return '<span class="mp-chip">'+esc(person.name||person.username||person.code||'')
+      +'<button type="button" data-mp-remove="'+esc(person.peerPub)+'" aria-label="'+esc(L('removePerson',{name:person.name||''}))+'">×</button></span>';
+  }).join('');
+  var btns=el.querySelectorAll?el.querySelectorAll('[data-mp-remove]'):[];
+  for(var i=0;i<btns.length;i++) btns[i].addEventListener('click', function(){
+    var pub=this.getAttribute('data-mp-remove');
+    var person=(memberPickerPicks[scope]||{})[pub];
+    if(person) memberPickerToggle(scope, person);
+    renderMemberPickerChips(hostId, scope);
+    renderMemberPickerResults(hostId, scope, el.getAttribute('data-mp-group')||'');
+  });
+}
+function renderMemberPickerResults(hostId, scope, groupId){
+  var el=$(hostId+'Results'); if(!el) return;
+  var q=String(memberPickerQuery[hostId]||'').trim();
+  var people=[];
+  if(q && typeof searchKnownPeople==='function'){
+    people=searchKnownPeople(q.replace(/^@+/,'')).map(function(p){
+      return {peerId:p.id||'', peerPub:p.peerPub||'', name:p.name, code:p.code||'',
+        country:p.country||'', photo:p.photo||'', username:p.username||''};
+    });
+  }else{
+    people=(typeof knownPeopleList==='function')?knownPeopleList():[];
+  }
+  var found=memberPickerFound[hostId];
+  if(found && !people.some(function(p){ return p.peerPub===found.peerPub; })) people=[found].concat(people);
+  if(groupId){
+    /* Existing members / already-invited are not offered at all
+       in an existing group (same invariant as the tick list). */
+    people=people.filter(function(person){
+      if(person.peerId && typeof peers!=='undefined' && peers[person.peerId]) return false;
+      var st=memberPickerState(scope, groupId, person);
+      return !(st.disabled && (st.label===L('alreadyMember') || st.label===L('alreadyInvited')));
+    });
+  }
+  people=people.slice(0,30);
+  var byPub={}; people.forEach(function(p){ if(p.peerPub) byPub[p.peerPub]=p; });
+  memberPickerPeople[hostId]=byPub;
+  var full=!!(groupId && typeof groupIsFull==='function' && groupIsFull(groupId));
+  var rows=full?'<p class="small">'+esc(L('groupFullAddNote'))+'</p>':'';
+  people.forEach(function(person){
+    var st=memberPickerState(scope, groupId, person);
+    rows+='<div class="member-row">'+avatarHtml(person.peerId||person.peerPub, person.name, person.photo)
+      +'<span class="member-name">'+esc(person.name)+'</span>'
+      +(person.username?'<span class="member-code">@'+esc(person.username)+'</span>':'')
+      +(person.code?'<span class="member-code">'+esc(person.code)+'</span>':'')
+      +flagHtml(person.country)
+      +'<button class="btn '+(st.picked?'ghost':'primary')+'" type="button" data-mp-add="'+esc(person.peerPub||'')+'"'
+      +(st.disabled?' disabled':'')+' style="margin-left:auto;">'+esc(st.label)+'</button></div>';
+  });
+  var exact=q.replace(/\s+/g,'');
+  var canFind=exact && (exact.charAt(0)==='@' || /^[0-9A-Za-z]{4}$/.test(exact) || /^[A-Za-z0-9._]{3,20}$/.test(exact.replace(/^@/,'')));
+  if(canFind && !found){
+    rows+='<div class="row" style="margin-top:8px;"><button class="btn ghost" type="button" data-mp-find="1">'+esc(L('findExactPerson',{q:exact.charAt(0)==='@'||!/^[0-9A-Za-z]{4}$/.test(exact)?('@'+exact.replace(/^@+/,'')):exact.toUpperCase()}))+'</button></div>';
+  }
+  el.innerHTML=rows || '<p class="small">'+esc(q?L('peopleNoMatches',{q:q}):L('noKnownPeople'))+'</p>';
+  var addBtns=el.querySelectorAll?el.querySelectorAll('[data-mp-add]'):[];
+  for(var i=0;i<addBtns.length;i++) addBtns[i].addEventListener('click', function(){
+    var pub=this.getAttribute('data-mp-add');
+    var person=(memberPickerPeople[hostId]||{})[pub];
+    if(person && memberPickerToggle(scope, person)){
+      renderMemberPickerChips(hostId, scope);
+      renderMemberPickerResults(hostId, scope, groupId);
+      if(scope==='step' && typeof renderAddPeopleSelected==='function') renderAddPeopleSelected();
+    }
+  });
+  var findBtn=el.querySelector?el.querySelector('[data-mp-find]'):null;
+  if(findBtn) findBtn.addEventListener('click', async function(){
+    findBtn.disabled=true;
+    var person=await memberPickerDirectoryFind(q);
+    if(person) memberPickerFound[hostId]=person;
+    renderMemberPickerResults(hostId, scope, groupId);
+    if(!person) showToast(L('peopleNoMatches',{q:q}));
+  });
+}
+async function memberPickerDirectoryFind(raw){
+  /* Exact @username / code lookup, same routes as Find by ID. */
+  try{
+    var trimmed=String(raw||'').trim();
+    var isCode=/^[0-9A-Za-z]{4}$/.test(trimmed.replace(/\s+/g,''));
+    if(!isCode || trimmed.charAt(0)==='@'){
+      var r=await usernameLookup(normalizeUsername(trimmed));
+      return (r && r.ok) ? r.person : null;
+    }
+    var d=await directoryLookup(trimmed);
+    if(d && d.ok) return d.person;
+    var u=await usernameLookup(trimmed.toLowerCase());
+    return (u && u.ok) ? u.person : null;
+  }catch(e){ return null; }
+}
+function renderMemberPicker(hostId, scope, groupId){
+  var host=$(hostId); if(!host) return;
+  groupId=groupId||'';
+  var existing=$(hostId+'Search');
+  if(existing && host.getAttribute('data-mp-scope')===scope && host.getAttribute('data-mp-group')===groupId){
+    /* Re-render (meta arrival etc.) must not steal the search
+       box's focus/query — refresh chips + results only. */
+    renderMemberPickerChips(hostId, scope);
+    renderMemberPickerResults(hostId, scope, groupId);
+    return;
+  }
+  host.setAttribute('data-mp-scope', scope);
+  host.setAttribute('data-mp-group', groupId);
+  host.innerHTML='<label for="'+hostId+'Search">'+esc(L('memberSearchLabel'))+'</label>'
+    +'<p class="small" style="margin-top:0;">'+esc(L(scope==='create'?'memberSearchNoteCreate':'memberSearchNoteAdd'))+'</p>'
+    +'<input type="text" id="'+hostId+'Search" placeholder="'+esc(L('memberSearchPlaceholder'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="'+esc(L('memberSearchPlaceholder'))+'">'
+    +'<div class="mp-chips" id="'+hostId+'Chips" data-mp-group="'+esc(groupId)+'"></div>'
+    +'<div id="'+hostId+'Results"></div>';
+  var input=$(hostId+'Search');
+  if(input){
+    input.value=memberPickerQuery[hostId]||'';
+    input.addEventListener('input', function(){
+      memberPickerQuery[hostId]=this.value;
+      delete memberPickerFound[hostId];
+      renderMemberPickerResults(hostId, scope, groupId);
+    });
+  }
+  renderMemberPickerChips(hostId, scope);
+  renderMemberPickerResults(hostId, scope, groupId);
+}
 /* ---------- Create-group add-people step ----------
    After the name step the creator may pick people (known people
    or found by ID) or Skip. Done sends each selected person a DM
@@ -11093,6 +11305,8 @@ function openAddPeopleStep(groupId){
   if(!validGroupId(groupId)) return false;
   addPeopleStepGroupId=groupId;
   addPeopleStepPicks={};
+  memberPickerClear('step'); memberPickerQuery['cgMemberPicker']=''; delete memberPickerFound['cgMemberPicker'];
+  var _cg=$('cgMemberPicker'); if(_cg) _cg.removeAttribute('data-mp-scope');
   clearFindById('cg');
   if(!navRendering) navGo({v:'chat', r:groupId, o:'addpeople'});
   renderAddPeopleStep();
@@ -11105,6 +11319,7 @@ function closeAddPeopleStep(){
 }
 function renderAddPeopleStep(){
   var note=$('cgAddNote'); if(note) note.textContent=L('addPeopleInviteNote');
+  renderMemberPicker('cgMemberPicker','step',addPeopleStepGroupId);
   renderFindById('cg','pick',function(person){
     if(addPeopleStepPicks[person.peerPub]) delete addPeopleStepPicks[person.peerPub];
     else addPeopleStepPicks[person.peerPub]=person;
@@ -11154,6 +11369,9 @@ function renderAddPeopleSelected(){
 }
 function addPeopleStepSelected(){
   var picks=[], seen={};
+  memberPickerSelected('step').forEach(function(person){
+    if(person.peerPub && !seen[person.peerPub]){ seen[person.peerPub]=true; picks.push(person); }
+  });
   Object.keys(addPeopleStepPicks).forEach(function(pub){
     var person=addPeopleStepPicks[pub];
     if(person && !seen[pub]){ seen[pub]=true; picks.push(person); }
@@ -11175,6 +11393,7 @@ async function finishAddPeopleStep(sendInvites){
   var groupId=addPeopleStepGroupId;
   var picks=sendInvites?addPeopleStepSelected():[];
   addPeopleStepPicks={};
+  memberPickerClear('step');
   if(picks.length && validGroupId(groupId)){
     picks.forEach(function(person){ seedDmProfile(person); });
     try{ await inviteMembersToGroup(picks, groupId); }catch(e){}
@@ -11356,6 +11575,7 @@ function renderAddPeople(){
     +'<button class="btn ghost" id="apShareBtn" type="button">'+esc(snap.preview?L('shareWithPreview'):L('shareDots'))+'</button></div>'
     +(picker
       ? '<p class="small">'+esc(L('addPeopleInviteNote'))+'</p>'
+        +'<div id="apMemberPicker"></div>'
         +'<div id="apFindById"></div>'
         +'<label style="margin-top:12px;">'+esc(L('addMembers'))+'</label>'
         +'<div id="apMemberList"></div>'
@@ -11380,6 +11600,7 @@ function renderAddPeople(){
       }
     }catch(e){ if(!e || e.name!=='AbortError') showToast(L('toastCopyFailed')); }
   });
+  if(picker) renderMemberPicker('apMemberPicker','add',currentGroupId);
   if(picker) renderFindById('ap','invite',async function(person){
     seedDmProfile(person);
     await inviteMembersToGroup([person], currentGroupId);
@@ -12100,7 +12321,7 @@ $('ncCreateGroupBtn').addEventListener('click', function(){
   var name=g ? g.value.trim() : '';
   if(!name){ if(g)g.focus(); showToast(L('toastGroupNameFirst')); return; }
   var id=createGroup(name);
-  if(id) navReplace({v:'chat', r:id, o:'addpeople'});   /* the new-chat entry becomes the new group + add-people step */
+  if(id && !finishCreateGroupWithPicks(id)) navReplace({v:'chat', r:id, o:'addpeople'});   /* the new-chat entry becomes the new group + add-people step (or invites pre-selected members) */
 });
 $('ncJoinBtn').addEventListener('click', function(){
   var j=$('ncJoinLink');
@@ -12142,12 +12363,19 @@ $('addPeopleSection').addEventListener('click', function(e){
      label counts exactly like one ticked by tap. */
   var list=$('apMemberList');
   var boxes=(list && list.querySelectorAll) ? list.querySelectorAll('input[data-pick-pub]') : [];
-  var picks=[];
+  var picks=[], seenPick={};
+  memberPickerSelected('add').forEach(function(person){
+    if(person.peerPub && !seenPick[person.peerPub]){ seenPick[person.peerPub]=true; picks.push(person); }
+  });
   for(var i=0;i<boxes.length;i++){
     if(!boxes[i].checked) continue;
-    picks.push({peerId:boxes[i].getAttribute('data-pick-id'), peerPub:boxes[i].getAttribute('data-pick-pub')});
+    var pub=boxes[i].getAttribute('data-pick-pub');
+    if(pub && seenPick[pub]) continue;
+    if(pub) seenPick[pub]=true;
+    picks.push({peerId:boxes[i].getAttribute('data-pick-id'), peerPub:pub});
   }
   if(!picks.length){ try{ showToast(L('toastPickPerson')); }catch(err){} return; }
+  memberPickerClear('add');
   inviteMembersToGroup(picks, currentGroupId);
 });
 $('dmInfoCloseBtn').addEventListener('click', function(){ closeDmInfo(); });
@@ -22503,7 +22731,8 @@ function serverNoteLive(){
    caller (a publish leg) counts that as a delivery confirmation,
    exactly like a relay OK. `extra` carries publish-time fields
    that are NOT part of the event (the view-once flag, the
-   sender's device id) — never message text or a preview. */
+   sender's device id, and the sender-generated pushPreview
+   snippet — see buildPushPreview for the honest privacy note). */
 async function serverPublishEvent(ev, extra){
   if(!serverApiOn() || !ev || !ev.id || !Array.isArray(ev.tags)) return false;
   var room=null;
@@ -22538,10 +22767,12 @@ function serverPublishMessage(m){
   try{ ev=buildNostrMessageEvent('messages', m); }catch(e){ ev=null; }
   if(!ev) return Promise.resolve(false);
   var extra={};
-  /* No plaintext preview extra (local-first audit, 18 Dec 2026):
-     the server always dropped it (generic push), so sending the
-     first 80 chars of a message in clear was pure exposure. */
   if(m && m.viewOnce) extra.viewOnce=true;
+  /* WhatsApp-style lock-screen preview: sender-generated snippet
+     (null for view-once content / disappearing / system). The
+     server caps it, strips it for preview-off recipients, and
+     never stores it with the message. */
+  try{ var pp=(typeof buildPushPreview==='function')?buildPushPreview(m):null; if(pp) extra.pushPreview=pp; }catch(e){}
   return serverPublishEvent(ev, extra);
 }
 /* --- server polling (receive) --- */
@@ -23584,7 +23815,7 @@ function pushQuietRegistration(){
   }catch(e){}
   return q;
 }
-async function buildPushSubscribeProof(endpoint, rooms, muted, quiet, oldEndpoint){
+async function buildPushSubscribeProof(endpoint, rooms, muted, quiet, oldEndpoint, preview){
   /* C2: signed proof binding pubkey + endpoint + room interest +
      muted + quiet (+ old endpoint on migration). The server
      stores the pubkey (first-contact DM matching) only when this
@@ -23602,7 +23833,7 @@ async function buildPushSubscribeProof(endpoint, rooms, muted, quiet, oldEndpoin
       return out;
     }
     var interest=JSON.stringify({rooms:rooms.slice().sort(),muted:muted.slice().sort(),
-      quiet:quiet,old:oldEndpoint?await hexOf(oldEndpoint):''});
+      quiet:quiet,preview:preview!==false,old:oldEndpoint?await hexOf(oldEndpoint):''});
     var content={type:'push-subscribe',pub:myPub,
       endpointHash:await hexOf(endpoint),interestHash:await hexOf(interest)};
     if(!content.endpointHash || !content.interestHash) return null;
@@ -23688,13 +23919,14 @@ async function serverEnsurePushSub(force, _chained){
        whose earlier registration went out unsigned (identity not
        ready yet, server stored no pubkey) re-registers as soon
        as it can sign instead of being deduped into silence. */
-    var proof=await buildPushSubscribeProof(js.endpoint, rooms, muted, quiet, oldEndpoint||'');
+    var previewPref=(typeof notifPreviewOn==='function')?notifPreviewOn():true;
+    var proof=await buildPushSubscribeProof(js.endpoint, rooms, muted, quiet, oldEndpoint||'', previewPref);
     /* H5: the dedupe signature covers auth + VAPID + quiet too —
        a rotated auth secret or server key must re-register, not
        silently keep pushing to stale keys. */
     var sig=rooms.slice().sort().join('|')+'!'+muted.slice().sort().join('|')+'@'+myPub
       +'#'+js.keys.auth+'#'+serverVapidPub+'#'+JSON.stringify(quiet)
-      +'#proof:'+(proof?1:0);
+      +'#proof:'+(proof?1:0)+'#preview:'+(previewPref?1:0);
     var last=null;
     try{ last=JSON.parse(localStorage.getItem(LS_SERVER_SUB)||'null'); }catch(e){}
     /* Dedupe (non-force only): same endpoint + same interest,
@@ -23707,7 +23939,7 @@ async function serverEnsurePushSub(force, _chained){
       pushDebugSet({registeredAt:last.ts,rooms:rooms.length,lastError:''});
       return sub;
     }
-    var body={v:3, endpoint:js.endpoint, keys:{p256dh:js.keys.p256dh, auth:js.keys.auth}, rooms:rooms, muted:muted, quiet:quiet};
+    var body={v:3, endpoint:js.endpoint, keys:{p256dh:js.keys.p256dh, auth:js.keys.auth}, rooms:rooms, muted:muted, quiet:quiet, preview:previewPref};
     if(myPub) body.pub=myPub;
     if(oldEndpoint && oldEndpoint!==js.endpoint) body.oldEndpoint=oldEndpoint;
     try{ if(typeof myId==='string' && myId) body.deviceId=myId; }catch(e){}
@@ -25525,7 +25757,7 @@ var E2EE = (function(){
       return null;
     }
   }
-  async function publishEnvelope(env, topic, chan){
+  async function publishEnvelope(env, topic, chan, plainObj){
     /* B-14: assert the room HERE too — the topic must be this room's
        own topic. A stale caller passing another room's topic (e.g. a
        queued side event firing after a room switch) publishes
@@ -25567,7 +25799,11 @@ var E2EE = (function(){
     try{
       if(chan==='messages' && serverApiOn()){
         var _sev=buildNostrMessageEvent(chan, env);
-        if(_sev) legs.push(serverPublishEvent(_sev));
+        if(_sev){
+          var _extra={};
+          try{ var _pp=(plainObj && typeof buildPushPreview==='function')?buildPushPreview(plainObj):null; if(_pp) _extra.pushPreview=_pp; }catch(e){}
+          legs.push(serverPublishEvent(_sev, _extra));
+        }
       }
     }catch(e){}
     if(!legs.length) return false;
@@ -25582,7 +25818,7 @@ var E2EE = (function(){
     try{
       var env=await encryptObject(obj);
       if(!env) return false;
-      return publishEnvelope(env, topic, chan);
+      return publishEnvelope(env, topic, chan, obj);
     }catch(e){ return false; }
   }
 
@@ -26239,11 +26475,16 @@ function notifPreview(m,roomId){
   if(!m) return L('newMessage');
   if(keywordHiddenFor(roomId||currentGroupId,m)) return L('hiddenFilter');
   if(m._undecryptable) return L('newMessage');
+  /* Disappearing message (a timer expiry rides the message):
+     generic on the lock screen, never the content. View Once
+     likewise shows only its label, never a caption. */
+  if(!m.viewOnce && typeof timerExpiresAt==='function' && timerExpiresAt(m)) return L('newMessage');
+  var cap=String(m.text||'').replace(/\s+/g,' ').trim().slice(0,100);
   if(m.type==='text') return String(m.text||'').replace(/\s+/g,' ').slice(0,120) || L('newMessage');
-  if(m.type==='image') return m.viewOnce ? L('viewOncePhoto') : L('photo');
-  if(m.type==='video'||m.type==='hosted-video'||m.type==='hosted-video-pending') return m.viewOnce ? L('viewOnceVideo') : L('video');
-  if(m.type==='audio') return L('voiceNote');
-  if(m.type==='file'||m.type==='file-offer') return L('fileLabel',{name:m.fileName||'file'});
+  if(m.type==='image') return m.viewOnce ? L('viewOncePhoto') : (L('photo')+(cap?': '+cap:''));
+  if(m.type==='video'||m.type==='hosted-video'||m.type==='hosted-video-pending') return m.viewOnce ? L('viewOnceVideo') : (L('video')+(cap?': '+cap:''));
+  if(m.type==='audio') return L('voiceNote')+(cap?': '+cap:'');
+  if(m.type==='file'||m.type==='file-offer') return L('fileLabel',{name:m.fileName||'file'})+(cap?' · '+cap:'');
   if(m.type==='poll') return L('pollLabel',{title:String(m.question||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='event') return L('eventLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
   if(m.type==='checklist') return L('checklistLabel',{title:String(m.title||'').replace(/\s+/g,' ').slice(0,80)});
@@ -26256,9 +26497,55 @@ function notifPreview(m,roomId){
   if(m.type==='notice' || m.type==='p2p-signal') return '';
   return String(m.text||'').replace(/\s+/g,' ').slice(0,120) || L('newMessage');
 }
-var notifPrefs={enabled:true, dismissedAt:0};
-try{ var _np=JSON.parse(localStorage.getItem(LS_NOTIF)||'null'); if(_np && typeof _np==='object'){ if(typeof _np.enabled==='boolean') notifPrefs.enabled=!!_np.enabled; if(typeof _np.dismissedAt==='number') notifPrefs.dismissedAt=_np.dismissedAt; } }catch(e){}
+var notifPrefs={enabled:true, dismissedAt:0, preview:true};   /* preview: recipient-side lock-screen snippet, default ON */
+try{ var _np=JSON.parse(localStorage.getItem(LS_NOTIF)||'null'); if(_np && typeof _np==='object'){ if(typeof _np.enabled==='boolean') notifPrefs.enabled=!!_np.enabled; if(typeof _np.dismissedAt==='number') notifPrefs.dismissedAt=_np.dismissedAt; if(typeof _np.preview==='boolean') notifPrefs.preview=!!_np.preview; } }catch(e){}
 function saveNotifPrefs(){ try{ localStorage.setItem(LS_NOTIF, JSON.stringify(notifPrefs)); }catch(e){} }
+function notifPreviewOn(){ return notifPrefs.preview!==false; }
+/* Sender-generated push preview (WhatsApp-style lock screen).
+   HONEST PRIVACY NOTE: for an E2EE message this snippet is NOT
+   inside the encrypted envelope — the sender's device voluntarily
+   shares {from, group, kind, text<=120} with the server in the
+   publish body so the server can put it in the (per-recipient
+   encrypted) Web Push payload. The server validates/caps it,
+   never stores it with the message, never logs it, and nulls it
+   from the push job right after the fanout attempt. A recipient
+   who turned previews off gets a generic payload instead (the
+   server strips it per subscription; the worker also honours
+   the local pref). View Once = label only, no caption/content.
+   Disappearing and system messages = no preview at all (generic).
+   Returns null when the push must stay generic. */
+function buildPushPreview(m, roomId){
+  try{
+    if(!m || typeof m!=='object') return null;
+    var type=String(m.type||'text');
+    if(['location-update','p2p-signal','group-note','notice'].indexOf(type)>=0) return null;
+    if(typeof timerExpiresAt==='function' && timerExpiresAt(m)) return null;   /* disappearing: generic */
+    if((!m._room || m._room===currentGroupId) && typeof disappearMs==='number' && disappearMs>0 && !m.viewOnce) return null;
+    var room=roomId || m._room || (typeof currentGroupId==='string'?currentGroupId:'');
+    var from=String((typeof myName==='string' && myName) || m.name || '').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,60);
+    var group='';
+    if(room && !(typeof isDM==='function' && isDM(room))){
+      try{ var ge=(typeof groupEntry==='function')?groupEntry(room):null; group=String((ge&&ge.name)||(room===currentGroupId?groupName:'')||''); }catch(e){ group=''; }
+      group=group.replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,60);
+    }
+    var cap=String(m.text||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
+    var kind='text', text='';
+    if(m.viewOnce && (type==='image')){ kind='view-once-photo'; }
+    else if(m.viewOnce && (type==='video'||type==='hosted-video'||type==='hosted-video-pending')){ kind='view-once-video'; }
+    else if(type==='text'){ kind='text'; text=cap.slice(0,120); if(!text) return null; }
+    else if(type==='image'){ kind='photo'; text=cap.slice(0,100); }
+    else if(type==='video'||type==='hosted-video'||type==='hosted-video-pending'){ kind='video'; text=cap.slice(0,100); }
+    else if(type==='audio'){ kind='voice'; text=cap.slice(0,100); }
+    else if(type==='file'||type==='file-offer'){ kind='file'; text=String(m.fileName||'file').replace(/\s+/g,' ').trim().slice(0,80)+(cap?' · '+cap.slice(0,60):''); }
+    else if(type==='poll'){ kind='poll'; text=String(m.question||'').replace(/\s+/g,' ').trim().slice(0,100); }
+    else if(type==='sticker'){ kind='sticker'; }
+    else if(type==='location'){ kind='location'; }
+    else if(type==='event'){ kind='event'; text=String(m.title||'').replace(/\s+/g,' ').trim().slice(0,100); }
+    else { kind='text'; text=cap.slice(0,120); if(!text) return null; }
+    if(!from && !group && !text && kind==='text') return null;
+    return {from:from, group:group, kind:kind, text:text.slice(0,120)};
+  }catch(e){ return null; }
+}
 var LS_NOTIF_OFF_SNOOZE='gc_notif_off_snooze_v1';   /* Home recovery-card snooze-until stamp */
 var NOTIF_OFF_SNOOZE_MS=30*24*60*60*1000;
 var _notifDeliberateOffThisSession=false;   /* a switch-off tap this session is never auto-undone */
@@ -26268,30 +26555,133 @@ var _notifDeliberateOffThisSession=false;   /* a switch-off tap this session is 
    desktop); Safari/iOS does NOT support it for web apps, so on
    iPhones there is no icon badge — the notification banner still
    works there, and only a native app could badge. The count is per
-   device, persisted in localStorage, incremented for every
-   background message and reset to zero when the chat is opened.
+   device, persisted per room in localStorage (and in the worker
+   for closed-app pushes), incremented for every background
+   message and cleared per room when that chat is read.
    The raw count is passed to the API; browsers render counts above
    99 as "99+" (Chrome). The service worker keeps its own counter
    for closed-app pushes (see sw.js) and the page resets it via a
    gc-badge-reset message when the chat is opened. */
 var LS_BADGE='gc_unread_badge';
+var LS_BADGE_ROOMS='gc_unread_badge_rooms_v1';   /* {room:{n,ts}} push/local counts not yet read */
 var badgeCount=0;
 try{ badgeCount=parseInt(localStorage.getItem(LS_BADGE)||'0',10); if(!isFinite(badgeCount)||badgeCount<0) badgeCount=0; }catch(e){}
 function saveBadgeCount(){ try{ localStorage.setItem(LS_BADGE, String(badgeCount)); }catch(e){} }
+function badgeRoomCounts(){
+  var out={};
+  try{
+    var o=JSON.parse(localStorage.getItem(LS_BADGE_ROOMS)||'null');
+    if(o && typeof o==='object'){
+      for(var k in o){
+        var v=o[k], n=(v&&typeof v==='object')?Math.floor(Number(v.n)):Math.floor(Number(v));
+        var ts=(v&&typeof v==='object'&&typeof v.ts==='number')?v.ts:0;
+        if(k && isFinite(n) && n>0 && (!ts || Date.now()-ts<14*24*60*60*1000)) out[k]={n:Math.min(n,9999),ts:ts||Date.now()};
+      }
+    }
+  }catch(e){}
+  return out;
+}
+function saveBadgeRoomCounts(map){ try{ localStorage.setItem(LS_BADGE_ROOMS, JSON.stringify(map||{})); }catch(e){} }
+function badgePostToSW(msg){
+  try{
+    if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.controller)
+      navigator.serviceWorker.controller.postMessage(msg);
+  }catch(e){}
+}
 var Badge={
   supported: function(){ try{ return typeof navigator!=='undefined' && typeof navigator.setAppBadge==='function'; }catch(e){ return false; } },
   set: function(n){
-    badgeCount=Math.max(0, (n|0)||0); saveBadgeCount();
-    try{ if(this.supported()){ if(badgeCount>0) navigator.setAppBadge(badgeCount); else if(navigator.clearAppBadge) navigator.clearAppBadge(); } }catch(e){}
+    badgeCount=Math.max(0, Math.min(9999,(n|0)||0)); saveBadgeCount();
+    /* setAppBadge returns a promise: catch it (a rejected badge
+       call must never surface) — in the worker it is also awaited
+       under waitUntil, see sw.js setSwBadge. Honest limit: some
+       Android launchers / non-installed PWAs ignore the Badging
+       API entirely; the in-app unread counts still show. */
+    try{
+      if(this.supported()){
+        var r=(badgeCount>0)?navigator.setAppBadge(badgeCount):(navigator.clearAppBadge?navigator.clearAppBadge():null);
+        if(r && typeof r.catch==='function') r.catch(function(){});
+      }
+    }catch(e){}
+    return badgeCount;
   },
-  inc: function(){ this.sync(); },
-  sync: function(){ var total=0; try{ homeChats().forEach(function(c){ total+=(typeof c.ownUnread==='number'?c.ownUnread:(c.unread||0)); }); }catch(e){ total=badgeCount; } this.set(total); if(total===0){ try{ if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'gc-badge-reset'}); }catch(e){} } },
-  clearRoom: function(room){ try{ if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.controller && room) navigator.serviceWorker.controller.postMessage({type:'gc-badge-reset', room:room}); }catch(e){} },
+  /* ROOT-CAUSE FIX (badge never showed): the old sync() recomputed
+     ONLY from homeChats() unread and, at boot/visibility, that is
+     0 for pushes that arrived while closed (not synced into local
+     history yet) — so opening the app set(0) and posted a
+     gc-badge-reset that wiped the worker's count before the
+     messages even landed. Now per-room counts are persisted on
+     BOTH sides and merged with max(unread, persisted): a push
+     count survives boot, syncs up when history catches up, and
+     only reading the room (markRoomRead -> clearRoom) drops it. */
+  mergedCounts: function(){
+    var map=badgeRoomCounts(), unread={};
+    try{ homeChats().forEach(function(c){ var u=(typeof c.ownUnread==='number'?c.ownUnread:(c.unread||0)); if(c.id && u>0) unread[c.id]=u; }); }catch(e){}
+    for(var room in unread){
+      if(!map[room] || unread[room]>map[room].n) map[room]={n:unread[room],ts:(map[room]&&map[room].ts)||Date.now()};
+    }
+    return map;
+  },
+  sync: function(){
+    var map=this.mergedCounts(), total=0, plain={};
+    for(var room in map){ total+=map[room].n; plain[room]=map[room].n; }
+    saveBadgeRoomCounts(map);
+    this.set(total);
+    /* Keep the worker's copy identical (not just reset-at-zero,
+       which let the two counters diverge and the worker's smaller
+       total overwrite the real one on the next push). */
+    badgePostToSW({type:'gc-badge-sync', counts:plain});
+    return total;
+  },
+  inc: function(room){
+    if(room){
+      var map=badgeRoomCounts();
+      map[room]={n:Math.min(9999,((map[room]&&map[room].n)||0)+1), ts:Date.now()};
+      saveBadgeRoomCounts(map);
+    }
+    return this.sync();
+  },
+  clearRoom: function(room){
+    if(room){ var map=badgeRoomCounts(); if(map[room]){ delete map[room]; saveBadgeRoomCounts(map); } }
+    badgePostToSW({type:'gc-badge-reset', room:room||''});
+  },
   clear: function(){
+    saveBadgeRoomCounts({});
     this.set(0);
-    /* Tell the service worker to reset its own push counter too,
-       so a badge set by a closed-app push does not come back. */
-    try{ if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.controller){ navigator.serviceWorker.controller.postMessage({type:'gc-badge-reset'}); } }catch(e){}
+    badgePostToSW({type:'gc-badge-reset'});
+  },
+  /* Ask the worker for counts it accumulated while the app was
+     closed and merge them in (max per room). MessageChannel reply
+     with a short timeout; no worker / no reply = persisted local
+     counts stand. */
+  pullFromSW: function(){
+    var self=this;
+    try{
+      if(typeof navigator==='undefined' || !navigator.serviceWorker || !navigator.serviceWorker.controller
+         || typeof MessageChannel==='undefined') return Promise.resolve(this.sync());
+      return new Promise(function(resolve){
+        var done=false;
+        var finish=function(){ if(!done){ done=true; resolve(self.sync()); } };
+        try{
+          var ch=new MessageChannel();
+          ch.port1.onmessage=function(ev){
+            try{
+              var counts=(ev && ev.data && ev.data.counts) || {};
+              var map=badgeRoomCounts();
+              for(var room in counts){
+                var n=Math.floor(Number(counts[room]));
+                if(room && isFinite(n) && n>0 && (!map[room] || n>map[room].n))
+                  map[room]={n:Math.min(n,9999),ts:Date.now()};
+              }
+              saveBadgeRoomCounts(map);
+            }catch(e){}
+            finish();
+          };
+          navigator.serviceWorker.controller.postMessage({type:'gc-badge-query'}, [ch.port2]);
+          setTimeout(finish, 800);
+        }catch(e){ finish(); }
+      });
+    }catch(e){ return Promise.resolve(this.sync()); }
   }
 };
 /* Legacy per-room push state, kept only as empty stubs so older
@@ -26310,6 +26700,27 @@ var notifCount=0, notifLastFrom='', notifLastPreview='';
 function notifBody(){
   if(notifCount<=1) return notifLastFrom+': '+notifLastPreview;
   return notifCount+' new messages · '+notifLastFrom+': '+notifLastPreview;
+}
+/* WhatsApp-style local notification (tab hidden / other chat):
+   DM title = sender, body = snippet; group title = group name,
+   body = "Sender: snippet"; repeats collapse with a count.
+   Preview pref OFF (recipient-side) = fully generic. Same
+   view-once / disappearing / system rules as push, via
+   notifPreview. */
+function notifShowFor(roomId, m, roomTitle, keyword){
+  Badge.inc(roomId);
+  notifLastFrom=senderDisplayName(roomId,m);
+  notifLastPreview=notifPreview(m,roomId);
+  if(!notifPreviewOn()){
+    notifCount++;
+    Notif.show(roomTitle||'X Group', notifCount>1?L('newMessagesPlural',{n:notifCount}):L('newMessage'), null, roomId);
+    return;
+  }
+  if(keyword){ Notif.show(roomTitle, 'Keyword alert: '+notifLastFrom+': '+notifLastPreview, 'gc-keyword-alert', roomId); return; }
+  notifCount++;
+  var base=(typeof isDM==='function' && isDM(roomId)) ? notifLastPreview : (notifLastFrom+': '+notifLastPreview);
+  var body=(notifCount>1) ? (L('newMessagesPlural',{n:notifCount})+' · '+base) : base;
+  Notif.show(roomTitle, body, null, roomId);
 }
 var Notif={
   supported: function(){ return typeof Notification!=='undefined'; },
@@ -26352,11 +26763,9 @@ var Notif={
     if(typeof notifViewingRoom==='function' && notifViewingRoom(currentGroupId)) return;   /* H3: only focused+viewing this room suppresses */
     var ts=(typeof m.ts==='number' && isFinite(m.ts)) ? m.ts : 0;
     if(!ts || Date.now()-ts>120000) return;           /* stale / backfilled history never notifies */
-    Badge.inc();
-    notifLastFrom=senderDisplayName(currentGroupId,m);
-    notifLastPreview=notifPreview(m);
-    if(decision.keyword) Notif.show(groupName, 'Keyword alert: '+notifLastFrom+': '+notifLastPreview, 'gc-keyword-alert', currentGroupId);
-    else { notifCount++; Notif.show(groupName, notifBody(), null, currentGroupId); }
+    var title=groupName;
+    try{ if(typeof isDM==='function' && isDM(currentGroupId)) title=senderDisplayName(currentGroupId,m); }catch(e){}
+    notifShowFor(currentGroupId, m, title, decision.keyword);
   },
   maybeShowPrompt: function(){
     /* No notification banner, ever: the one ask is the automatic
@@ -26397,7 +26806,7 @@ var Notif={
       document.addEventListener('visibilitychange', function(){
         if(!document.hidden){
           if(typeof notifViewingRoom==='function' && notifViewingRoom(currentGroupId)){ Notif.resetCount(); Notif.closeShown(currentGroupId); try{markRoomRead(currentGroupId);}catch(e){} }
-          Badge.sync();
+          Badge.pullFromSW();
           /* Coming back is the repair moment: permission may have
              been granted in system settings, the subscription may
              have rotated, the server may be back. Re-check
@@ -26416,9 +26825,10 @@ var Notif={
         });
       }
     }catch(e){}
-    /* Opening the app clears any stale badge left by pushes that
-       arrived while it was closed. */
-    if(!(typeof document!=='undefined' && document.hidden)) Badge.sync();
+    /* Opening the app does NOT clear the badge: unread chats keep
+       their count (WhatsApp-style) until read. Pull the worker's
+       closed-app counts in and merge; reading a chat clears it. */
+    if(!(typeof document!=='undefined' && document.hidden)) Badge.pullFromSW();
     if(!Notif.supported()) return;
     /* No banner timers: notifications are attempted once on first open. */
     /* One subscription under the server VAPID key for all rooms;
@@ -32579,6 +32989,10 @@ function renderSettings(){
     try{ mediaStoreRefresh().then(function(){ try{ renderSettings(); }catch(e){} }); }catch(e){}
   }
   renderPermSection();   /* Permissions status line lives in Settings, not Group info */
+  var pvb=$('notifPreviewBtn');
+  if(pvb){ setSwitch(pvb,notifPreviewOn(),onOffLabel(notifPreviewOn())); pvb.setAttribute('aria-label',L('notifPreviewToggle')); }
+  var pvl=$('notifPreviewLabel'); if(pvl) pvl.textContent=L('notifPreviewToggle');
+  var pvn=$('notifPreviewNote'); if(pvn) pvn.textContent=L('notifPreviewNote');
   var dark=document.documentElement.getAttribute('data-theme')==='dark';
   var db=$('settingsDarkBtn');
   if(db){ setSwitch(db,dark,onOffLabel(dark)); }
@@ -32722,6 +33136,17 @@ $('settingsNotifBtn').addEventListener('click', function(){
   renderSettings();
 });
 $('settingsDarkBtn').addEventListener('click', function(){ toggleTheme(); renderSettings(); });
+(function(){
+  var pvb=$('notifPreviewBtn'); if(!pvb) return;
+  pvb.addEventListener('click', function(){
+    notifPrefs.preview=!notifPreviewOn(); saveNotifPrefs();
+    /* Recipient-side: re-register so the server strips previews
+       for this device, and tell the worker for local pushes. */
+    try{ lastPushRoomsSig=''; syncPushRoomsToSW(); }catch(e){}
+    try{ if(typeof Push!=='undefined') Push.ensureSubscription(true); }catch(e){}
+    renderSettings();
+  });
+})();
 (function(){
   var asel=$('appearanceSelect');
   if(asel) asel.addEventListener('change', function(){ setAppearanceMode(this.value); renderSettings(); });
