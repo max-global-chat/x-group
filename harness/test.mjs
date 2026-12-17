@@ -2715,7 +2715,7 @@ async function main() {
       a.ls('gc_msg_hint_seen') === '1' && c.$('toast').textContent === '');
   }
   {
-    const a = app3d(); const c = a.ctx;
+    const a = loadApp({ withHistory: true, withWindowEvents: true, seedLocalStorage: { gc_display_name: 'TestUser' } }); const c = a.ctx;
     c.renderHomeList();
     const card = c.$('homeWelcome');
     const shown = card.style.display !== 'none' &&
@@ -3205,8 +3205,8 @@ async function main() {
       && manifest.icons.length === 3 && manifest.id === '/' && manifest.start_url === '/?source=pwa'
       && manifest.name === 'X Group');
   }
-  check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v23") && SW_SRC.includes("'/share-target'")
+  check('ax176 SW: share-target stash+303, background-sync nudge, cache v24, share cache preserved on activate',
+    SW_SRC.includes("x-group-v24") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4373,7 +4373,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v23')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v24')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5942,7 +5942,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v23'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v24'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -6915,7 +6915,7 @@ async function main() {
       const media = HTML.slice(HTML.indexOf('Shortcomings sweep (13 Dec 2026)'));
       const css = /@media \(max-width:480px\)\{[\s\S]*?#cameraBtn\{display:none;\}/.test(media) && !HTML.includes('id="fxBtn"') && !HTML.includes('id="schedBtn"')
         && media.includes('#attachMenu .attach-narrow{display:flex;}')
-        && HTML.includes('#attachMenu .attach-narrow{display:none;}')
+        && HTML.includes('#cameraBtn{display:none !important;}') && HTML.includes('#attachMenu .attach-narrow{display:flex;}')
         && HTML.includes('id="attachCameraBtn"') && HTML.includes('id="attachFxBtn"');
       // 360 -16 padding -12 gaps -44 emoji -44 mic -48 send
       // -(12+4 padding +44 attach) = 136; 320px -> 96, min-width:0
@@ -7115,7 +7115,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
+        && SW_SRC.includes("'x-group-v24'") && !SW_SRC.includes('x-group-v21')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7241,7 +7241,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v23'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v24'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7660,8 +7660,8 @@ async function main() {
       check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
         counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v23 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
+      check('ax418 SW cache bumped to x-group-v24 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v24'") && !SW_SRC.includes('x-group-v21')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -8859,8 +8859,8 @@ async function main() {
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v23 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
+      check('ax452 SW cache x-group-v24 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v24'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
@@ -8878,8 +8878,8 @@ async function main() {
     }
     // ax454 SW v20 precaches new logo icons
     {
-      check('ax454 SW cache x-group-v23 (v20 gone) precaches new logo icons',
-        SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
+      check('ax454 SW cache x-group-v24 (v20 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v24'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
     }
 
@@ -9306,12 +9306,12 @@ async function main() {
       const defaults = c.notifPrefs.enabled === true
         && c.permChoices().installedSheetAt === 0 && c.permChoices().showCount === 0
         && c.pushQuietRegistration().enabled === false
-        && SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes("'x-group-v21'");
+        && SW_SRC.includes("'x-group-v24'") && !SW_SRC.includes("'x-group-v21'");
       c.Notification = { permission: 'default', requestPermission: async () => 'default' };
       c.renderSettings();
       const honestOff = c.$('settingsNotifBtn').textContent === 'Off'
         && c.$('pushDiagNote').textContent === c.STRINGS.en.pushDiagDefault;
-      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v23',
+      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v24',
         defaults && honestOff);
     }
     // ax472 Hindi parity + render for Track N strings
@@ -9453,14 +9453,14 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'SetU'}}); const c=a.ctx;
       c.renderSettings();
       const cats=(HTML.match(/<details class="settings-sec"/g)||[]).length>=8;
-      const nav=HTML.includes('id="settingsCatNav"') && typeof c.buildSettingsCatNav==='function';
+      const nav=!HTML.includes('id="settingsCatNav"'); /* chips duplicated accordion summaries: removed */
       const deduped=!HTML.includes('id="permSetNotifBtn"')
         && !HTML.includes('id="settingsStorageExportBtn"')
         && !HTML.includes('id="settingsIdentityCopyBtn"');
       const gi=HTML.includes('class="meta-hero"') && HTML.includes('meta-action-row')
         && HTML.includes('id="metaMembersBtn"') && HTML.includes('id="metaToolkitBtn"')
         && HTML.includes('id="metaAboutFold"') && HTML.includes('id="metaAdminFold"');
-      check('ax479 Settings collapsible categories + category nav, backup/notifications deduped, disabled copy gone; Group info hero + action row (Members/Toolkit early) + collapsed about/admin folds',
+      check('ax479 Settings collapsible categories (no duplicate chip nav), backup/notifications deduped, disabled copy gone; Group info hero + action row (Members/Toolkit early) + collapsed about/admin folds',
         cats && nav && deduped && gi);
     }
     // ax480 desktop two-pane, delight: sticky date, drag-drop, shortcuts, SW toast
@@ -9543,9 +9543,84 @@ async function main() {
       const clean=!all.includes('30 days') && !all.includes('30-day') && !all.includes('30 दिन')
         && !all.includes('IndexedDB');
       const logo=HTML.includes('src="/icons/icon-192.png"') && HTML.includes('<title>X Group</title>');
-      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v23'");
-      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v23',
+      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v24'");
+      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v24',
         parity && clean && logo && pristine);
+    }
+
+
+    // ax485 super grid sections full-width; filter chips no scrollbar/clip
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'GridU'}}); const c=a.ctx;
+      c.openSuperSheet('super');
+      const g=c.$('superGrid');
+      const secs=[...g.querySelectorAll('.super-sec')];
+      const grids=[...g.querySelectorAll('.super-grid')];
+      const secOutsideGrid=secs.length>=3 && secs.every((el)=>!el.closest('.super-grid'));
+      const cardsInGrids=grids.length===secs.length && grids.every((el)=>el.querySelectorAll('[data-super]').length>0);
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      c.openSuperSheet('toolkit');
+      const tkSecs=[...c.$('superGrid').querySelectorAll('.super-sec')];
+      const tkOk=tkSecs.length>=1 && tkSecs.every((el)=>!el.closest('.super-grid'));
+      check('ax485 superpowers/toolkit section labels full-width outside grids, cards grouped per section; filter chips scrollbar hidden + unclipped padding',
+        secOutsideGrid && cardsInGrids && tkOk
+        && HTML.includes('.super-sec{display:block; width:100%; grid-column:1 / -1;')
+        && HTML.includes('#homeFilters::-webkit-scrollbar{display:none')
+        && HTML.includes('#homeFilters{scrollbar-width:none;'));
+    }
+    // ax486 tip once/auto-dismiss; attach More stays on-screen; FAB aria; camera merged
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'TipU',gc_welcome_dismissed:'1'}}); const c=a.ctx;
+      c.setView('home'); c.showCoachHint();
+      const shown=c.$('coachHint').classList.contains('open');
+      c.showCoachHint(); /* re-render must not restart/duplicate */
+      const stillOnce=c.$('coachHint').getAttribute('data-coach')==='fab';
+      c.$('coachHintClose').click();
+      const dismissed=c.coachSeen().includes('fab') && !c.$('coachHint').classList.contains('open');
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      c.openAttachMenu(340,700);
+      const menu=c.$('attachMenu');
+      const clamped=parseInt(menu.style.left||'0',10)>=8 && parseInt(menu.style.top||'0',10)>=8
+        && HTML.includes("menu.style.maxWidth='calc(100vw - 16px)'");
+      c.$('attachMoreBtn').click();
+      const moreClamped=menu.classList.contains('show-more') && parseInt(menu.style.top||'0',10)>=8;
+      c.setView('home'); c.toggleHomeFabMenu();
+      const fabOpen=c.$('homeFab').getAttribute('aria-expanded')==='true';
+      c.$('homeFabSuperBtn').click();
+      const fabReset=c.$('homeFab').getAttribute('aria-expanded')==='false'
+        && !c.$('homeFabMenu').classList.contains('open');
+      check('ax486 tip dismissible once + auto-dismiss timer; attach/More clamped on-screen; FAB aria-expanded reset via super; camera merged into attach grid',
+        shown && stillOnce && dismissed && clamped && moreClamped && fabOpen && fabReset
+        && HTML.includes('markCoachSeen(id); }, 9000)')
+        && HTML.includes('#cameraBtn{display:none !important;}')
+        && HTML.includes('#attachMenu .attach-narrow{display:flex;}')
+        && HTML.includes('width:min(340px,calc(100vw - 16px))'));
+    }
+    // ax487 settings no chip/accordion duplication; notifications diagnostics panel
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'DiagU'}}); const c=a.ctx;
+      c.renderSettings(); c.renderPushDiagnostics();
+      const panel=!!c.$('pushDiagLabel') && c.$('pushDiagLabel').textContent===c.STRINGS.en.pushDiagLabel
+        && c.STRINGS.en.pushDiagLabel.includes('diagnostics')
+        && /[ऀ-ॿ]/.test(c.STRINGS.hi.pushDiagLabel)
+        && !!c.$('pushDiagNote') && !!c.$('pushTestBtn') && !!c.$('pushReregisterBtn');
+      check('ax487 Settings accordion only (no duplicate category chips); notifications diagnostics panel labeled with status/test/re-register EN+Hindi',
+        !HTML.includes('id="settingsCatNav"') && HTML.includes('class="push-diag-panel"')
+        && HTML.includes('aria-labelledby="pushDiagLabel"') && panel);
+    }
+    // ax488 fresh welcome only for fresh users; SW v24
+    {
+      const fresh=loadApp({seedLocalStorage:{gc_display_name:'FreshU'}}); const fc=fresh.ctx;
+      fc.renderHomeList();
+      const freshShows=fc.$('homeWelcome').style.display==='flex';
+      const returning=loadApp({seedLocalStorage:{gc_display_name:'RetU'}}); const rc=returning.ctx;
+      rc.ensureGroup('gc-aaaaaaaaaa','Alpha'); rc.renderHomeList();
+      const returningHidden=rc.$('homeWelcome').style.display==='none';
+      const dismissed=loadApp({seedLocalStorage:{gc_display_name:'DisU',gc_welcome_dismissed:'1'}}); const dc=dismissed.ctx;
+      dc.renderHomeList();
+      const dismissedHidden=dc.$('homeWelcome').style.display==='none';
+      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v24',
+        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v24'"));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
