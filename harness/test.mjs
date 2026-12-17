@@ -1003,7 +1003,7 @@ async function main() {
   check('ax40 new controls present + honest copy + dark-mode surfaces',
     HTML.includes('id="homeFilters"')&&HTML.includes('data-home-filter="mentions"')
     &&HTML.includes('id="homeRowMenu"')&&HTML.includes('Pin to top')&&HTML.includes('Mark as unread')
-    &&HTML.includes('id="schedBtn"')&&HTML.includes('long-press to schedule')
+    &&HTML.includes('id="attachSchedBtn"')&&!HTML.includes('id="schedBtn"')&&HTML.includes('long-press to schedule')
     &&HTML.includes('id="schedModalBg"')&&HTML.includes('Sends when the app is next open.')
     &&HTML.includes('id="remindModalBg"')&&HTML.includes('id="msgMenuRemind"')
     &&/\.catchup-card\{[^}]*var\(--surface-2\)/.test(HTML)
@@ -1615,8 +1615,9 @@ async function main() {
     await fireR3SW(sw, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], muted: ['gc-aaaaaaaaaa'],
       alerts: { words: ['urgent'], quietEnabled: false, quietStart: '22:00', quietEnd: '07:00', quietExceptions: true, name: 'TestUser', blockedIds: ['bad1'], blockedNames: ['Bad'] } } });
     await fireR3SW(sw, 'push', pushEv({ preview: 'urgent secret' }));
-    check('ax75 service worker: muted room push dropped; generic payload preview never shown',
-      sw.shown.length === 0);
+    check('ax75 service worker: muted room push shows only generic fallback (H2); preview never shown',
+      sw.shown.length === 1 && sw.shown[0].title === 'X Group'
+      && sw.shown[0].opts.body === 'New message' && sw.shown[0].opts.tag === 'gc-generic');
     const nowReal = new Date();
     const quietAlerts = { words: ['urgent'], quietEnabled: true,
       quietStart: fmtHM(new Date(nowReal.getTime() - 60 * 60000)), quietEnd: fmtHM(new Date(nowReal.getTime() + 60 * 60000)),
@@ -1625,11 +1626,11 @@ async function main() {
     const swq = makeR3SW(shared2);
     await fireR3SW(swq, 'message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'], muted: [], alerts: quietAlerts } });
     await fireR3SW(swq, 'push', pushEv({ preview: 'urgent secret' }));
-    const quietDropped = swq.shown.length === 0;
+    const quietGeneric = swq.shown.length === 1 && swq.shown[0].opts.tag === 'gc-generic';
     const swRestart = makeR3SW(shared2);
     await fireR3SW(swRestart, 'push', pushEv({}));
-    check('ax76 service worker quiet hours drop generic pushes (no keyword exception possible) and persist across restart',
-      quietDropped && swRestart.shown.length === 0);
+    check('ax76 service worker quiet hours: server suppresses, race shows generic fallback only, state persists across restart (H2)',
+      quietGeneric && swRestart.shown.length === 1 && swRestart.shown[0].opts.tag === 'gc-generic');
   }
   {
     const a = r3App(); const c = a.ctx;
@@ -2102,7 +2103,7 @@ async function main() {
   }
   check('ax100 visible keyboard focus rings and labelled icon controls (schedule, filters, pin, mute)',
     HTML.includes(':focus-visible') && HTML.includes('outline:2px solid var(--focus)')
-    && HTML.includes('aria-label="Schedule message"')
+    && HTML.includes('id="attachSchedBtn"') && HTML.includes('Schedule message')
     && HTML.includes('role="tablist" aria-label="Filter chats"')
     && HTML.includes('aria-label="Pinned"') && HTML.includes('aria-label="Muted"')
     && HTML.includes('id="reduceMotionBtn"') && HTML.includes('id="textSizeSelect"'));
@@ -2135,7 +2136,7 @@ async function main() {
         && c.document.documentElement.getAttribute('lang') === 'hi'
         && c.$('languageSelect').value === 'hi'
         && c.$('homeSearchInput').placeholder.includes('खोजें')
-        && c.$('homeSearchHint').textContent.includes('from:')
+        && c.$('homeSearchHint').textContent.includes('has:photo')
         && c.$('msgInput').placeholder.includes('मैसेज')
         && c.$('attachChecklistBtn').textContent.includes('चेकलिस्ट')
         && c.$('msgInput').value === 'draft keep'
@@ -2693,9 +2694,10 @@ async function main() {
     const chev = b && b.querySelector('[data-msg-menu="ax135m"]');
     let opened = false;
     if (chev) { chev.click(); opened = c.$('msgMenu').classList.contains('open') && c.msgMenuMsg && c.msgMenuMsg.id === 'ax135m'; }
-    check('ax135 every bubble has a visible chevron button that opens the message menu',
+    check('ax135 bubble chevron is hover/long-press only (not always visible) and opens the message menu',
       !!chev && chev.getAttribute('aria-label') === 'Message options' && opened &&
-      /\.msg-menu-btn\{[^}]*position:absolute/.test(HTML) && !/\.msg-menu-btn\{[^}]*opacity:0/.test(HTML));
+      HTML.includes('.msg:hover .msg-menu-btn') && HTML.includes('.msg.menu-open .msg-menu-btn')
+      && /\.msg-menu-btn\{opacity:0; pointer-events:none/.test(HTML));
     check('ax136 right-click and long-press still open the same menu (handlers retained)',
       HTML.includes("addEventListener('contextmenu'") && HTML.includes('openMsgMenu(m,'));
   }
@@ -2828,6 +2830,7 @@ async function main() {
   }
   {
     const a = app3d(); const c = a.ctx;
+    c.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
     c.renderSettings();
     const btn = c.$('settingsNotifBtn');
     const before = btn.getAttribute('aria-checked');
@@ -2938,10 +2941,10 @@ async function main() {
     const wallText = c.$('settingsWallSwatches').textContent;
     const b = show(c, { type: 'text', v: 1, id: 'ax159m', fromId: c.myId, name: c.myName, ts: c.Date.now(), text: 'mine', _e2ee: true });
     const b2 = show(c, { type: 'text', v: 1, id: 'ax159p', fromId: c.myId, name: c.myName, ts: c.Date.now(), text: 'sending', pending: true });
-    check('ax159 composer tooltips, wallpaper labels, lock/clock explanations',
+    check('ax159 composer tooltips, wallpaper labels, no per-bubble lock, clock explanation',
       !!c.$('emojiBtn').title && !!c.$('attachBtn').title && !!c.$('cameraBtn').title && !!c.$('micBtn').title &&
       wallText.includes('Default') && wallText.includes('Sand') &&
-      !!b && b.innerHTML.includes('title="End-to-end encrypted"') &&
+      !!b && !b.innerHTML.includes('title="End-to-end encrypted"') && HTML.includes('e2eeNotice') &&
       !!b2 && b2.innerHTML.includes('title="Sending…"'));
   }
   {
@@ -3170,9 +3173,12 @@ async function main() {
       rec.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'namaste duniya' } }] });
     }
     await c.toggleMic();
+    const previewed = sent.length === 0 && !!c.voicePreviewState
+      && c.$('voiceBar').classList.contains('open');
+    c.$('voiceSendBtn').click();
     await new Promise((r) => setTimeout(r, 50));
-    check('ax173 recording runs recognition alongside (en-IN) and attaches final transcript',
-      enabled && langOk && sent.length === 1 && sent[0].type === 'audio' &&
+    check('ax173 recording runs recognition alongside (en-IN), previews before send, attaches final transcript',
+      enabled && langOk && previewed && sent.length === 1 && sent[0].type === 'audio' &&
       sent[0].transcript === 'namaste duniya');
     c.setVoiceTranscript(false);
   }
@@ -3200,7 +3206,7 @@ async function main() {
       && manifest.name === 'X Group');
   }
   check('ax176 SW: share-target stash+303, background-sync nudge, cache v16, share cache preserved on activate',
-    SW_SRC.includes("x-group-v21") && SW_SRC.includes("'/share-target'")
+    SW_SRC.includes("x-group-v23") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -3571,13 +3577,14 @@ async function main() {
       && c.joinGroupById('max-global-chat-v1') === false && c.groups.length === 0);
   }
   {
-    const a = loadApp({ withHistory: true, withWindowEvents: true, seedLocalStorage: { gc_display_name: 'EmptyUser' } });
+    const a = loadApp({ withHistory: true, withWindowEvents: true, seedLocalStorage: { gc_display_name: 'EmptyUser', gc_welcome_dismissed: '1' } });
     const c = a.ctx;
     c.renderHomeList();
     const empty = c.$('homeEmptyState');
     const shown = !!empty && empty.style.display !== 'none'
       && c.$('homeEmptyTitle').textContent === 'Your chats'
-      && c.$('homeEmptyLine').textContent.includes('Download the app') && c.$('homeEmptyLine').textContent.includes('in your browser')
+      && c.$('homeEmptyLine').textContent.includes('No chats yet')
+      && !HTML.includes('id="homeEmptyDownload"')
       && !!c.$('homeEmptyNewChat') && !!c.$('homeEmptyNewGroup')
       && (c.$('homeList').innerHTML || '').includes('Saved');
     c.$('homeEmptyNewGroup').click();
@@ -3833,9 +3840,9 @@ async function main() {
       parity && findHi && settingsHi && stepHi);
   }
   {
-    check('ax211 sw.js: no legacy default-room fallback remains, DM exception kept',
+    check('ax211 sw.js: no legacy default-room fallback remains, DM exception + generic fallback kept',
       !SW_SRC.includes('max-global-chat-v1') && !SW_SRC.includes('PUSH_GROUP')
-      && SW_SRC.includes('else if (!isMyDmRoom(data.g)) return;'));
+      && SW_SRC.includes('isMyDmRoom(g)') && SW_SRC.includes('genericPushFallback'));
   }
   {
     /* A provisional code is not unique — it must never be listed. */
@@ -4362,11 +4369,11 @@ async function main() {
       idOk=parsed.kind==='x-group-identity-encrypted'&&parsed.kdf.iterations===600000&&dec.includes('secret')&&!enc.includes('secret');
       try{ await c.decryptIdentityText(enc,'wrongpassword'); }catch(e){ wrongOk=true; }
     }catch(e){ console.log('ax241 err',e&&e.message); }
-    check('ax241 identity password-encrypted export/import, wrong password fails, copy gated', idOk&&wrongOk&&HTML.includes('identityCopyDisabled')&&c.$('settingsIdentityCopyBtn').disabled===true);
+    check('ax241 identity password-encrypted export/import, wrong password fails, no disabled copy button', idOk&&wrongOk&&!HTML.includes('id="settingsIdentityCopyBtn"'));
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v21')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v23')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -4384,7 +4391,7 @@ async function main() {
     c.chooseDirectoryListing(true);
     check('ax248 directory first-run choice records opt-out/opt-in', off&&c.directoryEnabled()===true);
     // ax249 FAB docked in flow, never over chat time
-    check('ax249 FAB docked in-flow at Home foot, list padding shrunk, time nowrap', /#homeFab\{position:relative;[^}]*align-self:flex-end[^}]*margin:8px 16px/.test(HTML)&&/#homeList\{padding-bottom:12px/.test(HTML)&&/\.chat-row \.chat-time,[^}]*white-space:nowrap/.test(HTML));
+    check('ax249 FAB floats over Home list with bottom padding so no row hides under it, time nowrap', /#homeFab\{position:absolute; right:16px; bottom:calc\(16px/.test(HTML)&&/#homeList\{padding:2px 0 96px/.test(HTML)&&/\.chat-row \.chat-time,[^}]*white-space:nowrap/.test(HTML));
     // ax250 official boxed link, preview secondary, copy official, share preview
     {
       const a2=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c2=a2.ctx; c2.ensureGroup('gc-aaaaaaaaaa','Alpha'); c2.switchGroup('gc-aaaaaaaaaa');
@@ -4932,11 +4939,11 @@ async function main() {
       const plain=!!v1&&b1.innerHTML.includes('controls')&&v1.getAttribute('poster')==='data:image/jpeg;base64,BBBB'
         &&b1.textContent.includes('1:05')&&b1.textContent.includes('2.05 MB')
         &&!!b1.querySelector('[data-dl]')&&!!b1.querySelector('[data-expand-media]')
-        &&!!b1.querySelector('[data-video-speed]')&&!!b1.querySelector('[data-share-media]');
+        &&!b1.querySelector('[data-video-speed]')&&!!b1.querySelector('[data-share-media]');
       const own=!!b2.querySelector('video.chat-video')&&!!b2.querySelector('[data-dl]')&&b2.textContent.includes('0:09');
       const hosted=!!b3.querySelector('.hosted-thumb')&&!!b3.querySelector('.hosted-play')
         &&b3.textContent.includes('0:45')&&!!b3.querySelector('[data-hosted-dl]')
-        &&!!b3.querySelector('[data-expand-media]')&&!!b3.querySelector('[data-video-speed]');
+        &&!!b3.querySelector('[data-expand-media]')&&!b3.querySelector('[data-video-speed]');
       check('ax282 plain+hosted video bubbles (own+received): poster/thumb, duration+size, inline controls, Download+Full screen+Speed+Share in same bubble',
         plain&&own&&hosted);
     }
@@ -5864,10 +5871,10 @@ async function main() {
       const subs=posts.filter(x=>x.url.endsWith('/push/subscribe'));
       const body=JSON.parse(subs[subs.length-1].opts.body);
       const before=subs.length;
-      await Promise.all([c.Push.ensureSubscription(true),c.Push.ensureSubscription(true)]);
-      check('ax318 one server-VAPID subscription for all unmuted rooms + pubkey, deduped repeats',
-        subscribeCalls===1 && body.v===2 && body.rooms.includes('gc-aaaaaaaaaa') && body.rooms.includes(dmId) &&
-        !body.rooms.includes('gc-bbbbbbbbbb') && body.pub===c.myNostrPub() &&
+      await Promise.all([c.Push.ensureSubscription(false),c.Push.ensureSubscription(false)]);
+      check('ax318 one server-VAPID subscription for all unmuted rooms + pubkey + proof, non-force repeats deduped',
+        subscribeCalls===1 && body.v===3 && body.rooms.includes('gc-aaaaaaaaaa') && body.rooms.includes(dmId) &&
+        !body.rooms.includes('gc-bbbbbbbbbb') && body.pub===c.myNostrPub() && !!body.proof &&
         posts.filter(x=>x.url.endsWith('/push/subscribe')).length===before);
     }
     // ax319 legacy per-room subscription migrated + legacy storage deleted; no key = keep old
@@ -5935,7 +5942,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v21'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v23'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -5989,7 +5996,7 @@ async function main() {
     }
     // ax327 fresh homepage visitor gets install card; snooze + standalone gates
     {
-      const fresh=loadApp({withWindowEvents:true});
+      const fresh=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}});
       fresh.tick(1200);
       const shown=fresh.ctx.currentView==='home' && fresh.ctx.$('installBanner').classList.contains('show')
         && fresh.ctx.$('installBannerTitle').textContent.includes('Download the X Group app')
@@ -5998,7 +6005,7 @@ async function main() {
         && /#installBannerWrap\{[^}]*z-index:17/.test(HTML);
       fresh.ctx.$('installBannerClose').click();
       const snoozed=!fresh.ctx.$('installBanner').classList.contains('show') && !!fresh.ls('gc_install_banner_dismissed_v2');
-      const again=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:fresh.ls('gc_install_banner_dismissed_v2')}});
+      const again=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1',gc_install_banner_dismissed_v2:fresh.ls('gc_install_banner_dismissed_v2')}});
       again.tick(1200);
       const sa=loadApp({withWindowEvents:true,standalone:true}); sa.tick(1200);
       check('ax327 fresh homepage visitor sees install card (no sent/name gate, above home view); 7d snooze + standalone hide it',
@@ -6318,8 +6325,8 @@ async function main() {
     {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
-      c.$('fxBtn').click();
-      const panelOpen=c.$('fxPanel').classList.contains('open');
+      c.$('attachFxBtn').click();
+      const panelOpen=c.$('fxPanel').classList.contains('open') && !HTML.includes('id="fxBtn"');
       c.$('fxPanel').querySelector('[data-fx-effect="confetti"]').click();
       c.$('fxPanel').querySelector('[data-fx-destruct="60"]').click();
       const picked=c.fxPending.effect==='confetti' && c.fxPending.destructSec===60
@@ -6394,7 +6401,7 @@ async function main() {
 
     // ax342 install banner retries past a transient modal block (13 Dec live fail)
     {
-      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}}); const c=a.ctx;
       c.$('myNameModalBg').className='modal-bg open';
       a.tick(1200);
       const blocked=!c.$('installBanner').classList.contains('show');
@@ -6406,11 +6413,11 @@ async function main() {
     }
     // ax343 stale/legacy dismissed values cleared; recent dismissal still snoozes
     {
-      const legacy=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:'1'}});
+      const legacy=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1',gc_install_banner_dismissed_v2:'1'}});
       legacy.tick(1200);
-      const future=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:String(1793000000000+30*24*3600*1000)}});
+      const future=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1',gc_install_banner_dismissed_v2:String(1793000000000+30*24*3600*1000)}});
       future.tick(1200);
-      const recent=loadApp({withWindowEvents:true,seedLocalStorage:{gc_install_banner_dismissed_v2:String(1793000000000-3600*1000)}});
+      const recent=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1',gc_install_banner_dismissed_v2:String(1793000000000-3600*1000)}});
       recent.tick(1200);
       check('ax343 stale/legacy/future install-dismiss values cleared and banner shows; recent dismissal snoozes',
         legacy.ctx.$('installBanner').classList.contains('show') && !legacy.ls('gc_install_banner_dismissed_v2')
@@ -6419,7 +6426,7 @@ async function main() {
     }
     // ax344 notif prompt yields to install banner; returning home re-evaluates
     {
-      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}}); const c=a.ctx;
       c.$('notifPrompt').classList.add('show');
       a.tick(1200);
       const blocked=!c.$('installBanner').classList.contains('show');
@@ -6833,15 +6840,15 @@ async function main() {
       const c = a.ctx;
       let w = show(c, textMsg(c, 'rc1', 'sent one', c.myId));
       const sent = w.querySelector('.meta .tick.sent');
-      const sentOk = !!sent && sent.innerHTML.includes('<circle cx="12" cy="12" r="8.5"')
-        && sent.innerHTML.includes('r="3" fill="currentColor"')
+      const sentOk = !!sent && sent.innerHTML.includes('M4 12.5l5 5L20 6.5')
+        && !sent.innerHTML.includes('M4 12.5l5 5L20 6.5M')
         && sent.getAttribute('title') === c.STRINGS.en.tickSent
         && !w.querySelector('.meta').innerHTML.includes('✓');
       const pend = textMsg(c, 'rc2', 'sending one', c.myId); pend.pending = true;
       w = show(c, pend);
       const pendEl = w.querySelector('.meta .tick.pending');
-      const pendOk = !!pendEl && pendEl.innerHTML.includes('r="5.5"')
-        && !pendEl.innerHTML.includes('fill="currentColor"')
+      const pendOk = !!pendEl && pendEl.innerHTML.includes('r="8.5"')
+        && pendEl.innerHTML.includes('M12 7v5l3.5 2')
         && pendEl.getAttribute('title') === c.STRINGS.en.tickSending;
       const failed = textMsg(c, 'rc3', 'failed one', c.myId); failed.sendFailed = true;
       w = show(c, failed);
@@ -6849,21 +6856,21 @@ async function main() {
         && w.querySelector('.meta .tick.failed').getAttribute('title') === c.STRINGS.en.tickFailed;
       w = show(c, textMsg(c, 'rc4', 'peer one', 'peer1'));
       const peerOk = !w.querySelector('.meta .tick');
-      check('ax362 dot/ring receipts: hollow dot sending, ring+dot sent, ! failed, none for peers, no tick glyph',
+      check('ax362 familiar receipts: clock sending, one tick sent (never double), ! failed, none for peers, no tick glyph',
         sentOk && pendOk && failOk && peerOk);
     }
     // ax363 legend accuracy EN+Hindi + static note + Marigold accent label + parity
     {
       const a = loadApp({ seedLocalStorage: { gc_display_name: 'LegendUser' } });
       const c = a.ctx;
-      const en = c.STRINGS.en.ticksLegend.includes('Hollow dot = sending')
-        && c.STRINGS.en.ticksLegend.includes('Ring with a dot = sent to the network, not a read receipt')
+      const en = c.STRINGS.en.ticksLegend.includes('Clock = sending')
+        && c.STRINGS.en.ticksLegend.includes('One tick = sent to the network, not delivered or read')
         && !/double tick/i.test(c.STRINGS.en.ticksLegend);
-      const hi = c.STRINGS.hi.ticksLegend.includes('खाली बिंदु')
-        && c.STRINGS.hi.ticksLegend.includes('बिंदु वाला घेरा')
+      const hi = c.STRINGS.hi.ticksLegend.includes('घड़ी = भेजा जा रहा है')
+        && c.STRINGS.hi.ticksLegend.includes('एक टिक = नेटवर्क को भेजा गया')
         && c.STRINGS.hi.ticksLegend.includes('पढ़ने की रसीद नहीं')
         && !c.STRINGS.hi.ticksLegend.includes('दो टिक');
-      const statik = HTML.includes('id="settingsTicksNote">Hollow dot = sending');
+      const statik = HTML.includes('id="settingsTicksNote">Clock = sending');
       const accent = c.STRINGS.en.accGreen === 'Marigold' && c.STRINGS.hi.accGreen === 'गेंदा'
         && HTML.includes("'green':{name:'Marigold', light:'#ffe3d3', dark:'#3a2348'}");
       const parity = Object.keys(c.STRINGS.en).length === Object.keys(c.STRINGS.hi).length;
@@ -6906,7 +6913,7 @@ async function main() {
     // attach menu carries camera+fx, textarea maths >=120px at 360
     {
       const media = HTML.slice(HTML.indexOf('Shortcomings sweep (13 Dec 2026)'));
-      const css = /@media \(max-width:480px\)\{[\s\S]*?#cameraBtn,#fxBtn,#schedBtn\{display:none;\}/.test(media)
+      const css = /@media \(max-width:480px\)\{[\s\S]*?#cameraBtn\{display:none;\}/.test(media) && !HTML.includes('id="fxBtn"') && !HTML.includes('id="schedBtn"')
         && media.includes('#attachMenu .attach-narrow{display:flex;}')
         && HTML.includes('#attachMenu .attach-narrow{display:none;}')
         && HTML.includes('id="attachCameraBtn"') && HTML.includes('id="attachFxBtn"');
@@ -6920,7 +6927,7 @@ async function main() {
       c.$('attachFxBtn').click();
       const fxOk = c.$('fxPanel').classList.contains('open')
         && !c.$('attachMenu').classList.contains('open');
-      check('ax365 composer <=480 hides camera/fx/sched (attach carries camera+fx, sched=long-press), textarea 136px@360/96px@320 no overflow',
+      check('ax365 composer <=480 hides camera, no fx/sched buttons (attach carries camera+fx+schedule, sched=long-press Send), textarea 136px@360/96px@320 no overflow',
         css && at360 >= 120 && at320 > 0 && fxOk
         && HTML.includes('aria-label="Send (long-press to schedule)"'));
     }
@@ -7073,7 +7080,7 @@ async function main() {
     }
     // ax374 P2 touch targets, overflow-wrap, color-scheme, bubble pad
     {
-      const ok = HTML.includes('#fxBtn{width:44px; height:44px; min-width:44px; min-height:44px;}')
+      const ok = /#attachMenu button\{[^}]*min-height:68px/.test(HTML)
         && /\.smart-chip\{[^}]*min-height:44px/.test(HTML)
         && /#notifLaterBtn\{[^}]*min-height:44px/.test(HTML)
         && /\.ev-cancel-btn\{[^}]*min-height:44px/.test(HTML)
@@ -7083,7 +7090,7 @@ async function main() {
         && HTML.includes('html{color-scheme:light;}')
         && HTML.includes('html[data-theme="dark"]{color-scheme:dark;}')
         && HTML.includes('padding:8px 48px 6px 11px;'); // clears 44px msg-menu-btn
-      check('ax374 touch targets 44 (fx/smart-chip/notifLater/cancel/.btn), name overflow-wrap, dark color-scheme, bubble padding clears menu btn', ok);
+      check('ax374 touch targets 44+ (attach grid/smart-chip/notifLater/cancel/.btn), name overflow-wrap, dark color-scheme, bubble padding clears menu btn', ok);
     }
     // ax375 share/forward picker empty state + Hindi forward title
     {
@@ -7108,7 +7115,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
+        && SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7116,7 +7123,7 @@ async function main() {
 
     // ax377 install banner is Home-only: entering chat hides without snoozing, return re-shows
     {
-      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}}); const c=a.ctx;
       a.tick(1200);
       const onHome=c.$('installBanner').classList.contains('show');
       c.setView('chat');
@@ -7129,7 +7136,7 @@ async function main() {
     }
     // ax378 boot/deep-link straight into chat: banner never appears there, shows on first Home
     {
-      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}}); const c=a.ctx;
       c.setView('chat');
       a.tick(1200); a.tick(5000);
       const neverInChat=!c.$('installBanner').classList.contains('show');
@@ -7234,7 +7241,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v21'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v23'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7534,24 +7541,21 @@ async function main() {
     // ax412 empty state + banner + meta download-first; no-install/free-website copy gone
     {
       const a=loadApp({withWindowEvents:true}); const c=a.ctx;
-      const dl=c.$('homeEmptyDownload');
-      const emptyOk=!!dl && dl.textContent.trim()==='Download app'
-        && HTML.includes('class="btn primary home-download-btn" id="homeEmptyDownload"')
-        && HTML.indexOf('id="homeEmptyDownload"')<HTML.indexOf('id="homeEmptyNewChat"')
+      const emptyOk=!HTML.includes('id="homeEmptyDownload"')
         && HTML.includes('class="btn ghost" id="homeEmptyNewChat"')
         && HTML.includes('class="btn ghost" id="homeEmptyNewGroup"')
-        && c.STRINGS.en.emptyChatsLine.includes('Download the app')
-        && c.STRINGS.en.emptyChatsLine.includes('in your browser');
+        && c.STRINGS.en.emptyChatsLine.includes('No chats yet')
+        && HTML.includes('id="homeWelcomeDownload"');
       const bannerOk=c.$('installBannerTitle').textContent.includes('Download the X Group app')
         && c.$('installBannerBtn').textContent.trim()==='Download app'
         && /\.ib-install\{[^}]*background:var\(--primary-bg\)[^}]*border:2px solid var\(--amber\)/.test(HTML)
-        && /\.home-welcome-actions \.home-download-btn\{flex:1 1 100%; min-height:52px/.test(HTML);
+        && /\.home-welcome-actions \.home-download-btn\{flex:0 1 auto; min-height:44px/.test(HTML);
       const metaOk=HTML.includes('<meta name="description" content="Download the X Group app')
         && HTML.includes('property="og:description" content="Download the X Group app');
       const gone=!HTML.includes('no install.') && !HTML.includes('इंस्टॉल नहीं')
         && !HTML.includes('Free group chats and direct messages on the web')
         && !HTML.includes('direct messages in your browser');
-      check('ax412 empty-state + banner + meta download-first (filled marigold CTA); no-install/free-website messaging removed',
+      check('ax412 one slim welcome Download CTA (none duplicated in empty state) + banner + meta download-first; no-install/free-website messaging removed',
         emptyOk && bannerOk && metaOk && gone);
     }
     // ax413 held beforeinstallprompt: welcome CTA prompts once, then falls back to sheet
@@ -7572,14 +7576,14 @@ async function main() {
     {
       const ios=loadApp({withWindowEvents:true,
         iosUserAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
-      ios.ctx.$('homeEmptyDownload').click(); await ios.flush();
+      ios.ctx.$('homeWelcomeDownload').click(); await ios.flush();
       const steps=ios.ctx.$('installSheetSteps').textContent;
       const iosOk=ios.ctx.$('installSheetBg').classList.contains('open')
         && steps.includes('Share') && steps.includes('Add to Home Screen')
         && ios.ctx.$('installSheetTitle').textContent.includes('Download the X Group app');
       const sa=loadApp({withWindowEvents:true,standalone:true}); sa.tick(1200);
       const hidden=sa.ctx.$('homeWelcomeDownload').style.display==='none'
-        && sa.ctx.$('homeEmptyDownload').style.display==='none'
+        && !HTML.includes('id="homeEmptyDownload"')
         && sa.ctx.$('homeWelcomeBrowser').style.display==='none'
         && !sa.ctx.$('installBanner').classList.contains('show');
       check('ax414 iOS Download app opens Share/Add-to-Home-Screen instructions; installed app hides download CTAs + banner',
@@ -7587,7 +7591,7 @@ async function main() {
     }
     // ax415 Hindi parity/render + banner stays Home-only with 7-day dismiss
     {
-      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      const a=loadApp({withWindowEvents:true,seedLocalStorage:{gc_welcome_dismissed:'1'}}); const c=a.ctx;
       const keys=['downloadApp','welcomeBrowserNote','installXGroup','installXGroupNote','installBtn','welcomeLine','emptyChatsLine','aboutFree'];
       const parity=keys.every(k=>typeof c.STRINGS.en[k]==='string'&&c.STRINGS.en[k]
           &&typeof c.STRINGS.hi[k]==='string'&&/[\u0900-\u097F]/.test(c.STRINGS.hi[k]))
@@ -7595,7 +7599,6 @@ async function main() {
         && !c.STRINGS.hi.welcomeLine.includes('इंस्टॉल नहीं');
       c.setLanguage('hi');
       const hindi=/[\u0900-\u097F]/.test(c.$('homeWelcomeDownload').textContent)
-        && /[\u0900-\u097F]/.test(c.$('homeEmptyDownload').textContent)
         && /[\u0900-\u097F]/.test(c.$('installBannerBtn').textContent)
         && /[\u0900-\u097F]/.test(c.$('homeWelcomeLine').textContent);
       a.tick(1200);
@@ -7657,8 +7660,8 @@ async function main() {
       check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
         counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v21 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
+      check('ax418 SW cache bumped to x-group-v23 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -7767,30 +7770,28 @@ async function main() {
       c.Notification={permission:'default',requestPermission:async()=>{ c.Notification.permission='granted'; return 'granted'; }};
       c.navigator.storage={persist:async()=>{ persisted=true; return true; },persisted:async()=>persisted};
       c.renderSettings(); await a.flush();
-      const skippedShown=c.$('permSetNotifStatus').textContent===c.STRINGS.en.permNotifSkipped
+      const skippedShown=!HTML.includes('id="permSetNotifBtn"')
         && c.$('permSetStorageStatus').textContent===c.STRINGS.en.permStorageSkipped
         && c.$('permSetFilesStatus').textContent===c.STRINGS.en.permFilesSkipped
         && c.$('permSettingsLocal').textContent===c.STRINGS.en.permLocalFirst
-        && c.STRINGS.en.permLocalFirst.includes('IndexedDB')
+        && !c.STRINGS.en.permLocalFirst.includes('IndexedDB')
         && c.STRINGS.en.permLocalFirst.includes('uploaded only when you send it');
-      c.$('permSetNotifBtn').click(); await a.flush();
       c.$('permSetStorageBtn').click(); await a.flush();
-      const grantedLater=c.$('permSetNotifStatus').textContent===c.STRINGS.en.permNotifGranted
-        && c.$('permSetStorageStatus').textContent===c.STRINGS.en.permStorageGranted
-        && c.permChoices().notifications==='granted' && c.permChoices().storage==='granted';
+      const grantedLater=c.$('permSetStorageStatus').textContent===c.STRINGS.en.permStorageGranted
+        && c.permChoices().storage==='granted';
       c.$('permReviewBtn').click();
       const reviewOpens=c.$('permSheet').classList.contains('open');
       const ios=loadApp({standalone:true,iosUserAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',seedLocalStorage:{gc_display_name:'PermIos'}});
       ios.tick(2600); const ic=ios.ctx;
       const iosAsks=ic.$('permSheet').classList.contains('open')
-        && !HTML.includes('permPointer') && ic.permChoices().installedSheetAt>0;
+        && !HTML.includes('permPointer') && ic.permChoices().installedSheetAt===0;   /* M1: show stamps nothing */
       const iosHonest=iosAsks && ic.$('permSheet').classList.contains('open')
         && ic.$('permSheetIosNote').style.display==='block'
         && ic.$('permSheetIosNote').textContent.includes('installed app')
         && ic.$('permSheetStorageIosNote').style.display==='block'
         && ic.$('permSheetFilesStatus').textContent===ic.STRINGS.en.permFilesUnsupported
         && ic.$('permSheetFolderBtn').style.display==='none';
-      check('ax422 Settings Permissions section grants later with per-permission status + Review sheet; local-first IndexedDB/upload-only-on-send note; iOS notification/storage/file-picker limits shown in UI',
+      check('ax422 Settings Permissions section grants later (notifications deduped to its own toggle) + Review sheet; plain on-device/upload-only-on-send note, no IndexedDB jargon; iOS notification/storage/file-picker limits shown in UI',
         skippedShown && grantedLater && reviewOpens && iosHonest);
     }
     // ax423 attach uses the picker/fallback; Done remembered; slim notif banner does not re-nag
@@ -7913,7 +7914,7 @@ async function main() {
       ic.ensureGroup('gc-aaaaaaaaaa','Alpha'); ic.switchGroup('gc-aaaaaaaaaa'); await inst.flush(8);
       ic.renderSettings(); ic.disappearMs=0; ic.renderDisappearNote();
       const enInst=ic.$('homeWelcomeHistory').textContent.includes('Saved on your phone until you delete it')
-        && ic.$('homeEmptyHistory').textContent.includes('Saved on your phone until you delete it')
+        && !HTML.includes('id="homeEmptyHistory"')
         && ic.$('settingsHistoryNote').textContent.includes('Saved on your phone until you delete it')
         && ic.$('settingsHistoryNote').textContent.includes('keep a backup file if you want one')
         && ic.$('settingsHistoryNote').textContent.includes('new device or a full wipe cannot restore')
@@ -7955,7 +7956,7 @@ async function main() {
         && c.$('settingsStorageUsage').textContent.includes('2.0 GB');
       const mediaBefore=!!(await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'));
       let cachesDeleted=[];
-      c.caches={keys:async()=>['x-group-v21','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
+      c.caches={keys:async()=>['x-group-v23','other'],delete:async(n)=>{cachesDeleted.push(n);return true;}};
       // cancel first: nothing cleared
       c.$('settingsClearMediaCacheBtn').click();
       const cancelBtn=c.document.querySelector('[data-confirm-no]');
@@ -7969,7 +7970,7 @@ async function main() {
       const savedAfter=JSON.parse(a.ls('gc_msgs_v1:gc-aaaaaaaaaa')||'[]');
       const clearOk=mediaBefore && cancelOk
         && (await c.mediaStoreGet('gc-aaaaaaaaaa','mgr-img'))===null
-        && cachesDeleted.includes('x-group-v21')
+        && cachesDeleted.includes('x-group-v23')
         && c.messages.some((m)=>m.id==='mgr-text' && m.text==='keep me')
         && savedAfter.some((m)=>m.id==='mgr-img' && !m.data)
         && savedAfter.some((m)=>m.id==='mgr-text');
@@ -8087,15 +8088,17 @@ async function main() {
         && c.$('permSetMicStatus').textContent===c.STRINGS.en.permMicDefault
         && c.$('permSetRecovery').style.display==='block';
       const rowIds=['Notif','Location','Camera','Mic','Files','Storage'].every((r)=>
-        HTML.includes(`id="permSheet${r}Title"`) && HTML.includes(`id="permSet${r}Title"`)
-        && HTML.includes(`id="permSheet${r}Why"`) && HTML.includes(`id="permSet${r}Why"`));
-      const icons=(HTML.match(/class="perm-icon"/g)||[]).length>=12;
+        HTML.includes(`id="permSheet${r}Title"`) && HTML.includes(`id="permSheet${r}Why"`))
+        && ['Location','Camera','Mic','Files','Storage'].every((r)=>
+        HTML.includes(`id="permSet${r}Title"`) && HTML.includes(`id="permSet${r}Why"`))
+        && !HTML.includes('id="permSetNotifTitle"');
+      const icons=(HTML.match(/class="perm-icon"/g)||[]).length>=11;
       // live flip in browser settings (PermissionStatus.onchange) repaints
       states.camera.state='denied';
       if(typeof states.camera.onchange==='function') states.camera.onchange();
       const liveFlip=c.$('permSheetCameraStatus').textContent===c.STRINGS.en.permCameraDenied
         && c.$('permSetCameraStatus').textContent===c.STRINGS.en.permCameraDenied;
-      check('ax430 permissions centre: notifications/location/camera/mic/files/storage rows + icons on onboarding sheet and Settings, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied shows Android+iOS recovery steps, onchange repaints',
+      check('ax430 permissions centre: all rows on onboarding sheet, Settings rows without duplicate notifications, icons, status granted/denied/not-asked/unsupported via navigator.permissions.query with fallbacks, denied shows Android+iOS recovery steps, onchange repaints',
         queriedAll && sheetOk && recovery && settingsOk && rowIds && icons && liveFlip
         && HTML.includes('navigator.permissions.query({name:_permQueryNames[kind]})'));
     }
@@ -8279,7 +8282,7 @@ async function main() {
       c.saveHistory(); await a.flush(8);
       const anchorsBefore=a.doc.createdAnchors.length;
       c.renderSettings();
-      c.$('settingsStorageExportBtn').click(); await a.flush(12);
+      c.$('settingsBackupExportBtn').click(); await a.flush(12);
       const topAnchor=a.doc.createdAnchors[a.doc.createdAnchors.length-1];
       const topOk=a.doc.createdAnchors.length>anchorsBefore && !!topAnchor
         && String(topAnchor.download||'').startsWith('x-group-backup-gc-aaaaaaaaaa.json');
@@ -8407,14 +8410,14 @@ async function main() {
         && ic.$('settingsStorageMode').textContent.includes('until you delete them')
         && ic.$('settingsStorageControl').textContent.includes('You control what stays on this device')
         && ic.$('settingsStorageControl').textContent.includes('clearing media never deletes your messages')
-        && ic.$('settingsStorageExportBtn').textContent==='Back up this chat to a file'
+        && !HTML.includes('id="settingsStorageExportBtn"') && !!ic.$('settingsBackupExportBtn')
         && ic.$('settingsAutoDlLabel').textContent==='Auto-download media'
         && ic.$('settingsHistoryNote').textContent.includes('Saved on your phone until you delete it')
         && ic.$('settingsHistoryNote').textContent.includes('keep a backup file if you want one');
       ic.setLanguage('hi'); ic.renderSettings();
       const hiOk=ic.$('settingsStorageMode').textContent===ic.STRINGS.hi.storageModeInstalled
         && ic.$('settingsStorageControl').textContent===ic.STRINGS.hi.storageControl
-        && ic.$('settingsStorageExportBtn').textContent===ic.STRINGS.hi.exportThisChatFile
+        && ic.STRINGS.hi.exportThisChatFile.length>0
         && ic.$('settingsAutoDlLabel').textContent===ic.STRINGS.hi.autoDownload
         && ic.$('autoDlPhotosLabel').textContent===ic.STRINGS.hi.autoDlPhotos
         && ic.$('settingsHistoryNote').textContent===ic.STRINGS.hi.historySettingsInstalled;
@@ -8428,7 +8431,7 @@ async function main() {
         && bc.$('settingsHistoryNote').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
         && bc.autoDownloadPrefs().photos==='always' && bc.dataSaverOn===false
         && HTML.includes('id="settingsStorageBar"') && HTML.includes('id="autoDlPhotos"')
-        && HTML.includes('id="settingsStorageExportBtn"');
+        && !HTML.includes('id="settingsStorageExportBtn"');
       check('ax439 installed permanent-storage dashboard wording EN+Hindi (user-control note, mode, export, auto-download, no-restore/backup honesty, Hindi parity for new keys); pristine browser control shows download-to-keep wording',
         enOk && hiOk && parity && pristineOk);
     }
@@ -8710,7 +8713,7 @@ async function main() {
       bc.ensureGroup('gc-aaaaaaaaaa','Alpha'); bc.switchGroup('gc-aaaaaaaaaa'); await br.flush(8);
       bc.renderSettings(); bc.disappearMs=0; bc.renderDisappearNote();
       const enBr=bc.$('homeWelcomeHistory').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
-        && bc.$('homeEmptyHistory').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
+        && !HTML.includes('id="homeEmptyHistory"')
         && bc.$('settingsHistoryNote').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
         && bc.$('settingsStorageMode').textContent.includes('Download the app to keep your chats on your phone, unlimited, until you delete them.')
         && bc.$('disappearNote').textContent.includes('Messages stay in the downloaded app until you delete them.')
@@ -8726,8 +8729,7 @@ async function main() {
         && bc.STRINGS.hi.hours24==='24 घंटे' && bc.STRINGS.hi.days7==='7 दिन' && bc.STRINGS.hi.days90==='90 दिन';
       const ctaPrimary=HTML.includes('class="btn primary home-download-btn" id="homeWelcomeDownload"')
         && HTML.indexOf('id="homeWelcomeDownload"')<HTML.indexOf('id="homeWelcomeCreate"')
-        && HTML.includes('class="btn primary home-download-btn" id="homeEmptyDownload"')
-        && HTML.indexOf('id="homeEmptyDownload"')<HTML.indexOf('id="homeEmptyNewChat"');
+        && !HTML.includes('id="homeEmptyDownload"');
       check('ax447 download-to-keep wording rendered in browser mode EN+Hindi (welcome, empty home, Settings, storage mode, group-info disappearing note), no retention duration shown, user-chosen 24h/7d/90d timer options kept EN+Hindi, Download app stays primary CTA',
         enBr && hiBr && timerKept && ctaPrimary);
     }
@@ -8759,14 +8761,14 @@ async function main() {
         && !HTML.includes('permPointer') && !HTML.includes('installedPointerAt')
         && c.$('permSheetIntro').textContent===c.STRINGS.en.permSheetIntroInstalled
         && c.$('permSheetTitle').textContent===c.STRINGS.en.permSheetTitle
-        && c.permChoices().installedSheetAt>0 && !c.permChoices().installedDoneAt
-        && c.permChoices().showCount===0;
+        && c.permChoices().installedSheetAt===0 && !c.permChoices().installedDoneAt
+        && c.permChoices().showCount===0;   /* M1 */
       c.setView('chat');
       const hiddenInChat=!c.$('permSheet').classList.contains('open');
       c.setView('home'); a.tick(900);
       const reshownSameSession=c.$('permSheet').classList.contains('open');
       c.$('permSheetClose').click();
-      const closed=c.permChoices().installedDoneAt>0
+      const closed=c.permChoices().installedDoneAt>0 && c.permChoices().installedSheetAt>0   /* M1: completion stamps */
         && !c.$('permSheet').classList.contains('open');
       const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(6000);
       const noReask=!b.ctx.$('permSheet').classList.contains('open');
@@ -8784,7 +8786,7 @@ async function main() {
       const browserQuiet=!ai.ctx.$('permSheet').classList.contains('open');
       ai.ctx.dispatchEvent({type:'appinstalled'}); ai.tick(700);
       const appInstalledAsks=browserQuiet && ai.ctx.$('permSheet').classList.contains('open')
-        && ai.ctx.permChoices().installedSheetAt>0
+        && ai.ctx.permChoices().installedSheetAt===0
         && ai.ctx.$('permSheetIntro').textContent===ai.ctx.STRINGS.en.permSheetIntroInstalled;
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstSkip'}}); d.tick(2600);
       d.ctx.$('permSheetSkipAll').click();
@@ -8793,7 +8795,7 @@ async function main() {
         && !d.ctx.$('permSheet').classList.contains('open');
       const e=loadApp({navigatorStandalone:true,seedLocalStorage:{gc_display_name:'InstIos'}}); e.tick(2600);
       const iosInstalled=e.ctx.$('permSheet').classList.contains('open')
-        && e.ctx.permChoices().installedSheetAt>0 && !HTML.includes('permPointer');
+        && e.ctx.permChoices().installedSheetAt===0 && !HTML.includes('permPointer');
       check('ax449 installed app: permission sheet auto-asks once on first open (installed intro, no pointer card, chat hides + Home re-offers same session, × completes), reload/appinstalled never re-ask, manual Review re-opens, appinstalled asks if not yet asked, Skip completes, iOS standalone same',
         first && hiddenInChat && reshownSameSession && closed && noReask && installNoReask
         && manualReview && manualClosed && appInstalledAsks && skipped && iosInstalled);
@@ -8805,9 +8807,9 @@ async function main() {
       const browserSheet=c.$('permSheet').classList.contains('open')
         && !HTML.includes('permPointer')
         && c.$('permSheetIntro').textContent===c.STRINGS.en.permSheetIntro
-        && c.permChoices().installedSheetAt===0 && c.permChoices().showCount===1;
+        && c.permChoices().installedSheetAt===0 && c.permChoices().showCount===0;   /* M1: counted on completion */
       c.$('permSheetSkipAll').click();
-      const browserSkip=c.permChoices().skippedAt>0 && c.permChoices().installedDoneAt===0;
+      const browserSkip=c.permChoices().skippedAt>0 && c.permChoices().installedDoneAt===0 && c.permChoices().showCount===1;
       const r=loadApp({seedLocalStorage:a.lsDump()}); r.tick(6000);
       const browserNoReshow=!r.ctx.$('permSheet').classList.contains('open');
       const keys=Object.keys(c.STRINGS.en).filter((k)=>k.indexOf('perm')===0);
@@ -8857,8 +8859,8 @@ async function main() {
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v21 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
+      check('ax452 SW cache x-group-v23 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
@@ -8876,8 +8878,8 @@ async function main() {
     }
     // ax454 SW v20 precaches new logo icons
     {
-      check('ax454 SW cache x-group-v21 (v20 gone) precaches new logo icons',
-        SW_SRC.includes("'x-group-v21'") && !SW_SRC.includes('x-group-v20')
+      check('ax454 SW cache x-group-v23 (v20 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
     }
 
@@ -8889,22 +8891,22 @@ async function main() {
       const a=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreSkip',gc_perm_sheet_v1:skippedSeed}});
       a.tick(2600);
       const asksAfterSkip=a.ctx.$('permSheet').classList.contains('open')
-        && a.ctx.permChoices().installedSheetAt>0 && !a.ctx.permChoices().installedDoneAt;
+        && a.ctx.permChoices().installedSheetAt===0 && !a.ctx.permChoices().installedDoneAt;   /* M1 */
       a.ctx.$('permSheetDone').click();
-      const done=a.ctx.permChoices().installedDoneAt>0;
+      const done=a.ctx.permChoices().installedDoneAt>0 && a.ctx.permChoices().installedSheetAt>0;
       const b=loadApp({standalone:true,seedLocalStorage:a.lsDump()}); b.tick(6000);
       const noReask=!b.ctx.$('permSheet').classList.contains('open');
       const doneSeed=JSON.stringify({v:1,seenAt:1,showCount:1,doneAt:2,notifications:'granted',storage:'granted'});
       const d=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreDone',gc_perm_sheet_v1:doneSeed}});
       d.tick(2600);
       const asksAfterDone=d.ctx.$('permSheet').classList.contains('open')
-        && d.ctx.permChoices().installedSheetAt>0;
+        && d.ctx.permChoices().installedSheetAt===0;
       // corrupt installed timestamps are sanitized, ask still happens cleanly
       const badSeed=JSON.stringify({v:1,installedSheetAt:'yes',installedDoneAt:-5,skippedAt:2});
       const x=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'PreBad',gc_perm_sheet_v1:badSeed}});
       x.tick(2600);
       const corruptOk=x.ctx.$('permSheet').classList.contains('open')
-        && x.ctx.permChoices().installedSheetAt>0;
+        && x.ctx.permChoices().installedSheetAt===0;
       check('ax455 pre-install skipped/done/showCount=3 (incl. legacy installedPointerAt) still asks once in installed mode, completion then silent on reload; corrupt installed timestamps sanitized',
         asksAfterSkip && done && noReask && asksAfterDone && corruptOk);
     }
@@ -8922,17 +8924,22 @@ async function main() {
         && b.ctx.permChoices().installedDoneAt===saved.installedDoneAt;
       b.ctx.showPermSheet(true);
       const manualStillWorks=b.ctx.$('permSheet').classList.contains('open');
-      // shown once but ignored (no close): reload stays silent too
+      // M1: shown but never completed (killed/ignored): nothing
+      // stamped, so the next open asks again — completion is the
+      // only thing that silences it.
       const ig=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstIgnore'}});
       ig.tick(2600);
       const igAsked=ig.ctx.$('permSheet').classList.contains('open')
-        && ig.ctx.permChoices().installedSheetAt>0 && !ig.ctx.permChoices().installedDoneAt;
+        && ig.ctx.permChoices().installedSheetAt===0 && !ig.ctx.permChoices().installedDoneAt;
       const ig2=loadApp({standalone:true,seedLocalStorage:ig.lsDump()}); ig2.tick(6000);
-      const igSilent=!ig2.ctx.$('permSheet').classList.contains('open');
-      ig2.ctx.$('permReviewBtn').click();
-      const igManual=ig2.ctx.$('permSheet').classList.contains('open');
-      check('ax456 installed completion remembered across reload via lsDump (installedSheetAt+installedDoneAt persisted, silent reload, manual Review still works); shown-but-ignored ask also never auto-repeats',
-        remembered && manualStillWorks && igAsked && igSilent && igManual);
+      const igReasks=ig2.ctx.$('permSheet').classList.contains('open');
+      ig2.ctx.$('permSheetDone').click();
+      const ig3=loadApp({standalone:true,seedLocalStorage:ig2.lsDump()}); ig3.tick(6000);
+      const igSilentAfterDone=!ig3.ctx.$('permSheet').classList.contains('open');
+      ig3.ctx.$('permReviewBtn').click();
+      const igManual=ig3.ctx.$('permSheet').classList.contains('open');
+      check('ax456 installed completion remembered across reload via lsDump (installedSheetAt+installedDoneAt persisted on completion only, silent reload, manual Review still works); shown-but-uncompleted ask re-asks next open (M1)',
+        remembered && manualStillWorks && igAsked && igReasks && igSilentAfterDone && igManual);
     }
     // ax457 sheet rows: notifications first + prominent, all six kinds present
     {
@@ -8964,7 +8971,7 @@ async function main() {
         && c.permChoices().installedSheetAt===0;
       c.setView('home'); a.tick(900);
       const asksOnHome=c.$('permSheet').classList.contains('open')
-        && c.permChoices().installedSheetAt>0;
+        && c.permChoices().installedSheetAt===0;   /* M1 */
       const b=loadApp({standalone:true,seedLocalStorage:{gc_display_name:'InstSettings'}}); const bc=b.ctx;
       bc.openSettings(); b.tick(2600);
       const notOverSettings=!bc.$('permSheet').classList.contains('open');
@@ -8972,6 +8979,573 @@ async function main() {
       const asksAfterSettings=bc.$('permSheet').classList.contains('open');
       check('ax458 installed ask is skippable/non-blocking: never covers chat or Settings, retries and asks once back on Home',
         notInChat && asksOnHome && notOverSettings && asksAfterSettings);
+    }
+
+
+    // ---- Track N: notifications end-to-end (ax459-ax472) ----
+    const API_PHP_N = readFileSync(new URL('../tools/server-api/api.php', import.meta.url), 'utf8');
+    const LIB_PHP_N = readFileSync(new URL('../tools/server-api/lib.php', import.meta.url), 'utf8');
+    const WEBPUSH_PHP_N = readFileSync(new URL('../tools/server-api/webpush.php', import.meta.url), 'utf8');
+    const SCHEMA_PUSH_N = readFileSync(new URL('../tools/server-api/schema-push.sql', import.meta.url), 'utf8');
+    function makeTrackNSW(opts = {}) {
+      const listeners = {}, shown = [], badge = [], fetches = [];
+      const store = opts.store || new Map();
+      const cachesStub = {
+        open: async (name) => {
+          if (!store.has(name)) store.set(name, new Map());
+          const m = store.get(name);
+          return { add: async () => {}, put: async (k, v) => { m.set(String(k), v); },
+            match: async (k) => m.get(String(k)) || null };
+        },
+        keys: async () => [...store.keys()], delete: async (n) => store.delete(n),
+      };
+      class Resp { constructor(b) { this._b = String(b == null ? '' : b); }
+        async json() { return JSON.parse(this._b); } async text() { return this._b; } }
+      const clients = { _list: [], _opened: null,
+        matchAll: async () => clients._list,
+        openWindow: async (u) => { clients._opened = u; return {}; } };
+      const self = { location: { origin: 'https://x-group.is-a.dev' },
+        registration: { showNotification: async (t, o) => { shown.push({ t, o }); },
+          pushManager: opts.pushManager || null },
+        clients, addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); } };
+      const swctx = vm.createContext({ self, console, caches: cachesStub, Response: Resp,
+        navigator: { setAppBadge: (n) => badge.push(n), clearAppBadge: () => badge.push(0) },
+        fetch: async (url, o) => { fetches.push({ url: String(url), opts: o }); return { ok: true, status: 200 }; },
+        atob: (s) => Buffer.from(s, 'base64').toString('binary') });
+      vm.runInContext(SW_SRC, swctx);
+      const fire = async (t, ev) => { const waits = [];
+        ev.waitUntil = (p) => { waits.push(Promise.resolve(p)); };
+        for (const f of listeners[t] || []) f(ev);
+        await Promise.all(waits);
+        for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+        return waits; };
+      return { listeners, shown, badge, fetches, clients, fire, store };
+    }
+    // ax459 C3 system types: signed push flag client+server, no local notify
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TrackN' } }); const c = a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa', 'Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      const sys = ['location-update', 'p2p-signal', 'group-note', 'notice'];
+      const worthy = sys.every((t) => c.pushWorthyType(t) === false)
+        && c.pushWorthyType('text') === true && c.pushWorthyType('image') === true;
+      const evSys = c.buildNostrMessageEvent('messages', { id: 'n-sys', type: 'location-update', fromId: c.myId, ts: c.Date.now() });
+      const evTxt = c.buildNostrMessageEvent('messages', { id: 'n-txt', type: 'text', text: 'hi', fromId: c.myId, ts: c.Date.now() });
+      const evEnv = c.buildNostrMessageEvent('messages', { v: 2, enc: 1, id: 'n-env', from: 'a'.repeat(64), skm: 'x', push: 0 });
+      const tags = evSys && evSys.tags.some((t) => t[0] === 'push' && t[1] === '0')
+        && evTxt && evTxt.tags.some((t) => t[0] === 'push' && t[1] === '1')
+        && evEnv && evEnv.tags.some((t) => t[0] === 'push' && t[1] === '0');
+      const decisions = sys.every((t) => c.notificationDecision('gc-aaaaaaaaaa',
+        { id: 'd-' + t, type: t, fromId: 'peer1', ts: c.Date.now() }).allow === false);
+      const server = LIB_PHP_N.includes('function xg_push_worthy')
+        && API_PHP_N.includes('if (xg_push_worthy($event, $content))')
+        && HTML.includes("push:(obj && pushWorthyType(obj.type))?1:0");
+      check('ax459 C3 system types carry signed push:0 (tag + v2 envelope), never notify locally, server queues no job',
+        worthy && tags && decisions && server);
+    }
+    // ax460 C1 DM party gate + membership-ish recipient gate, no attacker redirect
+    {
+      const server = LIB_PHP_N.includes('function xg_dm_sender_is_party')
+        && API_PHP_N.includes("'not_party'")
+        && API_PHP_N.includes('xg_dm_sender_is_party($room, $grp[\'sender\'])')
+        && API_PHP_N.includes('xg_dm_sender_is_party($room, $senderPubkey)')
+        && API_PHP_N.includes('Membership-ish gate for groups')
+        && API_PHP_N.includes('LEFT(ps.pubkey, 24) = ?');
+      check('ax460 C1 DM publish+cron sender-party gate (403 not_party), tap url only for a party, group recipients by registered interest',
+        server);
+    }
+    // ax461 C2 signed subscribe proof binding pub/endpoint/rooms; unsigned legacy graceful
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TrackN' } }); const c = a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa', 'Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
+      const srvKey = new Uint8Array(65); srvKey[0] = 4; srvKey.fill(7, 1);
+      const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/ep-n',
+        options: { applicationServerKey: srvKey }, keys: { p256dh: 'BP_n', auth: 'auth_n' },
+        unsubscribe: async () => true, toJSON() { return { endpoint: this.endpoint, keys: this.keys }; } };
+      c.navigator.serviceWorker = { ready: Promise.resolve({ pushManager: {
+        getSubscription: async () => sub, subscribe: async () => sub } }),
+        controller: { postMessage: () => {} } };
+      c.serverApiBase = 'https://api.example/api';
+      const posts = [];
+      c.fetch = async (url, o) => { posts.push({ url: String(url), opts: o });
+        return { ok: true, status: 200, json: async () => String(url).endsWith('/vapid')
+          ? { vapidPublicKey: c.b64urlEncode(srvKey) } : { ok: true, proofVerified: true } }; };
+      c.setSmartAlerts({ quietEnabled: true, quietStart: '23:00', quietEnd: '06:30' });
+      await c.Push.ensureSubscription(true);
+      const body = JSON.parse(posts.filter((x) => x.url.endsWith('/push/subscribe')).pop().opts.body);
+      const proofContent = JSON.parse(body.proof.content);
+      const client = body.v === 3 && body.pub === c.myNostrPub()
+        && body.proof.tags.some((t) => t[0] === 'c' && t[1] === 'pushsub')
+        && proofContent.pub === body.pub
+        && proofContent.endpointHash === sha256hex(Buffer.from(body.endpoint))
+        && /^[0-9a-f]{64}$/.test(proofContent.interestHash)
+        && body.quiet.enabled === true && body.quiet.start === '23:00' && typeof body.quiet.offsetMin === 'number';
+      const server = API_PHP_N.includes('function xg_push_subscribe_proof')
+        && API_PHP_N.includes("hash('sha256', $endpoint)")
+        && API_PHP_N.includes("hash('sha256', $interest)")
+        && API_PHP_N.includes('$proofVerified = false')
+        && API_PHP_N.includes("'pubStored' => ($hasPub && $pub !== null)")
+        && API_PHP_N.includes('if ($proofVerified && $oldEndpoint !== null)');
+      check('ax461 C2 subscribe proof binds pub+endpoint+interest (rooms/muted/quiet/old), server stores pub only when verified, unsigned legacy room-only',
+        client && server);
+    }
+    // ax462 H2 quiet/mute suppression server-side; SW always shows fallback
+    {
+      const sw = makeTrackNSW();
+      await sw.fire('message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', 'gc-bbbbbbbbbb'],
+        muted: ['gc-bbbbbbbbbb'], pub: 'c'.repeat(64),
+        alerts: { quietEnabled: true, quietStart: '00:00', quietEnd: '23:59', words: [], blockedIds: [], blockedNames: [] } } });
+      await sw.fire('push', { data: { json: () => ({ v: 2, g: 'gc-bbbbbbbbbb', t: 'Beta', u: '/#g=gc-bbbbbbbbbb' }) } });
+      await sw.fire('push', { data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa' }) } });
+      await sw.fire('push', { data: null });
+      await sw.fire('push', { data: { json: () => { throw new Error('bad'); } } });
+      const fallback = sw.shown.length === 4
+        && sw.shown.every((x) => x.t === 'X Group' && x.o.tag === 'gc-generic' && x.o.data.url === '/')
+        && sw.badge.length === 0;
+      const server = LIB_PHP_N.includes('function xg_quiet_active_row')
+        && API_PHP_N.includes('xg_quiet_active_row($sub)')
+        && API_PHP_N.includes("'suppressedQuiet'")
+        && SCHEMA_PUSH_N.includes('quiet_enabled') && SCHEMA_PUSH_N.includes('tz_offset_min')
+        && HTML.includes('pushQuietRegistration');
+      check('ax462 H2 quiet+muted suppressed server-side (window+offset registered); SW muted/quiet/malformed pushes show generic fallback, never silent, no badge',
+        fallback && server);
+    }
+    // ax463 H3 suppress only focused+viewing exact room (page + SW)
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TrackN' } }); const c = a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa', 'Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      a.doc.hidden = false; c.currentView = 'chat'; a.doc.hasFocus = () => true;
+      const viewing = c.notifViewingRoom('gc-aaaaaaaaaa') === true
+        && c.notifViewingRoom('gc-bbbbbbbbbb') === false;
+      c.currentView = 'home';
+      const home = c.notifViewingRoom('gc-aaaaaaaaaa') === false;
+      c.currentView = 'chat'; a.doc.hasFocus = () => false;
+      const unfocused = c.notifViewingRoom('gc-aaaaaaaaaa') === false;
+      a.doc.hidden = true; a.doc.hasFocus = () => true;
+      const hidden = c.notifViewingRoom('gc-aaaaaaaaaa') === false;
+      const sw = makeTrackNSW();
+      await sw.fire('message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'] } });
+      sw.clients._list = [{ url: 'https://x-group.is-a.dev/#g=gc-aaaaaaaaaa', visibilityState: 'visible', focused: true, focus: async () => {} }];
+      await sw.fire('push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha' }) } });
+      const suppressed = sw.shown.length === 0;
+      sw.clients._list = [{ url: 'https://x-group.is-a.dev/#g=gc-bbbbbbbbbb', visibilityState: 'visible', focused: true, focus: async () => {} }];
+      await sw.fire('push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha' }) } });
+      const otherRoom = sw.shown.length === 1 && sw.shown[0].t === 'Alpha';
+      check('ax463 H3 page+SW suppress only focused+viewing that exact room; home/other-room/unfocused/hidden all notify',
+        viewing && home && unfocused && hidden && suppressed && otherRoom);
+    }
+    // ax464 H4 coalesce, per-recipient retry, urgency/topic/TTL, stale drop, declarative twin
+    {
+      const server = API_PHP_N.includes('$byRoom[$room]')
+        && API_PHP_N.includes('push_deliveries')
+        && API_PHP_N.includes('ON DUPLICATE KEY UPDATE msg_count = msg_count + VALUES(msg_count)')
+        && API_PHP_N.includes('INTERVAL 15 MINUTE')
+        && API_PHP_N.includes("'ttl' => 43200") && API_PHP_N.includes("'urgency' => 'high'")
+        && API_PHP_N.includes("'topic' => 'xg-'")
+        && API_PHP_N.includes("'web_push' => 8030") && API_PHP_N.includes("'n' => $count")
+        && API_PHP_N.includes('array(60, 180, 420)')
+        && WEBPUSH_PHP_N.includes("'Urgency: '") && WEBPUSH_PHP_N.includes("'Topic: '")
+        && SCHEMA_PUSH_N.includes('CREATE TABLE IF NOT EXISTS push_deliveries');
+      const sw = makeTrackNSW();
+      await sw.fire('message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa'] } });
+      await sw.fire('push', { data: { json: () => ({ v: 2, g: 'gc-aaaaaaaaaa', t: 'Alpha', u: '/#g=gc-aaaaaaaaaa', n: 4,
+        web_push: 8030, notification: { title: 'Alpha', body: '4 new messages', navigate: 'https://x-group.is-a.dev/#g=gc-aaaaaaaaaa', tag: 'gc-gc-aaaaaaaaaa' } }) } });
+      const coalescedShown = sw.shown.length === 1 && sw.shown[0].o.body === '4 new messages'
+        && sw.badge[sw.badge.length - 1] === 4;
+      check('ax464 H4 cron coalesces per room into per-recipient deliveries (backoff retry, 15min stale drop, Urgency/Topic/TTL~12h); declarative twin + count shown once',
+        server && coalescedShown);
+    }
+    // ax465 H5 force honoured, sig covers auth+VAPID, lastError + diagnostics + Test
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TrackN' } }); const c = a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa', 'Alpha'); c.switchGroup('gc-aaaaaaaaaa');
+      c.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
+      const shownLocal = [];
+      const srvKey = new Uint8Array(65); srvKey[0] = 4; srvKey.fill(9, 1);
+      let authSecret = 'auth_one';
+      const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/ep-h5',
+        options: { applicationServerKey: srvKey },
+        get keys() { return { p256dh: 'BP_h5', auth: authSecret }; },
+        unsubscribe: async () => true, toJSON() { return { endpoint: this.endpoint, keys: this.keys }; } };
+      c.navigator.serviceWorker = { ready: Promise.resolve({
+          showNotification: async (t, o) => { shownLocal.push({ t, o }); },
+          getNotifications: async () => [],
+          pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }),
+        controller: { postMessage: () => {} } };
+      c.serverApiBase = 'https://api.example/api';
+      const posts = []; let failNext = false;
+      c.fetch = async (url, o) => { posts.push({ url: String(url), opts: o });
+        if (String(url).endsWith('/vapid')) return { ok: true, status: 200, json: async () => ({ vapidPublicKey: c.b64urlEncode(srvKey) }) };
+        if (failNext) { failNext = false; return { ok: false, status: 503, json: async () => ({ ok: false, error: 'proof_unverifiable' }) }; }
+        return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
+      const subPosts = () => posts.filter((x) => x.url.endsWith('/push/subscribe')).length;
+      await c.Push.ensureSubscription(false);
+      const first = subPosts();
+      await c.Push.ensureSubscription(false);
+      const deduped = subPosts() === first;
+      await c.Push.ensureSubscription(true);
+      const forced = subPosts() === first + 1;
+      authSecret = 'auth_two';   /* rotated auth must bust the dedupe sig */
+      await c.Push.ensureSubscription(false);
+      const authBusts = subPosts() === first + 2;
+      failNext = true;
+      await c.Push.ensureSubscription(true);
+      const errSurfaced = /503/.test(c.Push._debug.lastError) && /proof_unverifiable/.test(c.Push._debug.lastError);
+      c.renderSettings();
+      const diagError = c.$('pushDiagNote').textContent.includes('503')
+        && !!c.$('pushTestBtn') && !!c.$('pushReregisterBtn');
+      const testOk = await c.pushTestNotification();
+      const testShown = testOk === true && shownLocal.some((x) => x.o.tag === 'gc-test');
+      check('ax465 H5 force re-posts, dedupe sig covers auth+VAPID, lastError surfaced in Settings diagnostics, Test notification shows',
+        deduped && forced && authBusts && errSurfaced && diagError && testShown
+        && HTML.includes("+'#'+js.keys.auth+'#'+serverVapidPub"));
+    }
+    // ax466 H6 pushsubscriptionchange POSTs directly + VAPID fallback
+    {
+      let subscribedWith = null;
+      const newSub = { endpoint: 'https://fcm.googleapis.com/fcm/send/ep-rotated',
+        keys: { p256dh: 'BP_rot', auth: 'auth_rot' },
+        toJSON() { return { endpoint: this.endpoint, keys: this.keys }; } };
+      const sw = makeTrackNSW({ pushManager: { subscribe: async (o) => { subscribedWith = o; return newSub; } } });
+      const vapidBytes = new Uint8Array(65); vapidBytes[0] = 4; vapidBytes.fill(3, 1);
+      const vapidB64 = Buffer.from(vapidBytes).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      await sw.fire('message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', 'gc-bbbbbbbbbb'],
+        muted: ['gc-bbbbbbbbbb'], apiBase: 'https://api.example/api', vapid: vapidB64,
+        alerts: { quietEnabled: true, quietStart: '22:00', quietEnd: '07:00', words: [], blockedIds: [], blockedNames: [] } } });
+      await sw.fire('pushsubscriptionchange', { oldSubscription: {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/ep-old', options: {} } });
+      const posted = sw.fetches.length === 1
+        && sw.fetches[0].url === 'https://api.example/api/push/subscribe';
+      const body = posted ? JSON.parse(sw.fetches[0].opts.body) : {};
+      check('ax466 H6 subscription rotation re-subscribes under persisted VAPID and POSTs endpoint+rooms+muted+quiet+oldEndpoint directly, no page needed',
+        !!subscribedWith && subscribedWith.userVisibleOnly === true
+        && Buffer.from(subscribedWith.applicationServerKey).equals(Buffer.from(vapidBytes))
+        && posted && body.endpoint.endsWith('ep-rotated')
+        && body.rooms.includes('gc-aaaaaaaaaa') && !body.rooms.includes('gc-bbbbbbbbbb')
+        && body.muted.includes('gc-bbbbbbbbbb') && body.oldEndpoint.endsWith('ep-old')
+        && body.quiet.enabled === true);
+    }
+    // ax467 H7 waitUntil persistence races + counts survive restart
+    {
+      const store = new Map();
+      const sw1 = makeTrackNSW({ store });
+      const waits = await sw1.fire('message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', 'gc-bbbbbbbbbb'], pub: 'c'.repeat(64) } });
+      const messageWaited = waits.length >= 1;
+      await sw1.fire('push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha', n: 2 }) } });
+      await sw1.fire('push', { data: { json: () => ({ g: 'gc-bbbbbbbbbb', t: 'Beta' }) } });
+      const sw2 = makeTrackNSW({ store });   /* fresh worker, same Cache API */
+      await sw2.fire('push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha' }) } });
+      const survived = sw2.shown.length === 1 && sw2.shown[0].o.body === '3 new messages'
+        && sw2.badge[sw2.badge.length - 1] === 4;
+      check('ax467 H7 gc-rooms/push persistence is waitUntil-bound; room list + per-room counts survive a worker restart',
+        messageWaited && survived
+        && SW_SRC.includes('if (e.waitUntil) e.waitUntil(putP)')
+        && SW_SRC.includes('pushRoomsReady=true'));
+    }
+    // ax468 M1/M2/M3 sheet stamp, settings effective toggle, onchange reconcile
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TrackN' } }); const c = a.ctx;
+      c.Notification = { permission: 'default', requestPermission: async () => 'default' };
+      c.notifPrefs.enabled = true;
+      c.renderSettings();
+      const settingsOff = c.$('settingsNotifBtn').textContent === 'Off';   /* M2 */
+      c.Notification.permission = 'granted';
+      c.renderSettings();
+      const settingsOn = c.$('settingsNotifBtn').textContent === 'On';
+      /* M3: permission flipped in browser settings reconciles */
+      const states = {};
+      c.navigator.permissions = { query: async ({ name }) => {
+        if (!states[name]) states[name] = { state: 'prompt', onchange: null };
+        return states[name];
+      } };
+      c.notifPrefs.enabled = false;
+      await c.refreshPermStatuses();
+      states.notifications.state = 'granted';
+      states.notifications.onchange();
+      const reconciledOn = c.notifPrefs.enabled === true && c.permChoices().notifications === 'granted';
+      states.notifications.state = 'denied';
+      c.Notification.permission = 'denied';   /* the browser flips both together */
+      states.notifications.onchange();
+      const reconciledOff = c.permChoices().notifications === 'denied'
+        && c.$('settingsNotifBtn') !== null;
+      c.renderSettings();
+      const settingsDeniedOff = c.$('settingsNotifBtn').textContent === 'Off';
+      check('ax468 M2 Settings toggle shows effective state; M3 permission onchange reconciles pref/choice/toggle (M1 covered ax449/ax456)',
+        settingsOff && settingsOn && reconciledOn && reconciledOff && settingsDeniedOff);
+    }
+    // ax469 M6 badge persists per room; tap clears only that room
+    {
+      const store = new Map();
+      const sw = makeTrackNSW({ store });
+      await sw.fire('message', { data: { type: 'gc-rooms', rooms: ['gc-aaaaaaaaaa', 'gc-bbbbbbbbbb'] } });
+      await sw.fire('push', { data: { json: () => ({ g: 'gc-aaaaaaaaaa', t: 'Alpha', n: 2 }) } });
+      await sw.fire('push', { data: { json: () => ({ g: 'gc-bbbbbbbbbb', t: 'Beta', n: 3 }) } });
+      const total5 = sw.badge[sw.badge.length - 1] === 5;
+      await sw.fire('notificationclick', { notification: { close: () => {},
+        data: { g: 'gc-aaaaaaaaaa', url: '/#g=gc-aaaaaaaaaa' } } });
+      const afterTap = sw.badge[sw.badge.length - 1] === 3 && sw.clients._opened === '/#g=gc-aaaaaaaaaa';
+      const sw2 = makeTrackNSW({ store });
+      await sw2.fire('push', { data: { json: () => ({ g: 'gc-bbbbbbbbbb', t: 'Beta' }) } });
+      const persisted = sw2.shown[0].o.body === '4 new messages'
+        && sw2.badge[sw2.badge.length - 1] === 4;
+      check('ax469 M6 per-room badge counts persist; tapping one chat clears only its count, others stay',
+        total5 && afterTap && persisted);
+    }
+    // ax470 M8 EC coordinate padding + generic payload privacy
+    {
+      check('ax470 M8 webpush left-pads EC coordinates (VAPID + ephemeral); payload generic, no sender/preview fields',
+        (WEBPUSH_PHP_N.match(/str_pad\(\$det\['ec'\]\['x'\], 32/g) || []).length >= 2
+        && (WEBPUSH_PHP_N.match(/str_pad\(\$det\['ec'\]\['y'\], 32/g) || []).length >= 2
+        && API_PHP_N.includes("'preview' => 'New message'")
+        && !API_PHP_N.includes("$job['preview']")
+        && !API_PHP_N.includes("'from' => $"));
+    }
+    // ax471 pristine control: fresh device defaults unchanged
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'PristineN' } }); const c = a.ctx;
+      const defaults = c.notifPrefs.enabled === true
+        && c.permChoices().installedSheetAt === 0 && c.permChoices().showCount === 0
+        && c.pushQuietRegistration().enabled === false
+        && SW_SRC.includes("'x-group-v23'") && !SW_SRC.includes("'x-group-v21'");
+      c.Notification = { permission: 'default', requestPermission: async () => 'default' };
+      c.renderSettings();
+      const honestOff = c.$('settingsNotifBtn').textContent === 'Off'
+        && c.$('pushDiagNote').textContent === c.STRINGS.en.pushDiagDefault;
+      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v23',
+        defaults && honestOff);
+    }
+    // ax472 Hindi parity + render for Track N strings
+    {
+      const a = loadApp({ seedLocalStorage: { gc_display_name: 'TrackN' } }); const c = a.ctx;
+      const keys = ['pushTestBtn', 'pushTestTitle', 'pushTestBody', 'pushReregisterBtn',
+        'pushDiagLabel', 'pushDiagOn', 'pushDiagOff', 'pushDiagError', 'pushDiagDenied',
+        'pushDiagDefault', 'pushDiagUnsupported', 'pushTestSent', 'pushTestBlocked'];
+      const parity = keys.every((k) => typeof c.STRINGS.en[k] === 'string' && c.STRINGS.en[k]
+        && typeof c.STRINGS.hi[k] === 'string' && /[ऀ-ॿ]/.test(c.STRINGS.hi[k])
+        && c.STRINGS.hi[k] !== c.STRINGS.en[k])
+        && Object.keys(c.STRINGS.en).length === Object.keys(c.STRINGS.hi).length;
+      c.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
+      c.Push._debug.registeredAt = Date.now(); c.Push._debug.rooms = 2; c.Push._debug.lastError = '';
+      c.setLanguage('hi'); c.renderSettings();
+      const hindi = /[ऀ-ॿ]/.test(c.$('pushDiagNote').textContent)
+        && c.$('pushDiagNote').textContent.includes('2')
+        && c.$('pushTestBtn').textContent === c.STRINGS.hi.pushTestBtn;
+      check('ax472 Track N strings EN+Hindi parity; Hindi diagnostics + Test button render in Settings',
+        parity && hindi);
+    }
+
+    // ---- Track U: major UX redesign + discoverability (ax473+) ----
+    // ax473 first-run one ask + pristine control
+    {
+      const a=loadApp({withWindowEvents:true}); const c=a.ctx;
+      c.renderHomeList();
+      const welcomeShown=c.$('homeWelcome').style.display!=='none';
+      const emptyHidden=c.$('homeEmptyState').style.display==='none';
+      const oneDownload=(HTML.match(/id="homeWelcomeDownload"/g)||[]).length===1
+        && !HTML.includes('id="homeEmptyDownload"');
+      const dirOut=HTML.indexOf('id="directoryChoice"')>HTML.indexOf('id="settingsView"')
+        && HTML.indexOf('id="directoryChoice"')<HTML.indexOf('id="permSheet"')===false;
+      a.tick(1500);
+      const bannerSuppressed=!c.$('installBanner').classList.contains('show');
+      c.dismissHomeWelcome();
+      const emptyAfter=c.$('homeEmptyState').style.display!=='none'
+        && c.$('homeEmptyLine').textContent.includes('No chats yet');
+      check('ax473 first run one ask: welcome only (empty hidden, one slim Download, directory choice in Settings not welcome, install banner suppressed), dismiss reveals empty state',
+        welcomeShown && emptyHidden && oneDownload && bannerSuppressed && emptyAfter
+        && HTML.includes('id="directoryChoice"'));
+    }
+    // ax474 permission sheet notifications-first, rest under More, no jargon
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PermU'}}); const c=a.ctx;
+      const moreAt=HTML.indexOf('id="permSheetMore"');
+      const notifFirst=HTML.indexOf('id="permSheetNotifTitle"')<moreAt
+        && HTML.indexOf('id="permSheetLocationTitle"')>moreAt
+        && HTML.indexOf('id="permSheetStorageTitle"')>moreAt;
+      const noJargon=!c.STRINGS.en.permLocalFirst.includes('IndexedDB')
+        && !c.STRINGS.hi.permLocalFirst.includes('IndexedDB')
+        && !c.STRINGS.en.permSheetIntro.includes('IndexedDB');
+      check('ax474 permission sheet: notifications first/outside More, location/camera/mic/files/storage inside collapsed More, no IndexedDB jargon EN+Hindi',
+        notifFirst && noJargon && HTML.includes('class="perm-more" id="permSheetMore"'));
+    }
+    // ax475 home: flat rows, filters at >=5, floating FAB, skeleton, plain hint
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'HomeU',gc_welcome_dismissed:'1'}}); const c=a.ctx;
+      for(let i=0;i<4;i++) c.ensureGroup('gc-aaaaaaa'+i+'aa','G'+i);
+      c.renderHomeList();
+      const hidden4=c.$('homeFilters').style.display==='none';
+      c.ensureGroup('gc-bbbbbbbbbb','G5'); c.renderHomeList();
+      const shown5=c.$('homeFilters').style.display!=='none';
+      check('ax475 home flat rows + inset divider, filter chips hidden under 5 chats and shown at 5, floating FAB, skeleton rows, plain search hint',
+        hidden4 && shown5
+        && /\.chat-row,\.search-msg-row\{width:100%; margin:0; border:none; border-radius:0; box-shadow:none/.test(HTML)
+        && HTML.includes('.chat-row::after') && HTML.includes('left:76px')
+        && /#homeFab\{position:absolute/.test(HTML)
+        && HTML.includes('skeleton-row') && c.STRINGS.en.searchHint.length<=40);
+    }
+    // ax476 bubbles: grouping, sender colours, one E2EE notice, quiet chevron
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'BubbleU'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      const now=c.Date.now();
+      c.messages=[
+        {type:'text',v:1,id:'u1',fromId:'peer1',name:'PeerOne',ts:now-120000,text:'one'},
+        {type:'text',v:1,id:'u2',fromId:'peer1',name:'PeerOne',ts:now-60000,text:'two'},
+        {type:'text',v:1,id:'u3',fromId:'peer2',name:'PeerTwo',ts:now-30000,text:'three'}];
+      c.windowEnd=3; c.renderAll();
+      const box=c.$('messages');
+      const grouped=!!box.querySelector('.msg[data-mid="u2"].grouped')
+        && !box.querySelector('.msg[data-mid="u1"].grouped');
+      const senders=box.querySelectorAll('.sender');
+      const nameOnce=senders.length===2;
+      const coloured=[...senders].every((el)=>/c[0-7]/.test(el.className));
+      const deterministic=c.senderColorClass('peer1')===c.senderColorClass('peer1');
+      c.e2eeOn=true; c.renderAll();
+      const notices=box.querySelectorAll('.e2ee-notice').length;
+      const noLock=!box.innerHTML.includes('title="End-to-end encrypted"');
+      check('ax476 bubbles grouped (name once, tighter), per-person sender colours deterministic, exactly one E2EE notice, no per-bubble lock, chevron hover/long-press only',
+        grouped && nameOnce && coloured && deterministic && notices===1 && noLock
+        && HTML.includes('.msg:hover .msg-menu-btn') && HTML.includes('.msg.menu-open .msg-menu-btn'));
+    }
+    // ax477 composer mic/send swap + attach grid/More, no fx/sched in bar
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CompU'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      c.$('msgInput').value=''; c.autoGrow();
+      const micShown=c.$('composer').getAttribute('data-has-text')==='0';
+      c.$('msgInput').value='hello'; c.autoGrow();
+      const sendShown=c.$('composer').getAttribute('data-has-text')==='1';
+      c.openAttachMenu();
+      const grid=c.$('attachMenu').classList.contains('open')
+        && !!c.$('attachPollBtn') && !!c.$('attachMoreBtn')
+        && HTML.includes('id="attachFxBtn" class="attach-extra"');
+      c.$('attachMoreBtn').click();
+      const more=c.$('attachMenu').classList.contains('show-more')
+        && !!c.$('attachSchedBtn') && !!c.$('attachSuperBtn');
+      check('ax477 composer mic/send swap by text, attach icon grid with More revealing effects/schedule/superpowers, no fx/schedule buttons in composer bar',
+        micShown && sendShown && grid && more
+        && !HTML.includes('id="fxBtn"') && !HTML.includes('id="schedBtn"')
+        && HTML.includes('#composer[data-has-text="1"] #micBtn{display:none;}'));
+    }
+    // ax478 voice bar: timer, preview before send, cancel discards
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'VoiceU'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      const sent=[]; c.sendMessage=(m)=>{ sent.push(m); return m; };
+      class FakeMR{ constructor(){ this.mimeType='audio/webm'; }
+        start(){ this.started=true; }
+        stop(){ if(this.ondataavailable) this.ondataavailable({data:new c.Blob(['v'],{type:'audio/webm'})}); if(this.onstop) this.onstop(); } }
+      c.MediaRecorder=FakeMR;
+      await c.toggleMic();
+      const recording=c.$('voiceBar').classList.contains('open') && !!c.$('voiceTimer');
+      await c.toggleMic();
+      const preview=sent.length===0 && !!c.voicePreviewState;
+      c.$('voiceCancelBtn').click();
+      const discarded=sent.length===0 && !c.voicePreviewState
+        && !c.$('voiceBar').classList.contains('open');
+      await c.toggleMic(); await c.toggleMic();
+      c.$('voiceSendBtn').click();
+      await new Promise((r)=>setTimeout(r,50));
+      check('ax478 voice recording bar with timer, stop previews without sending, cancel discards, re-record + Send sends once',
+        recording && preview && discarded && sent.length===1 && sent[0].type==='audio');
+    }
+    // ax479 settings categories + dedupe; group info hero/actions/folds
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SetU'}}); const c=a.ctx;
+      c.renderSettings();
+      const cats=(HTML.match(/<details class="settings-sec"/g)||[]).length>=8;
+      const nav=HTML.includes('id="settingsCatNav"') && typeof c.buildSettingsCatNav==='function';
+      const deduped=!HTML.includes('id="permSetNotifBtn"')
+        && !HTML.includes('id="settingsStorageExportBtn"')
+        && !HTML.includes('id="settingsIdentityCopyBtn"');
+      const gi=HTML.includes('class="meta-hero"') && HTML.includes('meta-action-row')
+        && HTML.includes('id="metaMembersBtn"') && HTML.includes('id="metaToolkitBtn"')
+        && HTML.includes('id="metaAboutFold"') && HTML.includes('id="metaAdminFold"');
+      check('ax479 Settings collapsible categories + category nav, backup/notifications deduped, disabled copy gone; Group info hero + action row (Members/Toolkit early) + collapsed about/admin folds',
+        cats && nav && deduped && gi);
+    }
+    // ax480 desktop two-pane, delight: sticky date, drag-drop, shortcuts, SW toast
+    {
+      const manifest=JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+      const shortcuts=Array.isArray(manifest.shortcuts) && manifest.shortcuts.length===3
+        && manifest.shortcuts.every((s)=>s.url.includes('shortcut='));
+      check('ax480 desktop two-pane >=1024 + bubble measure + placeholder, sticky date pill, drag-drop files, manifest shortcuts, SW update toast, reduced-motion safe',
+        HTML.includes('@media (min-width:1024px)') && HTML.includes('--bubble-measure:640px')
+        && HTML.includes('id="desktopPlaceholder"') && HTML.includes('position:sticky; top:8px')
+        && HTML.includes('dropFiles') && HTML.includes("addEventListener('drop'")
+        && shortcuts && HTML.includes('updateReady') && HTML.includes('updatefound')
+        && HTML.includes('prefers-reduced-motion'));
+    }
+    // ax481 superpowers sheet + toolkit hub run real features
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'SuperU'}}); const c=a.ctx;
+      c.openSuperSheet('super');
+      const open=c.$('superModalBg').classList.contains('open');
+      const cards=c.$('superGrid').querySelectorAll('[data-super]').length;
+      const sections=c.$('superGrid').innerHTML.includes(c.STRINGS.en.spTogether)
+        && c.$('superGrid').innerHTML.includes(c.STRINGS.en.spCollections);
+      c.runSuperAction('saved');
+      const saved=c.currentGroupId===c.SAVED_ROOM_ID && !c.$('superModalBg').classList.contains('open');
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      c.openSuperSheet('toolkit');
+      const tkCards=c.$('superGrid').querySelectorAll('[data-super]').length;
+      const tkTitle=c.$('superTitle').textContent===c.STRINGS.en.toolkitTitle;
+      c.runSuperAction('poll');
+      const poll=c.$('pollModalBg').classList.contains('open');
+      check('ax481 What-can-I-do sheet (sections, 17 cards) + Group toolkit hub; cards run real features (Saved opens, Poll opens)',
+        open && cards===17 && sections && saved && tkTitle && tkCards>=6 && tkCards<cards && poll
+        && HTML.includes('id="homeFabSuperBtn"') && HTML.includes('id="hdrMenuSuper"')
+        && HTML.includes('id="attachSuperBtn"'));
+    }
+    // ax482 coach hints: max three, one at a time, dismissible, remembered
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CoachU',gc_welcome_dismissed:'1'}}); const c=a.ctx;
+      c.setView('home'); c.showCoachHint();
+      const fab=c.$('coachHint').classList.contains('open')
+        && c.$('coachHint').getAttribute('data-coach')==='fab';
+      c.$('coachHintClose').click();
+      const remembered=c.coachSeen().includes('fab')
+        && !c.$('coachHint').classList.contains('open');
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      c.messages=[{type:'text',v:1,id:'cu1',fromId:'peer1',name:'P',ts:c.Date.now(),text:'hi'}];
+      c.renderAll(); c.showCoachHint();
+      const lp=c.$('coachHint').getAttribute('data-coach')==='longpress'
+        && c.$('coachHint').classList.contains('open');
+      c.$('coachHintClose').click(); c.showCoachHint();
+      const att=c.$('coachHint').getAttribute('data-coach')==='attach';
+      c.$('coachHintClose').click(); c.showCoachHint();
+      const done=!c.$('coachHint').classList.contains('open') && c.coachSeen().length===3;
+      check('ax482 coach hints teach + menu, long-press, attach — one at a time, dismissible, remembered, capped at three',
+        fab && remembered && lp && att && done);
+    }
+    // ax483 smart catch-up card: jump to first new + superpower entry
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'CatchU'}}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      const now=c.Date.now();
+      c.messages=[];
+      for(let i=0;i<6;i++) c.messages.push({type:'text',v:1,id:'cu'+i,fromId:'peer1',name:'P',ts:now-(6-i)*60000,text:'m'+i});
+      c.catchupCard=c.computeCatchup('gc-aaaaaaaaaa',c.messages,now-10*60000,{});
+      c.windowEnd=c.messages.length; c.renderAll();
+      const card=c.$('messages').querySelector('.catchup-card');
+      const jump=!!card && !!card.querySelector('.catchup-jump');
+      check('ax483 catch-up card summarises while-you-were-away with Jump to first new; listed in superpowers',
+        !!c.catchupCard && c.catchupCard.total===6 && jump
+        && c.SUPER_ITEMS.some((i)=>i.id==='catchup'));
+    }
+    // ax484 pristine + Hindi parity + no 30-day wording + logo kept
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PristineU'}}); const c=a.ctx;
+      const keys=['superTitle','toolkitTitle','spCatchup','spPollD','spExpenseD','coachLongpress','coachAttach','coachFab','catchupJump','e2eeNoticeOnce','voicePreviewLabel','permMore'];
+      const parity=keys.every((k)=>typeof c.STRINGS.en[k]==='string' && c.STRINGS.en[k]
+        && typeof c.STRINGS.hi[k]==='string' && /[ऀ-ॿ]/.test(c.STRINGS.hi[k]))
+        && Object.keys(c.STRINGS.en).length===Object.keys(c.STRINGS.hi).length;
+      const all=JSON.stringify(c.STRINGS.en)+JSON.stringify(c.STRINGS.hi);
+      const clean=!all.includes('30 days') && !all.includes('30-day') && !all.includes('30 दिन')
+        && !all.includes('IndexedDB');
+      const logo=HTML.includes('src="/icons/icon-192.png"') && HTML.includes('<title>X Group</title>');
+      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v23'");
+      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v23',
+        parity && clean && logo && pristine);
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
