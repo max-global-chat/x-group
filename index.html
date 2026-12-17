@@ -3549,11 +3549,12 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 
 </div>
 
-<script src="mqtt.min.js" fetchpriority="low" integrity="sha384-2zQjVyInRn7TzkR04+eX+LIHdeOeDoi4HO1liY/ci1n9bXCb/nBziCckfkazOx6h"></script>
+<script src="mqtt.min.js" fetchpriority="low" integrity="sha384-fPaUMi3iVOFDLUr6NLsuH7txZoGCxmmPYGMA00IgHv50R98C91hlsgiFF7MR08iR"></script>
 <script src="nostr.bundle.js" fetchpriority="low" integrity="sha384-YUdjSvJQpzJUf1TiIR0LmkbTEGWdiZTiXN67W157lg3vEmBHg+LEkaJ5J0AI9BG7"></script>
 <script>
 /* Vendored chat libraries (B-2): mqtt.min.js + nostr.bundle.js live
-   next to this page (same versions the CDN served: mqtt 5.10.3,
+   next to this page (mqtt 5.18.0 (upstream dist/mqtt.min.js verbatim; security update
+   GHSA-pvrg-p9m2-7qv5 + 5.16/5.17 broker advisories),
    nostr-tools 2.7.2), so the app no longer dies if the CDN is down.
    If either still fails to load (a bad deploy, a blocked file),
    show the banner below with a retry instead of a silent dead app. */
@@ -22148,7 +22149,7 @@ async function serverRemovePushSub(endpoint){
    Vendored-file SHA-256 (secA audit 13 Dec 2026; mqtt/nostr also
    carry SRI integrity= attributes on their <script> tags — update
    both together or the library will refuse to load):
-     mqtt.min.js        1d32412a6abd0422278dd382bf914b2776b0bb933bb4295df6cf8aa1ca608cd5
+     mqtt.min.js        f5a911dde39d20e40076d2a0d47b4dc77835d72175488fbad1d471b6c172a71b
      nostr.bundle.js    020d320fd16522b4142fe1c42a282a835735396dac5502a6659fcd330d700499
      signal_wasm.js     b8d2589f573a77db2adef3202c1e4c609b29cda456a40944d1f72b282a3161eb
      signal_wasm_bg.wasm 12ed31749b3385ba5283700afdd5b831003043a5fea91530f24717d8de02b497
