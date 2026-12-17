@@ -144,9 +144,12 @@ if ($method === 'POST' && $seg(0) === 'codes' && $seg(1) === null) {
 /* POST /api/messages — publish an envelope to a room.
    Body: {"room": "...", "event": {...},
           "viewOnce": bool?, "deviceId": "...?", "token": "...?"}
-   (A legacy "preview" field from old clients is ignored and
-   never stored — the client stopped sending it 18 Dec 2026;
-   the preview columns stay for now, always NULL.)
+   "pushPreview": {"from","group","kind","text"} is the
+   sender-generated lock-screen snippet (see
+   xg_clean_push_preview in lib.php for the honest privacy
+   note). It is validated/capped here, held ONLY in push_jobs
+   until the fanout attempt, then nulled; messages.preview
+   stays NULL, always, and it is never logged.
    The token is optional and only links the publish to an account
    (for the admin list); transport never requires it.
 
@@ -162,12 +165,14 @@ if ($method === 'POST' && $seg(0) === 'codes' && $seg(1) === null) {
    - The body's room must equal the event's signed g tag (and
      the v2 envelope's room field when present): no cross-room
      replay/injection.
-   - preview/viewOnce/deviceId sit OUTSIDE the signed event, so
-     they are never trusted: the preview is dropped (push is
-     generic "New message", audit #7) and view-once is derived
-     from the SIGNED v1 content only. (E2EE view-once stays
-     governed by the app's own rules; the server cannot see
-     inside v2 envelopes and the client sends no flag for them.)
+   - pushPreview/viewOnce/deviceId sit OUTSIDE the signed event,
+     so they are never trusted for anything but the sender's own
+     notification snippet: accepted only after the event
+     signature verifies (and DM party check), capped/sanitised,
+     stripped for preview-off recipients, and forced label-only
+     for signed view-once. A sender can only preview their OWN
+     message this way. View-once itself is derived from the
+     SIGNED v1 content only.
    - Duplicate publish of the same event is idempotent: same
      row id back, NO second push job (replay != push spam).
      A different event reusing a message id is a 409, never a
@@ -310,7 +315,8 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
            (room, message_id) key from schema-hardening.sql make
            it idempotent even under concurrent duplicate posts;
            before that import, the duplicate check above already
-           stops replays. No preview is stored (audit #7). The
+           stops replays. The snippet (if any) is stored only
+           here, never in messages, and nulled after fanout. The
            sender's device id rides along so push can skip the
            sender's own devices. After commit, immediate fanout
            is attempted for small recipient counts (a dead/slow
@@ -321,8 +327,27 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
            group-note / notice, via the signed push flag) is
            stored for history/sync but NEVER queues a push. */
         if (xg_push_worthy($event, $content)) {
-            $st = $pdo->prepare('INSERT IGNORE INTO push_jobs (message_id, room, sender_pubkey, sender_name, preview, sender_device_id) VALUES (?, ?, ?, ?, NULL, ?)');
-            $st->execute(array($mid, $room, $sender, '', $senderDevice));
+            $pushPreview = xg_clean_push_preview($body['pushPreview'] ?? null);
+            if ($viewOnce) {
+                /* Signed view-once: label only, whatever the
+                   sender claimed — no caption, no content. */
+                $voKind = ($pushPreview && ($pushPreview['kind'] ?? '') === 'view-once-video')
+                    ? 'view-once-video' : 'view-once-photo';
+                $pushPreview = array('from' => $pushPreview['from'] ?? '', 'group' => '',
+                    'kind' => $voKind, 'text' => '');
+            } elseif ((($content['v'] ?? null) !== 2) && isset($content['expiresAt'])
+                && is_numeric($content['expiresAt'])) {
+                /* Disappearing (v1-visible timer; a legacy
+                   sentAt+retention stamp is not a timer): generic.
+                   E2EE clients simply omit the preview. */
+                $cts = (isset($content['ts']) && is_numeric($content['ts'])) ? (float)$content['ts'] : 0;
+                if ($cts <= 0 || abs((float)$content['expiresAt'] - ($cts + 30 * 86400 * 1000)) > 60000) {
+                    $pushPreview = null;
+                }
+            }
+            list($pvFrom, $pvStored) = xg_push_preview_encode($pushPreview);
+            $st = $pdo->prepare('INSERT IGNORE INTO push_jobs (message_id, room, sender_pubkey, sender_name, preview, sender_device_id) VALUES (?, ?, ?, ?, ?, ?)');
+            $st->execute(array($mid, $room, $sender, $pvFrom, $pvStored, $senderDevice));
             /* rowCount 1 = this publish inserted the job;
                0 = INSERT IGNORE swallowed a duplicate, and
                lastInsertId() must not be trusted then (it can
@@ -1412,7 +1437,7 @@ if ($method === 'DELETE' && $seg(0) === 'auth' && $seg(1) === 'account') {
    shape-checked, so this endpoint + cron cannot be used as an
    SSRF POST cannon.                                */
 /* ------------------------------------------------------------------ */
-function xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $oldEndpoint) {
+function xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $oldEndpoint, $preview = null) {
     $proof = $body['proof'] ?? null;
     if (!is_array($proof)) xg_error(403, 'bad_proof', 'proof event is malformed');
     if (($proof['kind'] ?? null) !== 1 || !xg_valid_pubkey($proof['pubkey'] ?? '')
@@ -1430,12 +1455,16 @@ function xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $o
     if (!$chanOk) xg_error(403, 'bad_proof', 'proof tags do not bind push subscribe');
     $sortedRooms = $rooms; sort($sortedRooms, SORT_STRING);
     $sortedMuted = $mutedRaw; sort($sortedMuted, SORT_STRING);
-    $interest = json_encode(array(
+    $interestArr = array(
         'rooms' => $sortedRooms, 'muted' => $sortedMuted,
         'quiet' => array('enabled' => $quiet['enabled'], 'start' => $quiet['start'],
             'end' => $quiet['end'], 'offsetMin' => $quiet['offsetMin']),
-        'old' => ($oldEndpoint !== null && $oldEndpoint !== '') ? hash('sha256', $oldEndpoint) : '',
-    ), JSON_UNESCAPED_SLASHES);
+    );
+    /* Preview pref joins the signed interest only when the client
+       sent it, so pre-preview clients' proofs still verify. */
+    if ($preview !== null) $interestArr['preview'] = $preview;
+    $interestArr['old'] = ($oldEndpoint !== null && $oldEndpoint !== '') ? hash('sha256', $oldEndpoint) : '';
+    $interest = json_encode($interestArr, JSON_UNESCAPED_SLASHES);
     $content = (isset($proof['content']) && is_string($proof['content']) && strlen($proof['content']) <= 1024)
         ? json_decode($proof['content'], true) : null;
     if (!is_array($content)
@@ -1497,10 +1526,11 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
     /* C2: proof present -> must verify, pubkey from the signer.
        No proof -> legacy room interest only, no pubkey claim,
        oldEndpoint ignored. */
+    $previewPref = isset($body['preview']) ? ($body['preview'] !== false) : null;
     $proofVerified = false;
     $pub = null;
     if (isset($body['proof'])) {
-        $pub = xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $oldEndpoint);
+        $pub = xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $oldEndpoint, $previewPref);
         $proofVerified = true;
     }
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId']) && preg_match('/^[A-Za-z0-9._-]{1,128}$/', $body['deviceId']) === 1) ? $body['deviceId'] : null;
@@ -1515,6 +1545,12 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
     }
     $mutedRooms = array();
     foreach ($mutedRaw as $r) $mutedRooms[] = '!' . $r;
+    /* Recipient preview-off rides as a '!preview-off' marker row
+       (like '!room' mutes — no schema change): fanout strips the
+       snippet for endpoints carrying it. Turning previews back
+       on re-registers without the marker and the authoritative
+       delete below removes it. */
+    if ($authoritative && $previewPref === false) $mutedRooms[] = '!preview-off';
     $storeRooms = array_merge($rooms ? $rooms : array(''), $mutedRooms);
     if ($authoritative) {
         $ph = implode(',', array_fill(0, count($storeRooms), '?'));
@@ -1687,9 +1723,11 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'status' && $seg(2) 
       storage trim so one room cannot grow without bound.
    2. Push: send queued jobs (at most 100 per run) to every
       subscription for the message's room except the sender's
-      own device. Payload is GENERIC (audit #7): title is the
-      group name, body "New message" — no plaintext preview and
-      no sender name ever leaves via push. Dead endpoints
+      own device. Payload carries the sender-generated snippet
+      (WhatsApp-style) inside the per-recipient encrypted push,
+      stripped for preview-off recipients; the snippet is nulled
+      from push_jobs when the job is consumed and stale
+      remainders are swept below. Dead endpoints
       (404/410) are deleted in full; a job that fails three
       times is dropped.
    A MySQL named lock (GET_LOCK) makes overlapping cron runs
@@ -1730,6 +1768,13 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
     $cleaned = (int)$st->rowCount();
     $st = $pdo->prepare('DELETE FROM push_jobs WHERE processed_at IS NOT NULL AND processed_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
     $st->execute();
+    /* Snippet sweep: a processed job must never retain its
+       preview/sender name (fanout nulls them; this catches any
+       path that missed). Never logged. */
+    try {
+        $st = $pdo->prepare("UPDATE push_jobs SET preview = NULL, sender_name = '' WHERE processed_at IS NOT NULL AND (preview IS NOT NULL OR sender_name <> '')");
+        $st->execute();
+    } catch (PDOException $e) { /* best-effort */ }
     $st = $pdo->prepare('DELETE FROM account_tokens WHERE expires_at <= NOW()');
     $st->execute();
     /* Stale unprocessed push jobs are dropped, never sent
@@ -1825,7 +1870,8 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
        with backoff and never re-notifies the reached. Jobs
        older than 15 minutes are dropped, never sent late.
        Quiet/muted recipients are suppressed here, server-side
-       (H2). Payload stays generic + a Declarative Web Push
+       (H2). Payload carries the latest job's snippet (stripped
+       for preview-off recipients) + a Declarative Web Push
        twin. Without the deliveries table the send is direct
        and best-effort (a failed recipient is not retried, but
        nobody is double-notified). */
@@ -1856,7 +1902,7 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
             }
             return $nameCache[$room];
         };
-        $payloadFor = function ($room, $senderPubkey, $count) use ($titleFor) {
+        $payloadFor = function ($room, $senderPubkey, $count, $preview = null, $previewOff = false) use ($titleFor) {
             $url = '/';
             if (xg_is_dm_room($room)) {
                 if (xg_valid_pubkey($senderPubkey) && xg_dm_sender_is_party($room, $senderPubkey)) $url = '/#d=' . $senderPubkey;
@@ -1864,16 +1910,17 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                 $url = '/#g=' . $room;
             }
             $title = $titleFor($room);
-            $bodyText = $count > 1 ? ($count . ' new messages') : 'New message';
+            $composed = xg_push_compose($room, $title, $count, $preview, $previewOff);
             return json_encode(array(
-                'v' => 2, 'from' => 'X Group', 'preview' => 'New message',
-                'g' => $room, 't' => $title, 'u' => $url, 'n' => $count,
+                'v' => 2, 'from' => $composed['from'], 'preview' => $composed['preview'],
+                'kind' => $composed['kind'], 'group' => $composed['group'],
+                'g' => $room, 't' => $composed['title'], 'u' => $url, 'n' => $count,
                 /* Declarative Web Push twin: browsers that support
                    it show this if the worker cannot; the worker
                    shows the same tag, so no double banner. */
                 'web_push' => 8030,
                 'notification' => array(
-                    'title' => $title, 'body' => $bodyText,
+                    'title' => $composed['title'], 'body' => $composed['body'],
                     'navigate' => 'https://x-group.is-a.dev' . $url,
                     'tag' => 'gc-' . $room,
                     'icon' => 'https://x-group.is-a.dev/icons/icon-192.png',
@@ -1899,23 +1946,26 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
             }
         } catch (PDOException $e) { /* best-effort */ }
         /* Coalesce this run's jobs per room. */
-        $st = $pdo->prepare('SELECT id, message_id, room, sender_pubkey, sender_device_id FROM push_jobs WHERE processed_at IS NULL AND attempts < 3 ORDER BY id ASC LIMIT 500');
+        $st = $pdo->prepare('SELECT id, message_id, room, sender_pubkey, sender_device_id, sender_name, preview FROM push_jobs WHERE processed_at IS NULL AND attempts < 3 ORDER BY id ASC LIMIT 500');
         $st->execute();
         $jobs = $st->fetchAll();
         $byRoom = array();
         foreach ($jobs as $job) {
             $room = $job['room'];
             if (!isset($byRoom[$room])) {
-                $byRoom[$room] = array('ids' => array(), 'count' => 0,
+                $byRoom[$room] = array('ids' => array(), 'count' => 0, 'preview' => null,
                     'sender' => $job['sender_pubkey'], 'senders' => array(), 'devices' => array());
             }
             $byRoom[$room]['ids'][] = (int)$job['id'];
             $byRoom[$room]['count']++;
             $byRoom[$room]['sender'] = $job['sender_pubkey'];
+            $jobPreview = xg_push_preview_decode($job['sender_name'] ?? '', $job['preview'] ?? null);
+            if ($jobPreview !== null) $byRoom[$room]['preview'] = $jobPreview;   /* latest snippet wins */
             $byRoom[$room]['senders'][$job['sender_pubkey']] = true;
             if (!empty($job['sender_device_id'])) $byRoom[$room]['devices'][$job['sender_device_id']] = true;
         }
         $coalesced = count($jobs) - count($byRoom);
+        $roomPreviews = array();   /* in-memory only: same-run deliveries may use the snippet; retries go generic */
         foreach ($byRoom as $room => $grp) {
             /* C1 defence in depth: a DM job whose sender is not a
                party (queued before the publish gate, or forged
@@ -1926,11 +1976,11 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                     $halves = explode('-', substr($room, 3));
                     $senderHalf = substr($grp['sender'], 0, 24);
                     $rcptHalf = ($halves[0] === $senderHalf) ? $halves[1] : $halves[0];
-                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . $quietCols . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ", (EXISTS (SELECT 1 FROM push_subscriptions pm WHERE pm.endpoint_hash = ps.endpoint_hash AND pm.room = '!preview-off')) AS preview_off" . $quietCols . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
                     $st2->execute(array($room, $rcptHalf, '!' . $room));
                     $subs = $st2->fetchAll();
                 } elseif (!$hasPub && xg_dm_sender_is_party($room, $grp['sender'])) {
-                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ", (EXISTS (SELECT 1 FROM push_subscriptions pm WHERE pm.endpoint_hash = ps.endpoint_hash AND pm.room = '!preview-off')) AS preview_off" . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
                     $st2->execute(array($room, '!' . $room));
                     $subs = $st2->fetchAll();
                 }
@@ -1938,7 +1988,7 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                 /* Membership-ish gate for groups: only devices that
                    registered interest in this room (and did not
                    mute it) are woken. */
-                $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+                $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ", (EXISTS (SELECT 1 FROM push_subscriptions pm WHERE pm.endpoint_hash = ps.endpoint_hash AND pm.room = '!preview-off')) AS preview_off" . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
                 $st2->execute(array($room, '!' . $room));
                 $subs = $st2->fetchAll();
             }
@@ -1947,7 +1997,9 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                 if (isset($seenEp[$sub['endpoint_hash']])) continue;
                 $seenEp[$sub['endpoint_hash']] = true; $deduped[] = $sub;
             }
-            $payload = $payloadFor($room, $grp['sender'], $grp['count']);
+            $roomPreviews[$room] = $grp['preview'];
+            $payloadOn = $payloadFor($room, $grp['sender'], $grp['count'], $grp['preview'], false);
+            $payloadOff = $payloadFor($room, $grp['sender'], $grp['count'], $grp['preview'], true);
             foreach ($deduped as $sub) {
                 /* Never push back to a device that sent everything
                    in this coalesced run. */
@@ -1963,7 +2015,7 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                 } else {
                     if ($sendBudget <= 0 || time() >= $deadline) { $failed++; continue; }
                     $sendBudget--;
-                    $code = $sendOne($sub['endpoint'], $sub['p256dh'], $sub['auth'], $room, $payload);
+                    $code = $sendOne($sub['endpoint'], $sub['p256dh'], $sub['auth'], $room, !empty($sub['preview_off']) ? $payloadOff : $payloadOn);
                     if ($code === 404 || $code === 410) {
                         $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
                         $del->execute(array($sub['endpoint_hash']));
@@ -1978,7 +2030,7 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
             /* Jobs are consumed into deliveries (or attempted
                direct): mark processed so they never re-coalesce. */
             $ph = implode(',', array_fill(0, count($grp['ids']), '?'));
-            $st3 = $pdo->prepare('UPDATE push_jobs SET attempts = attempts + 1, processed_at = NOW() WHERE id IN (' . $ph . ')');
+            $st3 = $pdo->prepare("UPDATE push_jobs SET attempts = attempts + 1, processed_at = NOW(), preview = NULL, sender_name = '' WHERE id IN (" . $ph . ')');
             $st3->execute($grp['ids']);
         }
         /* Send due per-recipient deliveries with backoff. */
@@ -2001,7 +2053,14 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                     }
                 }
                 $sendBudget--;
-                $payload = $payloadFor($d['room'], $d['sender_pubkey'], (int)$d['msg_count']);
+                $dPreviewOff = false;
+                try {
+                    $pst = $pdo->prepare("SELECT 1 FROM push_subscriptions WHERE endpoint_hash = ? AND room = '!preview-off' LIMIT 1");
+                    $pst->execute(array($d['endpoint_hash']));
+                    $dPreviewOff = (bool)$pst->fetch();
+                } catch (Throwable $e) { $dPreviewOff = false; }
+                $payload = $payloadFor($d['room'], $d['sender_pubkey'], (int)$d['msg_count'],
+                    $roomPreviews[$d['room']] ?? null, $dPreviewOff);
                 $code = $sendOne($d['endpoint'], $d['p256dh'], $d['auth'], $d['room'], $payload);
                 if ($code === 404 || $code === 410) {
                     $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');

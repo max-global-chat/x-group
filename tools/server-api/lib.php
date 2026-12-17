@@ -373,6 +373,109 @@ function xg_preview($s) {
     return $s;
 }
 
+/* Sender-generated push preview (WhatsApp-style lock screen).
+   HONEST PRIVACY NOTE: for E2EE messages the snippet is NOT in
+   the encrypted envelope — the sender's device voluntarily
+   shares {from, group, kind, text<=120} in the publish body so
+   it can ride inside the per-recipient encrypted Web Push
+   payload (webpush.php aes128gcm). It is accepted ONLY on the
+   signed publish path (event signature verified first, DM
+   sender party-checked), validated/capped/sanitised here,
+   NEVER stored in messages, NEVER logged, and held only in
+   push_jobs until the fanout attempt, when it is nulled (cron
+   sweeps any stale remainder). Recipients who turned previews
+   off ('!preview-off' subscription marker) get a generic
+   payload. View-once kinds carry no text/caption, ever. */
+function xg_clean_push_text($s, $max) {
+    if (!is_string($s)) return '';
+    $s = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $s);
+    $s = preg_replace('/\s+/u', ' ', (string)$s);
+    $s = trim($s);
+    if (function_exists('mb_substr')) $s = mb_substr($s, 0, $max, 'UTF-8');
+    else $s = substr($s, 0, $max);
+    return trim($s);
+}
+function xg_clean_push_preview($v) {
+    if (!is_array($v)) return null;
+    $kinds = array('text','photo','video','voice','file','poll','sticker','location','event','view-once-photo','view-once-video');
+    $kind = (isset($v['kind']) && is_string($v['kind']) && in_array($v['kind'], $kinds, true)) ? $v['kind'] : 'text';
+    $from = xg_clean_push_text($v['from'] ?? '', 60);
+    $group = xg_clean_push_text($v['group'] ?? '', 60);
+    $text = xg_clean_push_text($v['text'] ?? '', 120);
+    if ($kind === 'view-once-photo' || $kind === 'view-once-video') $text = '';
+    if ($kind === 'text' && $text === '') return null;
+    if ($from === '' && $group === '' && $text === '' && $kind === 'text') return null;
+    return array('from' => $from, 'group' => $group, 'kind' => $kind, 'text' => $text);
+}
+/* push_jobs has sender_name VARCHAR(128) + preview VARCHAR(120)
+   and no kind/group columns (no schema change needed to deploy):
+   sender_name holds `from`, preview holds "<code>:<text>" with a
+   1-char kind code, capped to the column. Group name is not
+   stored — the payload title comes from group_meta (groups) or
+   the sender name (DMs). */
+function xg_push_preview_encode($preview) {
+    if (!is_array($preview)) return array('', null);
+    $codes = array('text'=>'t','photo'=>'p','video'=>'v','voice'=>'a','file'=>'f','poll'=>'o',
+        'sticker'=>'s','location'=>'l','event'=>'e','view-once-photo'=>'1','view-once-video'=>'2');
+    $code = $codes[$preview['kind'] ?? 'text'] ?? 't';
+    $text = xg_clean_push_text($preview['text'] ?? '', 118);
+    $stored = $code . ':' . $text;
+    if (function_exists('mb_substr')) $stored = mb_substr($stored, 0, 120, 'UTF-8');
+    else $stored = substr($stored, 0, 120);
+    return array(xg_clean_push_text($preview['from'] ?? '', 60), $stored);
+}
+function xg_push_preview_decode($senderName, $stored) {
+    if (!is_string($stored) || strlen($stored) < 2 || $stored[1] !== ':') return null;
+    $kinds = array('t'=>'text','p'=>'photo','v'=>'video','a'=>'voice','f'=>'file','o'=>'poll',
+        's'=>'sticker','l'=>'location','e'=>'event','1'=>'view-once-photo','2'=>'view-once-video');
+    $kind = $kinds[$stored[0]] ?? null;
+    if ($kind === null) return null;
+    return xg_clean_push_preview(array(
+        'from' => is_string($senderName) ? $senderName : '',
+        'group' => '', 'kind' => $kind, 'text' => substr($stored, 2),
+    ));
+}
+/* Compose title/body (English for the declarative twin; the
+   worker re-composes in the recipient's language from
+   from/preview/kind). DM: title=sender, body=snippet. Group:
+   title=group, body="Sender: snippet". Generic when there is
+   no preview or the recipient turned previews off. */
+function xg_push_compose($room, $groupTitle, $count, $preview, $previewOff) {
+    $genericBody = $count > 1 ? ($count . ' new messages') : 'New message';
+    if ($previewOff || !is_array($preview)) {
+        /* Generic body; chat title still shows (WhatsApp
+           hide-preview style). Sender name only for a DM title. */
+        $gFrom = is_array($preview) ? xg_clean_push_text($preview['from'] ?? '', 60) : '';
+        $gTitle = xg_is_dm_room($room)
+            ? ($gFrom !== '' ? $gFrom : 'X Group')
+            : (($groupTitle !== '' && $groupTitle !== 'X Group') ? $groupTitle : 'X Group');
+        return array('title' => $gTitle, 'body' => $genericBody,
+            'from' => 'X Group', 'preview' => 'New message', 'kind' => 'text', 'group' => '');
+    }
+    $labels = array('photo'=>'Photo','video'=>'Video','voice'=>'Voice note','file'=>'File',
+        'poll'=>'Poll','sticker'=>'Sticker','location'=>'Location','event'=>'Event',
+        'view-once-photo'=>'View once photo','view-once-video'=>'View once video');
+    $kind = $preview['kind'] ?? 'text';
+    $text = xg_clean_push_text($preview['text'] ?? '', 120);
+    if ($kind === 'text') $snippet = $text;
+    elseif (isset($labels[$kind])) $snippet = $labels[$kind] . ($text !== '' ? ': ' . $text : '');
+    else $snippet = $text;
+    if ($snippet === '') $snippet = 'New message';
+    $from = xg_clean_push_text($preview['from'] ?? '', 60);
+    $group = xg_clean_push_text($preview['group'] ?? '', 60);
+    if (xg_is_dm_room($room)) {
+        $title = $from !== '' ? $from : 'X Group';
+        $base = $snippet;
+    } else {
+        $title = ($groupTitle !== '' && $groupTitle !== 'X Group') ? $groupTitle : ($group !== '' ? $group : 'X Group');
+        $base = ($from !== '' ? $from . ': ' : '') . $snippet;
+    }
+    $body = $count > 1 ? ($count . ' new messages · ' . $base) : $base;
+    return array('title' => xg_clean_push_text($title, 60), 'body' => xg_clean_push_text($body, 180),
+        'from' => $from !== '' ? $from : 'X Group', 'preview' => $text,
+        'kind' => $kind, 'group' => $group);
+}
+
 /* Simple per-key rate limit, stored in MySQL so it survives
    across PHP processes (shared hosting has no shared memory).
    Returns true when the call is allowed.
@@ -859,11 +962,13 @@ function xg_schema_has($pdo, $kind, $table, $column = null) {
     } catch (Throwable $e) { return false; }
 }
 
-/* Generic push payload — MUST stay in sync with the cron's
-   payloadFor closure in api.php (same fields, same generic
-   wording, same declarative twin, room hint + exact-chat url,
-   never sender name or message text). */
-function xg_push_payload($pdo, $room, $senderPubkey, $count) {
+/* Push payload — MUST stay in sync with the cron's payloadFor
+   closure in api.php (same fields, same declarative twin, room
+   hint + exact-chat url). With a validated sender preview and a
+   preview-on recipient it carries sender + snippet; otherwise
+   fully generic. The whole payload is encrypted per recipient
+   by wp_send (aes128gcm); it is never logged. */
+function xg_push_payload($pdo, $room, $senderPubkey, $count, $preview = null, $previewOff = false) {
     $url = '/';
     if (xg_is_dm_room($room)) {
         if (xg_valid_pubkey($senderPubkey) && xg_dm_sender_is_party($room, $senderPubkey)) $url = '/#d=' . $senderPubkey;
@@ -879,13 +984,14 @@ function xg_push_payload($pdo, $room, $senderPubkey, $count) {
             if ($row && is_string($row['name']) && trim($row['name']) !== '') $title = trim($row['name']);
         } catch (Throwable $e) { /* group_meta absent: app-name title */ }
     }
-    $bodyText = $count > 1 ? ($count . ' new messages') : 'New message';
+    $composed = xg_push_compose($room, $title, $count, $preview, $previewOff);
     return json_encode(array(
-        'v' => 2, 'from' => 'X Group', 'preview' => 'New message',
-        'g' => $room, 't' => $title, 'u' => $url, 'n' => $count,
+        'v' => 2, 'from' => $composed['from'], 'preview' => $composed['preview'],
+        'kind' => $composed['kind'], 'group' => $composed['group'],
+        'g' => $room, 't' => $composed['title'], 'u' => $url, 'n' => $count,
         'web_push' => 8030,
         'notification' => array(
-            'title' => $title, 'body' => $bodyText,
+            'title' => $composed['title'], 'body' => $composed['body'],
             'navigate' => 'https://x-group.is-a.dev' . $url,
             'tag' => 'gc-' . $room,
             'icon' => 'https://x-group.is-a.dev/icons/icon-192.png',
@@ -930,16 +1036,16 @@ function xg_push_recipients($pdo, $room, $senderPubkey, $senderDeviceId) {
             $halves = explode('-', substr($room, 3));
             $senderHalf = substr($senderPubkey, 0, 24);
             $rcptHalf = ($halves[0] === $senderHalf) ? $halves[1] : $halves[0];
-            $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id, ps.pubkey' . $quietCols . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+            $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id, ps.pubkey' . ", (EXISTS (SELECT 1 FROM push_subscriptions pm WHERE pm.endpoint_hash = ps.endpoint_hash AND pm.room = '!preview-off')) AS preview_off" . $quietCols . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
             $st->execute(array($room, $rcptHalf, '!' . $room));
             $subs = $st->fetchAll();
         } else {
-            $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+            $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ", (EXISTS (SELECT 1 FROM push_subscriptions pm WHERE pm.endpoint_hash = ps.endpoint_hash AND pm.room = '!preview-off')) AS preview_off" . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
             $st->execute(array($room, '!' . $room));
             $subs = $st->fetchAll();
         }
     } else {
-        $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+        $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ", (EXISTS (SELECT 1 FROM push_subscriptions pm WHERE pm.endpoint_hash = ps.endpoint_hash AND pm.room = '!preview-off')) AS preview_off" . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
         $st->execute(array($room, '!' . $room));
         $subs = $st->fetchAll();
     }
@@ -976,7 +1082,20 @@ function xg_push_recipients($pdo, $room, $senderPubkey, $senderDeviceId) {
    for the same job — the duplicate carries the same gc-<room>
    tag and replaces the first banner. */
 function xg_push_immediate_fanout($pdo, $jobId, $room, $senderPubkey, $senderDeviceId) {
-    $claimed = false; $sentOk = 0;
+    $claimed = false; $sentOk = 0; $preview = null; $previewWiped = false;
+    /* The snippet lives in push_jobs only until this fanout
+       attempt: wipe it (and the sender name) as soon as the
+       attempt is made, whatever the outcome. A hand-back to the
+       cron (>20 recipients, no VAPID) is NOT an attempt, so the
+       cron can still use it; its sweep nulls any remainder. */
+    $wipePreview = function () use ($pdo, $jobId, &$previewWiped) {
+        if ($previewWiped) return;
+        $previewWiped = true;
+        try {
+            $st = $pdo->prepare("UPDATE push_jobs SET preview = NULL, sender_name = '' WHERE id = ?");
+            $st->execute(array((int)$jobId));
+        } catch (Throwable $e) { /* cron sweep nulls it */ }
+    };
     try {
         if (!function_exists('wp_send')) return;
         $vapid = xg_vapid_config();
@@ -985,6 +1104,12 @@ function xg_push_immediate_fanout($pdo, $jobId, $room, $senderPubkey, $senderDev
         $st->execute(array((int)$jobId));
         if ((int)$st->rowCount() !== 1) return; /* already taken */
         $claimed = true;
+        try {
+            $pst = $pdo->prepare('SELECT sender_name, preview FROM push_jobs WHERE id = ? LIMIT 1');
+            $pst->execute(array((int)$jobId));
+            $prow = $pst->fetch();
+            if ($prow) $preview = xg_push_preview_decode($prow['sender_name'] ?? '', $prow['preview'] ?? null);
+        } catch (Throwable $e) { $preview = null; }
         $recipients = xg_push_recipients($pdo, $room, $senderPubkey, $senderDeviceId);
         if (count($recipients) > 20) {
             /* Too many for a publish request: hand back to the
@@ -996,15 +1121,16 @@ function xg_push_immediate_fanout($pdo, $jobId, $room, $senderPubkey, $senderDev
             $claimed = false;
             return;
         }
-        if (!$recipients) return; /* only sender/muted/quiet: done, stays claimed */
-        $payload = xg_push_payload($pdo, $room, $senderPubkey, 1);
-        if (!is_string($payload)) throw new Exception('push payload encode failed');
+        if (!$recipients) { $wipePreview(); return; } /* only sender/muted/quiet: done, stays claimed */
+        $payloadOn = xg_push_payload($pdo, $room, $senderPubkey, 1, $preview, false);
+        $payloadOff = xg_push_payload($pdo, $room, $senderPubkey, 1, $preview, true);
+        if (!is_string($payloadOn) || !is_string($payloadOff)) throw new Exception('push payload encode failed');
         $hasDeliveries = xg_schema_has($pdo, 'table', 'push_deliveries');
         $deadline = microtime(true) + 8; /* publish latency budget; unsent remainder retries below */
         $transient = array();
         foreach ($recipients as $sub) {
             if (microtime(true) >= $deadline) { $transient[] = $sub; continue; }
-            $code = wp_send($sub['endpoint'], $sub['p256dh'], $sub['auth'], $payload, $vapid['private'], $vapid['subject'], array(
+            $code = wp_send($sub['endpoint'], $sub['p256dh'], $sub['auth'], !empty($sub['preview_off']) ? $payloadOff : $payloadOn, $vapid['private'], $vapid['subject'], array(
                 'ttl' => 43200, 'urgency' => 'high',
                 'topic' => 'xg-' . substr(hash('sha256', $room), 0, 24),
             ));
@@ -1023,6 +1149,7 @@ function xg_push_immediate_fanout($pdo, $jobId, $room, $senderPubkey, $senderDev
                 $transient[] = $sub;
             }
         }
+        $wipePreview();   /* fanout attempted: snippet must not linger (retries go generic) */
         if (!$transient) return;
         /* Per-recipient retry rows when available: the cron
            retries each failed endpoint alone with backoff and
@@ -1054,6 +1181,7 @@ function xg_push_immediate_fanout($pdo, $jobId, $room, $senderPubkey, $senderDev
            lost, same as the cron's direct-send mode. */
     } catch (Throwable $e) {
         error_log('x-group api: immediate push fanout failed: ' . $e->getMessage());
+        if ($claimed) $wipePreview();
         if ($claimed && $sentOk === 0) {
             try {
                 $st = $pdo->prepare('UPDATE push_jobs SET processed_at = NULL, attempts = attempts + 1 WHERE id = ? AND processed_at IS NOT NULL');
