@@ -40,19 +40,19 @@ function openChat(ctx) {
     ctx.currentView === 'chat' && ctx.history.length === 2);
   ctx.openMeta();
   check('n3 Group info pushes one entry and shows the info page',
-    metaOpen(ctx) && pageActive(ctx, 'metaPageInfo') && !pageActive(ctx, 'metaPageMembers') &&
+    metaOpen(ctx) && pageActive(ctx, 'metaPageInfo') && ctx.metaActiveTab==='members' &&
     ctx.history.length === 3 && overlay(ctx) === 'groupinfo');
   check('n3b the info page shows the live group name',
     ctx.$('infoNameText').textContent === ctx.groupName);
   ctx.openMeta('members');
-  check('n4 the member list pushes one entry and shows the members page',
-    metaOpen(ctx) && pageActive(ctx, 'metaPageMembers') && ctx.history.length === 4 && overlay(ctx) === 'members');
+  check('n4 the member list pushes one entry and shows the Members tab',
+    metaOpen(ctx) && pageActive(ctx, 'metaPanelMembers') && ctx.history.length === 4 && overlay(ctx) === 'members');
   ctx.openMeta('edit');
   check('n5 the edit screen pushes one entry and shows the edit page',
     metaOpen(ctx) && pageActive(ctx, 'metaPageEdit') && ctx.history.length === 5 && overlay(ctx) === 'edit');
   ctx.history.back();
   check('n6 Back from edit returns to the member list (one layer)',
-    metaOpen(ctx) && pageActive(ctx, 'metaPageMembers') && overlay(ctx) === 'members');
+    metaOpen(ctx) && pageActive(ctx, 'metaPanelMembers') && overlay(ctx) === 'members');
   ctx.history.back();
   check('n7 Back from the member list returns to Group info (one layer)',
     metaOpen(ctx) && pageActive(ctx, 'metaPageInfo') && overlay(ctx) === 'groupinfo');
@@ -74,8 +74,8 @@ function openChat(ctx) {
   openChat(ctx);
   ctx.openMeta();
   ctx.openMeta('members');
-  ctx.$('metaMembersBackBtn').click();
-  check('n11 the member list ‹ Back button returns to Group info',
+  ctx.history.back();
+  check('n11 Back from the Members tab route returns to Group info',
     metaOpen(ctx) && pageActive(ctx, 'metaPageInfo') && overlay(ctx) === 'groupinfo');
   ctx.openMeta('edit');
   ctx.$('metaEditBackBtn').click();
@@ -105,7 +105,7 @@ function openChat(ctx) {
   ctx.history.back();
   ctx.history.forward();
   check('n17 Forward restores the member list',
-    metaOpen(ctx) && pageActive(ctx, 'metaPageMembers') && overlay(ctx) === 'members');
+    metaOpen(ctx) && pageActive(ctx, 'metaPanelMembers') && overlay(ctx) === 'members');
 }
 
 // ------------------------------------------------ save-then-Back goes to the room, not the edit form
@@ -368,8 +368,8 @@ function openChat(ctx) {
   const ctx = app.ctx;
   openChat(ctx); /* phase 1 */
   ctx.openMeta('members');
-  check('n53 without history, the member list still opens',
-    metaOpen(ctx) && pageActive(ctx, 'metaPageMembers'));
+  check('n53 without history, the Members tab still opens',
+    metaOpen(ctx) && pageActive(ctx, 'metaPanelMembers'));
   ctx.closeMeta();
   check('n54 without history, closing the member list steps back to Group info (its parent)',
     metaOpen(ctx) && pageActive(ctx, 'metaPageInfo'));
@@ -442,6 +442,10 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
   const gName0 = ctx.groupName, gLogo0 = ctx.groupLogo;
   const nameTs0 = ctx.lastNameTs, logoTs0 = ctx.lastLogoTs, wall0 = ctx.sharedWallpaper;
   ctx.$('homeSettingsBtn').click();
+  /* Track N: the toggle shows effective state — with permission not
+     yet granted a tap asks first; once granted it flips the pref. */
+  ctx.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
+  if (ctx.renderSettings) ctx.renderSettings();
   const notif0 = ctx.notifPrefs.enabled;
   ctx.$('settingsNotifBtn').click();
   check('d11 the Notifications toggle flips the persisted value',
@@ -507,25 +511,25 @@ const settingsOpen = (ctx) => ctx.$('settingsView').classList.contains('open');
         ctx.$('inviteLink').textContent === ctx.inviteLinkFor(newId) &&
         ctx.$('inviteLink').textContent !== ctx.inviteLinkFor('gc-aaaaaaaaaa'); /* phase 1: no default group link */
     })());
-  check('hr5e the sections are all still present (Help removed by the declutter)',
+  check('hr5e the sections are all still present as collapsible categories (Help removed by the declutter)',
     (() => {
       const src = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
       /* Profile has no label div — it is the profile row button. */
       return src.includes('id="settingsProfileRow"') &&
         ['Notifications', 'Chats', 'Privacy &amp; security', 'Storage', 'About']
-          .every((l) => src.includes('<div class="settings-label">' + l + '</div>')) && !src.includes('id="settingsInviteTitle"');
+          .every((l) => src.includes('<summary class="settings-label">' + l + '</summary>')) && !src.includes('id="settingsInviteTitle"');
     })());
   /* L-5 (partial): Settings gains an opt-in identity export/import
      section. The warning is in the source next to the buttons; the
      Import button is gated on the confirm box, and Export before
      encryption has booted toasts instead of failing silently. */
-  check('hr6a Settings has an identity section with the ownership warning, export/copy/import controls and a confirm gate',
+  check('hr6a Settings has an identity section with the ownership warning, export/import controls (no disabled copy button) and a confirm gate',
     (() => {
       const src = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-      return src.includes('<div class="settings-label">Your identity — move to another device</div>') &&
+      return src.includes('<summary class="settings-label">Your identity — move to another device</summary>') &&
         src.includes('Strong warning: anyone with this identity file and its password can send messages as you.') &&
         src.includes('id="settingsIdentityExportBtn"') &&
-        src.includes('id="settingsIdentityCopyBtn"') &&
+        !src.includes('id="settingsIdentityCopyBtn"') &&
         src.includes('id="settingsIdentityImportBtn"') &&
         src.includes('id="settingsIdentityConfirm"');
     })());
