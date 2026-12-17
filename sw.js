@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v42';
+var CACHE = 'x-group-v44';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -169,11 +169,16 @@ self.addEventListener('fetch', function (e) {
 
 /* Web Push (single server VAPID — see serverEnsurePushSub in
    index.html): one subscription per device for ALL rooms; the
-   server cron sends a GENERIC payload {v:2, g:<room>, t:<title>,
-   u:'/#g=<id>'|'/#d=<peer pubkey>', n:<coalesced count>} plus a
-   Declarative Web Push twin {web_push:8030, notification:{...}}
-   for browsers that show it when a worker cannot. No sender
-   name, no message text, ever; from/preview fields are ignored.
+   server sends {v:2, g:<room>, t:<chat title>, from:<sender>,
+   preview:<snippet>, kind:<text|photo|...>, u:'/#g=<id>'|
+   '/#d=<peer pubkey>', n:<coalesced count>} plus a Declarative
+   Web Push twin {web_push:8030, notification:{...}} for browsers
+   that show it when a worker cannot. The snippet is
+   sender-generated, capped/sanitised server-side, carried only
+   inside the per-recipient encrypted payload, and stripped
+   server-side for recipients who turned previews off (this
+   worker honours the same local pref as a second gate).
+   View-once/disappearing/system pushes arrive generic/label-only.
 
    Track N (H2): subscriptions are userVisibleOnly, so this
    worker NEVER silently drops a push. Quiet hours and mutes are
@@ -187,15 +192,16 @@ self.addEventListener('fetch', function (e) {
 var PUSH_ROOMS_CACHE = 'gc-push-rooms-v1';
 var pushRooms = null;        /* null = no list known yet in this worker lifetime */
 var pushRoomsReady = false;  /* persisted state has been read (H7: only after the read settles) */
+var pushAlertsFromPage = false;  /* a gc-rooms post this lifetime wins over persisted alerts */
 var pushRoomsLoadPromise = null;
 var pushMyPub = '';
 var pushMutedRooms = [];
 var pushApiBase = '';        /* H6: for direct re-register on subscription rotation */
 var pushVapidPub = '';       /* H6: fallback applicationServerKey */
 var pushRoomCounts = {};     /* M6: per-room badge counts, persisted with the room list */
-var pushAlerts = {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[]};
+var pushAlerts = {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[],preview:true,lang:'en'};
 function cleanPushAlerts(v){
-  var out={words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[]};
+  var out={words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[],preview:true,lang:'en'};
   if(!v || typeof v!=='object' || Array.isArray(v)) return out;
   if(Array.isArray(v.words)){
     var seen={};
@@ -212,6 +218,8 @@ function cleanPushAlerts(v){
   out.name=String(v.name||'').slice(0,30);
   if(Array.isArray(v.blockedIds)) out.blockedIds=v.blockedIds.filter(function(x){return typeof x==='string'&&x;}).slice(0,200).map(function(x){return x.slice(0,128);});
   if(Array.isArray(v.blockedNames)) out.blockedNames=v.blockedNames.filter(function(x){return typeof x==='string'&&x;}).slice(0,200).map(function(x){return x.slice(0,60);});
+  out.preview=v.preview!==false;
+  out.lang=(v.lang==='hi')?'hi':'en';
   return out;
 }
 function pushQuietActive(now){
@@ -293,7 +301,7 @@ function pushRoomsLoad(){
         if(!pushRooms) pushRooms=list;
         if(!pushMyPub && typeof o.pub==='string' && /^[0-9a-f]{64}$/.test(o.pub)) pushMyPub=o.pub;
         if(!pushMutedRooms.length && Array.isArray(o.muted)) pushMutedRooms=o.muted.filter(function(r){ return typeof r==='string' && r; });
-        if(o.alerts && !pushAlerts.quietEnabled) pushAlerts=cleanPushAlerts(o.alerts);
+        if(o.alerts && !pushAlertsFromPage) pushAlerts=cleanPushAlerts(o.alerts);
         if(!pushApiBase && typeof o.apiBase==='string') pushApiBase=o.apiBase;
         if(!pushVapidPub && typeof o.vapid==='string') pushVapidPub=o.vapid;
         if(!Object.keys(pushRoomCounts).length) pushRoomCounts=cleanRoomCounts(o.counts);
@@ -310,12 +318,60 @@ function pushRoomsEnsure(){
   return pushRoomsLoadPromise;
 }
 function setSwBadge(n){
+  /* ROOT-CAUSE FIX: setAppBadge returns a promise; firing it
+     without waitUntil let the worker be killed before the badge
+     landed. Always return the promise so handlers await it.
+     Honest limit: some Android launchers / non-installed PWAs
+     ignore the Badging API; in-app unread counts still show. */
   try{
     if (typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function'){
-      if (n > 0) navigator.setAppBadge(n);
-      else if (typeof navigator.clearAppBadge === 'function') navigator.clearAppBadge();
+      var r=(n > 0) ? navigator.setAppBadge(n)
+        : (typeof navigator.clearAppBadge === 'function' ? navigator.clearAppBadge() : null);
+      return Promise.resolve(r).catch(function(){});
     }
   }catch(e){}
+  return Promise.resolve();
+}
+var PUSH_LABELS={
+  en:{photo:'Photo',video:'Video',voice:'Voice note',file:'File',poll:'Poll',sticker:'Sticker',location:'Location',event:'Event',
+      'view-once-photo':'View once photo','view-once-video':'View once video',newMessage:'New message',newMessages:'{n} new messages'},
+  hi:{photo:'फ़ोटो',video:'वीडियो',voice:'वॉइस नोट',file:'फ़ाइल',poll:'पोल',sticker:'स्टिकर',location:'जगह',event:'इवेंट',
+      'view-once-photo':'एक बार दिखने वाली फ़ोटो','view-once-video':'एक बार दिखने वाली वीडियो',newMessage:'नया मैसेज',newMessages:'{n} नए मैसेज'}
+};
+function pushClean(v,max){
+  return (typeof v==='string') ? v.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max) : '';
+}
+/* WhatsApp-style title/body from a validated server payload.
+   DM: title=sender, body=snippet. Group: title=group, body=
+   "Sender: snippet". Count>1 prefixes "{n} new messages · ".
+   Preview pref off, or no snippet: fully generic. */
+function composePushText(data, g, roomCount){
+  var L=PUSH_LABELS[pushAlerts.lang==='hi'?'hi':'en'];
+  /* Generic = generic BODY; the chat title (group name, or the
+     sender for a DM) still shows, WhatsApp hide-preview style. */
+  var gFrom=pushClean(data && data.from,60); if(gFrom==='X Group') gFrom='';
+  var gTitle=pushClean(data && data.t,60);
+  var generic={title:(/^dm-/.test(String(g||'')) ? (gFrom||gTitle) : (gTitle||pushClean(data && data.group,60))) || 'X Group',
+    body:roomCount>1?L.newMessages.replace('{n}',roomCount):L.newMessage};
+  if(pushAlerts.preview===false) return generic;
+  var from=pushClean(data && data.from,60);
+  if(from==='X Group') from='';
+  var preview=pushClean(data && data.preview,120);
+  var kind=pushClean(data && data.kind,24) || 'text';
+  var label=L[kind]||'';
+  var snippet='';
+  if(kind==='view-once-photo'||kind==='view-once-video') snippet=label;
+  else if(kind==='text') snippet=(preview && preview!=='New message')?preview:'';
+  else if(label) snippet=label+((preview && preview!==label)?((kind==='file'||kind==='poll'||kind==='event')?': '+preview:': '+preview):'');
+  else snippet=(preview && preview!=='New message')?preview:'';
+  if(!snippet && !from) return generic;
+  if(!snippet) snippet=L.newMessage;
+  var isDm=/^dm-/.test(String(g||''));
+  var chatTitle=pushClean(data && data.t,60);
+  var title=isDm ? (from||chatTitle||'X Group') : (chatTitle && chatTitle!=='X Group' ? chatTitle : (pushClean(data && data.group,60)||'X Group'));
+  var base=isDm ? snippet : ((from?from+': ':'')+snippet);
+  var body=roomCount>1 ? (L.newMessages.replace('{n}',roomCount)+' · '+base) : base;
+  return {title:title, body:body.slice(0,180)};
 }
 function showPushNotification(title, opts){
   try{
@@ -420,17 +476,16 @@ self.addEventListener('push', function (e) {
       var add=(typeof data.n==='number' && isFinite(data.n) && data.n>0) ? Math.min(999,Math.floor(data.n)) : 1;
       pushRoomCounts[g]=(pushRoomCounts[g]||0)+add;
       var n=pushRoomCounts[g];
-      setSwBadge(pushBadgeTotal());
-      var title=(typeof data.t==='string' && data.t.trim())
-        ? data.t.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,60) : 'X Group';
+      var text=composePushText(data, g, n);
       return Promise.all([
-        showPushNotification(title, {
-          body: n > 1 ? (n + ' new messages') : 'New message',
+        showPushNotification(text.title, {
+          body: text.body,
           tag: 'gc-' + g,
           icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
           renotify: true, vibrate: [120, 60, 120],
           data: { url: url, g: g }
         }),
+        setSwBadge(pushBadgeTotal()),   /* awaited under waitUntil */
         pushStateSave()   /* M6/H7: counts survive a worker restart */
       ]);
     });
@@ -443,10 +498,30 @@ self.addEventListener('message', function (e) {
     var room=(typeof e.data.room==='string') ? e.data.room : '';
     var resetWork=pushRoomsEnsure().then(function(){
       if(room) delete pushRoomCounts[room]; else pushRoomCounts={};
-      setSwBadge(pushBadgeTotal());
-      return pushStateSave();
+      return Promise.all([setSwBadge(pushBadgeTotal()), pushStateSave()]);
     });
     if(e.waitUntil) e.waitUntil(resetWork);
+  }
+  else if (e && e.data && e.data.type === 'gc-badge-sync'){
+    /* Page is authoritative after merging unread+persisted; take
+       its per-room counts wholesale so the two sides cannot
+       diverge (the old reset-at-zero-only sync let the worker's
+       smaller total overwrite the real badge). */
+    var syncCounts=cleanRoomCounts(e.data.counts);
+    var syncWork=pushRoomsEnsure().then(function(){
+      pushRoomCounts=syncCounts;
+      return Promise.all([setSwBadge(pushBadgeTotal()), pushStateSave()]);
+    });
+    if(e.waitUntil) e.waitUntil(syncWork);
+  }
+  else if (e && e.data && e.data.type === 'gc-badge-query'){
+    var port=(e.ports && e.ports[0]) || null;
+    var queryWork=pushRoomsEnsure().then(function(){
+      var counts={}; for(var k in pushRoomCounts) counts[k]=pushRoomCounts[k];
+      try{ if(port) port.postMessage({type:'gc-badge-counts', counts:counts}); }catch(err){}
+      return setSwBadge(pushBadgeTotal());
+    });
+    if(e.waitUntil) e.waitUntil(queryWork);
   }
   else if (e && e.data && e.data.type === 'gc-rooms' && Array.isArray(e.data.rooms)){
     var list=[];
@@ -456,14 +531,21 @@ self.addEventListener('message', function (e) {
     }
     if (typeof e.data.pub === 'string' && /^[0-9a-f]{64}$/.test(e.data.pub)) pushMyPub = e.data.pub;
     if (Array.isArray(e.data.muted)) pushMutedRooms = e.data.muted.filter(function (r) { return typeof r === 'string' && r; });
-    if (e.data.alerts) pushAlerts = cleanPushAlerts(e.data.alerts);
+    if (e.data.alerts){ pushAlerts = cleanPushAlerts(e.data.alerts); pushAlertsFromPage = true; }
     if (typeof e.data.apiBase === 'string' && /^https:\/\/[^\s'"]+$/.test(e.data.apiBase)) pushApiBase = e.data.apiBase.replace(/\/+$/,'');
     if (typeof e.data.vapid === 'string' && /^[A-Za-z0-9_-]{80,120}$/.test(e.data.vapid)) pushVapidPub = e.data.vapid;
     pushRooms = list;
     /* H7: the page's post is persisted under waitUntil, and any
        badge counts already loaded are kept (load first if the
-       worker just woke for this message). */
-    var saveWork=pushRoomsEnsure().then(function(){ return pushStateSave(); });
+       worker just woke for this message). Page counts merge by
+       max — never shrink a closed-app push count the page has
+       not seen yet. */
+    var pageCounts=cleanRoomCounts(e.data.badgeCounts);
+    var saveWork=pushRoomsEnsure().then(function(){
+      for(var k in pageCounts){ if(!pushRoomCounts[k] || pageCounts[k]>pushRoomCounts[k]) pushRoomCounts[k]=pageCounts[k]; }
+      var total=pushBadgeTotal();
+      return Promise.all([total>0?setSwBadge(total):Promise.resolve(), pushStateSave()]);
+    });
     if(e.waitUntil) e.waitUntil(saveWork);
   }
 });
@@ -477,8 +559,7 @@ self.addEventListener('notificationclick', function (e) {
     /* M6: tapping clears only that room's count; other rooms'
        badges stay. */
     if(d.g) delete pushRoomCounts[d.g]; else pushRoomCounts={};   /* legacy data-less tap clears all */
-    setSwBadge(pushBadgeTotal());
-    return pushStateSave();
+    return Promise.all([setSwBadge(pushBadgeTotal()), pushStateSave()]);
   }).then(function(){
     return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   }).then(function (list) {
@@ -549,7 +630,7 @@ self.addEventListener('pushsubscriptionchange', function (e) {
           var rooms=(pushRooms||[]).filter(function(r){ return pushMutedRooms.indexOf(r)<0; });
           var body={v:3, endpoint:js.endpoint,
             keys:{p256dh:js.keys.p256dh, auth:js.keys.auth},
-            rooms:rooms, muted:pushMutedRooms,
+            rooms:rooms, muted:pushMutedRooms, preview:pushAlerts.preview!==false,
             quiet:{enabled:!!pushAlerts.quietEnabled, start:pushAlerts.quietStart,
               end:pushAlerts.quietEnd, offsetMin:-new Date().getTimezoneOffset()}};
           var oldEp=e && e.oldSubscription ? String(e.oldSubscription.endpoint||'') : '';
