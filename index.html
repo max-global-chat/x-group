@@ -4598,7 +4598,7 @@ anonOffNow:'Anonymous questions are off in this group now.',
 msgMenuBtn:'Message options',justNow:'just now',minsAgo:'{n}m ago',hoursAgo:'{n}h ago',
 usernameIdLine:'Username {name} · ID {code}',noUsernameYet:'No username yet — you’ll be asked when you send your first message.',
 yourIdIs:' Your ID is {code}.',typeUserPass:'Type a username and password first.',signingIn:'Signing in…',
-signedInAs:'Signed in as {name}.',wrongUserPass:'Wrong username or password.',serverUnreachable:'The server is not reachable right now.',
+signedInAs:'Signed in as {name}.',wrongUserPass:'Incorrect username or password. Check both and try again.',tooManyAttempts:'Too many attempts — wait a minute and try again.',serverUnreachable:'The server is not reachable right now.',
 couldNotSignIn:'Could not sign in — try again.',creatingAccount:'Creating your account…',
 accountCreated:'Account created — signed in as {name}.',usernameTaken:'That username is already taken.',
 badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Use a password of at least 8 characters.',
@@ -4890,7 +4890,7 @@ anonOffNow:'इस ग्रुप में गुमनाम सवाल अ
 msgMenuBtn:'मैसेज विकल्प',justNow:'अभी',minsAgo:'{n} मिनट पहले',hoursAgo:'{n} घंटे पहले',
 usernameIdLine:'यूज़रनेम {name} · ID {code}',noUsernameYet:'अभी यूज़रनेम नहीं है — पहला मैसेज भेजने पर पूछा जाएगा।',
 yourIdIs:' आपकी ID {code} है।',typeUserPass:'पहले यूज़रनेम और पासवर्ड लिखें।',signingIn:'साइन इन हो रहा है…',
-signedInAs:'{name} के रूप में साइन इन है।',wrongUserPass:'यूज़रनेम या पासवर्ड गलत है।',serverUnreachable:'सर्वर अभी नहीं मिल रहा है।',
+signedInAs:'{name} के रूप में साइन इन है।',wrongUserPass:'यूज़रनेम या पासवर्ड गलत है। दोनों जाँचकर फिर कोशिश करें।',tooManyAttempts:'बहुत ज़्यादा कोशिशें — एक मिनट रुककर फिर कोशिश करें।',serverUnreachable:'सर्वर अभी नहीं मिल रहा है।',
 couldNotSignIn:'साइन इन नहीं हो सका — फिर कोशिश करें।',creatingAccount:'आपका अकाउंट बन रहा है…',
 accountCreated:'अकाउंट बन गया — {name} के रूप में साइन इन है।',usernameTaken:'यह यूज़रनेम पहले से लिया हुआ है।',
 badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ या - का होता है।',badPassword:'कम से कम 8 अक्षरों का पासवर्ड रखें।',
@@ -13680,9 +13680,18 @@ function renderIdentityCard(){
      sending never need it, and Continue without account dismisses
      the Home card for good. Password fields are cleared after
      every submit, success or failure. */
-  function accountSay(noteId, msg){
+  function accountSay(noteId, msg, isError){
     var note=$(noteId);
-    if(note){ note.textContent=msg; note.style.display='block'; }
+    if(note){
+      note.textContent=msg; note.style.display='block';
+      note.setAttribute('role', isError?'alert':'status');
+      note.style.color=isError?'var(--danger,#c0392b)':'';
+      note.style.fontWeight=isError?'600':'';
+      if(isError){
+        try{ note.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){}
+        try{ showToast(msg); }catch(e){}
+      }
+    }
   }
   function wirePwEye(btnId, inputId){
     var b=$(btnId);
@@ -13710,16 +13719,25 @@ function renderIdentityCard(){
     accountSay(noteId, L('signingIn'));
     var r=null;
     try{ r=await serverLogin(un, pw); }catch(e){ r=null; }
+    var errMsg=null;
     try{
       if(r && r.ok){
         try{ await handleRecoveryLogin(r, pw); }
         catch(e){ accountSay(noteId, L('signedInAs',{name:r.username})); }
-      }else accountSay(noteId, r && r.error==='bad_credentials' ? L('wrongUserPass')
-        : r && r.error==='no_server' ? L('serverUnreachable')
-        : L('couldNotSignIn'));
+      }else{
+        errMsg=(r && (r.error==='bad_credentials' || r.error==='bad_password')) ? L('wrongUserPass')
+          : r && r.error==='rate_limited' ? L('tooManyAttempts')
+          : r && r.error==='no_server' ? L('serverUnreachable')
+          : L('couldNotSignIn');
+        accountSay(noteId, errMsg, true);
+      }
     }finally{
       if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
       try{ serverRenderAccount(); }catch(e){}
+      /* The error must survive the re-render above and stay
+         visible until the next attempt — never silently revert
+         to a plain "Signed out" with no explanation. */
+      if(errMsg) accountSay(noteId, errMsg, true);
     }
   }
   async function attemptCreate(userId, passId, noteId){
@@ -13737,13 +13755,17 @@ function renderIdentityCard(){
     var prevWrap=(typeof recoveryWrap!=='undefined')?recoveryWrap:null;
     var enc=null;
     try{ enc=await encryptRecoveryBundle(pw, code); }catch(e){ enc=null; }
+    /* A very large backup (big group logos/history metadata)
+       must not sink account creation on a slow link: register
+       first, upload the backup right after. */
+    var deferBundle=!!(enc && enc.bundle && enc.bundle.length>900000);
     var r=null;
-    try{ r=await serverRegister(un, pw, enc?enc.bundle:null, code||null); }catch(e){ r=null; }
+    try{ r=await serverRegister(un, pw, (enc && !deferBundle)?enc.bundle:null, code||null); }catch(e){ r=null; }
     try{
       if(r && r.ok){
         recoveryBlocked=false; recoveryPassword=pw;
         recoveryHasCode=!!code;
-        if(enc){ recoveryLastHash=enc.hash; recoverySetLastBackup(r.bundleUpdatedAt); }
+        if(enc && !deferBundle){ recoveryLastHash=enc.hash; recoverySetLastBackup(r.bundleUpdatedAt); }
         else { recoveryCodeSession=code; scheduleRecoveryBackup(); }
         var msg=L(enc?'recoveryCreated':'recoveryCreatedNoBackup');
         accountSay(noteId, msg); try{ showToast(msg); }catch(e){}
@@ -13752,11 +13774,15 @@ function renderIdentityCard(){
       }else{
         /* Roll back the tentative wrap: no account holds this code. */
         recoveryBundleKey=prevKey; recoveryWrap=prevWrap;
-        accountSay(noteId, r && r.error==='username_taken' ? L('usernameTaken')
+        var createErr=r && r.error==='username_taken' ? L('usernameTaken')
           : r && r.error==='bad_username' ? L('badUsername')
           : r && r.error==='bad_password' ? L('badPassword')
+          : r && r.error==='rate_limited' ? L('tooManyAttempts')
           : r && r.error==='no_server' ? L('serverUnreachable')
-          : L('couldNotCreateAccount'));
+          : L('couldNotCreateAccount');
+        accountSay(noteId, createErr, true);
+        /* Re-assert after the finally re-render (see sign-in). */
+        setTimeout(function(){ accountSay(noteId, createErr, true); }, 0);
       }
     }finally{
       if(typeof clearAccountPasswordFields==='function') clearAccountPasswordFields();
