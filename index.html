@@ -700,6 +700,14 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   .uname-suggestions.show{display:flex;}
   .uname-suggestions .uname-sugg-label{flex:1 1 100%; color:var(--text-dim); font-size:13px;}
   .mp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+  /* Member-picker results scroll in their own box so a long people
+     list can never push the Cancel/Create row out of sight; the
+     create row itself sticks to the sheet bottom while its section
+     scrolls (contained by the section, so it never floats over the
+     Join section below). */
+  .mp-results{max-height:280px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+  .modal .row.create-actions{position:sticky;bottom:-20px;z-index:3;background:var(--modal-bg);margin-top:12px;padding:10px 0 6px;border-top:1px solid var(--border);}
+  @media (max-width:640px){ .modal .row.create-actions{bottom:-16px;} }
   .mp-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--chip-bg);color:var(--wa-text);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;font-weight:600;}
   .mp-chip button{border:none;background:transparent;color:var(--wa-text);cursor:pointer;font-size:15px;line-height:1;padding:2px 6px;border-radius:999px;}
   .uname-chip{border:1px solid var(--border); background:var(--surface-2); color:var(--wa-text); border-radius:999px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; min-height:40px; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
@@ -2545,11 +2553,14 @@ try{
       <h2>My groups</h2>
       <p>Every group is its own room, with its own messages. Tap a group to open it. Share a group's invite link and anyone can join — no login.</p>
       <div id="groupsList"></div>
+      <div class="nc-section" id="gmCreateSection">
       <label for="newGroupName">Create a group</label>
       <input type="text" id="newGroupName" maxlength="40" placeholder="Group name" autocomplete="off">
       <div id="gmMemberPicker"></div>
-      <div class="row" style="margin-top:8px;">
+      <div class="row create-actions">
+        <button class="btn ghost" id="gmCancelGroupBtn" type="button">Cancel</button>
         <button class="btn primary" id="createGroupBtn" type="button">Create group</button>
+      </div>
       </div>
       <label for="joinGroupLink">Join with an invite link</label>
       <input type="text" id="joinGroupLink" placeholder="Paste an invite link or group id" autocomplete="off">
@@ -2821,7 +2832,8 @@ try{
       <p class="small" style="margin-top:0;">Anyone can create a group — no setup, no permission needed. You become its first admin.</p>
       <input type="text" id="ncGroupName" maxlength="40" placeholder="Group name" autocomplete="off">
       <div id="ncMemberPicker"></div>
-      <div class="row">
+      <div class="row create-actions">
+        <button class="btn ghost" id="ncCancelGroupBtn" type="button">Cancel</button>
         <button class="btn primary" id="ncCreateGroupBtn" type="button">Create group</button>
       </div>
       </div>
@@ -4541,7 +4553,7 @@ reconnecting:'Reconnecting…',connecting:'Connecting…',connectedSlow:'Connect
 connectedEveryone:'Connected — messages go to everyone',online:'Online',lastSeenRecently:'Last seen recently',onlineCount:'{n} online',
 onlineApprox:'≈{n} online',onlinePlus:'{n}+ online',onlineSampled:'About {n} members online — the count is sampled because this room is busy, so it may miss a few people',
 someone:'Someone',you:'You',admin:'Admin',deletedMessage:'This message was deleted',deletedByAdmin:'This message was deleted by admin {name}',
-hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',notifPreviewToggle:'Show message preview in notifications',notifPreviewNote:'On this device: who sent it and a short snippet show on the lock screen. The sender shares that snippet through the server just to wake your phone; it is not kept in chat storage. Off: only New message.',newMessagesPlural:'{n} new messages',memberSearchLabel:'Add members',memberSearchPlaceholder:'Search by name, @username or code',memberSearchNoteCreate:'Search people you know, or find someone by @username/code. They get an invite message when you create the group and tap the link to join — nobody is added without choosing to.',memberSearchNoteAdd:'Search people you know, or find someone by @username/code. Selected people get an invite message and tap the link to join — nobody is added without choosing to.',removePerson:'Remove {name}',findExactPerson:'Find {q}',
+hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',notifPreviewToggle:'Show message preview in notifications',notifPreviewNote:'On this device: who sent it and a short snippet show on the lock screen. The sender shares that snippet through the server just to wake your phone; it is not kept in chat storage. Off: only New message.',newMessagesPlural:'{n} new messages',memberSearchLabel:'Add members',memberSearchPlaceholder:'Search by name, @username or code',memberSearchNoteCreate:'Add members now (optional) — search by name, @username or code, then tap Add. They get an invite message when you create the group and tap the link to join — nobody is added without choosing to. You can also add people later.',memberSearchNoteAdd:'Search by name, @username or code, then tap Add. Selected people get an invite message and tap the link to join — nobody is added without choosing to.',removePerson:'Remove {name}',findExactPerson:'Find {q}',
 photo:'Photo',video:'Video',fileLabel:'File: {name}',pollLabel:'Poll: {title}',eventLabel:'Event: {title}',checklistLabel:'Checklist: {title}',
 sticker:'Sticker',location:'Location',viewOncePhoto:'View once photo',viewOnceVideo:'View once video',forwarded:'Forwarded',
 forwardedMany:'Forwarded many times',forwardedFrom:'Forwarded from {name}',shareInvite:'Share invite',shareMyChatLink:'Share my chat link',
@@ -4833,7 +4845,7 @@ reconnecting:'फिर से कनेक्ट हो रहा है…',co
 connectedEveryone:'कनेक्ट है — मैसेज सबको जाते हैं',online:'ऑनलाइन',lastSeenRecently:'कुछ देर पहले ऑनलाइन थे',onlineCount:'{n} ऑनलाइन',
 onlineApprox:'≈{n} ऑनलाइन',onlinePlus:'{n}+ ऑनलाइन',onlineSampled:'लगभग {n} सदस्य ऑनलाइन हैं — ग्रुप व्यस्त है, इसलिए गिनती कुछ लोगों को छोड़ सकती है',
 someone:'कोई',you:'आप',admin:'एडमिन',deletedMessage:'यह मैसेज मिटा दिया गया',deletedByAdmin:'एडमिन {name} ने यह मैसेज मिटाया',
-hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',notifPreviewToggle:'सूचनाओं में मैसेज की झलक दिखाएँ',notifPreviewNote:'इस डिवाइस पर: किसने भेजा और छोटी झलक लॉक स्क्रीन पर दिखेगी। भेजने वाला वह झलक सिर्फ़ आपके फ़ोन को जगाने के लिए सर्वर से भेजता है; वह चैट स्टोरेज में नहीं रखी जाती। बंद: सिर्फ़ नया मैसेज।',newMessagesPlural:'{n} नए मैसेज',memberSearchLabel:'सदस्य जोड़ें',memberSearchPlaceholder:'नाम, @यूज़रनेम या कोड से खोजें',memberSearchNoteCreate:'जान-पहचान के लोगों को खोजें, या @यूज़रनेम/कोड से किसी को खोजें। ग्रुप बनाते समय उन्हें इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',memberSearchNoteAdd:'जान-पहचान के लोगों को खोजें, या @यूज़रनेम/कोड से किसी को खोजें। चुने गए लोगों को इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',removePerson:'{name} हटाएँ',findExactPerson:'{q} खोजें',
+hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',notifPreviewToggle:'सूचनाओं में मैसेज की झलक दिखाएँ',notifPreviewNote:'इस डिवाइस पर: किसने भेजा और छोटी झलक लॉक स्क्रीन पर दिखेगी। भेजने वाला वह झलक सिर्फ़ आपके फ़ोन को जगाने के लिए सर्वर से भेजता है; वह चैट स्टोरेज में नहीं रखी जाती। बंद: सिर्फ़ नया मैसेज।',newMessagesPlural:'{n} नए मैसेज',memberSearchLabel:'सदस्य जोड़ें',memberSearchPlaceholder:'नाम, @यूज़रनेम या कोड से खोजें',memberSearchNoteCreate:'अभी सदस्य जोड़ें (वैकल्पिक) — नाम, @यूज़रनेम या कोड से खोजकर जोड़ें दबाएँ। ग्रुप बनाते समय उन्हें इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता। बाद में भी जोड़ सकते हैं।',memberSearchNoteAdd:'नाम, @यूज़रनेम या कोड से खोजकर जोड़ें दबाएँ। चुने गए लोगों को इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',removePerson:'{name} हटाएँ',findExactPerson:'{q} खोजें',
 photo:'फ़ोटो',video:'वीडियो',fileLabel:'फ़ाइल: {name}',pollLabel:'पोल: {title}',eventLabel:'इवेंट: {title}',checklistLabel:'चेकलिस्ट: {title}',
 sticker:'स्टिकर',location:'लोकेशन',viewOncePhoto:'एक बार दिखने वाली फ़ोटो',viewOnceVideo:'एक बार दिखने वाली वीडियो',forwarded:'आगे भेजा गया',
 forwardedMany:'कई बार आगे भेजा गया',forwardedFrom:'{name} से आगे भेजा गया',shareInvite:'इनवाइट शेयर करें',shareMyChatLink:'मेरा चैट लिंक शेयर करें',
@@ -5179,7 +5191,7 @@ function applyStaticI18n(){
     metaCancelBtn:'cancel',metaSaveBtn:'saveNameLogo',alertWordsSaveBtn:'saveAlertWords',settingsSafetyBtn:'safetyNumbers',
     settingsServerSigninBtn:'signIn',settingsServerCreateBtn:'createAccount',settingsServerToggleBtn:'serverAccountShort',settingsServerOutBtn:'signOut',settingsServerLabel:'serverAccount',settingsRecoveryNote:'recoveryNote',settingsRecoveryEnableBtn:'recoveryTurnOnAuto',settingsRecoveryBackupBtn:'recoveryBackupNow',homeSigninTitle:'signinTitle',homeSigninNote:'signinNote',homeSigninBtn:'signIn',homeSigninCreateBtn:'createAccount',homeSigninForgotBtn:'forgotPassword',homeSigninContinueBtn:'continueWithout',profileMsgBtn:'message',profileChatInfoBtn:'chatInfo',profileCloseBtn:'close',settingsForgotBtn:'forgotPassword',settingsToolsForgotBtn:'forgotPassword',settingsChangePassNote:'changePasswordNote',myForgotPasswordBtn:'forgotPassword',myAccountPwLabel:'alsoUpdatePassword',myAccountPwNote:'alsoUpdatePasswordNote',myAccountPwHint:'accountPwHint',myAccountPwOpenBtn:'serverAccountShort',settingsContinueWithoutBtn:'continueWithout',settingsForgotNote:'forgotNote',settingsForgotSubmitBtn:'setNewPassword',settingsForgotCancelBtn:'cancel',settingsChangePassBtn:'changePassword',settingsChangePassSubmitBtn:'changePassword',settingsChangePassCancelBtn:'cancel',settingsDeleteAccountBtn:'deleteAccount',settingsDeleteAccountNote:'deleteAccountNote',
     voiceTranscriptNote:'voiceTranscriptNote',settingsIdentityExportBtn:'exportIdentity',settingsIdentityPickBtn:'chooseIdentityFile',settingsIdentityImportBtn:'importIdentity',
-    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
+    themeCloseBtn:'done',inviteCloseBtn:'close',newChatCloseBtn:'close',ncCreateGroupBtn:'createAGroup',ncJoinBtn:'joinGroupBtn',dmDeleteBtn:'deleteChat',dmInfoCloseBtn:'close',dmInfoTitle:'chatInfo',metaMembersBtn:'members',voteTitle:'votesTitle',voteCloseBtn:'close',rsvpTitle:'whosComing',rsvpCloseBtn:'close',alertWordsNote:'alertWordsNote',dmBlockBtn:'block',groupsCloseBtn:'close',createGroupBtn:'createAGroup',ncCancelGroupBtn:'cancel',gmCancelGroupBtn:'cancel',joinGroupBtn:'joinGroupBtn',pollCancelBtn:'cancel',pollCreateBtn:'createPoll',pollAddOptionBtn:'addOption',settingsBackupExportBtn:'exportChatFile',settingsBackupCopyBtn:'copyBackup',settingsBackupPickBtn:'chooseBackupFile',settingsBackupImportBtn:'importChatBackup',homeWelcomeCreate:'createAGroup',homeWelcomeNewChat:'newChat',homeWelcomeDownload:'downloadApp',homeWelcomeBrowser:'welcomeBrowserNote',homeEmptyTitle:'yourChats',homeEmptyLine:'emptyChatsLine',homeEmptyNewChat:'newChat',homeEmptyNewGroup:'newGroup',removedGroupTitle:'groupRemoved',removedGroupNote:'groupRemovedNote',removedCreateBtn:'createAGroup',removedNewChatBtn:'newChat',removedHomeBtn:'goToMyChats',homeWelcomeTitle:'welcomeTitle',homeWelcomeLine:'welcomeLine',schedCancelBtn:'cancel',remindCloseBtn:'cancel',checklistModalTitle:'createChecklist',checklistTitleLabel:'checklistTitle',
     checklistItemsLabel:'checklistItems',checklistAddItemBtn:'addItemPlus',checklistCancelBtn:'cancel',checklistCreateBtn:'createChecklist',expenseModalTitle:'splitExpense',expenseTitleLabel:'expenseTitle',expenseAmountLabel:'expenseAmount',expensePaidByLabel:'expensePaidBy',expenseMembersLabel:'expenseSplitAmong',expenseCustomLabel:'expenseCustomShares',expenseCancelBtn:'cancel',expenseCreateBtn:'splitExpense',balancesTitle:'balances',balancesCloseBtn:'close',settleTitle:'settleUp',settleQrCaption:'settleScanUpi',settleCancelBtn:'cancel',settleMarkPaidBtn:'markPaid',myUpiLabel:'myUpiId',myUpiNote:'myUpiNote',addPeopleSkipBtn:'skip',addPeopleDoneBtn:'done',myProfileTitle:'yourProfile',myPhotoBtn:'changePhoto',myPhotoRemoveBtn:'removePhoto',myCodeCopyBtn:'copyId',myNameLabel:'displayName',myCodeLabel:'yourCode',myNameInlineSaveBtn:'saveBtn',myNameSaveBtn:'saveName',myNameCancelBtn:'cancel',myNameRule:'nameRule',setupRule:'usernameRule',inviteIdRule:'usernameRule',setupNameLabel:'username',setupSaveBtn:'saveAndSend',installBannerTitle:'installXGroup',installBannerNote:'installXGroupNote',installBannerBtn:'installBtn',homeWelcomeHistory:historyWordingKey(),directoryChoiceText:'directoryChoice',directoryChoiceYes:'directoryChoiceYes',directoryChoiceNo:'directoryChoiceNo',settingsTicksNote:'ticksLegend',settingsHistoryNote:historySettingsKey(),settingsPrivacyNote:'privacyDisclosures',scamShieldLabel:'scamShield',scamShieldNote:'scamShieldNote',settingsIdentityWarning:'identityWarning',settingsDeleteEverythingBtn:'deleteEverything',settingsDeleteEverythingNote:'deleteEverythingNote',homeFabNewGroupDesc:'newGroupDesc',homeFabNewChatDesc:'newChatDesc',homeFabSuperLabel:'superTitle',homeFabSuperDesc:'superFabDesc',hdrMenuSuperLabel:'superTitle',metaToolkitBtn:'toolkitBtn',superTitle:'superTitle',superSub:'superSub',superCloseBtn:'close',homeRowFolderBtn:'addToFolder',topicsLabel:'topics',topicModalTitle:'newTopic',topicModalNote:'topicsNote',topicNameLabel:'topicName',topicIconLabel:'topicIcon',topicCreateBtn:'createTopic',topicCancelBtn:'cancel',setupUsernameLabel:'unameLabel',inviteUsernameLabel:'unameLabel',myUsernameLabel:'unameLabel',usernameClaimTitle:'unameCardTitle',usernameClaimNote:'unameCardNote',usernameClaimBtn:'unameClaimBtn',usernameClaimDismiss:'unameLater'
   };
   Object.keys(byId).forEach(function(id){ var el=$(id); if(el) setElLabel(el,L(byId[id])); });
@@ -8647,6 +8659,10 @@ function renderGroupsList(){
 function openGroups(){
   if(!navRendering) navGo({v:'home', o:'groups'});
   renderGroupsList();
+  /* Opening starts clean: no leftover name, picks or search query
+     from a cancelled/abandoned draft in either create sheet. */
+  try{ resetCreateGroupDraft(); }catch(e){}
+  var joinInp=$('joinGroupLink'); if(joinInp) joinInp.value='';
   try{ renderMemberPicker('gmMemberPicker','create',''); }catch(e){}
   var note=$('groupsNote'); if(note) note.style.display='none';
   $('groupsModalBg').classList.add('open');
@@ -11241,7 +11257,10 @@ function openNewChat(mode){
   if(joinSec) joinSec.style.display='';
   if(!navRendering) navGo({v:'home', o:'newchat', d:newChatMode});
   clearFindById('nc');
-  if(newChatMode==='group'){ memberPickerClear('create'); memberPickerQuery['ncMemberPicker']=''; delete memberPickerFound['ncMemberPicker']; var _mp=$('ncMemberPicker'); if(_mp) _mp.removeAttribute('data-mp-scope'); renderMemberPicker('ncMemberPicker','create',''); }
+  /* Opening starts clean (either mode): no leftover group name,
+     picks or search query from a cancelled/abandoned draft. */
+  try{ resetCreateGroupDraft(); }catch(e){}
+  if(newChatMode==='group'){ renderMemberPicker('ncMemberPicker','create',''); }
   renderFindById('nc','dm');
   renderNcDmList('');
   var s=$('ncDmSearch'); if(s) s.value='';
@@ -11486,8 +11505,10 @@ function knownPeopleList(){
    One component, three scopes: 'create' (before the group exists —
    picks are invited by DM the moment it is created), 'step' (the
    post-create add-people step) and 'add' (Group info > Add
-   members). Search reuses searchKnownPeople (name/@username/code
-   over people this device knows); an exact @username or 4-char
+   members). Search merges searchKnownPeople (name/@username/code
+   over people this device knows) with the server people search
+   (peopleSearchLookup — directory-listed people by name/@username/
+   code, debounced and stale-safe); an exact @username or 4-char
    code can also be found in the directory. Add toggles a person
    into removable chips; multiple people can be selected.
    HONEST MECHANICS: there is no server-side membership to add
@@ -11499,6 +11520,82 @@ var memberPickerPicks={create:{},step:{},add:{}};   /* scope -> peerPub -> perso
 var memberPickerQuery={};   /* hostId -> query (survives re-renders) */
 var memberPickerFound={};   /* hostId -> directory-found person */
 var memberPickerPeople={};  /* hostId -> peerPub -> person (last rendered rows) */
+var memberPickerServer={};      /* hostId -> people from server people search */
+var memberPickerServerQuery={}; /* hostId -> query those results answer */
+var memberPickerServerState={}; /* hostId -> 'searching' | 'done' */
+var memberPickerServerFor={};   /* hostId -> scope|groupId the search belongs to */
+var memberPickerServerSeq={};   /* hostId -> latest search sequence (stale replies dropped) */
+var memberPickerServerTimer={}; /* hostId -> debounce timer */
+/* Server people search for the picker: the same directory-listed
+   name/@username/code search as Home (peopleSearchLookup), so
+   someone this device has never seen can be found and Added while
+   creating the group — not only known people or an exact find.
+   Debounced 350 ms like Home; a reply for an older query (or a
+   sheet since cancelled/reset) is dropped by sequence + query. */
+function scheduleMemberPickerServerSearch(hostId, scope, groupId){
+  var q=String(memberPickerQuery[hostId]||'').trim().replace(/\s+/g,' ');
+  var key=q.toLowerCase();
+  if(q.replace(/^@+/,'').length<2){
+    if(memberPickerServerTimer[hostId]){ clearTimeout(memberPickerServerTimer[hostId]); memberPickerServerTimer[hostId]=null; }
+    memberPickerServerSeq[hostId]=(memberPickerServerSeq[hostId]||0)+1;
+    delete memberPickerServer[hostId]; delete memberPickerServerQuery[hostId]; delete memberPickerServerState[hostId]; delete memberPickerServerFor[hostId];
+    return;
+  }
+  var forKey=scope+'|'+(groupId||'');
+  if(memberPickerServerQuery[hostId]===key && memberPickerServerFor[hostId]===forKey && memberPickerServerState[hostId]) return; /* in flight or done for this query+sheet */
+  memberPickerServerQuery[hostId]=key;
+  memberPickerServerFor[hostId]=forKey;
+  memberPickerServerState[hostId]='searching';
+  delete memberPickerServer[hostId];
+  if(memberPickerServerTimer[hostId]) clearTimeout(memberPickerServerTimer[hostId]);
+  var seq=(memberPickerServerSeq[hostId]=(memberPickerServerSeq[hostId]||0)+1);
+  memberPickerServerTimer[hostId]=setTimeout(function(){
+    memberPickerServerTimer[hostId]=null;
+    var job;
+    try{ job=(typeof peopleSearchLookup==='function') ? peopleSearchLookup(q) : Promise.resolve(null); }
+    catch(e){ job=Promise.resolve(null); }
+    Promise.resolve(job).then(function(list){
+      if(seq!==memberPickerServerSeq[hostId] || memberPickerServerQuery[hostId]!==key || memberPickerServerFor[hostId]!==forKey) return; /* stale */
+      memberPickerServer[hostId]=(Array.isArray(list)?list:[]).map(function(p){
+        return {peerId:p.peerId||p.id||'', peerPub:p.peerPub||'', name:p.name||'', code:p.code||'',
+          country:p.country||'', photo:p.photo||'', username:p.username||''};
+      }).filter(function(p){ return !!p.peerPub; });
+      memberPickerServerState[hostId]='done';
+      renderMemberPickerResults(hostId, scope, groupId);
+    }).catch(function(){
+      if(seq!==memberPickerServerSeq[hostId] || memberPickerServerQuery[hostId]!==key || memberPickerServerFor[hostId]!==forKey) return;
+      memberPickerServer[hostId]=[]; memberPickerServerState[hostId]='done';
+      renderMemberPickerResults(hostId, scope, groupId);
+    });
+  }, 350);
+}
+function memberPickerResetHost(hostId){
+  memberPickerQuery[hostId]='';
+  delete memberPickerFound[hostId];
+  delete memberPickerServer[hostId]; delete memberPickerServerQuery[hostId]; delete memberPickerServerState[hostId]; delete memberPickerServerFor[hostId];
+  memberPickerServerSeq[hostId]=(memberPickerServerSeq[hostId]||0)+1;   /* any in-flight reply is now stale */
+  if(memberPickerServerTimer[hostId]){ clearTimeout(memberPickerServerTimer[hostId]); memberPickerServerTimer[hostId]=null; }
+  var input=$(hostId+'Search'); if(input) input.value='';
+  var host=$(hostId); if(host && host.removeAttribute) host.removeAttribute('data-mp-scope');
+}
+/* One create draft shared by both create sheets (New group sheet +
+   My groups): resetting clears the group name, the picks and the
+   search query/results in both, so opening either sheet — or
+   cancelling — never resurrects an abandoned draft. */
+function resetCreateGroupDraft(){
+  memberPickerClear('create');
+  memberPickerResetHost('ncMemberPicker');
+  memberPickerResetHost('gmMemberPicker');
+  var n1=$('ncGroupName'); if(n1) n1.value='';
+  var n2=$('newGroupName'); if(n2) n2.value='';
+}
+/* Explicit Cancel in a create sheet: creates nothing, clears the
+   whole draft, and closes that sheet. */
+function cancelCreateGroupSheet(which){
+  resetCreateGroupDraft();
+  if(which==='groups') closeGroups();
+  else closeNewChat();
+}
 function memberPickerSelected(scope){
   var map=memberPickerPicks[scope]||{}, out=[];
   Object.keys(map).forEach(function(pub){ if(map[pub]) out.push(map[pub]); });
@@ -11574,6 +11671,18 @@ function renderMemberPickerResults(hostId, scope, groupId){
   }
   var found=memberPickerFound[hostId];
   if(found && !people.some(function(p){ return p.peerPub===found.peerPub; })) people=[found].concat(people);
+  /* Merge server people-search results (name/@username/code over
+     directory-listed people) after local matches, de-duplicated by
+     pubkey — local rows win, they carry the photo. Only results
+     answering the current query are merged. */
+  var serverSearching=false;
+  if(q.replace(/^@+/,'').length>=2 && memberPickerServerQuery[hostId]===q.toLowerCase()
+     && memberPickerServerFor[hostId]===scope+'|'+(groupId||'')){
+    serverSearching=(memberPickerServerState[hostId]==='searching');
+    (memberPickerServer[hostId]||[]).forEach(function(p){
+      if(p.peerPub && !people.some(function(x){ return x.peerPub===p.peerPub || (p.peerId && x.peerId===p.peerId); })) people.push(p);
+    });
+  }
   if(groupId){
     /* Existing members / already-invited are not offered at all
        in an existing group (same invariant as the tick list). */
@@ -11600,9 +11709,10 @@ function renderMemberPickerResults(hostId, scope, groupId){
   });
   var exact=q.replace(/\s+/g,'');
   var canFind=exact && (exact.charAt(0)==='@' || /^[0-9A-Za-z]{4}$/.test(exact) || /^[A-Za-z0-9._]{3,20}$/.test(exact.replace(/^@/,'')));
-  if(canFind && !found){
+  if(canFind && !found && !serverSearching){
     rows+='<div class="row" style="margin-top:8px;"><button class="btn ghost" type="button" data-mp-find="1">'+esc(L('findExactPerson',{q:exact.charAt(0)==='@'||!/^[0-9A-Za-z]{4}$/.test(exact)?('@'+exact.replace(/^@+/,'')):exact.toUpperCase()}))+'</button></div>';
   }
+  if(serverSearching) rows+='<p class="small" role="status">'+esc(L('searching'))+'</p>';
   el.innerHTML=rows || '<p class="small">'+esc(q?L('peopleNoMatches',{q:q}):L('noKnownPeople'))+'</p>';
   var addBtns=el.querySelectorAll?el.querySelectorAll('[data-mp-add]'):[];
   for(var i=0;i<addBtns.length;i++) addBtns[i].addEventListener('click', function(){
@@ -11655,13 +11765,14 @@ function renderMemberPicker(hostId, scope, groupId){
     +'<p class="small" style="margin-top:0;">'+esc(L(scope==='create'?'memberSearchNoteCreate':'memberSearchNoteAdd'))+'</p>'
     +'<input type="text" id="'+hostId+'Search" placeholder="'+esc(L('memberSearchPlaceholder'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="'+esc(L('memberSearchPlaceholder'))+'">'
     +'<div class="mp-chips" id="'+hostId+'Chips" data-mp-group="'+esc(groupId)+'"></div>'
-    +'<div id="'+hostId+'Results"></div>';
+    +'<div class="mp-results" id="'+hostId+'Results"></div>';
   var input=$(hostId+'Search');
   if(input){
     input.value=memberPickerQuery[hostId]||'';
     input.addEventListener('input', function(){
       memberPickerQuery[hostId]=this.value;
       delete memberPickerFound[hostId];
+      scheduleMemberPickerServerSearch(hostId, scope, groupId);
       renderMemberPickerResults(hostId, scope, groupId);
     });
   }
@@ -11681,8 +11792,7 @@ function openAddPeopleStep(groupId){
   if(!validGroupId(groupId)) return false;
   addPeopleStepGroupId=groupId;
   addPeopleStepPicks={};
-  memberPickerClear('step'); memberPickerQuery['cgMemberPicker']=''; delete memberPickerFound['cgMemberPicker'];
-  var _cg=$('cgMemberPicker'); if(_cg) _cg.removeAttribute('data-mp-scope');
+  memberPickerClear('step'); memberPickerResetHost('cgMemberPicker');
   clearFindById('cg');
   if(!navRendering) navGo({v:'chat', r:groupId, o:'addpeople'});
   renderAddPeopleStep();
@@ -12690,6 +12800,8 @@ if(typeof document!=='undefined' && document.addEventListener){
 }
 $('chatBackBtn').addEventListener('click', function(){ goHome(); });
 $('newChatCloseBtn').addEventListener('click', function(){ closeNewChat(); });
+$('ncCancelGroupBtn').addEventListener('click', function(){ cancelCreateGroupSheet('nc'); });
+$('gmCancelGroupBtn').addEventListener('click', function(){ cancelCreateGroupSheet('groups'); });
 $('addPeopleSkipBtn').addEventListener('click', function(){ finishAddPeopleStep(false); });
 $('addPeopleDoneBtn').addEventListener('click', function(){ finishAddPeopleStep(true); });
 $('ncCreateGroupBtn').addEventListener('click', function(){
