@@ -219,7 +219,7 @@ function xg_validate_event($ev) {
            client) could disagree about the room, channel or
            expiry of the same signed event — a cross-room /
            expiry confusion vector. */
-        if (in_array($t[0], array('g', 'c', 'expiration'), true)) {
+        if (in_array($t[0], array('g', 'c', 'expiration', 'push'), true)) {
             if (isset($seen[$t[0]])) return 'event has duplicate ' . $t[0] . ' tags';
             $seen[$t[0]] = true;
         }
@@ -269,6 +269,75 @@ function xg_event_message_id($ev) {
 
 /* A push preview is sender-supplied, optional, and never trusted:
    at most 120 chars, control characters stripped. */
+/* Track N (C3): may this envelope wake phones? The signed
+   server-visible flag wins (a 'push' tag, or push:0/1 inside a
+   v2 envelope — the server learns wake/do-not-wake, never the
+   type). Legacy clients send no flag: fall back to the visible
+   v1 type, otherwise push (graceful compat). System traffic
+   (live-location updates, P2P signalling, shared-note edits,
+   notices) never queues a push job. */
+function xg_push_worthy($event, $content) {
+    if (is_array($event['tags'] ?? null)) {
+        foreach ($event['tags'] as $t) {
+            if (is_array($t) && ($t[0] ?? '') === 'push') {
+                if (($t[1] ?? '') === '0') return false;
+                if (($t[1] ?? '') === '1') return true;
+            }
+        }
+    }
+    if (is_array($content)) {
+        if (($content['push'] ?? null) === 0) return false;
+        if (($content['push'] ?? null) === 1) return true;
+        $type = $content['type'] ?? null;
+        if (is_string($type) && in_array($type, array('location-update', 'p2p-signal', 'group-note', 'notice'), true)) return false;
+    }
+    return true;
+}
+
+/* Track N (C1): is this sender actually a party to the DM room?
+   A DM room id is dm-<24hex>-<24hex> of the two sorted pubkeys,
+   so the signer's truncated key must be one half. Anyone else
+   publishing into the room is an attacker trying to wake the
+   victim with a tap that opens the attacker's DM. */
+function xg_dm_sender_is_party($room, $senderPubkey) {
+    if (!xg_is_dm_room($room) || !xg_valid_pubkey($senderPubkey)) return false;
+    $halves = explode('-', substr($room, 3));
+    $half = substr($senderPubkey, 0, 24);
+    return $halves[0] === $half || $halves[1] === $half;
+}
+
+/* Track N (H2): quiet hours are registered with the subscription
+   (window + device UTC offset, minutes east) and judged HERE,
+   so the cron simply does not send — the worker never silently
+   drops a userVisibleOnly push. */
+function xg_clean_quiet($v) {
+    $out = array('enabled' => false, 'start' => '22:00', 'end' => '07:00', 'offsetMin' => 0);
+    if (!is_array($v)) return $out;
+    $out['enabled'] = (($v['enabled'] ?? null) === true);
+    foreach (array('start', 'end') as $k) {
+        if (is_string($v[$k] ?? null) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v[$k]) === 1) $out[$k] = $v[$k];
+    }
+    $off = $v['offsetMin'] ?? 0;
+    if (is_int($off) || (is_string($off) && preg_match('/^-?\d+$/', $off) === 1)) {
+        $out['offsetMin'] = max(-840, min(840, (int)$off));
+    }
+    return $out;
+}
+function xg_quiet_minutes($hhmm) {
+    $p = explode(':', (string)$hhmm);
+    return ((int)($p[0] ?? 0)) * 60 + ((int)($p[1] ?? 0));
+}
+function xg_quiet_active_row($row, $nowTs = null) {
+    if (empty($row['quiet_enabled'])) return false;
+    $start = isset($row['quiet_start_min']) && $row['quiet_start_min'] !== null ? (int)$row['quiet_start_min'] : null;
+    $end = isset($row['quiet_end_min']) && $row['quiet_end_min'] !== null ? (int)$row['quiet_end_min'] : null;
+    if ($start === null || $end === null || $start === $end) return false;
+    $offset = isset($row['tz_offset_min']) && $row['tz_offset_min'] !== null ? (int)$row['tz_offset_min'] : 0;
+    $local = ($nowTs === null ? time() : $nowTs) + $offset * 60;
+    $mins = (int)gmdate('G', $local) * 60 + (int)gmdate('i', $local);
+    return $start < $end ? ($mins >= $start && $mins < $end) : ($mins >= $start || $mins < $end);
+}
+
 function xg_preview($s) {
     if (!is_string($s) || $s === '') return null;
     $s = preg_replace('/[\x00-\x1F\x7F]/u', '', $s);
@@ -565,6 +634,301 @@ function xg_push_endpoint_allowed($endpoint) {
         if (strlen($host) > strlen($s) && substr($host, -strlen($s)) === $s) return true;
     }
     return false;
+}
+
+/* ------------------------------------------------------------------ */
+/* Push diagnostics + immediate fanout (17 Dec 2026).                 */
+/*                                                                    */
+/* Closed-app push failed on a real phone: the aes128gcm CEK/nonce  */
+/* derivation in webpush.php was wrong (every push undecryptable),  */
+/* and delivery depended entirely on the every-minute cron, so a   */
+/* dead/slow cron silently ate pushes (jobs dropped stale at 15     */
+/* minutes). These helpers back three fixes: a cron heartbeat       */
+/* (xg_meta, surfaced by /health + /push/status), a registered-     */
+/* only /push/test, and immediate fanout at publish time for small  */
+/* recipient counts (the cron remains the path for large rooms,     */
+/* coalescing and per-recipient retry).                             */
+/* ------------------------------------------------------------------ */
+
+/* Server VAPID config, or null when push is not configured.
+   Reads config.php directly and NEVER exits (unlike xg_config):
+   the publish path calls this after the message is stored, and
+   a push misconfiguration must not turn a stored message into
+   a 500. */
+function xg_vapid_config() {
+    try {
+        $file = __DIR__ . '/config.php';
+        if (!is_file($file)) return null;
+        $c = require $file;
+        if (!is_array($c)) return null;
+        $pub = isset($c['vapid_public']) && is_string($c['vapid_public']) ? trim($c['vapid_public']) : '';
+        $priv = isset($c['vapid_private']) && is_string($c['vapid_private']) ? trim($c['vapid_private']) : '';
+        if ($pub === '' || $priv === '') return null;
+        $sub = isset($c['vapid_subject']) && is_string($c['vapid_subject']) && $c['vapid_subject'] !== ''
+            ? $c['vapid_subject'] : 'https://x-group.is-a.dev/';
+        return array('public' => $pub, 'private' => $priv, 'subject' => $sub);
+    } catch (Throwable $e) {
+        return null;
+    }
+}
+
+/* xg_meta: tiny key/value store for server diagnostics (today:
+   the cron heartbeat). The cron creates it opportunistically
+   (CREATE TABLE IF NOT EXISTS), so no schema import is strictly
+   required for the heartbeat to start working; schema-push.sql
+   and schema.sql also carry the CREATE for fresh installs. */
+function xg_meta_ensure($pdo) {
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS xg_meta (k VARCHAR(64) NOT NULL, v VARCHAR(255) NOT NULL, PRIMARY KEY (k)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        return true;
+    } catch (Throwable $e) { return false; }
+}
+function xg_cron_heartbeat_write($pdo) {
+    try {
+        if (!xg_meta_ensure($pdo)) return;
+        $st = $pdo->prepare('INSERT INTO xg_meta (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)');
+        $st->execute(array('cron_last_run', (string)time()));
+    } catch (Throwable $e) { /* heartbeat is diagnostic only, never fail the cron */ }
+}
+/* Seconds since the cron last ran, or null when unknown (no
+   config, DB down, table/row absent — e.g. before the first
+   cron run after deploy). DB-safe: never exits, never throws,
+   so /health and /push/status stay answerable. */
+function xg_cron_last_run_age() {
+    try {
+        $pdo = xg_db_try();
+        if ($pdo === null) return null;
+        $st = $pdo->prepare('SELECT v FROM xg_meta WHERE k = ? LIMIT 1');
+        $st->execute(array('cron_last_run'));
+        $row = $st->fetch();
+        if (!$row || !is_numeric($row['v'])) return null;
+        $age = time() - (int)$row['v'];
+        return $age < 0 ? 0 : $age;
+    } catch (Throwable $e) { return null; }
+}
+
+/* Feature-detection on an EXISTING handle that never exits
+   (xg_table_exists goes through xg_db, which 500s when the DB
+   is unreachable — unusable after a publish has committed).
+   Table/column names are hardcoded at every call site and
+   shape-checked here; values are still bound parameters. */
+function xg_schema_has($pdo, $kind, $table, $column = null) {
+    if (preg_match('/^[a-z_]+$/', $table) !== 1) return false;
+    if ($column !== null && preg_match('/^[a-z_]+$/', $column) !== 1) return false;
+    try {
+        if ($kind === 'column') {
+            $st = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1');
+            $st->execute(array($table, $column));
+        } else {
+            $st = $pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+            $st->execute(array($table));
+        }
+        return (bool)$st->fetch();
+    } catch (Throwable $e) { return false; }
+}
+
+/* Generic push payload — MUST stay in sync with the cron's
+   payloadFor closure in api.php (same fields, same generic
+   wording, same declarative twin, room hint + exact-chat url,
+   never sender name or message text). */
+function xg_push_payload($pdo, $room, $senderPubkey, $count) {
+    $url = '/';
+    if (xg_is_dm_room($room)) {
+        if (xg_valid_pubkey($senderPubkey) && xg_dm_sender_is_party($room, $senderPubkey)) $url = '/#d=' . $senderPubkey;
+    } elseif (preg_match('/^gc-[a-z0-9]{10}$/', $room) === 1) {
+        $url = '/#g=' . $room;
+    }
+    $title = 'X Group';
+    if (!xg_is_dm_room($room)) {
+        try {
+            $st = $pdo->prepare('SELECT name FROM group_meta WHERE room = ? LIMIT 1');
+            $st->execute(array($room));
+            $row = $st->fetch();
+            if ($row && is_string($row['name']) && trim($row['name']) !== '') $title = trim($row['name']);
+        } catch (Throwable $e) { /* group_meta absent: app-name title */ }
+    }
+    $bodyText = $count > 1 ? ($count . ' new messages') : 'New message';
+    return json_encode(array(
+        'v' => 2, 'from' => 'X Group', 'preview' => 'New message',
+        'g' => $room, 't' => $title, 'u' => $url, 'n' => $count,
+        'web_push' => 8030,
+        'notification' => array(
+            'title' => $title, 'body' => $bodyText,
+            'navigate' => 'https://x-group.is-a.dev' . $url,
+            'tag' => 'gc-' . $room,
+            'icon' => 'https://x-group.is-a.dev/icons/icon-192.png',
+        ),
+    ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+}
+
+/* The /push/test payload: generic, no room, url '/', tag
+   gc-test, test:true so the worker can show it without the
+   room-interest gate a real message push passes through.
+   Declarative twin included, same as message pushes. */
+function xg_push_test_payload() {
+    return json_encode(array(
+        'v' => 2, 'from' => 'X Group', 'preview' => 'Test notification',
+        'g' => '', 't' => 'X Group', 'u' => '/', 'n' => 1, 'test' => true,
+        'web_push' => 8030,
+        'notification' => array(
+            'title' => 'X Group',
+            'body' => 'Test notification — notifications are working.',
+            'navigate' => 'https://x-group.is-a.dev/',
+            'tag' => 'gc-test',
+            'icon' => 'https://x-group.is-a.dev/icons/icon-192.png',
+        ),
+    ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+}
+
+/* Recipients for one room's push, mirroring the cron's lookup
+   rules exactly: DM = room rows OR first-contact pubkey-half
+   match (sender party-checked, C1), group = registered
+   interest only; muted ('!room') excluded in SQL; deduped by
+   endpoint; the sender's own pubkey/device and quiet-hours
+   devices removed. Throws on DB error — the caller decides
+   (immediate fanout unclaims the job for the cron). */
+function xg_push_recipients($pdo, $room, $senderPubkey, $senderDeviceId) {
+    $hasPub = xg_schema_has($pdo, 'column', 'push_subscriptions', 'pubkey');
+    $hasQuiet = xg_schema_has($pdo, 'column', 'push_subscriptions', 'quiet_enabled');
+    $quietCols = $hasQuiet ? ', ps.quiet_enabled, ps.quiet_start_min, ps.quiet_end_min, ps.tz_offset_min' : '';
+    $subs = array();
+    if (xg_is_dm_room($room)) {
+        if (!xg_dm_sender_is_party($room, $senderPubkey)) return array();
+        if ($hasPub) {
+            $halves = explode('-', substr($room, 3));
+            $senderHalf = substr($senderPubkey, 0, 24);
+            $rcptHalf = ($halves[0] === $senderHalf) ? $halves[1] : $halves[0];
+            $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id, ps.pubkey' . $quietCols . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+            $st->execute(array($room, $rcptHalf, '!' . $room));
+            $subs = $st->fetchAll();
+        } else {
+            $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+            $st->execute(array($room, '!' . $room));
+            $subs = $st->fetchAll();
+        }
+    } else {
+        $st = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+        $st->execute(array($room, '!' . $room));
+        $subs = $st->fetchAll();
+    }
+    $seen = array(); $out = array();
+    foreach ($subs as $sub) {
+        if (isset($seen[$sub['endpoint_hash']])) continue;
+        $seen[$sub['endpoint_hash']] = true;
+        /* Never push back to the sender's own device. The
+           pubkey is proof-bound at subscribe; device_id is a
+           claim, but a false claim only suppresses the
+           claimant's own push. */
+        if (!empty($sub['pubkey']) && $sub['pubkey'] === $senderPubkey) continue;
+        if ($senderDeviceId !== null && $senderDeviceId !== ''
+            && !empty($sub['device_id']) && $sub['device_id'] === $senderDeviceId) continue;
+        if ($hasQuiet && xg_quiet_active_row($sub)) continue;
+        $out[] = $sub;
+    }
+    return $out;
+}
+
+/* Immediate fanout for ONE freshly queued push job, attempted
+   inside the publish request so a dead/slow cron does not eat
+   the push. The job is claimed atomically (processed_at set
+   only while still NULL); more than 20 recipients hands the
+   job back to the cron untouched (a publish must not fan out
+   to a big room). Dead endpoints are deleted, transient
+   failures go to per-recipient push_deliveries when that
+   table exists, and if every send failed transiently with no
+   delivery rows queued the job is unclaimed (attempts+1) for
+   the cron to retry. Never throws, never exits: push must
+   never break a publish that already committed. Known race:
+   the cron selects unprocessed jobs without claiming them, so
+   a cron run already in flight when this claims may also send
+   for the same job — the duplicate carries the same gc-<room>
+   tag and replaces the first banner. */
+function xg_push_immediate_fanout($pdo, $jobId, $room, $senderPubkey, $senderDeviceId) {
+    $claimed = false; $sentOk = 0;
+    try {
+        if (!function_exists('wp_send')) return;
+        $vapid = xg_vapid_config();
+        if ($vapid === null) return; /* leave queued: a config fix + cron may still deliver inside the stale window */
+        $st = $pdo->prepare('UPDATE push_jobs SET processed_at = NOW() WHERE id = ? AND processed_at IS NULL');
+        $st->execute(array((int)$jobId));
+        if ((int)$st->rowCount() !== 1) return; /* already taken */
+        $claimed = true;
+        $recipients = xg_push_recipients($pdo, $room, $senderPubkey, $senderDeviceId);
+        if (count($recipients) > 20) {
+            /* Too many for a publish request: hand back to the
+               cron untouched. Attempts is NOT incremented —
+               this was not a failed attempt, and the cron
+               skips jobs at attempts >= 3. */
+            $st = $pdo->prepare('UPDATE push_jobs SET processed_at = NULL WHERE id = ? AND processed_at IS NOT NULL');
+            $st->execute(array((int)$jobId));
+            $claimed = false;
+            return;
+        }
+        if (!$recipients) return; /* only sender/muted/quiet: done, stays claimed */
+        $payload = xg_push_payload($pdo, $room, $senderPubkey, 1);
+        if (!is_string($payload)) throw new Exception('push payload encode failed');
+        $hasDeliveries = xg_schema_has($pdo, 'table', 'push_deliveries');
+        $deadline = microtime(true) + 8; /* publish latency budget; unsent remainder retries below */
+        $transient = array();
+        foreach ($recipients as $sub) {
+            if (microtime(true) >= $deadline) { $transient[] = $sub; continue; }
+            $code = wp_send($sub['endpoint'], $sub['p256dh'], $sub['auth'], $payload, $vapid['private'], $vapid['subject'], array(
+                'ttl' => 43200, 'urgency' => 'high',
+                'topic' => 'xg-' . substr(hash('sha256', $room), 0, 24),
+            ));
+            if ($code === 404 || $code === 410) {
+                try {
+                    $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
+                    $del->execute(array($sub['endpoint_hash']));
+                } catch (Throwable $e) { /* cron will delete it on its next attempt */ }
+            } elseif ($code !== null && $code >= 200 && $code < 300) {
+                $sentOk++;
+                try {
+                    $upd = $pdo->prepare('UPDATE push_subscriptions SET last_used_at = NOW() WHERE id = ?');
+                    $upd->execute(array((int)$sub['id']));
+                } catch (Throwable $e) { /* cosmetic */ }
+            } else {
+                $transient[] = $sub;
+            }
+        }
+        if (!$transient) return;
+        /* Per-recipient retry rows when available: the cron
+           retries each failed endpoint alone with backoff and
+           never re-notifies the reached. */
+        $queued = 0;
+        if ($hasDeliveries) {
+            foreach ($transient as $sub) {
+                try {
+                    $pendingKey = hash('sha256', $room . '|' . $sub['endpoint_hash']);
+                    $ins = $pdo->prepare('INSERT INTO push_deliveries (room, endpoint_hash, endpoint, p256dh, auth, sender_pubkey, msg_count, pending_key, next_attempt_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, NOW()) ON DUPLICATE KEY UPDATE msg_count = msg_count + 1, sender_pubkey = VALUES(sender_pubkey), endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth)');
+                    $ins->execute(array($room, $sub['endpoint_hash'], $sub['endpoint'], $sub['p256dh'], $sub['auth'], $senderPubkey, $pendingKey));
+                    $queued++;
+                } catch (Throwable $e) { /* fall through to the unclaim logic */ }
+            }
+        }
+        if ($queued === count($transient)) return; /* every failure queued for cron retry */
+        if ($sentOk === 0 && $queued === 0) {
+            /* Every send failed transiently and no per-recipient
+               retry was queued: hand the whole job back to the
+               cron (attempts+1, so a permanently failing job
+               still drops after 3 like cron-handled jobs). */
+            $st = $pdo->prepare('UPDATE push_jobs SET processed_at = NULL, attempts = attempts + 1 WHERE id = ? AND processed_at IS NOT NULL');
+            $st->execute(array((int)$jobId));
+            $claimed = false;
+        }
+        /* Partial success without delivery rows: stay claimed.
+           Re-running the whole job would duplicate to the
+           reached devices; the failed remainder is best-effort
+           lost, same as the cron's direct-send mode. */
+    } catch (Throwable $e) {
+        error_log('x-group api: immediate push fanout failed: ' . $e->getMessage());
+        if ($claimed && $sentOk === 0) {
+            try {
+                $st = $pdo->prepare('UPDATE push_jobs SET processed_at = NULL, attempts = attempts + 1 WHERE id = ? AND processed_at IS NOT NULL');
+                $st->execute(array((int)$jobId));
+            } catch (Throwable $e2) { /* stays claimed; stale cleanup drops it */ }
+        }
+    }
 }
 
 /* ------------------------------------------------------------------ */

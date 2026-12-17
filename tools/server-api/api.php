@@ -87,6 +87,13 @@ if ($method === 'GET' && $seg(0) === 'health') {
            /health stays a liveness check even if the DB is
            down or config.php is absent. */
         'usernames' => xg_usernames_health_flag(),
+        /* Seconds since the cron last ran (heartbeat in
+           xg_meta), null when unknown. DB-safe like the
+           usernames probe: a dead DB reports null, never a
+           fatal. A growing age with push problems means the
+           cron is not running — immediate fanout at publish
+           covers small rooms meanwhile. */
+        'pushCronAgeSec' => xg_cron_last_run_age(),
     ));
 }
 
@@ -183,6 +190,14 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
     $verified = xg_verify_nostr_event($event);
     if ($verified === null) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
     if ($verified !== true) xg_error(400, 'bad_signature', 'event signature does not verify');
+    /* C1: a DM room only accepts publishes from one of its two
+       parties. Without this, anyone could publish into
+       dm-<victim>-<friend>, queue a push to the victim, and the
+       tap would open a DM with the ATTACKER (sender pubkey in
+       the #d= url) — a stranger redirect dressed as a friend. */
+    if (xg_is_dm_room($room) && !xg_dm_sender_is_party($room, $sender)) {
+        xg_error(403, 'not_party', 'sender is not a party to this direct-message room');
+    }
     /* An already-expired envelope is never stored and never
        queues a push: replaying a disappearing message after
        its timer (it is public on the relays) must not wake
@@ -234,6 +249,8 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
     $eventJson = json_encode($event, JSON_UNESCAPED_SLASHES);
     $nowMs = (int)(microtime(true) * 1000);
     $rowId = 0;
+    $pushJobId = 0;
+    $senderDevice = null;
     try {
         $pdo->beginTransaction();
         $st = $pdo->prepare('INSERT INTO messages (room, message_id, event, sender_pubkey, event_created_at, expires_at, view_once, preview) VALUES (?, ?, ?, ?, ?, ?, ?, NULL) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)');
@@ -274,22 +291,47 @@ if ($method === 'POST' && $seg(0) === 'messages' && $seg(1) === null) {
                 $st->execute(array($room, (int)$acct['id'], (int)$acct['id']));
             }
         }
-        /* Queue ONE push job (the cron sends it; a publish never
-           waits on push delivery). INSERT IGNORE + the unique
+        /* Queue ONE push job. INSERT IGNORE + the unique
            (room, message_id) key from schema-hardening.sql make
            it idempotent even under concurrent duplicate posts;
            before that import, the duplicate check above already
            stops replays. No preview is stored (audit #7). The
-           sender's device id rides along so the cron can skip
-           the sender's own devices. */
+           sender's device id rides along so push can skip the
+           sender's own devices. After commit, immediate fanout
+           is attempted for small recipient counts (a dead/slow
+           cron must not eat the push); the cron remains the
+           path for large rooms and retries. */
         $senderDevice = (isset($body['deviceId']) && is_string($body['deviceId']) && preg_match('/^[A-Za-z0-9._-]{1,128}$/', $body['deviceId']) === 1) ? $body['deviceId'] : null;
-        $st = $pdo->prepare('INSERT IGNORE INTO push_jobs (message_id, room, sender_pubkey, sender_name, preview, sender_device_id) VALUES (?, ?, ?, ?, NULL, ?)');
-        $st->execute(array($mid, $room, $sender, '', $senderDevice));
+        /* C3: system traffic (location-update / p2p-signal /
+           group-note / notice, via the signed push flag) is
+           stored for history/sync but NEVER queues a push. */
+        if (xg_push_worthy($event, $content)) {
+            $st = $pdo->prepare('INSERT IGNORE INTO push_jobs (message_id, room, sender_pubkey, sender_name, preview, sender_device_id) VALUES (?, ?, ?, ?, NULL, ?)');
+            $st->execute(array($mid, $room, $sender, '', $senderDevice));
+            /* rowCount 1 = this publish inserted the job;
+               0 = INSERT IGNORE swallowed a duplicate, and
+               lastInsertId() must not be trusted then (it can
+               still hold the message row id from above). Only
+               a job THIS publish inserted gets immediate
+               fanout — a replay never re-pushes. */
+            $pushJobId = ((int)$st->rowCount() === 1) ? (int)$pdo->lastInsertId() : 0;
+        }
         $pdo->commit();
     } catch (PDOException $e) {
         try { if ($pdo->inTransaction()) $pdo->rollBack(); } catch (Exception $e2) {}
         error_log('x-group api: publish failed: ' . $e->getMessage());
         xg_error(500, 'store_failed', 'could not store the message');
+    }
+    /* Immediate push fanout (<=20 recipients, 8s budget,
+       atomically claimed; larger/failing jobs stay with the
+       cron). Wrapped so push can never break a publish that
+       already committed — the response below is unchanged. */
+    if ($pushJobId > 0) {
+        try {
+            xg_push_immediate_fanout($pdo, $pushJobId, $room, $sender, $senderDevice);
+        } catch (Throwable $e) {
+            error_log('x-group api: immediate push fanout failed: ' . $e->getMessage());
+        }
     }
     xg_json(array('ok' => true, 'id' => $rowId, 'storedAt' => $nowMs), 201);
 }
@@ -578,29 +620,81 @@ if ($method === 'GET' && $seg(0) === 'auth' && $seg(1) === 'me') {
 
 /* ------------------------------------------------------------------ */
 /* POST /api/push/subscribe — register ONE device subscription.
-   Body v2: {"v":2, "endpoint": "...", "keys": {"p256dh": "...",
+   Body v3: {"v":3, "endpoint": "...", "keys": {"p256dh": "...",
           "auth": "..."}, "rooms": ["gc-...", "dm-...", ...],
+          "muted": [...], "quiet": {"enabled":bool,
+          "start":"22:00","end":"07:00","offsetMin":330},
           "pub": "<device Nostr pubkey hex>?", "deviceId": "...?",
-          "oldEndpoint": "...?", "token": "...?"}
+          "oldEndpoint": "...?", "token": "...?",
+          "proof": {...signed event...}?}
    Single server VAPID (GET /api/vapid): the browser holds one
    subscription per registration, made under the server key for
-   ALL rooms — per-room group VAPID keys are ignored. `rooms` is
-   the device's authoritative interest list: rows for this
-   endpoint outside it are deleted (left/muted rooms stop waking
-   the device), each listed room is upserted — one row per
-   (endpoint, room), deduped by the unique key. An empty list
+   ALL rooms. `rooms` is the device's authoritative interest
+   list: rows for this endpoint outside it are deleted
+   (left/muted rooms stop waking the device), each listed room
+   is upserted — one row per (endpoint, room). An empty list
    keeps one sentinel row (room='') carrying the pubkey, so a
-   first-contact DM can still reach a device in no room yet:
-   the cron matches DM jobs to subscriptions by pubkey.
-   `oldEndpoint` (a migrated legacy per-room subscription) has
-   every row deleted. Legacy body {room: "..."} still works as a
-   single-room upsert and never wipes other rooms.
-   Endpoints are allowlisted to real push services and the keys
+   first-contact DM can still reach a device in no room yet.
+   Muted rooms ride as '!room' marker rows; quiet hours ride as
+   columns (H2, feature-detected) so the cron suppresses
+   server-side instead of the worker dropping silently.
+   C2 signed proof: content binds pub + sha256(endpoint) +
+   sha256(interest JSON: sorted rooms/muted + quiet + old
+   endpoint hash), tag c=pushsub, fresh within 5 minutes,
+   BIP340-verified (fail closed). The pubkey is stored ONLY
+   with a valid proof — an unsigned legacy registration keeps
+   room-interest push (graceful compat) but can never claim
+   someone else's pubkey for first-contact DM matching, and
+   its oldEndpoint is ignored (stale rows die on 404/410).
+   A present-but-invalid proof is a 403, never a downgrade.
+   Legacy body {room: "..."} still works as a single-room
+   upsert and never wipes other rooms. Endpoints are
+   allowlisted to real push services and the keys
    shape-checked, so this endpoint + cron cannot be used as an
-   SSRF POST cannon. The pubkey column is feature-detected
-   (schema-push.sql); before that import, room interest works
-   and first-contact DM push simply does not.               */
+   SSRF POST cannon.                                */
 /* ------------------------------------------------------------------ */
+function xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $oldEndpoint) {
+    $proof = $body['proof'] ?? null;
+    if (!is_array($proof)) xg_error(403, 'bad_proof', 'proof event is malformed');
+    if (($proof['kind'] ?? null) !== 1 || !xg_valid_pubkey($proof['pubkey'] ?? '')
+        || !xg_valid_hex64($proof['id'] ?? '') || !xg_valid_hex128($proof['sig'] ?? '')) {
+        xg_error(403, 'bad_proof', 'proof event is malformed');
+    }
+    $created = $proof['created_at'] ?? null;
+    if (!is_int($created) || abs(time() - $created) > 300) xg_error(403, 'stale_proof', 'proof is not fresh');
+    $chanOk = false;
+    if (is_array($proof['tags'] ?? null)) {
+        foreach ($proof['tags'] as $t) {
+            if (is_array($t) && ($t[0] ?? '') === 'c' && ($t[1] ?? '') === 'pushsub') $chanOk = true;
+        }
+    }
+    if (!$chanOk) xg_error(403, 'bad_proof', 'proof tags do not bind push subscribe');
+    $sortedRooms = $rooms; sort($sortedRooms, SORT_STRING);
+    $sortedMuted = $mutedRaw; sort($sortedMuted, SORT_STRING);
+    $interest = json_encode(array(
+        'rooms' => $sortedRooms, 'muted' => $sortedMuted,
+        'quiet' => array('enabled' => $quiet['enabled'], 'start' => $quiet['start'],
+            'end' => $quiet['end'], 'offsetMin' => $quiet['offsetMin']),
+        'old' => ($oldEndpoint !== null && $oldEndpoint !== '') ? hash('sha256', $oldEndpoint) : '',
+    ), JSON_UNESCAPED_SLASHES);
+    $content = (isset($proof['content']) && is_string($proof['content']) && strlen($proof['content']) <= 1024)
+        ? json_decode($proof['content'], true) : null;
+    if (!is_array($content)
+        || ($content['type'] ?? null) !== 'push-subscribe'
+        || ($content['pub'] ?? null) !== $proof['pubkey']
+        || ($content['endpointHash'] ?? null) !== hash('sha256', $endpoint)
+        || ($content['interestHash'] ?? null) !== hash('sha256', $interest)) {
+        xg_error(403, 'bad_proof', 'proof content does not bind this subscription');
+    }
+    if (isset($body['pub']) && $body['pub'] !== $proof['pubkey']) {
+        xg_error(403, 'bad_proof', 'pub does not match the proof signer');
+    }
+    if (!function_exists('xg_verify_nostr_event')) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
+    $verified = xg_verify_nostr_event($proof);
+    if ($verified === null) xg_error(503, 'proof_unverifiable', 'signature verification is not available on this server');
+    if ($verified !== true) xg_error(403, 'bad_proof', 'proof signature does not verify');
+    return $proof['pubkey'];
+}
 if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
     $body = xg_input();
     if (!xg_rate_limit('subscribe:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many subscriptions from this address');
@@ -609,9 +703,6 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
     if (!xg_push_endpoint_allowed($endpoint)) xg_error(400, 'bad_endpoint', 'endpoint is not a recognised push service');
     if (!xg_rate_limit('subscribe:endpoint:' . hash('sha256', $endpoint), 30, 60)) xg_error(429, 'rate_limited', 'too many subscriptions for this endpoint');
     if (!is_array($keys) || !is_string($keys['p256dh'] ?? null) || !is_string($keys['auth'] ?? null)) xg_error(400, 'bad_keys', 'keys.p256dh and keys.auth are required');
-    /* Key shapes: p256dh is an uncompressed P-256 point
-       (65 bytes, 0x04 prefix), auth is >=16 random bytes.
-       Both arrive base64url-encoded. */
     $b64url = function ($v) {
         if (strlen($v) > 256 || preg_match('/^[A-Za-z0-9_-]+={0,2}$/', $v) !== 1) return null;
         $bin = base64_decode(strtr($v, '-_', '+/'), true);
@@ -633,41 +724,70 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'subscribe') {
         if (!xg_valid_room($room) || $room === 'max-global-chat-v1') xg_error(400, 'bad_room', 'room is missing or invalid');
         $rooms = array($room);
     }
+    $mutedRaw = array();
+    if (isset($body['muted']) && is_array($body['muted'])) {
+        foreach ($body['muted'] as $r) {
+            if (xg_valid_room($r) && $r !== 'max-global-chat-v1' && !in_array($r, $rooms, true)
+                && !in_array($r, $mutedRaw, true)) $mutedRaw[] = $r;
+            if (count($mutedRaw) >= 100) break;
+        }
+    }
+    $quiet = xg_clean_quiet($body['quiet'] ?? null);
+    $oldEndpoint = $body['oldEndpoint'] ?? null;
+    if (!is_string($oldEndpoint) || $oldEndpoint === $endpoint || !xg_push_endpoint_allowed($oldEndpoint)) $oldEndpoint = null;
+    /* C2: proof present -> must verify, pubkey from the signer.
+       No proof -> legacy room interest only, no pubkey claim,
+       oldEndpoint ignored. */
+    $proofVerified = false;
+    $pub = null;
+    if (isset($body['proof'])) {
+        $pub = xg_push_subscribe_proof($body, $endpoint, $rooms, $mutedRaw, $quiet, $oldEndpoint);
+        $proofVerified = true;
+    }
     $deviceId = (isset($body['deviceId']) && is_string($body['deviceId']) && preg_match('/^[A-Za-z0-9._-]{1,128}$/', $body['deviceId']) === 1) ? $body['deviceId'] : null;
-    $pub = (isset($body['pub']) && xg_valid_pubkey($body['pub'])) ? $body['pub'] : null;
     $acct = xg_token_account($body);
     $pdo = xg_db();
     $hash = hash('sha256', $endpoint);
     $hasPub = xg_table_has_column('push_subscriptions', 'pubkey');
-    /* Migration dedupe: a legacy subscription's rows all go. */
-    $oldEndpoint = $body['oldEndpoint'] ?? null;
-    if (is_string($oldEndpoint) && $oldEndpoint !== $endpoint && xg_push_endpoint_allowed($oldEndpoint)) {
+    $hasQuiet = xg_table_has_column('push_subscriptions', 'quiet_enabled');
+    if ($proofVerified && $oldEndpoint !== null) {
         $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
         $del->execute(array(hash('sha256', $oldEndpoint)));
     }
-    /* Muted rooms ride as '!room' marker rows: a muted DM must not
-       be woken via the pubkey first-contact match below. */
     $mutedRooms = array();
-    if (isset($body['muted']) && is_array($body['muted'])) {
-        foreach ($body['muted'] as $r) {
-            if (xg_valid_room($r) && $r !== 'max-global-chat-v1' && !in_array($r, $rooms, true)) $mutedRooms[] = '!' . $r;
-            if (count($mutedRooms) >= 100) break;
-        }
-    }
-    $storeRooms = array_merge($rooms ? $rooms : array(''), $mutedRooms);   /* '' sentinel: pubkey-only device */
+    foreach ($mutedRaw as $r) $mutedRooms[] = '!' . $r;
+    $storeRooms = array_merge($rooms ? $rooms : array(''), $mutedRooms);
     if ($authoritative) {
         $ph = implode(',', array_fill(0, count($storeRooms), '?'));
         $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ? AND room NOT IN (' . $ph . ')');
         $del->execute(array_merge(array($hash), $storeRooms));
     }
-    if ($hasPub) {
-        $st = $pdo->prepare('INSERT INTO push_subscriptions (endpoint, endpoint_hash, p256dh, auth, room, device_id, account_id, pubkey) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth), device_id = VALUES(device_id), account_id = VALUES(account_id), pubkey = VALUES(pubkey), last_used_at = NOW()');
-        foreach ($storeRooms as $r) $st->execute(array($endpoint, $hash, $keys['p256dh'], $keys['auth'], $r, $deviceId, $acct ? (int)$acct['id'] : null, $pub));
-    } else {
-        $st = $pdo->prepare('INSERT INTO push_subscriptions (endpoint, endpoint_hash, p256dh, auth, room, device_id, account_id) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth), room = VALUES(room), device_id = VALUES(device_id), account_id = VALUES(account_id), last_used_at = NOW()');
-        foreach ($storeRooms as $r) $st->execute(array($endpoint, $hash, $keys['p256dh'], $keys['auth'], $r, $deviceId, $acct ? (int)$acct['id'] : null));
+    $cols = array('endpoint', 'endpoint_hash', 'p256dh', 'auth', 'room', 'device_id', 'account_id');
+    if ($hasPub) $cols[] = 'pubkey';
+    if ($hasQuiet) { $cols[] = 'quiet_enabled'; $cols[] = 'quiet_start_min'; $cols[] = 'quiet_end_min'; $cols[] = 'tz_offset_min'; }
+    $updates = array();
+    foreach ($cols as $c) {
+        if ($c === 'endpoint_hash' || $c === 'room') continue;
+        $updates[] = $c . ' = VALUES(' . $c . ')';
     }
-    xg_json(array('ok' => true, 'rooms' => count($rooms)));
+    $updates[] = 'last_used_at = NOW()';
+    $sql = 'INSERT INTO push_subscriptions (' . implode(', ', $cols) . ') VALUES ('
+        . implode(', ', array_fill(0, count($cols), '?')) . ') ON DUPLICATE KEY UPDATE '
+        . implode(', ', $updates);
+    $st = $pdo->prepare($sql);
+    foreach ($storeRooms as $r) {
+        $vals = array($endpoint, $hash, $keys['p256dh'], $keys['auth'], $r, $deviceId, $acct ? (int)$acct['id'] : null);
+        if ($hasPub) $vals[] = $pub;
+        if ($hasQuiet) {
+            $vals[] = $quiet['enabled'] ? 1 : 0;
+            $vals[] = xg_quiet_minutes($quiet['start']);
+            $vals[] = xg_quiet_minutes($quiet['end']);
+            $vals[] = $quiet['offsetMin'];
+        }
+        $st->execute($vals);
+    }
+    xg_json(array('ok' => true, 'rooms' => count($rooms),
+        'proofVerified' => $proofVerified, 'pubStored' => ($hasPub && $pub !== null)));
 }
 
 /* ------------------------------------------------------------------ */
@@ -685,6 +805,116 @@ if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'unsubscribe') {
     $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
     $del->execute(array(hash('sha256', $endpoint)));
     xg_json(array('ok' => true, 'removed' => (int)$del->rowCount()));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/push/test — send ONE test push to this device, now.
+   Body: {"endpoint": "..."}. Diagnostics for "notifications
+   don't arrive": proves server VAPID + encryption + the push
+   service accept a payload for this exact subscription,
+   without waiting for a message or the cron.
+   Registered-only: the endpoint must already have a
+   subscription row (looked up by endpoint_hash) and the send
+   goes to the STORED endpoint/keys from that row — never to
+   an arbitrary caller-supplied URL, so this cannot be used
+   as a push cannon. The endpoint itself is the capability,
+   as with unsubscribe. Rate-limited 5/min per IP and per
+   endpoint. Answers:
+     200 {"ok":bool, "status":int|null}  test attempted;
+         ok = push service answered 2xx, status = its HTTP
+         code (null = request could not be made). A 404/410
+         also deletes the dead subscription rows, like the
+         cron, so the client knows to re-subscribe.
+     400 bad_endpoint    not a recognised push service
+     404 not_registered  no subscription row for this endpoint
+     429 rate_limited
+     503 push_unavailable  server VAPID keys not configured
+   Payload is generic (title "X Group", test body, url '/',
+   tag gc-test, test:true, declarative twin).              */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'test' && $seg(2) === null) {
+    $body = xg_input();
+    if (!xg_rate_limit('pushtest:ip:' . xg_client_ip(), 5, 60)) xg_error(429, 'rate_limited', 'too many test notifications from this address');
+    $endpoint = $body['endpoint'] ?? null;
+    if (!xg_push_endpoint_allowed($endpoint)) xg_error(400, 'bad_endpoint', 'endpoint is not a recognised push service');
+    if (!xg_rate_limit('pushtest:endpoint:' . hash('sha256', $endpoint), 5, 60)) xg_error(429, 'rate_limited', 'too many test notifications for this endpoint');
+    $pdo = xg_db();
+    $st = $pdo->prepare('SELECT endpoint, endpoint_hash, p256dh, auth, room FROM push_subscriptions WHERE endpoint_hash = ?');
+    $st->execute(array(hash('sha256', $endpoint)));
+    $rows = $st->fetchAll();
+    if (!$rows) xg_error(404, 'not_registered', 'this device is not registered for notifications');
+    /* Any row carries the same endpoint/keys; prefer a real
+       room row over the '' sentinel / '!room' muted markers. */
+    $row = $rows[0];
+    foreach ($rows as $r) {
+        if ($r['room'] !== '' && $r['room'][0] !== '!') { $row = $r; break; }
+    }
+    $vapid = xg_vapid_config();
+    if ($vapid === null) xg_error(503, 'push_unavailable', 'push is not configured on this server');
+    $payload = xg_push_test_payload();
+    $code = is_string($payload)
+        ? wp_send($row['endpoint'], $row['p256dh'], $row['auth'], $payload, $vapid['private'], $vapid['subject'], array(
+            'ttl' => 300, 'urgency' => 'high', 'topic' => 'xg-test',
+        ))
+        : null;
+    if ($code === 404 || $code === 410) {
+        /* Dead subscription: delete every room row, like the
+           cron, so status/subscribe start clean. */
+        try {
+            $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
+            $del->execute(array($row['endpoint_hash']));
+        } catch (Throwable $e) { /* cron will delete it later */ }
+    } elseif ($code !== null && $code >= 200 && $code < 300) {
+        try {
+            $upd = $pdo->prepare('UPDATE push_subscriptions SET last_used_at = NOW() WHERE endpoint_hash = ?');
+            $upd->execute(array($row['endpoint_hash']));
+        } catch (Throwable $e) { /* cosmetic */ }
+    }
+    xg_json(array('ok' => ($code !== null && $code >= 200 && $code < 300), 'status' => $code));
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/push/status — is this device registered, and is
+   the push pipeline alive? Body: {"endpoint": "..."}.
+   Answers 200 {"ok":true, "registered":bool, "rooms":int,
+   "pubStored":bool, "vapidConfigured":bool,
+   "cronLastRunAgeSec":int|null}:
+   - registered: any subscription row exists for the endpoint
+     (including the '' sentinel / muted-only rows).
+   - rooms: rows that actually wake the device — real rooms,
+     excluding the '' sentinel and '!room' muted markers.
+   - pubStored: a proof-bound pubkey is stored (first-contact
+     DM push can reach this device); false before the
+     schema-push.sql pubkey column exists.
+   - cronLastRunAgeSec: heartbeat age, null when unknown
+     (cron never ran since deploy / DB unreachable).
+   Read-only; endpoint is the capability, as with
+   unsubscribe. 400 bad_endpoint, 429 rate_limited.        */
+/* ------------------------------------------------------------------ */
+if ($method === 'POST' && $seg(0) === 'push' && $seg(1) === 'status' && $seg(2) === null) {
+    $body = xg_input();
+    if (!xg_rate_limit('pushstatus:ip:' . xg_client_ip(), 30, 60)) xg_error(429, 'rate_limited', 'too many requests from this address');
+    $endpoint = $body['endpoint'] ?? null;
+    if (!xg_push_endpoint_allowed($endpoint)) xg_error(400, 'bad_endpoint', 'endpoint is not a recognised push service');
+    if (!xg_rate_limit('pushstatus:endpoint:' . hash('sha256', $endpoint), 30, 60)) xg_error(429, 'rate_limited', 'too many requests for this endpoint');
+    $pdo = xg_db();
+    $hasPub = xg_schema_has($pdo, 'column', 'push_subscriptions', 'pubkey');
+    $st = $pdo->prepare('SELECT room' . ($hasPub ? ', pubkey' : '') . ' FROM push_subscriptions WHERE endpoint_hash = ?');
+    $st->execute(array(hash('sha256', $endpoint)));
+    $rows = $st->fetchAll();
+    $rooms = 0; $pubStored = false;
+    foreach ($rows as $r) {
+        if ($r['room'] !== '' && $r['room'][0] !== '!') $rooms++;
+        if ($hasPub && !empty($r['pubkey'])) $pubStored = true;
+    }
+    xg_json(array(
+        'ok' => true,
+        'registered' => count($rows) > 0,
+        'rooms' => $rooms,
+        'pubStored' => $pubStored,
+        'vapidConfigured' => xg_vapid_config() !== null,
+        'cronLastRunAgeSec' => xg_cron_last_run_age(),
+    ));
 }
 
 /* ------------------------------------------------------------------ */
@@ -727,6 +957,14 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
     $releaseLock = function () use ($pdo) {
         try { $pdo->query("SELECT RELEASE_LOCK('xg_cron')"); } catch (Exception $e) {}
     };
+    /* Heartbeat: this run reached the server with a valid
+       secret and took the lock. Written up front (a run that
+       dies mid-cleanup still proves the cron fires), into
+       xg_meta created opportunistically here — no schema
+       import needed. Surfaced as pushCronAgeSec on /health
+       and cronLastRunAgeSec on /push/status. A locked/skipped
+       run writes nothing: the lock holder's heartbeat stands. */
+    xg_cron_heartbeat_write($pdo);
     /* 1. Cleanup. */
     $st = $pdo->prepare('DELETE FROM messages WHERE (expires_at IS NOT NULL AND expires_at <= NOW()) OR created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)');
     $st->execute();
@@ -740,7 +978,7 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
        messages. Rate-limit windows and tombstones older
        than the replay window are pruned globally here. */
     try {
-        $st = $pdo->prepare('DELETE FROM push_jobs WHERE processed_at IS NULL AND created_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+        $st = $pdo->prepare('DELETE FROM push_jobs WHERE processed_at IS NULL AND created_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE)');
         $st->execute();
         $st = $pdo->prepare('DELETE FROM rate_limits WHERE window_start < ?');
         $st->execute(array(time() - 86400));
@@ -781,25 +1019,31 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
             }
         }
     } catch (PDOException $e) { /* trim is best-effort */ }
-    /* 2. Push. Nothing to do without the server VAPID key. */
+    /* 2. Push. Nothing to do without the server VAPID key.
+       Track N (H4): jobs are coalesced per room per run (one
+       wake per recipient per room, count in the payload), then
+       fanned into per-recipient delivery rows (push_deliveries,
+       feature-detected) so one failing endpoint retries alone
+       with backoff and never re-notifies the reached. Jobs
+       older than 15 minutes are dropped, never sent late.
+       Quiet/muted recipients are suppressed here, server-side
+       (H2). Payload stays generic + a Declarative Web Push
+       twin. Without the deliveries table the send is direct
+       and best-effort (a failed recipient is not retried, but
+       nobody is double-notified). */
     $vapidPub = isset($c['vapid_public']) ? (string)$c['vapid_public'] : '';
     $vapidPriv = isset($c['vapid_private']) ? (string)$c['vapid_private'] : '';
     $vapidSub = isset($c['vapid_subject']) && $c['vapid_subject'] !== '' ? (string)$c['vapid_subject'] : 'https://x-group.is-a.dev/';
-    $sent = 0; $failed = 0; $dead = 0;
+    $sent = 0; $failed = 0; $dead = 0; $suppressed = 0; $coalesced = 0;
     if ($vapidPub !== '' && $vapidPriv !== '') {
-        $deadline = time() + 50; /* stay well inside shared-hosting limits */
+        $deadline = time() + 50;
         $sendBudget = 500;
         $nameCache = array();
-        $st = $pdo->prepare('SELECT id, message_id, room, sender_pubkey, sender_device_id FROM push_jobs WHERE processed_at IS NULL AND attempts < 3 ORDER BY id ASC LIMIT 100');
-        $st->execute();
-        $jobs = $st->fetchAll();
-        foreach ($jobs as $job) {
-            $room = $job['room'];
-            /* Title = group name (from group_meta), body generic.
-               The service worker renders "<from>: <preview>", so
-               from is the app name and preview the generic body:
-               "X Group: New message" under the group-name title.
-               DMs get the app name as title — never a preview. */
+        $hasPub = xg_table_has_column('push_subscriptions', 'pubkey');
+        $hasQuiet = xg_table_has_column('push_subscriptions', 'quiet_enabled');
+        $hasDeliveries = xg_table_exists('push_deliveries');
+        $quietCols = $hasQuiet ? ', ps.quiet_enabled, ps.quiet_start_min, ps.quiet_end_min, ps.tz_offset_min' : '';
+        $titleFor = function ($room) use ($pdo, &$nameCache) {
             if (!isset($nameCache[$room])) {
                 $title = 'X Group';
                 if (!xg_is_dm_room($room)) {
@@ -812,86 +1056,187 @@ if ($method === 'POST' && $seg(0) === 'cron' && $seg(1) === 'run') {
                 }
                 $nameCache[$room] = $title;
             }
-            /* Generic payload v2: room hint + exact-chat url only.
-               from/preview stay generic for older workers; no
-               sender name or message text ever leaves via push.
-               DM url names the sender's pubkey (#d=) so the tap
-               opens that exact DM, first contact included. */
+            return $nameCache[$room];
+        };
+        $payloadFor = function ($room, $senderPubkey, $count) use ($titleFor) {
             $url = '/';
             if (xg_is_dm_room($room)) {
-                if (xg_valid_pubkey($job['sender_pubkey'] ?? null)) $url = '/#d=' . $job['sender_pubkey'];
+                if (xg_valid_pubkey($senderPubkey) && xg_dm_sender_is_party($room, $senderPubkey)) $url = '/#d=' . $senderPubkey;
             } elseif (preg_match('/^gc-[a-z0-9]{10}$/', $room) === 1) {
                 $url = '/#g=' . $room;
             }
-            $payload = json_encode(array('v' => 2, 'from' => 'X Group', 'preview' => 'New message', 'g' => $room, 't' => $nameCache[$room], 'u' => $url), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            /* Recipients: subscriptions registered for this room,
-               plus — for a DM — the recipient device matched by
-               pubkey (first contact: the DM is not in their room
-               list yet). The DM room id is dm-<24hex>-<24hex> of
-               the two sorted pubkeys, so the recipient half is
-               the one that is not the sender's. */
-            $hasPub = xg_table_has_column('push_subscriptions', 'pubkey');
+            $title = $titleFor($room);
+            $bodyText = $count > 1 ? ($count . ' new messages') : 'New message';
+            return json_encode(array(
+                'v' => 2, 'from' => 'X Group', 'preview' => 'New message',
+                'g' => $room, 't' => $title, 'u' => $url, 'n' => $count,
+                /* Declarative Web Push twin: browsers that support
+                   it show this if the worker cannot; the worker
+                   shows the same tag, so no double banner. */
+                'web_push' => 8030,
+                'notification' => array(
+                    'title' => $title, 'body' => $bodyText,
+                    'navigate' => 'https://x-group.is-a.dev' . $url,
+                    'tag' => 'gc-' . $room,
+                    'icon' => 'https://x-group.is-a.dev/icons/icon-192.png',
+                ),
+            ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        };
+        $sendOne = function ($endpoint, $p256dh, $auth, $room, $payload) use ($vapidPriv, $vapidSub) {
+            return wp_send($endpoint, $p256dh, $auth, $payload, $vapidPriv, $vapidSub, array(
+                'ttl' => 43200, 'urgency' => 'high',
+                'topic' => 'xg-' . substr(hash('sha256', $room), 0, 24),
+            ));
+        };
+        /* Drop stale work first: >15 min old jobs/deliveries are
+           never sent late (H4). */
+        try {
+            $st = $pdo->prepare('DELETE FROM push_jobs WHERE processed_at IS NULL AND created_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE)');
+            $st->execute();
+            if ($hasDeliveries) {
+                $st = $pdo->prepare('DELETE FROM push_deliveries WHERE done_at IS NULL AND created_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE)');
+                $st->execute();
+                $st = $pdo->prepare('DELETE FROM push_deliveries WHERE done_at IS NOT NULL AND done_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+                $st->execute();
+            }
+        } catch (PDOException $e) { /* best-effort */ }
+        /* Coalesce this run's jobs per room. */
+        $st = $pdo->prepare('SELECT id, message_id, room, sender_pubkey, sender_device_id FROM push_jobs WHERE processed_at IS NULL AND attempts < 3 ORDER BY id ASC LIMIT 500');
+        $st->execute();
+        $jobs = $st->fetchAll();
+        $byRoom = array();
+        foreach ($jobs as $job) {
+            $room = $job['room'];
+            if (!isset($byRoom[$room])) {
+                $byRoom[$room] = array('ids' => array(), 'count' => 0,
+                    'sender' => $job['sender_pubkey'], 'senders' => array(), 'devices' => array());
+            }
+            $byRoom[$room]['ids'][] = (int)$job['id'];
+            $byRoom[$room]['count']++;
+            $byRoom[$room]['sender'] = $job['sender_pubkey'];
+            $byRoom[$room]['senders'][$job['sender_pubkey']] = true;
+            if (!empty($job['sender_device_id'])) $byRoom[$room]['devices'][$job['sender_device_id']] = true;
+        }
+        $coalesced = count($jobs) - count($byRoom);
+        foreach ($byRoom as $room => $grp) {
+            /* C1 defence in depth: a DM job whose sender is not a
+               party (queued before the publish gate, or forged
+               into the table) wakes nobody. */
             $subs = array();
-            if ($hasPub && xg_is_dm_room($room) && xg_valid_pubkey($job['sender_pubkey'] ?? null)) {
-                $halves = explode('-', substr($room, 3));
-                $senderHalf = substr($job['sender_pubkey'], 0, 24);
-                $rcptHalf = ($halves[0] === $senderHalf) ? $halves[1] : (($halves[1] === $senderHalf) ? $halves[0] : null);
-                if ($rcptHalf !== null) {
-                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+            if (xg_is_dm_room($room)) {
+                if ($hasPub && xg_dm_sender_is_party($room, $grp['sender'])) {
+                    $halves = explode('-', substr($room, 3));
+                    $senderHalf = substr($grp['sender'], 0, 24);
+                    $rcptHalf = ($halves[0] === $senderHalf) ? $halves[1] : $halves[0];
+                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . $quietCols . ' FROM push_subscriptions ps WHERE (ps.room = ? OR LEFT(ps.pubkey, 24) = ?) AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
                     $st2->execute(array($room, $rcptHalf, '!' . $room));
                     $subs = $st2->fetchAll();
+                } elseif (!$hasPub && xg_dm_sender_is_party($room, $grp['sender'])) {
+                    $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+                    $st2->execute(array($room, '!' . $room));
+                    $subs = $st2->fetchAll();
                 }
-            }
-            if (!$subs) {
-                $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
+            } else {
+                /* Membership-ish gate for groups: only devices that
+                   registered interest in this room (and did not
+                   mute it) are woken. */
+                $st2 = $pdo->prepare('SELECT ps.id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.device_id' . ($hasPub ? ', ps.pubkey' : '') . $quietCols . ' FROM push_subscriptions ps WHERE ps.room = ? AND NOT EXISTS (SELECT 1 FROM push_subscriptions m WHERE m.endpoint_hash = ps.endpoint_hash AND m.room = ?)');
                 $st2->execute(array($room, '!' . $room));
                 $subs = $st2->fetchAll();
             }
-            /* Dedupe: one device = one endpoint, however many of
-               its room/pubkey rows matched this job. */
             $seenEp = array(); $deduped = array();
             foreach ($subs as $sub) {
                 if (isset($seenEp[$sub['endpoint_hash']])) continue;
                 $seenEp[$sub['endpoint_hash']] = true; $deduped[] = $sub;
             }
-            $subs = $deduped;
-            $jobOk = true;
-            $budgetHit = false;
-            foreach ($subs as $sub) {
-                /* Never push a message back to the device that
-                   sent it — the sender already sees it. */
-                if ($job['sender_device_id'] !== null && $job['sender_device_id'] !== '' && $sub['device_id'] !== null && $sub['device_id'] === $job['sender_device_id']) continue;
-                if (!empty($sub['pubkey']) && !empty($job['sender_pubkey']) && $sub['pubkey'] === $job['sender_pubkey']) continue;
-                if ($sendBudget <= 0 || time() >= $deadline) { $budgetHit = true; break; }
-                $sendBudget--;
-                $code = wp_send($sub['endpoint'], $sub['p256dh'], $sub['auth'], $payload, $vapidPriv, $vapidSub);
-                if ($code === null) { $jobOk = false; continue; }
-                if ($code === 404 || $code === 410) {
-                    /* Dead endpoint: remove every room row for it. */
-                    $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
-                    $del->execute(array($sub['endpoint_hash']));
-                    $dead += (int)$del->rowCount();
-                } elseif ($code >= 200 && $code < 300) {
-                    $sent++;
-                    $upd = $pdo->prepare('UPDATE push_subscriptions SET last_used_at = NOW() WHERE id = ?');
-                    $upd->execute(array((int)$sub['id']));
+            $payload = $payloadFor($room, $grp['sender'], $grp['count']);
+            foreach ($deduped as $sub) {
+                /* Never push back to a device that sent everything
+                   in this coalesced run. */
+                $onlySenderPub = !empty($sub['pubkey']) && count($grp['senders']) === 1 && isset($grp['senders'][$sub['pubkey']]);
+                $onlySenderDev = !empty($sub['device_id']) && count($grp['devices']) === 1 && isset($grp['devices'][$sub['device_id']])
+                    && count($grp['senders']) === 1;
+                if ($onlySenderPub || $onlySenderDev) continue;
+                if ($hasQuiet && xg_quiet_active_row($sub)) { $suppressed++; continue; }
+                if ($hasDeliveries) {
+                    $pendingKey = hash('sha256', $room . '|' . $sub['endpoint_hash']);
+                    $ins = $pdo->prepare('INSERT INTO push_deliveries (room, endpoint_hash, endpoint, p256dh, auth, sender_pubkey, msg_count, pending_key, next_attempt_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE msg_count = msg_count + VALUES(msg_count), sender_pubkey = VALUES(sender_pubkey), endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth)');
+                    $ins->execute(array($room, $sub['endpoint_hash'], $sub['endpoint'], $sub['p256dh'], $sub['auth'], $grp['sender'], $grp['count'], $pendingKey));
                 } else {
-                    $jobOk = false;
+                    if ($sendBudget <= 0 || time() >= $deadline) { $failed++; continue; }
+                    $sendBudget--;
+                    $code = $sendOne($sub['endpoint'], $sub['p256dh'], $sub['auth'], $room, $payload);
+                    if ($code === 404 || $code === 410) {
+                        $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
+                        $del->execute(array($sub['endpoint_hash']));
+                        $dead += (int)$del->rowCount();
+                    } elseif ($code !== null && $code >= 200 && $code < 300) {
+                        $sent++;
+                        $upd = $pdo->prepare('UPDATE push_subscriptions SET last_used_at = NOW() WHERE id = ?');
+                        $upd->execute(array((int)$sub['id']));
+                    } else { $failed++; }
                 }
             }
-            /* A budget/deadline cut marks the job processed rather
-               than retrying it next minute and double-notifying
-               the subscribers already reached. Best-effort push,
-               never duplicate push. */
-            $done = ($jobOk || $budgetHit) ? 1 : 0;
-            $st3 = $pdo->prepare('UPDATE push_jobs SET attempts = attempts + 1, processed_at = IF(? = 1, NOW(), NULL) WHERE id = ?');
-            $st3->execute(array($done, (int)$job['id']));
-            if (!$jobOk && !$budgetHit) $failed++;
-            if ($budgetHit) break;
+            /* Jobs are consumed into deliveries (or attempted
+               direct): mark processed so they never re-coalesce. */
+            $ph = implode(',', array_fill(0, count($grp['ids']), '?'));
+            $st3 = $pdo->prepare('UPDATE push_jobs SET attempts = attempts + 1, processed_at = NOW() WHERE id IN (' . $ph . ')');
+            $st3->execute($grp['ids']);
+        }
+        /* Send due per-recipient deliveries with backoff. */
+        if ($hasDeliveries) {
+            $st = $pdo->prepare('SELECT id, room, endpoint_hash, endpoint, p256dh, auth, sender_pubkey, msg_count, attempts FROM push_deliveries WHERE done_at IS NULL AND next_attempt_at <= NOW() ORDER BY id ASC LIMIT 500');
+            $st->execute();
+            foreach ($st->fetchAll() as $d) {
+                if ($sendBudget <= 0 || time() >= $deadline) break;
+                if ($hasQuiet) {
+                    /* Quiet may have started since the delivery was
+                       queued: suppress the retry too, server-side. */
+                    $qst = $pdo->prepare('SELECT quiet_enabled, quiet_start_min, quiet_end_min, tz_offset_min FROM push_subscriptions WHERE endpoint_hash = ? LIMIT 1');
+                    $qst->execute(array($d['endpoint_hash']));
+                    $qrow = $qst->fetch();
+                    if ($qrow && xg_quiet_active_row($qrow)) {
+                        $suppressed++;
+                        $upd = $pdo->prepare('UPDATE push_deliveries SET done_at = NOW(), pending_key = NULL WHERE id = ?');
+                        $upd->execute(array((int)$d['id']));
+                        continue;
+                    }
+                }
+                $sendBudget--;
+                $payload = $payloadFor($d['room'], $d['sender_pubkey'], (int)$d['msg_count']);
+                $code = $sendOne($d['endpoint'], $d['p256dh'], $d['auth'], $d['room'], $payload);
+                if ($code === 404 || $code === 410) {
+                    $del = $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?');
+                    $del->execute(array($d['endpoint_hash']));
+                    $dead += (int)$del->rowCount();
+                    $upd = $pdo->prepare('UPDATE push_deliveries SET done_at = NOW(), pending_key = NULL, attempts = attempts + 1 WHERE id = ?');
+                    $upd->execute(array((int)$d['id']));
+                } elseif ($code !== null && $code >= 200 && $code < 300) {
+                    $sent++;
+                    $upd = $pdo->prepare('UPDATE push_deliveries SET done_at = NOW(), pending_key = NULL, attempts = attempts + 1 WHERE id = ?');
+                    $upd->execute(array((int)$d['id']));
+                    $upd = $pdo->prepare('UPDATE push_subscriptions SET last_used_at = NOW() WHERE endpoint_hash = ?');
+                    $upd->execute(array($d['endpoint_hash']));
+                } else {
+                    $failed++;
+                    $attempts = (int)$d['attempts'] + 1;
+                    if ($attempts >= 4) {
+                        $upd = $pdo->prepare('UPDATE push_deliveries SET done_at = NOW(), pending_key = NULL, attempts = ? WHERE id = ?');
+                        $upd->execute(array($attempts, (int)$d['id']));
+                    } else {
+                        $delay = array(60, 180, 420)[$attempts - 1] ?? 420;
+                        $upd = $pdo->prepare('UPDATE push_deliveries SET attempts = ?, next_attempt_at = DATE_ADD(NOW(), INTERVAL ? SECOND) WHERE id = ?');
+                        $upd->bindValue(1, $attempts, PDO::PARAM_INT);
+                        $upd->bindValue(2, $delay, PDO::PARAM_INT);
+                        $upd->bindValue(3, (int)$d['id'], PDO::PARAM_INT);
+                        $upd->execute();
+                    }
+                }
+            }
         }
     }
     $releaseLock();
-    xg_json(array('ok' => true, 'cleaned' => $cleaned, 'sent' => $sent, 'failed' => $failed, 'deadSubscriptionsRemoved' => $dead));
+    xg_json(array('ok' => true, 'cleaned' => $cleaned, 'sent' => $sent, 'failed' => $failed, 'deadSubscriptionsRemoved' => $dead, 'suppressedQuiet' => $suppressed ?? 0, 'coalesced' => $coalesced ?? 0));
 }
 
 /* ------------------------------------------------------------------ */

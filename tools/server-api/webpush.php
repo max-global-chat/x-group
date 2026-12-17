@@ -67,8 +67,11 @@ function wp_der_to_raw($der) {
 function wp_public_point_b64($privKey) {
     $det = openssl_pkey_get_details($privKey);
     if (!is_array($det) || !isset($det['ec']['x']) || !isset($det['ec']['y'])) return null;
-    $x = $det['ec']['x'];
-    $y = $det['ec']['y'];
+    /* M8: OpenSSL strips leading zero bytes from EC coordinates
+       (~1 in 128 keys per coordinate) — left-pad to 32 instead
+       of rejecting a perfectly good key. */
+    $x = str_pad($det['ec']['x'], 32, "\x00", STR_PAD_LEFT);
+    $y = str_pad($det['ec']['y'], 32, "\x00", STR_PAD_LEFT);
     if (strlen($x) !== 32 || strlen($y) !== 32) return null;
     return wp_b64url_encode("\x04" . $x . $y);
 }
@@ -124,7 +127,8 @@ function wp_encrypt_aes128gcm($plaintext, $peerB64, $authB64) {
     if ($eph === false) return null;
     $det = openssl_pkey_get_details($eph);
     if (!is_array($det) || !isset($det['ec']['x']) || !isset($det['ec']['y'])) return null;
-    $ephPubRaw = "\x04" . $det['ec']['x'] . $det['ec']['y'];
+    $ephPubRaw = "\x04" . str_pad($det['ec']['x'], 32, "\x00", STR_PAD_LEFT)
+        . str_pad($det['ec']['y'], 32, "\x00", STR_PAD_LEFT);   /* M8 padding, as above */
     if (strlen($ephPubRaw) !== 65) return null;
     /* ECDH with the ephemeral private key: build its PEM so
        openssl_pkey_derive can use it. */
@@ -138,8 +142,20 @@ function wp_encrypt_aes128gcm($plaintext, $peerB64, $authB64) {
     $context = "WebPush: info\x00" . $peerRaw . $ephPubRaw;
     $ikm = hash_hkdf('sha256', $shared, 32, $context, $auth);
     if ($ikm === false || strlen($ikm) !== 32) return null;
-    $cek = hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\x00\x01", '');
-    $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\x00\x01", '');
+    /* CEK / nonce (RFC 8291 section 3.4, RFC 8188 section 2.3):
+       HKDF with the IKM above as input keying material, the
+       per-message $salt (sent in the body header) as the HKDF
+       SALT, and info = "Content-Encoding: aes128gcm" || 0x00
+       (resp. "Content-Encoding: nonce" || 0x00).
+       hash_hkdf(algo, ikm, length, info, salt) runs Extract
+       with that salt and appends the Expand counter itself.
+       The old code passed info . "\x01" and an EMPTY salt, so
+       the derived CEK/nonce matched nothing a receiver could
+       reproduce: every push arrived undecryptable and the
+       browser silently dropped it (closed-app push never
+       showed on a real phone). Do not re-add the \x01. */
+    $cek = hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\x00", $salt);
+    $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\x00", $salt);
     if ($cek === false || $nonce === false) return null;
     /* The record is the plaintext plus the 0x02 padding
        delimiter; the 16-byte GCM tag is appended to the wire. */
@@ -154,7 +170,7 @@ function wp_encrypt_aes128gcm($plaintext, $peerB64, $authB64) {
 /* Send one push. Returns the HTTP status code (201/200 = ok,
    404/410 = dead subscription, anything else = transient), or
    null when the request itself could not be made. */
-function wp_send($endpoint, $p256dhB64, $authB64, $payloadJson, $vapidPrivPem, $vapidSubject) {
+function wp_send($endpoint, $p256dhB64, $authB64, $payloadJson, $vapidPrivPem, $vapidSubject, $opts = array()) {
     /* SSRF guard (audit #7): even a subscription row planted
        before the allowlist existed may only be POSTed to a real
        push service over https. Returns 410 so the cron deletes
@@ -173,8 +189,17 @@ function wp_send($endpoint, $p256dhB64, $authB64, $payloadJson, $vapidPrivPem, $
         'Encryption: salt=' . $enc['salt'],
         'Crypto-Key: dh=' . $enc['dh'],
         'Authorization: ' . $authHeader,
-        'TTL: 3600', /* stale pushes expire in an hour, not a day */
+        /* H4: ~12 h TTL (an offline phone still gets woken when
+           it returns; the generic payload + exact-chat tap stay
+           true), high urgency for a chat message, and a Topic so
+           the push service itself coalesces a burst per room. */
+        'TTL: ' . (isset($opts['ttl']) ? max(0, min(86400, (int)$opts['ttl'])) : 43200),
+        'Urgency: ' . (isset($opts['urgency']) && in_array($opts['urgency'], array('very-low', 'low', 'normal', 'high'), true) ? $opts['urgency'] : 'high'),
     );
+    if (isset($opts['topic']) && is_string($opts['topic'])
+        && preg_match('/^[A-Za-z0-9_-]{1,32}$/', $opts['topic']) === 1) {
+        $headers[] = 'Topic: ' . $opts['topic'];
+    }
     /* cURL first (present on Hostinger), stream fallback. */
     if (function_exists('curl_init')) {
         $ch = curl_init($endpoint);
