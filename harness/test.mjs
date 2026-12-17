@@ -3205,8 +3205,8 @@ async function main() {
       && manifest.icons.length === 3 && manifest.id === '/' && manifest.start_url === '/?source=pwa'
       && manifest.name === 'X Group');
   }
-  check('ax176 SW: share-target stash+303, background-sync nudge, cache v25, share cache preserved on activate',
-    SW_SRC.includes("x-group-v25") && SW_SRC.includes("'/share-target'")
+  check('ax176 SW: share-target stash+303, background-sync nudge, cache v26, share cache preserved on activate',
+    SW_SRC.includes("x-group-v26") && SW_SRC.includes("'/share-target'")
     && SW_SRC.includes('gc-share-v1') && SW_SRC.includes('__gc_share__')
     && SW_SRC.includes("Response.redirect('/?share=1', 303)")
     && SW_SRC.includes("addEventListener('sync'") && SW_SRC.includes("'gc-outbox'")
@@ -4373,7 +4373,7 @@ async function main() {
     // ax242 privacy directory choice/presence/country/link preview
     check('ax242 directory choice, hide-online, timezone-only country, link-preview disclosure', HTML.includes('directoryChoice')&&HTML.includes('hideOnlineEnabled')&&HTML.includes('privacyDisclosures')&&!HTML.includes('ipwho.is')&&!HTML.includes('ipapi.co'));
     // ax243 lazy + SW resilient
-    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v25')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
+    check('ax243 lazy WASM + SW resilient precache/runtime cache v16', HTML.includes('loadSignalWasm')&&HTML.includes('requestIdleCallback')&&SW_SRC.includes('x-group-v26')&&SW_SRC.includes('Promise.allSettled')&&SW_SRC.includes('SHELL_OPTIONAL')&&!SW_SRC.includes('c.addAll(SHELL)'));
     // ax244 history/ticks/delete/cap/domain
     check('ax244 history honesty, tick legend, delete everything, about 5000', HTML.includes('historyHonest')&&HTML.includes('ticksLegend')&&HTML.includes('deleteEverythingOnDevice')&&HTML.includes('about 5,000 known members'));
     // ax245 a11y modal/announcer/targets
@@ -5942,7 +5942,7 @@ async function main() {
       const a=loadApp({seedLocalStorage:{gc_display_name:'TestUser'}}); const c=a.ctx;
       c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa');
       check('ax323 SW cache v16 + pushsubscriptionchange; no pushsub topic/filter, no meta VAPID, ax213 surfaces intact',
-        SW_SRC.includes("'x-group-v25'") && SW_SRC.includes('pushsubscriptionchange') &&
+        SW_SRC.includes("'x-group-v26'") && SW_SRC.includes('pushsubscriptionchange') &&
         !c.MQTT_TOPICS.some(t=>String(t).includes('pushsub')) &&
         !c.nostrFilters().some(f=>f['#c']&&f['#c'][0]==='pushsub') &&
         !HTML.includes('meta.vapidPub') && !HTML.includes('Push.fanout(m)') &&
@@ -7115,7 +7115,7 @@ async function main() {
       const ok = manifest.theme_color === '#ffb020'
         && manifest.background_color === '#fffbf2'
         && manifest.name === 'X Group' && manifest.short_name === 'X Group'
-        && SW_SRC.includes("'x-group-v25'") && !SW_SRC.includes('x-group-v21')
+        && SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
         && HTML.includes('<title>X Group</title>')
         && HTML.includes('<link rel="canonical" href="https://x-group.is-a.dev/">');
       check('ax376 manifest theme marigold/background cream, SW cache v16, name/domain/logo identity kept', ok);
@@ -7241,7 +7241,7 @@ async function main() {
       const ok=SW_SRC.includes("SHELL.indexOf(url.pathname) < 0") && SW_SRC.includes("r.status === 200")
         && SW_SRC.includes("r.type === 'basic'") && SW_SRC.includes("url.search")
         && SW_SRC.includes("headers.get('range')") && SW_SRC.includes("c.put('/index.html', copy)")
-        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v25'");
+        && !SW_SRC.includes('c.put(e.request') && SW_SRC.includes("'x-group-v26'");
       check('ax386 SW caches only allowlisted shell paths from clean 200s; query/range/non-shell network-only', ok);
     }
     // ax387 vendored dependency integrity: SRI hashes match files, no eval/Function/remote loads
@@ -7660,8 +7660,8 @@ async function main() {
       check('ax417 uploaded logo orange-dominant, not green (every PNG >30% orange pixels incl. padded maskable, <1% green)',
         counts.every((c) => c.orange > 0.3 && c.green < 0.01));
       const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-      check('ax418 SW cache bumped to x-group-v25 (no v15) + manifest theme amber/background cream + icon paths unchanged',
-        SW_SRC.includes("'x-group-v25'") && !SW_SRC.includes('x-group-v21')
+      check('ax418 SW cache bumped to x-group-v26 (no v15) + manifest theme amber/background cream + icon paths unchanged',
+        SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
         && manifest.theme_color === '#ffb020' && manifest.background_color === '#fffbf2'
         && HTML.includes('href="/icons/favicon-32.png"') && HTML.includes('href="/icons/apple-touch-icon-180.png"')
         && HTML.includes('src="/icons/icon-192.png"'));
@@ -8859,8 +8859,8 @@ async function main() {
     }
     // ax452 SW cache bump so phones pick restored logo; shell precaches icons
     {
-      check('ax452 SW cache x-group-v25 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
-        SW_SRC.includes("'x-group-v25'") && !SW_SRC.includes('x-group-v21')
+      check('ax452 SW cache x-group-v26 (v20 gone) precaches manifest + restored icons so installed phones refresh the logo',
+        SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/manifest.webmanifest'")
         && SW_SRC.includes("'/icons/icon-192.png'")
         && SW_SRC.includes("'/icons/icon-512.png'")
@@ -8878,8 +8878,8 @@ async function main() {
     }
     // ax454 SW v20 precaches new logo icons
     {
-      check('ax454 SW cache x-group-v25 (v20 gone) precaches new logo icons',
-        SW_SRC.includes("'x-group-v25'") && !SW_SRC.includes('x-group-v21')
+      check('ax454 SW cache x-group-v26 (v20 gone) precaches new logo icons',
+        SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes('x-group-v21')
         && SW_SRC.includes("'/icons/icon-192.png'") && SW_SRC.includes("'/icons/icon-512-maskable.png'"));
     }
 
@@ -9306,12 +9306,12 @@ async function main() {
       const defaults = c.notifPrefs.enabled === true
         && c.permChoices().installedSheetAt === 0 && c.permChoices().showCount === 0
         && c.pushQuietRegistration().enabled === false
-        && SW_SRC.includes("'x-group-v25'") && !SW_SRC.includes("'x-group-v21'");
+        && SW_SRC.includes("'x-group-v26'") && !SW_SRC.includes("'x-group-v21'");
       c.Notification = { permission: 'default', requestPermission: async () => 'default' };
       c.renderSettings();
       const honestOff = c.$('settingsNotifBtn').textContent === 'Off'
         && c.$('pushDiagNote').textContent === c.STRINGS.en.pushDiagDefault;
-      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v25',
+      check('ax471 pristine control: fresh defaults (pref on, permission unasked, quiet off, no stamps), Settings honestly Off, SW v26',
         defaults && honestOff);
     }
     // ax472 Hindi parity + render for Track N strings
@@ -9546,8 +9546,8 @@ async function main() {
       const clean=!all.includes('30 days') && !all.includes('30-day') && !all.includes('30 दिन')
         && !all.includes('IndexedDB');
       const logo=HTML.includes('src="/icons/icon-192.png"') && HTML.includes('<title>X Group</title>');
-      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v25'");
-      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v25',
+      const pristine=c.coachSeen().length===0 && SW_SRC.includes("'x-group-v26'");
+      check('ax484 Track U Hindi parity, no 30-day/IndexedDB user wording, logo/name kept, pristine coach state, SW v26',
         parity && clean && logo && pristine);
     }
 
@@ -9611,7 +9611,7 @@ async function main() {
         !HTML.includes('id="settingsCatNav"') && HTML.includes('class="push-diag-panel"')
         && HTML.includes('aria-labelledby="pushDiagLabel"') && panel);
     }
-    // ax488 fresh welcome only for fresh users; SW v25
+    // ax488 fresh welcome only for fresh users; SW v26
     {
       const fresh=loadApp({seedLocalStorage:{gc_display_name:'FreshU'}}); const fc=fresh.ctx;
       fc.renderHomeList();
@@ -9622,8 +9622,8 @@ async function main() {
       const dismissed=loadApp({seedLocalStorage:{gc_display_name:'DisU',gc_welcome_dismissed:'1'}}); const dc=dismissed.ctx;
       dc.renderHomeList();
       const dismissedHidden=dc.$('homeWelcome').style.display==='none';
-      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v25',
-        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v25'"));
+      check('ax488 welcome card only fresh (no real chats, not dismissed), hidden for returning/dismissed; SW v26',
+        freshShows && returningHidden && dismissedHidden && SW_SRC.includes("'x-group-v26'"));
     }
 
     // ax489 live fail: tip x stays dismissed (no chain); initial attach menu on-screen
@@ -9645,8 +9645,49 @@ async function main() {
       const srcOk=HTML.includes("menu.classList.add('open');\n  positionAttachMenu(x, y);")
         && !HTML.includes("positionPopup(menu, x, y);\n  menu.classList.add('open');")
         && HTML.includes('availW-ew-8') && HTML.includes('_coachSessionDone');
-      check('ax489 tip dismiss stays dismissed across re-renders (no chained tip); initial attach menu opens then positions clamped inside app; SW v25',
-        shown && staysGone && onScreen && srcOk && SW_SRC.includes("'x-group-v25'"));
+      check('ax489 tip dismiss stays dismissed across re-renders (no chained tip); initial attach menu opens then positions clamped inside app; SW v26',
+        shown && staysGone && onScreen && srcOk && SW_SRC.includes("'x-group-v26'"));
+    }
+
+    // ax490 live fail: tip dismissal persists across reload; Escape closes superpowers
+    {
+      const a=loadApp({seedLocalStorage:{gc_display_name:'PersistU'},withIndexedDB:true}); const c=a.ctx;
+      c.ensureGroup('gc-aaaaaaaaaa','Alpha'); c.switchGroup('gc-aaaaaaaaaa'); c.setView('chat');
+      c.messages=[{type:'text',v:1,id:'pu1',fromId:'peer1',name:'P',ts:c.Date.now(),text:'hi'}];
+      c.renderAll(); c.showCoachHint();
+      const shown=c.$('coachHint').classList.contains('open')
+        && c.$('coachHint').getAttribute('data-coach')==='longpress';
+      c.$('coachHintClose').click(); await a.flush(4);
+      const storedBoth=JSON.parse(a.lsDump().gc_coach_v1||'[]').includes('longpress')
+        && JSON.parse(a.idbDump().gc_coach_v1||'[]').includes('longpress');
+      /* Reload with both stores carried over: same tip never returns. */
+      const b=loadApp({seedLocalStorage:a.lsDump(),seedIndexedDB:a.idbDump()}); const bc=b.ctx;
+      await b.flush(4);
+      bc.ensureGroup('gc-aaaaaaaaaa','Alpha'); bc.switchGroup('gc-aaaaaaaaaa'); bc.setView('chat');
+      bc.messages=[{type:'text',v:1,id:'pu1',fromId:'peer1',name:'P',ts:bc.Date.now(),text:'hi'}];
+      bc.renderAll(); bc.showCoachHint();
+      const noReturn=bc.coachSeen().includes('longpress')
+        && bc.$('coachHint').getAttribute('data-coach')!=='longpress';
+      /* Reload where localStorage lost the dismissal (quota/partial
+         clear) but the IndexedDB mirror kept it: healed, no tip. */
+      const d=loadApp({seedLocalStorage:{gc_display_name:'PersistU'},seedIndexedDB:{gc_coach_v1:'["longpress","attach","fab"]'}}); const dc=d.ctx;
+      dc.ensureGroup('gc-aaaaaaaaaa','Alpha'); dc.switchGroup('gc-aaaaaaaaaa'); dc.setView('chat');
+      dc.messages=[{type:'text',v:1,id:'pu1',fromId:'peer1',name:'P',ts:dc.Date.now(),text:'hi'}];
+      dc.renderAll(); dc.showCoachHint(); /* may slip on before mirror lands */
+      await d.flush(6);
+      const healed=dc.coachSeen().length===3
+        && !dc.$('coachHint').classList.contains('open')
+        && JSON.parse(d.lsDump().gc_coach_v1||'[]').includes('longpress');
+      /* Escape closes the superpowers sheet, stays in the chat. */
+      dc.openSuperSheet('super');
+      const sheetOpen=dc.$('superModalBg').classList.contains('open');
+      dc.navOnEscape({key:'Escape'});
+      const escCloses=sheetOpen && !dc.$('superModalBg').classList.contains('open')
+        && dc.currentView==='chat' && dc.currentGroupId==='gc-aaaaaaaaaa';
+      check('ax490 tip dismissal persists across reload (localStorage + IndexedDB mirror, heals localStorage loss); Escape closes superpowers sheet without navigating home; SW v26',
+        shown && storedBoth && noReturn && healed && escCloses
+        && HTML.includes('coachPersist') && HTML.includes('coachRestoreSeen')
+        && SW_SRC.includes("'x-group-v26'"));
     }
 
   console.log(`\n${pass} passed, ${fail} failed (of ${pass + fail})`);
