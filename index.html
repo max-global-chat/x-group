@@ -737,7 +737,7 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
   #notifOffCard .notif-off-text span{font-size:12.5px; color:var(--text-dim); line-height:1.35;}
   #notifOffTurnOnBtn{flex:0 0 auto; min-height:44px;}
   #notifOffDismissBtn{flex:0 0 auto; border:none; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; width:44px; height:44px; min-width:44px; border-radius:50%; line-height:1; padding:0;}
-  #pushDiagNote{white-space:pre-line; overflow-wrap:anywhere;}
+  #pushDiagNote,#pushBatteryGuide,#pushTestResultNote{white-space:pre-line; overflow-wrap:anywhere;}
   @media (max-width:480px){ #notifOffCard{margin:10px 10px 0;} }
   @media (max-width:480px){ .uname-chip{min-height:44px;} #usernameClaimCard{margin:10px 10px 0;} }
   @media (max-width:480px){ .my-name-scroll{padding:16px 16px 8px;} #myNameSaveBar{padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));} }
@@ -3417,11 +3417,18 @@ try{
         <div class="push-diag-panel" role="group" aria-labelledby="pushDiagLabel">
           <div class="settings-label2" id="pushDiagLabel">Notifications diagnostics — closed-app push</div>
           <p class="small" id="pushDiagNote" role="status" aria-live="polite"></p>
+          <p class="small" id="pushTestResultNote" role="status" aria-live="polite" style="display:none"></p>
           <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap;">
             <button class="btn ghost" id="pushTestBtn" type="button">Send test push</button>
             <button class="btn ghost" id="pushLocalTestBtn" type="button">Local test notification</button>
             <button class="btn ghost" id="pushReregisterBtn" type="button">Re-register push</button>
+            <button class="btn ghost" id="pushCopyDiagBtn" type="button">Copy diagnostics</button>
           </div>
+          <p class="small" id="pushBatteryGuide" data-i18n-key="pushBatteryGuide" style="margin-top:10px;">Notifications late, or only when you open the app?
+1. Allow notifications for X Group and Chrome.
+2. Phone Settings &gt; Apps &gt; Chrome and X Group &gt; Battery: choose Unrestricted.
+3. Allow background activity / Autostart for both, if your phone shows it.
+4. Do not force-stop Chrome or X Group.</p>
         </div>
       </details>
       <details class="settings-sec" data-settings-cat="permissions-ask-the-browser-for-what-the-app-needs"><summary class="settings-label">Permissions</summary>
@@ -4553,7 +4560,7 @@ reconnecting:'Reconnecting…',connecting:'Connecting…',connectedSlow:'Connect
 connectedEveryone:'Connected — messages go to everyone',online:'Online',lastSeenRecently:'Last seen recently',onlineCount:'{n} online',
 onlineApprox:'≈{n} online',onlinePlus:'{n}+ online',onlineSampled:'About {n} members online — the count is sampled because this room is busy, so it may miss a few people',
 someone:'Someone',you:'You',admin:'Admin',deletedMessage:'This message was deleted',deletedByAdmin:'This message was deleted by admin {name}',
-hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',pushDiagPreview:'Message preview: {state}',pushDiagBadge:'App-icon badge: {supported} · count {n}',pushDiagBadgeYes:'supported',pushDiagBadgeNo:'not supported on this device',pushDiagSwVersion:'App worker: {version}',pushDiagSwUnknown:'unknown',pushDiagInstalled:'Installed app: {state}',pushDiagYes:'yes',pushDiagNo:'no',notifPreviewToggle:'Show message preview in notifications',notifPreviewNote:'On this device: who sent it and a short snippet show on the lock screen. The sender shares that snippet through the server just to wake your phone; it is not kept in chat storage. Off: only New message.',newMessagesPlural:'{n} new messages',memberSearchLabel:'Add members',memberSearchPlaceholder:'Search by name, @username or code',memberSearchNoteCreate:'Add members now (optional) — search by name, @username or code, then tap Add. They get an invite message when you create the group and tap the link to join — nobody is added without choosing to. You can also add people later.',memberSearchNoteAdd:'Search by name, @username or code, then tap Add. Selected people get an invite message and tap the link to join — nobody is added without choosing to.',removePerson:'Remove {name}',findExactPerson:'Find {q}',
+hiddenFilter:'Hidden by group filter',hiddenFilterTap:'Hidden by group filter — tap to view',encryptedMessage:'Encrypted message',newMessage:'New message',pushOnChats:'Push on for {n} chats',pushRetryNote:'Push will retry when the server is reachable',pushTestBtn:'Local test notification',pushTestTitle:'X Group local test',pushTestBody:'Local test: notifications can show on this device. This does not test closed-app push.',pushReregisterBtn:'Re-register push',pushDiagLabel:'Notifications diagnostics — closed-app push',pushDiagOn:'Registered for {n} chats',pushDiagOff:'Not registered yet',pushDiagError:'Last push error: {error}',pushDiagDenied:'Blocked in browser settings',pushDiagDefault:'Permission not granted yet',pushDiagUnsupported:'Not available in this browser',pushTestSent:'Local test shown on this device',pushTestBlocked:'Allow notifications first, then test again',pushReregisterOk:'Push re-registered for {n} chats',pushReregisterFail:'Push re-register failed — see the note above',pushServerTestBtn:'Send test push',allowNotifications:'Allow notifications',notifOffTitle:'Notifications are off',notifOffNote:'Turn them on so new messages can reach you when the app is closed.',notifTurnOn:'Turn on',permDeniedGuide:'If X Group was installed from Chrome, open Chrome > menu > Settings > Site settings > Notifications, allow x-group.is-a.dev, then come back here. Open system settings only opens Android app settings when X Group was installed as an app package; for a Chrome-installed app, Chrome site settings are the place that controls this.',pushDiagPermission:'Permission: {perm} · app switch {pref}',pushDiagSubPresent:'Subscription: present ({host})',pushDiagSubAbsent:'Subscription: absent on this device',pushDiagSubUnknown:'Subscription: checking…',pushDiagServerReg:'Server registration: {n} chats · {when}',pushDiagServerNone:'Server registration: not registered yet',pushDiagServerNotReg:'Server registration: not registered on the server',pushDiagPubNotStored:'Server registration: {n} chats · your ID was not stored, so first-contact chats may not reach you — re-register',pushDiagCron:'Push server checked in {s}s ago',pushDiagCronUnknown:'Push server check-in: unknown',pushDiagCronUnreachable:'Push server check-in: unreachable',pushServerTestOk:'Test push sent by the server (HTTP {http}, push status {status}) — it should arrive even with the app closed',pushServerTestNotReg:'Test push failed: this device is not registered on the server (HTTP {http}) — tap Re-register push, then test again',pushServerTestOldServer:'Test push is not available on this server yet (HTTP {http}) — the server needs its update first; nothing was sent',pushServerTestFail:'Test push failed (HTTP {http}){error} — see the diagnostics above',pushServerTestNoSub:'Test push failed: no push subscription on this device yet — see the diagnostics above',pushServerTestDead:'That push address had expired (push status {status}) — this device has re-registered; tap Send test push again',pushServerTestNoSend:'Test push could not be sent by the server (HTTP {http}) — see the diagnostics above',pushServerTestUnavailable:'Test push is unavailable on the server right now (HTTP {http}) — try again later',pushServerTestRateLimited:'Too many test pushes (HTTP {http}) — wait a little, then try again',pushDiagNoVapid:'Server push keys: not configured on the server',pushDiagPreview:'Message preview: {state}',pushDiagBadge:'App-icon badge: {supported} · count {n}',pushDiagBadgeYes:'supported',pushDiagBadgeNo:'not supported on this device',pushDiagSwVersion:'App worker: {version}',pushDiagSwUnknown:'unknown',pushDiagInstalled:'Installed app: {state}',pushDiagYes:'yes',pushDiagNo:'no',pushCopyDiagBtn:'Copy diagnostics',pushCopyDiagOk:'Diagnostics copied — paste them where support asked',pushCopyDiagFail:'Copy failed — the diagnostics are shown above to copy by hand',pushTestResult:'Last test push: {result}',pushBatteryGuide:'Notifications late, or only when you open the app?\n1. Allow notifications for X Group and Chrome.\n2. Phone Settings > Apps > Chrome and X Group > Battery: choose Unrestricted.\n3. Allow background activity / Autostart for both, if your phone shows it.\n4. Do not force-stop Chrome or X Group.',notifPreviewToggle:'Show message preview in notifications',notifPreviewNote:'On this device: who sent it and a short snippet show on the lock screen. The sender shares that snippet through the server just to wake your phone; it is not kept in chat storage. Off: only New message.',newMessagesPlural:'{n} new messages',memberSearchLabel:'Add members',memberSearchPlaceholder:'Search by name, @username or code',memberSearchNoteCreate:'Add members now (optional) — search by name, @username or code, then tap Add. They get an invite message when you create the group and tap the link to join — nobody is added without choosing to. You can also add people later.',memberSearchNoteAdd:'Search by name, @username or code, then tap Add. Selected people get an invite message and tap the link to join — nobody is added without choosing to.',removePerson:'Remove {name}',findExactPerson:'Find {q}',
 photo:'Photo',video:'Video',fileLabel:'File: {name}',pollLabel:'Poll: {title}',eventLabel:'Event: {title}',checklistLabel:'Checklist: {title}',
 sticker:'Sticker',location:'Location',viewOncePhoto:'View once photo',viewOnceVideo:'View once video',forwarded:'Forwarded',
 forwardedMany:'Forwarded many times',forwardedFrom:'Forwarded from {name}',shareInvite:'Share invite',shareMyChatLink:'Share my chat link',
@@ -4845,7 +4852,7 @@ reconnecting:'फिर से कनेक्ट हो रहा है…',co
 connectedEveryone:'कनेक्ट है — मैसेज सबको जाते हैं',online:'ऑनलाइन',lastSeenRecently:'कुछ देर पहले ऑनलाइन थे',onlineCount:'{n} ऑनलाइन',
 onlineApprox:'≈{n} ऑनलाइन',onlinePlus:'{n}+ ऑनलाइन',onlineSampled:'लगभग {n} सदस्य ऑनलाइन हैं — ग्रुप व्यस्त है, इसलिए गिनती कुछ लोगों को छोड़ सकती है',
 someone:'कोई',you:'आप',admin:'एडमिन',deletedMessage:'यह मैसेज मिटा दिया गया',deletedByAdmin:'एडमिन {name} ने यह मैसेज मिटाया',
-hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',pushDiagPreview:'मैसेज झलक: {state}',pushDiagBadge:'ऐप आइकन बैज: {supported} · संख्या {n}',pushDiagBadgeYes:'समर्थित है',pushDiagBadgeNo:'इस डिवाइस पर समर्थित नहीं है',pushDiagSwVersion:'ऐप वर्कर: {version}',pushDiagSwUnknown:'पता नहीं',pushDiagInstalled:'इंस्टॉल किया ऐप: {state}',pushDiagYes:'हाँ',pushDiagNo:'नहीं',notifPreviewToggle:'सूचनाओं में मैसेज की झलक दिखाएँ',notifPreviewNote:'इस डिवाइस पर: किसने भेजा और छोटी झलक लॉक स्क्रीन पर दिखेगी। भेजने वाला वह झलक सिर्फ़ आपके फ़ोन को जगाने के लिए सर्वर से भेजता है; वह चैट स्टोरेज में नहीं रखी जाती। बंद: सिर्फ़ नया मैसेज।',newMessagesPlural:'{n} नए मैसेज',memberSearchLabel:'सदस्य जोड़ें',memberSearchPlaceholder:'नाम, @यूज़रनेम या कोड से खोजें',memberSearchNoteCreate:'अभी सदस्य जोड़ें (वैकल्पिक) — नाम, @यूज़रनेम या कोड से खोजकर जोड़ें दबाएँ। ग्रुप बनाते समय उन्हें इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता। बाद में भी जोड़ सकते हैं।',memberSearchNoteAdd:'नाम, @यूज़रनेम या कोड से खोजकर जोड़ें दबाएँ। चुने गए लोगों को इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',removePerson:'{name} हटाएँ',findExactPerson:'{q} खोजें',
+hiddenFilter:'ग्रुप फ़िल्टर से छिपा है',hiddenFilterTap:'ग्रुप फ़िल्टर से छिपा है — देखने के लिए दबाएँ',encryptedMessage:'एन्क्रिप्टेड मैसेज',newMessage:'नया मैसेज',pushOnChats:'{n} चैट के लिए पुश चालू है',pushRetryNote:'सर्वर मिलने पर पुश फिर कोशिश करेगा',pushTestBtn:'लोकल टेस्ट नोटिफ़िकेशन',pushTestTitle:'X Group लोकल टेस्ट',pushTestBody:'लोकल टेस्ट: इस डिवाइस पर नोटिफ़िकेशन दिख सकते हैं। यह बंद ऐप पुश का टेस्ट नहीं है।',pushReregisterBtn:'पुश फिर रजिस्टर करें',pushDiagLabel:'नोटिफ़िकेशन जाँच — बंद ऐप पुश',pushDiagOn:'{n} चैट के लिए रजिस्टर है',pushDiagOff:'अभी रजिस्टर नहीं है',pushDiagError:'आखिरी पुश गड़बड़: {error}',pushDiagDenied:'ब्राउज़र सेटिंग में बंद है',pushDiagDefault:'अभी अनुमति नहीं मिली है',pushDiagUnsupported:'इस ब्राउज़र में उपलब्ध नहीं है',pushTestSent:'इस डिवाइस पर लोकल टेस्ट दिखाया गया',pushTestBlocked:'पहले नोटिफ़िकेशन अनुमति दें, फिर टेस्ट करें',pushReregisterOk:'{n} चैट के लिए पुश फिर रजिस्टर हुआ',pushReregisterFail:'पुश फिर रजिस्टर नहीं हुआ — ऊपर का नोट देखें',pushServerTestBtn:'टेस्ट पुश भेजें',allowNotifications:'नोटिफ़िकेशन की अनुमति दें',notifOffTitle:'नोटिफ़िकेशन बंद हैं',notifOffNote:'इन्हें चालू करें ताकि ऐप बंद होने पर भी नए मैसेज आप तक पहुँचें।',notifTurnOn:'चालू करें',permDeniedGuide:'अगर X Group Chrome से इंस्टॉल किया था, तो Chrome > मेनू > Settings > Site settings > Notifications खोलकर x-group.is-a.dev को अनुमति दें, फिर यहाँ वापस आएँ। सिस्टम सेटिंग खोलें बटन Android ऐप सेटिंग तभी खोलता है जब X Group ऐप पैकेज के रूप में इंस्टॉल हो; Chrome से इंस्टॉल ऐप के लिए Chrome की साइट सेटिंग ही इसे नियंत्रित करती है।',pushDiagPermission:'अनुमति: {perm} · ऐप स्विच {pref}',pushDiagSubPresent:'सब्सक्रिप्शन: मौजूद है ({host})',pushDiagSubAbsent:'सब्सक्रिप्शन: इस डिवाइस पर नहीं है',pushDiagSubUnknown:'सब्सक्रिप्शन: जाँच हो रही है…',pushDiagServerReg:'सर्वर रजिस्ट्रेशन: {n} चैट · {when}',pushDiagServerNone:'सर्वर रजिस्ट्रेशन: अभी रजिस्टर नहीं है',pushDiagServerNotReg:'सर्वर रजिस्ट्रेशन: सर्वर पर रजिस्टर नहीं है',pushDiagPubNotStored:'सर्वर रजिस्ट्रेशन: {n} चैट · आपकी ID सेव नहीं हुई, इसलिए पहली बार आने वाली चैट आप तक नहीं पहुँच सकती — फिर रजिस्टर करें',pushDiagCron:'पुश सर्वर {s} सेकंड पहले आया था',pushDiagCronUnknown:'पुश सर्वर की जानकारी: पता नहीं',pushDiagCronUnreachable:'पुश सर्वर की जानकारी: सर्वर नहीं मिला',pushServerTestOk:'सर्वर ने टेस्ट पुश भेजा (HTTP {http}, पुश स्थिति {status}) — ऐप बंद होने पर भी आना चाहिए',pushServerTestNotReg:'टेस्ट पुश नहीं गया: यह डिवाइस सर्वर पर रजिस्टर नहीं है (HTTP {http}) — पुश फिर रजिस्टर करें दबाकर फिर टेस्ट करें',pushServerTestOldServer:'इस सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — पहले सर्वर अपडेट चाहिए; कुछ नहीं भेजा गया',pushServerTestFail:'टेस्ट पुश नहीं गया (HTTP {http}){error} — ऊपर की जाँच देखें',pushServerTestNoSub:'टेस्ट पुश नहीं गया: इस डिवाइस पर अभी पुश सब्सक्रिप्शन नहीं है — ऊपर की जाँच देखें',pushServerTestDead:'वह पुश पता खत्म हो गया था (पुश स्थिति {status}) — यह डिवाइस फिर रजिस्टर हो गया है; टेस्ट पुश फिर भेजें',pushServerTestNoSend:'सर्वर टेस्ट पुश नहीं भेज सका (HTTP {http}) — ऊपर की जाँच देखें',pushServerTestUnavailable:'सर्वर पर टेस्ट पुश अभी उपलब्ध नहीं है (HTTP {http}) — बाद में कोशिश करें',pushServerTestRateLimited:'बहुत ज़्यादा टेस्ट पुश हो गए (HTTP {http}) — थोड़ा रुककर फिर कोशिश करें',pushDiagNoVapid:'सर्वर पुश कुंजी: सर्वर पर सेट नहीं है',pushDiagPreview:'मैसेज झलक: {state}',pushDiagBadge:'ऐप आइकन बैज: {supported} · संख्या {n}',pushDiagBadgeYes:'समर्थित है',pushDiagBadgeNo:'इस डिवाइस पर समर्थित नहीं है',pushDiagSwVersion:'ऐप वर्कर: {version}',pushDiagSwUnknown:'पता नहीं',pushDiagInstalled:'इंस्टॉल किया ऐप: {state}',pushDiagYes:'हाँ',pushDiagNo:'नहीं',pushCopyDiagBtn:'जाँच कॉपी करें',pushCopyDiagOk:'जाँच कॉपी हो गई — जहाँ सपोर्ट ने कहा हो वहाँ पेस्ट करें',pushCopyDiagFail:'कॉपी नहीं हुई — जाँच ऊपर दिखाई गई है, हाथ से कॉपी करें',pushTestResult:'आखिरी टेस्ट पुश: {result}',pushBatteryGuide:'नोटिफ़िकेशन देर से आते हैं, या सिर्फ़ ऐप खोलने पर?\n1. X Group और Chrome के लिए नोटिफ़िकेशन की अनुमति दें।\n2. फ़ोन Settings > Apps > Chrome और X Group > Battery में Unrestricted चुनें।\n3. फ़ोन में दिखे तो दोनों के लिए background activity / Autostart की अनुमति दें।\n4. Chrome या X Group को force-stop न करें।',notifPreviewToggle:'सूचनाओं में मैसेज की झलक दिखाएँ',notifPreviewNote:'इस डिवाइस पर: किसने भेजा और छोटी झलक लॉक स्क्रीन पर दिखेगी। भेजने वाला वह झलक सिर्फ़ आपके फ़ोन को जगाने के लिए सर्वर से भेजता है; वह चैट स्टोरेज में नहीं रखी जाती। बंद: सिर्फ़ नया मैसेज।',newMessagesPlural:'{n} नए मैसेज',memberSearchLabel:'सदस्य जोड़ें',memberSearchPlaceholder:'नाम, @यूज़रनेम या कोड से खोजें',memberSearchNoteCreate:'अभी सदस्य जोड़ें (वैकल्पिक) — नाम, @यूज़रनेम या कोड से खोजकर जोड़ें दबाएँ। ग्रुप बनाते समय उन्हें इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता। बाद में भी जोड़ सकते हैं।',memberSearchNoteAdd:'नाम, @यूज़रनेम या कोड से खोजकर जोड़ें दबाएँ। चुने गए लोगों को इनवाइट मैसेज मिलेगा और वे लिंक दबाकर जुड़ेंगे — कोई भी बिना चुने नहीं जुड़ता।',removePerson:'{name} हटाएँ',findExactPerson:'{q} खोजें',
 photo:'फ़ोटो',video:'वीडियो',fileLabel:'फ़ाइल: {name}',pollLabel:'पोल: {title}',eventLabel:'इवेंट: {title}',checklistLabel:'चेकलिस्ट: {title}',
 sticker:'स्टिकर',location:'लोकेशन',viewOncePhoto:'एक बार दिखने वाली फ़ोटो',viewOnceVideo:'एक बार दिखने वाली वीडियो',forwarded:'आगे भेजा गया',
 forwardedMany:'कई बार आगे भेजा गया',forwardedFrom:'{name} से आगे भेजा गया',shareInvite:'इनवाइट शेयर करें',shareMyChatLink:'मेरा चैट लिंक शेयर करें',
@@ -24590,13 +24597,30 @@ async function serverEnsurePushSub(force, _chained){
     var sub=null;
     try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
     var oldEndpoint='';
+    /* The installed app and a Chrome tab share ONE origin
+       registration + subscription, so whichever context opens
+       repairs the same subscription — never mint a second one.
+       The persisted stamp is the last endpoint the server was
+       told about: if the browser rotated the endpoint while the
+       app was closed (or dropped the subscription entirely),
+       the new endpoint must be uploaded WITH the old one so the
+       server deletes the dead rows instead of pushing to both. */
+    var storedSub=null;
+    try{ storedSub=JSON.parse(localStorage.getItem(LS_SERVER_SUB)||'null'); }catch(e){ storedSub=null; }
     if(sub){
       var keyOk=false;
       try{
         var key=sub.options && sub.options.applicationServerKey;
-        keyOk=!!key && b64urlEncode(asBytes(key))===serverVapidPub;
+        /* Compare padding-insensitively: a padded server key must
+           not read as a different key and churn the subscription
+           (unsubscribe + resubscribe) on every boot. */
+        keyOk=!!key && b64urlEncode(asBytes(key)).replace(/=+$/,'')===String(serverVapidPub).replace(/=+$/,'');
       }catch(e){ keyOk=false; }
-      if(!keyOk){
+      var expired=false;
+      try{ expired=!!(sub.expirationTime && sub.expirationTime<=Date.now()); }catch(e){ expired=false; }
+      var silentSub=false;
+      try{ silentSub=!!(sub.options && sub.options.userVisibleOnly===false); }catch(e){ silentSub=false; }
+      if(!keyOk || expired || silentSub){
         try{ oldEndpoint=String(sub.endpoint||''); }catch(e){ oldEndpoint=''; }
         try{ await sub.unsubscribe(); }catch(e){}
         sub=null;
@@ -24604,8 +24628,18 @@ async function serverEnsurePushSub(force, _chained){
     }
     if(!sub){
       try{ sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64urlDecode(serverVapidPub)}); }
-      catch(e){ pushDebugSet({lastError:'subscribe failed: '+((e&&e.name)||'error')}); return null; }
+      catch(e){
+        /* InvalidStateError: another context (installed app vs
+           tab) subscribed between our getSubscription and here.
+           Adopt that shared subscription instead of failing. */
+        var raced=null;
+        try{ raced=await reg.pushManager.getSubscription(); }catch(e2){ raced=null; }
+        if(raced && raced.endpoint) sub=raced;
+        else{ pushDebugSet({lastError:'subscribe failed: '+((e&&e.name)||'error')}); return null; }
+      }
     }
+    if(!oldEndpoint && storedSub && storedSub.endpoint && sub && storedSub.endpoint!==sub.endpoint)
+      oldEndpoint=String(storedSub.endpoint);   /* rotated while closed: migrate server rows */
     if(!sub){ pushDebugSet({lastError:'subscribe returned nothing'}); return null; }
     var js=null;
     try{ js=sub.toJSON(); }catch(e){ js=null; }
@@ -24627,7 +24661,7 @@ async function serverEnsurePushSub(force, _chained){
     /* H5: the dedupe signature covers auth + VAPID + quiet too —
        a rotated auth secret or server key must re-register, not
        silently keep pushing to stale keys. */
-    var sig=rooms.slice().sort().join('|')+'!'+muted.slice().sort().join('|')+'@'+myPub
+    var sig=rooms.slice().sort().join('|')+'!'+muted.slice().sort().join('|')+'@'+myPub+'#ep:'+js.endpoint
       +'#'+js.keys.auth+'#'+serverVapidPub+'#'+JSON.stringify(quiet)
       +'#proof:'+(proof?1:0)+'#preview:'+(previewPref?1:0);
     var last=null;
@@ -27556,16 +27590,28 @@ var Notif={
     }
     try{
       if(typeof window!=='undefined' && window.addEventListener){
-        window.addEventListener('focus', function(){
+        var _pushRepair=function(){
+          /* Registration repair is never gated on tab visibility:
+             boot, focus, pageshow (bfcache/launcher reopen) and
+             coming back online all re-check the one shared
+             subscription; the dedupe inside keeps it cheap. */
           if(Notif.enabled()){ try{ Push.ensureSubscription(false); }catch(e){} }
           try{ if(typeof renderNotifOffCard==='function') renderNotifOffCard(); }catch(e){}
-        });
+        };
+        window.addEventListener('focus', _pushRepair);
+        window.addEventListener('pageshow', _pushRepair);
+        window.addEventListener('online', _pushRepair);
       }
     }catch(e){}
+    /* Wire the Permissions-API change listener at boot (not only
+       when Settings opens), so allowing notifications in system
+       settings while the app sits open/backgrounded registers
+       push at once via permReconcile. */
+    try{ if(typeof refreshPermStatuses==='function') refreshPermStatuses(); }catch(e){}
     /* Opening the app does NOT clear the badge: unread chats keep
        their count (WhatsApp-style) until read. Pull the worker's
        closed-app counts in and merge; reading a chat clears it. */
-    if(!(typeof document!=='undefined' && document.hidden)) Badge.pullFromSW();
+    Badge.pullFromSW();   /* not visibility-gated: a hidden/background boot still repairs badge + push below */
     if(!Notif.supported()) return;
     /* No banner timers: notifications are attempted once on first open. */
     /* One subscription under the server VAPID key for all rooms;
@@ -27713,8 +27759,20 @@ async function allowNotificationsGesture(){
    server's last check-in age from that same status call. An
    old server without /push/status reads 'unknown', a network
    failure reads 'unreachable' — never a fake success. */
+var LS_PUSH_TEST='gc_push_test_last_v1';   /* last server test-push result (no endpoint/keys) */
 var _pushDiag={subState:'unknown',subHost:'',serverState:'unknown',registered:null,
-  rooms:null,pubStored:null,vapidConfigured:null,cronAgeSec:null,checkedAt:0,swVersion:''};
+  rooms:null,pubStored:null,vapidConfigured:null,cronAgeSec:null,checkedAt:0,swVersion:'',swState:'',
+  lastTest:null,repairAt:0};
+try{ var _plt=JSON.parse(localStorage.getItem(LS_PUSH_TEST)||'null'); if(_plt && typeof _plt==='object') _pushDiag.lastTest=_plt; }catch(e){}
+function recordPushTestResult(ok,http,pushStatus,error,endpoint,extra){
+  var detail='HTTP '+(http||'network')+' · push status '+(pushStatus===null||pushStatus===undefined?'—':pushStatus);
+  if(error) detail+=' · '+String(error).slice(0,80);
+  if(extra) detail+=' · '+String(extra).slice(0,120);
+  _pushDiag.lastTest={at:Date.now(),ok:!!ok,http:http||0,pushStatus:(pushStatus===undefined?null:pushStatus),
+    host:pushEndpointHost(endpoint||''),detail:detail};
+  try{ localStorage.setItem(LS_PUSH_TEST,JSON.stringify(_pushDiag.lastTest)); }catch(e){}
+  return _pushDiag.lastTest;
+}
 /* Which worker actually controls this page? Ask it (gc-version
    with a MessageChannel port); an old worker that does not know
    the message simply never replies, so fall back to the newest
@@ -27770,6 +27828,15 @@ function paintPushDiagnostics(){
   var tb=$('pushTestBtn'); if(tb) tb.textContent=L('pushServerTestBtn');
   var lb=$('pushLocalTestBtn'); if(lb) lb.textContent=L('pushTestBtn');
   var rb=$('pushReregisterBtn'); if(rb) rb.textContent=L('pushReregisterBtn');
+  var cb=$('pushCopyDiagBtn'); if(cb) cb.textContent=L('pushCopyDiagBtn');
+  var bg=$('pushBatteryGuide'); if(bg) bg.textContent=L('pushBatteryGuide');
+  var tr=$('pushTestResultNote');
+  if(tr){
+    if(_pushDiag.lastTest && _pushDiag.lastTest.detail){
+      tr.style.display='block';
+      tr.textContent=L('pushTestResult',{result:_pushDiag.lastTest.detail+' · '+new Date(_pushDiag.lastTest.at||Date.now()).toLocaleString()});
+    }else tr.style.display='none';
+  }
   var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
   var d=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
   var stored=pushDiagStoredSub();
@@ -27819,6 +27886,12 @@ async function refreshPushDiagnostics(force){
     var endpoint='';
     try{
       var reg=await swReadyTimeout(3000);
+      try{
+        var _w=reg && (reg.active||reg.waiting||reg.installing);
+        _pushDiag.swState=_w ? String(_w.state||'active') : (reg?'registered':'none');
+        if(typeof navigator!=='undefined' && navigator.serviceWorker && navigator.serviceWorker.controller)
+          _pushDiag.swState+=' · controlling this page';
+      }catch(e){}
       if(reg && reg.pushManager && reg.pushManager.getSubscription){
         var sub=null;
         try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
@@ -27864,6 +27937,24 @@ async function refreshPushDiagnostics(force){
     }
     _pushDiag.checkedAt=Date.now();
     paintPushDiagnostics();
+    /* Self-repair: diagnostics used to only REPORT a missing
+       subscription / missing server registration. If permission
+       is granted and the switch is on, fix it here (throttled,
+       so a still-broken server cannot loop): absent or rotated
+       subscription, server rows gone, or pubkey not stored. */
+    try{
+      var _stored=pushDiagStoredSub();
+      var _rotated=!!(endpoint && _stored && _stored.endpoint && _stored.endpoint!==endpoint);
+      var _need=(_pushDiag.subState==='absent' || _rotated ||
+        _pushDiag.registered===false || _pushDiag.pubStored===false);
+      if(_need && typeof Notif!=='undefined' && Notif.enabled() &&
+         typeof Push!=='undefined' && Date.now()-(_pushDiag.repairAt||0)>60000){
+        _pushDiag.repairAt=Date.now();
+        Promise.resolve(Push.ensureSubscription(true)).then(function(){
+          setTimeout(function(){ _pushDiag.checkedAt=0; refreshPushDiagnostics(true); },50);
+        }).catch(function(){});
+      }
+    }catch(e){}
     return _pushDiag;
   })();
   try{ return await _pushDiagInFlight; }finally{ _pushDiagInFlight=null; }
@@ -27871,6 +27962,60 @@ async function refreshPushDiagnostics(force){
 function renderPushDiagnostics(){
   paintPushDiagnostics();
   try{ refreshPushDiagnostics(false); }catch(e){}
+}
+/* One-tap plain-text diagnostics for support: permission,
+   subscription presence, endpoint HOST only (never the full
+   endpoint or keys), worker version/state, preview, badge,
+   installed context, server registration and the last test
+   result. English labels on purpose, so support can read a
+   paste from any UI language. */
+async function buildPushDiagnosticsText(){
+  try{ await refreshPushDiagnostics(true); }catch(e){}
+  var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
+  var d=(typeof Push!=='undefined' && Push._debug) ? Push._debug : null;
+  var installed=false;
+  try{ installed=(typeof isStandaloneApp==='function') ? !!isStandaloneApp() : false; }catch(e){}
+  var badgeN=(typeof badgeCount==='number' && isFinite(badgeCount)) ? badgeCount : 0;
+  try{
+    if(typeof Badge!=='undefined' && Badge.mergedCounts){
+      var _bm=Badge.mergedCounts(), _bt=0;
+      for(var _bk in _bm) _bt+=_bm[_bk].n;
+      if(_bt>badgeN) badgeN=_bt;
+    }
+  }catch(e){}
+  var lt=_pushDiag.lastTest;
+  var lines=[
+    'X Group notifications diagnostics',
+    'Time: '+new Date().toISOString(),
+    'Permission: '+perm+' · app switch '+(notifPrefs.enabled?'on':'off'),
+    'Subscription: '+(_pushDiag.subState==='present'?'present':(_pushDiag.subState==='absent'?'absent':'unknown'))+
+      (_pushDiag.subHost?' (endpoint host: '+_pushDiag.subHost+')':''),
+    'Service worker: '+(_pushDiag.swVersion||'unknown')+' · '+(_pushDiag.swState||'unknown'),
+    'Message preview: '+(notifPreviewOn()?'on':'off'),
+    'App-icon badge: '+((typeof Badge!=='undefined' && Badge.supported())?'supported':'not supported')+' · count '+badgeN,
+    'Installed app: '+(installed?'yes':'no')+' (installed app and Chrome tab share one subscription for this site)',
+    'Server registration: '+(_pushDiag.registered===true?'registered':(_pushDiag.registered===false?'not registered':'unknown'))+
+      (typeof _pushDiag.rooms==='number'?' · '+_pushDiag.rooms+' chats':'')+
+      (_pushDiag.pubStored===false?' · ID not stored':''),
+    'Push server check-in: '+(typeof _pushDiag.cronAgeSec==='number'?_pushDiag.cronAgeSec+'s ago':_pushDiag.serverState||'unknown'),
+    'Last push error: '+((d && d.lastError)?d.lastError:'none'),
+    'Last test push: '+(lt&&lt.detail?(lt.detail+' · '+(lt.ok?'ok':'failed')+' · '+new Date(lt.at||Date.now()).toISOString()):'not run yet')
+  ];
+  return lines.join('\n');
+}
+async function copyPushDiagnostics(){
+  var text='';
+  try{ text=await buildPushDiagnosticsText(); }catch(e){ text=''; }
+  if(!text){ showToast(L('pushCopyDiagFail')); return false; }
+  var ok=false;
+  try{ ok=await copyTextToClipboard(text); }catch(e){ ok=false; }
+  if(ok) showToast(L('pushCopyDiagOk'));
+  else{
+    /* Clipboard refused: show the text in place for long-press copy. */
+    var note=$('pushDiagNote'); if(note) note.textContent=text;
+    showToast(L('pushCopyDiagFail'));
+  }
+  return ok;
 }
 /* A LOCAL test only: it never flips the notification pref,
    never requests permission, and does not claim to prove
@@ -27891,8 +28036,8 @@ async function pushTestNotification(){
 async function pushServerTestNotification(){
   var perm='unsupported'; try{ perm=Notif.permission(); }catch(e){}
   if(perm==='default'){ perm=await allowNotificationsGesture(); }
-  if(perm==='denied'){ showToast(L('pushTestBlocked')); openSystemSettings('notifications'); renderPushDiagnostics(); return false; }
-  if(perm!=='granted'){ showToast(L('pushTestBlocked')); renderPushDiagnostics(); return false; }
+  if(perm==='denied'){ recordPushTestResult(false,0,null,'permission denied',''); showToast(L('pushTestBlocked')); openSystemSettings('notifications'); renderPushDiagnostics(); return false; }
+  if(perm!=='granted'){ recordPushTestResult(false,0,null,'permission '+perm,''); showToast(L('pushTestBlocked')); renderPushDiagnostics(); return false; }
   var sub=null;
   try{ if(typeof Push!=='undefined') sub=await Push.ensureSubscription(true); }catch(e){ sub=null; }
   var endpoint=(sub && sub.endpoint) ? String(sub.endpoint) : '';
@@ -27906,6 +28051,7 @@ async function pushServerTestNotification(){
     }catch(e){}
   }
   if(!endpoint){
+    recordPushTestResult(false,0,null,'no push subscription on this device','');
     showToast(L('pushServerTestNoSub'));
     _pushDiag.checkedAt=0; renderPushDiagnostics();
     return false;
@@ -27957,6 +28103,20 @@ async function pushServerTestNotification(){
     var err=(j && j.error) ? ': '+String(j.error).slice(0,60) : '';
     showToast(L('pushServerTestFail',{http:http,error:err}));
   }
+  /* Persist the detailed server answer (whitelisted scalars
+     only — never the endpoint or keys) so it survives the toast
+     and rides along in Copy diagnostics. */
+  try{
+    var _extra=[];
+    if(j && typeof j==='object'){
+      ['ok','sent','delivered','registered','rooms','reason','message'].forEach(function(k){
+        var v=j[k];
+        if(typeof v==='boolean' || typeof v==='number') _extra.push(k+'='+v);
+        else if(typeof v==='string' && v && !/https?:\/\//.test(v)) _extra.push(k+'='+v.slice(0,60));
+      });
+    }
+    recordPushTestResult(ok,http,pushStatus,(j&&j.error)?('error '+String(j.error).slice(0,60)):(http?'':'network — server unreachable'),endpoint,_extra.join(', '));
+  }catch(e){}
   _pushDiag.checkedAt=0;
   renderPushDiagnostics();
   return ok;
@@ -27969,6 +28129,12 @@ async function pushServerTestNotification(){
     tb.disabled=false;
   });
   var lb=$('pushLocalTestBtn'); if(lb) lb.addEventListener('click',function(){ pushTestNotification(); });
+  var cb=$('pushCopyDiagBtn'); if(cb) cb.addEventListener('click',async function(){
+    if(cb.disabled) return;
+    cb.disabled=true;
+    try{ await copyPushDiagnostics(); }catch(e){}
+    cb.disabled=false;
+  });
   var rb=$('pushReregisterBtn'); if(rb) rb.addEventListener('click',async function(){
     if(rb.disabled) return;
     rb.disabled=true;
@@ -28711,24 +28877,29 @@ var Push={
     return serverEnsurePushSub(!!force);
   },
   unsubscribe: async function(){
-    /* Notifications off: remove server rows first (endpoint is
-       still known), then drop the browser subscription. */
+    /* Notifications off: remove this endpoint's server rows so
+       nothing is sent. The BROWSER subscription is deliberately
+       kept: the installed app and a Chrome tab share one origin
+       subscription, so unsubscribing here would silently kill
+       closed-app push in the other context too. With no server
+       rows nothing arrives; turning notifications back on (in
+       either context) re-registers the same endpoint at once.
+       A dead endpoint is still dropped in the test-push path,
+       and a wrong-key/expired one in serverEnsurePushSub. */
     var endpoint='';
     try{
       var reg=await swReadyTimeout(3000);
-      if(reg){
-        if(reg && reg.pushManager){
-          var sub=null; try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
-          if(sub){
-            endpoint=String(sub.endpoint||'');
-            if(endpoint && typeof serverRemovePushSub==='function'){ try{ await serverRemovePushSub(endpoint); }catch(e){} }
-            if(sub.unsubscribe){ try{ await sub.unsubscribe(); }catch(e){} }
-          }
+      if(reg && reg.pushManager){
+        var sub=null; try{ sub=await reg.pushManager.getSubscription(); }catch(e){ sub=null; }
+        if(sub){
+          endpoint=String(sub.endpoint||'');
+          if(endpoint && typeof serverRemovePushSub==='function'){ try{ await serverRemovePushSub(endpoint); }catch(e){} }
         }
       }
     }catch(e){}
     Push._debug.registeredAt=0; Push._debug.rooms=0;
     try{ localStorage.removeItem(LS_SERVER_SUB); }catch(e){}
+    try{ if(typeof renderPushDiagnostics==='function'){ _pushDiag.checkedAt=0; renderPushDiagnostics(); } }catch(e){}
   },
   /* Room changed: the one subscription already covers every room;
      re-check registration so a newly joined room is added. */
@@ -40871,7 +41042,7 @@ try{
       if(e && e.data && e.data.type==='gc-open-room'){
         try{ openPushRoom(e.data.url, e.data.g); }catch(err){}
       }
-      if(e && e.data && e.data.type==='gc-push-resubscribe'){
+      if(e && e.data && (e.data.type==='gc-push-resubscribe' || e.data.type==='gc-subscription-changed' || e.data.type==='pushsubscriptionchange')){
         /* The push service rotated this device's subscription:
            re-register the (single) new endpoint + room interest. */
         try{ if(typeof Push!=='undefined') Push.ensureSubscription(true); }catch(err){}
