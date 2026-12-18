@@ -361,3 +361,5 @@ GitHub Pages). No build step, no API keys, no backend.
 > For a private production room, point the broker/relay constants at your
 > own servers — that is a code change, not something users can do from
 > the app.
+
+<!-- pages redeploy -->
