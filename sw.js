@@ -10,27 +10,55 @@
    Bump CACHE when the shell changes; activate() deletes every older
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
-var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v47';
+var OFFLINE_HTML = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>X Group — offline</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:48px 20px;color:#21152e;background:#fffbf2}img{width:112px;height:112px;border-radius:28px}button{min-height:48px;padding:12px 28px;border:0;border-radius:999px;background:#b93308;color:#fff;font-size:17px;font-weight:700}@media(prefers-color-scheme:dark){body{background:#17101f;color:#fffbf2}}</style></head><body><img src="/icons/icon-192.png" alt="X Group"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and try again — your chats will be there.</p><button type="button" onclick="location.reload()">Retry</button></body></html>';
+var CACHE = 'x-group-v48';
 var SHARE_CACHE = 'gc-share-v1';
+/* Critical precache only what first paint + boot need. Manifest,
+   large icons, flags and WASM are runtime/idle-cached (below), so
+   install stays small and fast on a slow phone connection. */
 var SHELL_CRITICAL = [
-  '/',
   '/index.html',
-  '/manifest.webmanifest',
   '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-512-maskable.png',
-  '/icons/apple-touch-icon-180.png',
   '/icons/favicon-32.png',
   '/mqtt.min.js',
   '/nostr.bundle.js'
 ];
 var SHELL_OPTIONAL = [
+  '/manifest.webmanifest',
+  '/icons/icon-512.png',
+  '/icons/icon-512-maskable.png',
+  '/icons/apple-touch-icon-180.png',
   '/flags.svg',
   '/signal_wasm.js',
   '/signal_wasm_bg.wasm'
 ];
 var SHELL = SHELL_CRITICAL.concat(SHELL_OPTIONAL);
+var SHELL_CONTENT_TYPES = {
+  '/index.html': ['text/html'],
+  '/manifest.webmanifest': ['application/manifest+json','application/json'],
+  '/icons/icon-192.png': ['image/png'],
+  '/icons/icon-512.png': ['image/png'],
+  '/icons/icon-512-maskable.png': ['image/png'],
+  '/icons/apple-touch-icon-180.png': ['image/png'],
+  '/icons/favicon-32.png': ['image/png'],
+  '/mqtt.min.js': ['text/javascript','application/javascript'],
+  '/nostr.bundle.js': ['text/javascript','application/javascript'],
+  '/flags.svg': ['image/svg+xml'],
+  '/signal_wasm.js': ['text/javascript','application/javascript'],
+  '/signal_wasm_bg.wasm': ['application/wasm','application/octet-stream']
+};
+function shellContentTypeOk(url, r) {
+  /* A captive-portal / error page must never be cached as a shell
+     asset (HTML cached as mqtt.min.js would break every offline
+     open). Only checked when the response carries headers. */
+  try {
+    if (!r || !r.headers || typeof r.headers.get !== 'function') return true;
+    var ct = String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!ct) return true;
+    var want = SHELL_CONTENT_TYPES[url];
+    return !want || want.indexOf(ct) >= 0;
+  } catch (err) { return true; }
+}
 
 /* Precache is BEST-EFFORT, per file, with a timeout: one slow or
    failing shell file must never strand the previous worker (the
@@ -56,7 +84,17 @@ function settleWithin(p, ms) {
 }
 function precacheOne(c, url) {
   var add;
-  try { add = Promise.resolve(c.add(url)); }
+  try {
+    if (typeof fetch === 'function') {
+      add = Promise.resolve(fetch(url)).then(function (r) {
+        if (!r || r.status !== 200 || (r.type && r.type !== 'basic' && r.type !== 'default')) throw new Error('precache bad response');
+        if (!shellContentTypeOk(url, r)) throw new Error('precache content-type mismatch');
+        return c.put(url, r);
+      });
+    } else {
+      add = Promise.resolve(c.add(url));
+    }
+  }
   catch (err) { return Promise.reject(err); }
   if (typeof setTimeout !== 'function') return add;
   return Promise.race([
@@ -74,7 +112,7 @@ self.addEventListener('install', function (e) {
   e.waitUntil(
     settleWithin(
       caches.open(CACHE).then(function (c) {
-        return Promise.allSettled(SHELL.map(function (url) { return precacheOne(c, url); }));
+        return Promise.allSettled(SHELL_CRITICAL.map(function (url) { return precacheOne(c, url); }));
       }),
       6000
     ).then(function () {
@@ -95,9 +133,12 @@ self.addEventListener('activate', function (e) {
        get the controllerchange re-post (rooms/badge/push). */
     settleWithin(
       caches.open(CACHE).then(function (c) {
-        return Promise.all([c.match('/index.html'), c.match('/')]);
+        return Promise.all(SHELL_CRITICAL.map(function (u) { return c.match(u); }));
       }).then(function (hits) {
-        if (!hits[0] && !hits[1]) return null;
+        /* Old caches are deleted only once EVERY critical file is
+           in the new cache; a partial precache keeps the old shell
+           as the offline fallback instead of stranding the phone. */
+        if (hits.some(function (h) { return !h; })) return null;
         return caches.keys().then(function (keys) {
           return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== PUSH_ROOMS_CACHE && k !== SHARE_CACHE; })
             .map(function (k) { return caches.delete(k); }));
@@ -105,6 +146,23 @@ self.addEventListener('activate', function (e) {
       }),
       5000
     ).then(function () {
+      /* Navigation preload: the browser starts the shell fetch in
+         parallel with worker boot. */
+      try {
+        if (self.registration && self.registration.navigationPreload) {
+          return Promise.resolve(self.registration.navigationPreload.enable()).catch(function () { return null; });
+        }
+      } catch (err) {}
+      return null;
+    }).then(function () {
+      /* Idle-cache the optional shell (flags/WASM/large icons) so
+         they are there offline without slowing install. */
+      try {
+        return settleWithin(caches.open(CACHE).then(function (c) {
+          return Promise.allSettled(SHELL_OPTIONAL.map(function (url) { return precacheOne(c, url); }));
+        }), 8000);
+      } catch (err) { return null; }
+    }).then(function () {
       /* clients.claim() even if cleanup failed or timed out, so
          open pages move to this worker (and re-post rooms/badge/
          push state via controllerchange) without a reload. */
@@ -123,27 +181,64 @@ self.addEventListener('fetch', function (e) {
   try { _u = new URL(e.request.url); } catch (err) { _u = null; }
   if (e.request.method === 'POST' && _u && _u.origin === self.location.origin && _u.pathname === '/share-target') {
     e.respondWith((async function () {
+      var shareId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
       try {
         var fd = await e.request.formData();
         /* Bounded: a share payload is untrusted input from another
-           app — cap every field and the file size so it cannot fill
-           the cache quota (which would evict the app shell). */
+           app — cap every field, the file count and each file size
+           so it cannot fill the cache quota (which would evict the
+           app shell). Oversized files are FLAGGED, not silently
+           dropped, so the app can tell the user. */
         var payload = {
+          id: shareId, ts: Date.now(),
           title: String(fd.get('title') || '').slice(0, 200),
           text: String(fd.get('text') || '').slice(0, 4000),
           url: String(fd.get('url') || '').slice(0, 2048),
-          fileName: '', fileType: ''
+          files: [], tooLarge: false
         };
         var cache = await caches.open(SHARE_CACHE);
-        var file = fd.get('file');
-        if (file && typeof file === 'object' && file.size > 0 && file.size <= 25 * 1024 * 1024) {
-          payload.fileName = String(file.name || 'shared-file').slice(0, 255);
-          payload.fileType = String(file.type || '').slice(0, 100);
-          await cache.put('/__gc_share_file__', new Response(file));
+        var shared = [];
+        try { shared = (typeof fd.getAll === 'function') ? fd.getAll('file') : [fd.get('file')]; } catch (err) { shared = []; }
+        var kept = 0;
+        for (var i = 0; i < shared.length && payload.files.length < 10; i++) {
+          var file = shared[i];
+          if (!file || typeof file !== 'object' || !(file.size > 0)) continue;
+          var entry = {
+            name: String(file.name || 'shared-file').slice(0, 255),
+            type: String(file.type || '').slice(0, 100),
+            size: file.size, key: '', tooLarge: file.size > 25 * 1024 * 1024
+          };
+          if (entry.tooLarge) payload.tooLarge = true;
+          else {
+            entry.key = '/__gc_share_file__/' + shareId + '/' + kept;
+            await cache.put(entry.key, new Response(file));
+            kept++;
+          }
+          payload.files.push(entry);
         }
-        await cache.put('/__gc_share__', new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } }));
+        await cache.put('/__gc_share__/' + shareId, new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } }));
+        /* Stale-share cleanup: shares older than a day (never
+           picked up) and their files are removed. */
+        try {
+          var keys = await cache.keys();
+          for (var k = 0; k < keys.length; k++) {
+            var path = new URL(keys[k].url).pathname;
+            var mm = /^\/__gc_share__\/([a-z0-9-]+)$/.exec(path);
+            if (!mm || mm[1] === shareId) continue;
+            var old = await cache.match(keys[k]);
+            var meta = null;
+            try { meta = old ? await old.json() : null; } catch (err2) { meta = null; }
+            if (!meta || !(meta.ts > Date.now() - 86400000)) {
+              await cache.delete(keys[k]);
+              var prefix = '/__gc_share_file__/' + mm[1] + '/';
+              for (var j = 0; j < keys.length; j++) {
+                if (new URL(keys[j].url).pathname.indexOf(prefix) === 0) await cache.delete(keys[j]);
+              }
+            }
+          }
+        } catch (err3) { /* cleanup is best-effort */ }
       } catch (err) { /* a failed stash still lands in the app */ }
-      return Response.redirect('/?share=1', 303);
+      return Response.redirect('/?share=' + encodeURIComponent(shareId), 303);
     })());
     return;
   }
@@ -166,33 +261,58 @@ self.addEventListener('fetch', function (e) {
        Only the canonical shell paths are stored (a navigation to
        /?anything or /preview... must not become the offline shell). */
     var isShellPage = (url.pathname === '/' || url.pathname === '/index.html');
-    function shellFallback() {
+    function cachedShell() {
       return caches.match('/index.html').then(function (hit) {
+        return hit || caches.match('/');
+      }).catch(function () { return null; });
+    }
+    function shellFallback() {
+      return cachedShell().then(function (hit) {
         if (hit) return hit;
         return new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html' } });
       });
     }
-    /* Network-first with a timeout: a hung or 5xx origin must not
-       strand the user on a spinner/error page when a good shell
-       is already cached. */
+    /* Navigation preload response when the browser started one,
+       else a plain fetch; either way bounded by the nav timeout. */
+    var preloadP = null;
+    try { preloadP = e.preloadResponse ? Promise.resolve(e.preloadResponse) : null; } catch (err) { preloadP = null; }
     var navFetch = Promise.race([
-      fetch(e.request),
+      preloadP ? preloadP.then(function (r) { return r || fetch(e.request); }) : fetch(e.request),
       new Promise(function (resolve, reject) {
         setTimeout(function () { reject(new Error('nav timeout')); }, 4000);
       })
     ]);
+    function handleNav(r) {
+      if (r && r.status >= 500) {
+        return cachedShell().then(function (hit) { return hit || r; });
+      }
+      if (isShellPage && cacheable(r) && shellContentTypeOk('/index.html', r)) {
+        var copy = r.clone();
+        var putP = caches.open(CACHE).then(function (c) { return c.put('/index.html', copy); }).catch(function(){});
+        if (e.waitUntil) e.waitUntil(putP);   /* H7: no floating cache write */
+      }
+      return r;
+    }
+    /* Cached-shell fast fallback: if a shell is cached and the
+       network has not answered in ~800ms, open the cached shell
+       at once (the network copy still refreshes the cache in the
+       background). With NO cache, never show the offline page
+       while the fetch is still pending — wait for it. */
     e.respondWith(
-      navFetch.then(function (r) {
-        if (r && r.status >= 500) {
-          return caches.match('/index.html').then(function (hit) { return hit || r; });
-        }
-        if (isShellPage && cacheable(r)) {
-          var copy = r.clone();
-          var putP = caches.open(CACHE).then(function (c) { return c.put('/index.html', copy); }).catch(function(){});
-          if (e.waitUntil) e.waitUntil(putP);   /* H7: no floating cache write */
-        }
-        return r;
-      }).catch(function () { return shellFallback(); })
+      cachedShell().then(function (hit) {
+        if (!hit) return navFetch.then(handleNav).catch(function () { return shellFallback(); });
+        var settled = null;
+        var tracked = navFetch.then(function (r) { settled = { r: r }; return r; },
+          function (err) { settled = { err: err }; throw err; });
+        return Promise.race([
+          tracked.then(handleNav).catch(function () { return hit; }),
+          swDelay(800).then(function () {
+            if (settled && settled.r) return handleNav(settled.r);
+            if (e.waitUntil) e.waitUntil(tracked.then(handleNav).catch(function () { return null; }));
+            return hit;
+          })
+        ]);
+      }).catch(function () { return navFetch.then(handleNav).catch(function () { return shellFallback(); }); })
     );
     return;
   }
@@ -204,7 +324,7 @@ self.addEventListener('fetch', function (e) {
     caches.match(url.pathname).then(function (hit) {
       if (hit) return hit;
       return fetch(e.request).then(function (r) {
-        if (cacheable(r)) {
+        if (cacheable(r) && shellContentTypeOk(url.pathname, r)) {
           var copy = r.clone();
           var putP = caches.open(CACHE).then(function (c) { return c.put(url.pathname, copy); }).catch(function(){});
           if (e.waitUntil) e.waitUntil(putP);
@@ -257,9 +377,10 @@ var pushMutedRooms = [];
 var pushApiBase = '';        /* H6: for direct re-register on subscription rotation */
 var pushVapidPub = '';       /* H6: fallback applicationServerKey */
 var pushRoomCounts = {};     /* M6: per-room badge counts, persisted with the room list */
-var pushAlerts = {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[],preview:true,lang:'en'};
+var pushAlerts = {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[],blockedPubs:[],preview:true,enabled:true,lang:'en'};
+var pushSeenMids = [];   /* v48: message ids already badged/shown, for dedupe */
 function cleanPushAlerts(v){
-  var out={words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[],preview:true,lang:'en'};
+  var out={words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,name:'',blockedIds:[],blockedNames:[],blockedPubs:[],preview:true,enabled:true,lang:'en'};
   if(!v || typeof v!=='object' || Array.isArray(v)) return out;
   if(Array.isArray(v.words)){
     var seen={};
@@ -276,7 +397,9 @@ function cleanPushAlerts(v){
   out.name=String(v.name||'').slice(0,30);
   if(Array.isArray(v.blockedIds)) out.blockedIds=v.blockedIds.filter(function(x){return typeof x==='string'&&x;}).slice(0,200).map(function(x){return x.slice(0,128);});
   if(Array.isArray(v.blockedNames)) out.blockedNames=v.blockedNames.filter(function(x){return typeof x==='string'&&x;}).slice(0,200).map(function(x){return x.slice(0,60);});
+  if(Array.isArray(v.blockedPubs)) out.blockedPubs=v.blockedPubs.filter(function(x){return typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);}).slice(0,200);
   out.preview=v.preview!==false;
+  out.enabled=v.enabled!==false;
   out.lang=(v.lang==='hi')?'hi':'en';
   return out;
 }
@@ -288,6 +411,47 @@ function pushQuietActive(now){
   var start=q(pushAlerts.quietStart), end=q(pushAlerts.quietEnd);
   if(start===end) return false;
   return start<end ? (mins>=start&&mins<end) : (mins>=start||mins<end);
+}
+function pushSenderBlocked(data){
+  /* Blocked sender: match the payload's sender pubkey / device id
+     / display name against the lists the page stored. */
+  try{
+    var pub=String((data && (data.sp || data.senderPub)) || '').toLowerCase();
+    if(pub && pushAlerts.blockedPubs.indexOf(pub)>=0) return true;
+    var sid=String((data && (data.sd || data.senderId)) || '');
+    if(sid && pushAlerts.blockedIds.indexOf(sid)>=0) return true;
+    var nm=pushClean(data && data.from,60);
+    if(nm && pushAlerts.blockedNames.indexOf(nm)>=0) return true;
+  }catch(e){}
+  return false;
+}
+function pushMidKey(data, g){
+  var mid=(data && typeof data.mid==='string') ? data.mid.slice(0,128) : '';
+  return mid ? (String(g||'')+'|'+mid) : '';
+}
+function pushMidSeen(data, g){
+  var k=pushMidKey(data,g);
+  return !!k && pushSeenMids.indexOf(k)>=0;
+}
+function pushMidRemember(data, g){
+  var k=pushMidKey(data,g);
+  if(k && pushSeenMids.indexOf(k)<0){ pushSeenMids.push(k); if(pushSeenMids.length>200) pushSeenMids=pushSeenMids.slice(-200); }
+}
+function pushStale(data){
+  var ts=(data && typeof data.ts==='number' && isFinite(data.ts)) ? data.ts : 0;
+  if(!ts) return false;
+  var age=Date.now()-ts;
+  return age>4*3600000 || age<-5*60000;   /* older than the 4h push TTL, or from the future */
+}
+function normalizePushInterest(rooms, muted){
+  /* Identical normalisation client/server/SW: valid rooms only,
+     deduped, capped at 100 each, muted excludes interest rooms. */
+  function valid(r){ return typeof r==='string' && (/^gc-[a-z0-9]{10}$/.test(r) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(r)); }
+  var outRooms=[], seen={};
+  (Array.isArray(rooms)?rooms:[]).forEach(function(r){ if(valid(r) && !seen[r] && outRooms.length<100){ seen[r]=1; outRooms.push(r); } });
+  var outMuted=[], seenM={};
+  (Array.isArray(muted)?muted:[]).forEach(function(r){ if(valid(r) && !seen[r] && !seenM[r] && outMuted.length<100){ seenM[r]=1; outMuted.push(r); } });
+  return {rooms:outRooms, muted:outMuted};
 }
 function pushMyPubTrunc(){
   return (typeof pushMyPub === 'string' && /^[0-9a-f]{64}$/.test(pushMyPub)) ? pushMyPub.slice(0, 24) : '';
@@ -342,7 +506,7 @@ function pushStateSave(){
     if(typeof caches==='undefined' || typeof Response==='undefined') return Promise.resolve(false);
     var body=JSON.stringify({rooms:pushRooms||[], pub:pushMyPub, muted:pushMutedRooms,
       alerts:pushAlerts, apiBase:pushApiBase, vapid:pushVapidPub,
-      counts:pushRoomCounts, ts:Date.now()});
+      counts:pushRoomCounts, seenMids:pushSeenMids.slice(-200), ts:Date.now()});
     return caches.open(PUSH_ROOMS_CACHE).then(function(c){
       return c.put('/__gc_rooms__', new Response(body));
     }).then(function(){ return true; }).catch(function(){ return false; });
@@ -371,6 +535,7 @@ function pushRoomsLoad(){
         if(!pushApiBase && typeof o.apiBase==='string') pushApiBase=o.apiBase;
         if(!pushVapidPub && typeof o.vapid==='string') pushVapidPub=o.vapid;
         if(!Object.keys(pushRoomCounts).length) pushRoomCounts=cleanRoomCounts(o.counts);
+        if(!pushSeenMids.length && Array.isArray(o.seenMids)) pushSeenMids=o.seenMids.filter(function(x){ return typeof x==='string' && x; }).slice(-200);
       }
       pushRoomsReady=true;
       return pushRooms;
@@ -456,11 +621,11 @@ function showPushNotification(title, opts){
     return Promise.resolve(self.registration.showNotification(title, opts)).catch(bare);
   }catch(e){ return bare(); }
 }
-function genericPushFallback(url, g, silent){
+function genericPushFallback(url, g, silent, renotify){
   var opts={
     body: 'New message', tag: g ? ('gc-' + g) : 'gc-generic',
     icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
-    renotify: true, timestamp: Date.now(),
+    renotify: renotify!==false, timestamp: Date.now(),
     data: { url: url || '/', g: g || '' }
   };
   if(silent) opts.silent=true; else opts.vibrate=[120,60,120];
@@ -522,7 +687,7 @@ self.addEventListener('push', function (e) {
      while a failure before showing still falls back to generic. */
   var shown = false;
   function showOnce(title, opts) { shown = true; return showPushNotification(title, opts); }
-  function genericOnce(url, g, silent) { shown = true; return genericPushFallback(url, g, silent); }
+  function genericOnce(url, g, silent, renotify) { shown = true; return genericPushFallback(url, g, silent, renotify); }
   function badgeAndSave() {
     return Promise.all([
       settleWithin(setSwBadge(pushBadgeTotal()), 3000),
@@ -600,11 +765,14 @@ self.addEventListener('push', function (e) {
          derives once state loads, its count is recorded even
          though the visible notification stays generic. */
       var navUrl = safePushNavUrl(data);
-      var genericShown = genericOnce(navUrl, '', false);
+      var knownSilent = pushRoomsReady && (pushAlerts.enabled===false || pushSenderBlocked(data));
+      var genericShown = genericOnce(navUrl, '', knownSilent, !knownSilent);
       var bg = settleWithin(pushRoomsEnsure().then(function () {
         deriveTwin();
         var g2 = (data && typeof data.g === 'string') ? data.g : '';
         if (validRoomId(g2)) {
+          if (pushAlerts.enabled===false || pushSenderBlocked(data) || pushMidSeen(data, g2)) return pushStateSave();
+          pushMidRemember(data, g2);
           pushRoomCounts[g2] = (pushRoomCounts[g2] || 0) + countAdd();
           learnRoom(g2);
           return badgeAndSave();
@@ -633,6 +801,8 @@ self.addEventListener('push', function (e) {
         if (!stateReady) {
           var timedOutShown = genericOnce(url, g, false);
           var catchUp = settleWithin(pushRoomsEnsure().then(function () {
+            if (pushAlerts.enabled===false || pushSenderBlocked(data) || pushMidSeen(data, g)) return pushStateSave();
+            pushMidRemember(data, g);
             pushRoomCounts[g] = (pushRoomCounts[g] || 0) + countAdd();
             learnRoom(g);
             return badgeAndSave();
@@ -642,17 +812,22 @@ self.addEventListener('push', function (e) {
         deriveTwin();
         var muted = pushMutedRooms.indexOf(g) >= 0;
         var quiet = pushQuietActive();
+        var off = pushAlerts.enabled === false;
+        var blocked = pushSenderBlocked(data);
+        var duplicate = pushMidSeen(data, g);
+        var stale = pushStale(data);
+        if (!duplicate) pushMidRemember(data, g);
         var viewing = false;
         for (var i = 0; i < list.length; i++) {
           if (clientViewingRoom(list[i], g, url)) { viewing = true; break; }
         }
         /* Badge: real rooms count (quiet included), except muted
            (user asked for no alert) or one already being read. */
-        if (!viewing && !muted) pushRoomCounts[g] = (pushRoomCounts[g] || 0) + countAdd();
+        if (!viewing && !muted && !off && !blocked && !duplicate) pushRoomCounts[g] = (pushRoomCounts[g] || 0) + countAdd();
         var n = pushRoomCounts[g] || 0;
         learnRoom(g);
         var text;
-        if (muted || quiet) {
+        if (muted || quiet || off || blocked || duplicate || stale) {
           var L = PUSH_LABELS[pushAlerts.lang === 'hi' ? 'hi' : 'en'];
           text = { title: 'X Group', body: n > 1 ? L.newMessages.replace('{n}', n) : L.newMessage };
         } else {
@@ -660,17 +835,17 @@ self.addEventListener('push', function (e) {
         }
         var opts = {
           body: text.body,
-          tag: muted ? 'gc-generic' : 'gc-' + g,
+          tag: (muted || off || blocked || duplicate) ? 'gc-generic' : 'gc-' + g,
           icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
-          renotify: true, timestamp: Date.now(),
+          renotify: !(duplicate || off || blocked), timestamp: Date.now(),
           data: { url: url, g: g }
         };
         /* Silent, never suppressed: muted/quiet must not buzz,
            and a room already on screen must not buzz either —
            but the notification still lands in the shade. */
-        if (muted || quiet || viewing) opts.silent = true;
+        if (muted || quiet || viewing || off || blocked || duplicate || stale) opts.silent = true;
         else opts.vibrate = [120, 60, 120];
-        return Promise.all([showOnce(text.title, opts), muted ? settleWithin(pushStateSave(), 3000) : badgeAndSave()]);
+        return Promise.all([showOnce(text.title, opts), (muted || off || blocked || duplicate) ? settleWithin(pushStateSave(), 3000) : badgeAndSave()]);
       });
     }
   } catch (err4) {
@@ -688,7 +863,10 @@ self.addEventListener('push', function (e) {
 });
 
 self.addEventListener('message', function (e) {
-  if (e && e.data && e.data.type === 'gc-version'){
+  if (e && e.data && e.data.type === 'gc-skip-waiting'){
+    try { self.skipWaiting(); } catch (err) {}
+  }
+  else if (e && e.data && e.data.type === 'gc-version'){
     /* Diagnostics: which worker is actually controlling the page
        (a stranded old worker is otherwise invisible). */
     var vport=(e.ports && e.ports[0]) || null;
@@ -925,10 +1103,14 @@ self.addEventListener('pushsubscriptionchange', function (e) {
         var js = null;
         try { js = sub.toJSON(); } catch (err) {}
         if (!js || !js.endpoint || !js.keys || !js.keys.p256dh || !js.keys.auth) return null;
-        var rooms = (pushRooms || []).filter(function (r) { return pushMutedRooms.indexOf(r) < 0; });
+        var interest = normalizePushInterest(
+          (pushRooms || []).filter(function (r) { return pushMutedRooms.indexOf(r) < 0; }),
+          pushMutedRooms);
+        var enabled = pushAlerts.enabled !== false;
         var body = { v: 3, endpoint: js.endpoint,
           keys: { p256dh: js.keys.p256dh, auth: js.keys.auth },
-          rooms: rooms, muted: pushMutedRooms, preview: pushAlerts.preview !== false,
+          rooms: enabled ? interest.rooms : [], muted: enabled ? interest.muted : [],
+          enabled: enabled, preview: pushAlerts.preview !== false,
           quiet: { enabled: !!pushAlerts.quietEnabled, start: pushAlerts.quietStart,
             end: pushAlerts.quietEnd, offsetMin: -new Date().getTimezoneOffset() } };
         var oldEp = (e && e.oldSubscription) ? String(e.oldSubscription.endpoint || '') : '';
