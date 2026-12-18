@@ -11,7 +11,7 @@
    cache, and skipWaiting + clients.claim() make the new worker take
    over without waiting for all tabs to close. */
 var OFFLINE_HTML = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Group — offline</title></head><body style="font-family:sans-serif;text-align:center;padding:40px 20px;color:#111b21"><h1>X Group</h1><p>You are offline, and this device has not opened X Group before.</p><p>Reconnect and reload — your chats will be there.</p></body></html>';
-var CACHE = 'x-group-v45';
+var CACHE = 'x-group-v46';
 var SHARE_CACHE = 'gc-share-v1';
 var SHELL_CRITICAL = [
   '/',
@@ -32,36 +32,53 @@ var SHELL_OPTIONAL = [
 ];
 var SHELL = SHELL_CRITICAL.concat(SHELL_OPTIONAL);
 
+/* Precache is BEST-EFFORT, per file, with a timeout: one slow or
+   failing shell file must never strand the previous worker (the
+   old all-or-nothing critical precache could leave a phone on a
+   stale worker — with stale push behaviour — indefinitely).
+   Navigation is network-first and shell assets runtime-cache on
+   first use, so a file missed here heals on the next open; taking
+   over promptly matters more than a complete precache. */
+function precacheOne(c, url) {
+  var add;
+  try { add = Promise.resolve(c.add(url)); }
+  catch (err) { return Promise.reject(err); }
+  if (typeof setTimeout !== 'function') return add;
+  return Promise.race([
+    add,
+    new Promise(function (resolve, reject) {
+      setTimeout(function () { reject(new Error('precache timeout')); }, 4000);
+    })
+  ]);
+}
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      /* Critical shell files MUST all precache before this worker
-         may take over: if any critical add fails, install fails
-         and the previous worker (with its complete cache) keeps
-         serving — never skipWaiting into a half-empty shell.
-         Optional files are best-effort. */
-      return Promise.all(SHELL_CRITICAL.map(function (url) { return c.add(url); }))
-        .then(function () {
-          return Promise.allSettled(SHELL_OPTIONAL.map(function (url) { return c.add(url); }));
-        });
-    }).then(function () { return self.skipWaiting(); })
+      return Promise.allSettled(SHELL.map(function (url) { return precacheOne(c, url); }));
+    }).catch(function () { return null; })
+      .then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(
-    /* Delete old caches ONLY once the new cache verifiably holds
-       every critical shell file; otherwise keep them as the
-       fallback shell. */
+    /* Delete old caches once the new cache holds the shell page
+       itself ('/' or '/index.html' — precache is best-effort now,
+       so requiring every critical file could keep stale caches
+       serving forever); with no shell page at all, keep the old
+       caches as the offline fallback. clients.claim() runs
+       either way, so open pages move to this worker at once and
+       get the controllerchange re-post (rooms/badge/push). */
     caches.open(CACHE).then(function (c) {
-      return Promise.all(SHELL_CRITICAL.map(function (url) { return c.match(url); }));
+      return Promise.all([c.match('/index.html'), c.match('/')]);
     }).then(function (hits) {
-      if (hits.some(function (h) { return !h; })) return null;
+      if (!hits[0] && !hits[1]) return null;
       return caches.keys().then(function (keys) {
         return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== PUSH_ROOMS_CACHE && k !== SHARE_CACHE; })
           .map(function (k) { return caches.delete(k); }));
       });
-    }).then(function () { return self.clients.claim(); })
+    }).catch(function () { return null; })
+      .then(function () { return self.clients.claim(); })
   );
 });
 
@@ -183,12 +200,18 @@ self.addEventListener('fetch', function (e) {
    Track N (H2): subscriptions are userVisibleOnly, so this
    worker NEVER silently drops a push. Quiet hours and mutes are
    suppressed SERVER-side (registered window/offset + muted
-   markers — the cron does not send); if a push still arrives
-   for a muted/quiet/foreign/malformed room (a race, a stale
-   list, a server bug), a generic "X Group / New message"
-   fallback is shown instead of nothing. The ONE suppression
-   left is H3: a client focused on and viewing that exact room
-   already sees the message arrive. */
+   markers — the cron does not send). If a push still arrives:
+   muted = generic, no badge; quiet = generic WITH badge (the
+   message is real, only the preview is held back); malformed /
+   foreign-shaped = generic, no badge. A well-formed DM/group
+   room this worker does not know (stale persisted room list or
+   pubkey after an identity change) still shows its preview and
+   badges: the payload is encrypted to this subscription and the
+   server party-checked the DM / registered the group interest
+   before sending, so the room list is not re-litigated here —
+   gating on it is what ate previews and badges on real phones.
+   The ONE suppression left is H3: a client focused on and
+   viewing that exact room already sees the message arrive. */
 var PUSH_ROOMS_CACHE = 'gc-push-rooms-v1';
 var pushRooms = null;        /* null = no list known yet in this worker lifetime */
 var pushRoomsReady = false;  /* persisted state has been read (H7: only after the read settles) */
@@ -249,7 +272,11 @@ function pushUrlFor(g, u){
     if (m) {
       var dm = /^dm-([0-9a-f]{24})-([0-9a-f]{24})$/.exec(String(g || ''));
       var peer = m[1].slice(0, 24), mine = pushMyPubTrunc();
-      if (dm && (dm[1] === peer || dm[2] === peer) && (!mine || dm[1] === mine || dm[2] === mine) && peer !== mine) return u;
+      /* Peer must be a party to the room; my half need not match
+         the persisted pubkey (stale after an identity change) —
+         tapping opens the DM with that peer under the current
+         identity, which is exactly where the message belongs. */
+      if (dm && (dm[1] === peer || dm[2] === peer) && peer !== mine) return u;
     }
   }
   if (/^gc-[a-z0-9]{10}$/.test(String(g || ''))) return '/#g=' + g;
@@ -261,7 +288,7 @@ function cleanRoomCounts(v){
   var keys=Object.keys(v).slice(0,200);
   for(var i=0;i<keys.length;i++){
     var k=keys[i], n=Math.floor(Number(v[k]));
-    if((/^gc-[a-z0-9]{10}$/.test(k) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(k)) && isFinite(n) && n>0) out[k]=Math.min(n,9999);
+    if((k==='gc-test' || /^gc-[a-z0-9]{10}$/.test(k) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(k)) && isFinite(n) && n>0) out[k]=Math.min(n,9999);
   }
   return out;
 }
@@ -412,10 +439,12 @@ self.addEventListener('push', function (e) {
   var data = null;
   try { if (e.data) data = e.data.json(); } catch (err) { data = null; }
   /* Server test push (Settings > Send test push): g is empty by
-     design, so the room-interest gate below would replace it
-     with the generic fallback. Show it as sent — title/body
-     from the declarative twin, else the classic fields — with
-     no badge count and a tap that just opens the app. */
+     design. Show it as sent — title/body from the declarative
+     twin, else the classic fields (the server body is an explicit
+     preview sample, so the user can see whether previews show) —
+     and increment the badge under the gc-test count, so the badge
+     can be verified too. Tapping it (data.g 'gc-test') clears
+     only that count; opening the app syncs it away the same way. */
   if (data && data.test === true) {
     var twin = (data.notification && typeof data.notification === 'object') ? data.notification : {};
     var clean = function (v, max) {
@@ -426,11 +455,18 @@ self.addEventListener('push', function (e) {
     var testBody = clean(twin.body, 120) || clean(data.preview, 120) || clean(data.body, 120) || 'Test notification';
     var rawTag = (typeof data.tag === 'string' && data.tag) ? data.tag : twin.tag;
     var testTag = /^gc-[a-z0-9-]{1,40}$/.test(String(rawTag || '')) ? rawTag : 'gc-test';
-    var testWork = showPushNotification(testTitle, {
-      body: testBody, tag: testTag,
-      icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
-      renotify: true, vibrate: [120, 60, 120],
-      data: { url: '/', g: '' }
+    var testWork = pushRoomsEnsure().then(function () {
+      pushRoomCounts['gc-test'] = (pushRoomCounts['gc-test'] || 0) + 1;
+      return Promise.all([
+        showPushNotification(testTitle, {
+          body: testBody, tag: testTag,
+          icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png',
+          renotify: true, vibrate: [120, 60, 120],
+          data: { url: '/', g: 'gc-test' }
+        }),
+        setSwBadge(pushBadgeTotal()),
+        pushStateSave()
+      ]);
     });
     if (e.waitUntil) e.waitUntil(testWork);
     return;
@@ -458,11 +494,13 @@ self.addEventListener('push', function (e) {
     }
     var g=(data && typeof data.g==='string') ? data.g : '';
     var validRoom=/^gc-[a-z0-9]{10}$/.test(g) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(g);
-    if(!validRoom) return genericPushFallback();          /* H2: never silent */
+    if(!validRoom) return genericPushFallback();          /* H2: malformed/foreign-shaped, generic, no badge */
     var known=(rooms && rooms.indexOf(g)>=0) || isMyDmRoom(g);
-    if(!known) return genericPushFallback();              /* foreign/stale list: generic, no badge */
-    if(pushMutedRooms.indexOf(g)>=0) return genericPushFallback();  /* server should not have sent; race */
-    if(pushQuietActive()) return genericPushFallback();             /* ditto */
+    /* Unknown-but-valid room: NOT gated (see the H2 note above) —
+       a stale room list/pubkey must not eat the preview or the
+       badge. It is learned into the list below and persisted. */
+    if(pushMutedRooms.indexOf(g)>=0) return genericPushFallback();  /* muted: generic, no badge (server should not have sent; race) */
+    var quiet=pushQuietActive();                          /* quiet: generic WITH badge, below */
     var url=pushUrlFor(g, data.u);
     var clientsP = Promise.resolve([]);
     try{
@@ -476,7 +514,15 @@ self.addEventListener('push', function (e) {
       var add=(typeof data.n==='number' && isFinite(data.n) && data.n>0) ? Math.min(999,Math.floor(data.n)) : 1;
       pushRoomCounts[g]=(pushRoomCounts[g]||0)+add;
       var n=pushRoomCounts[g];
-      var text=composePushText(data, g, n);
+      if(!known){
+        if(!pushRooms) pushRooms=[];
+        if(pushRooms.indexOf(g)<0 && pushRooms.length<200) pushRooms.push(g);
+      }
+      var text;
+      if(quiet){
+        var L=PUSH_LABELS[pushAlerts.lang==='hi'?'hi':'en'];
+        text={title:'X Group', body:n>1?L.newMessages.replace('{n}',n):L.newMessage};
+      }else text=composePushText(data, g, n);
       return Promise.all([
         showPushNotification(text.title, {
           body: text.body,
@@ -494,7 +540,13 @@ self.addEventListener('push', function (e) {
 });
 
 self.addEventListener('message', function (e) {
-  if (e && e.data && e.data.type === 'gc-badge-reset'){
+  if (e && e.data && e.data.type === 'gc-version'){
+    /* Diagnostics: which worker is actually controlling the page
+       (a stranded old worker is otherwise invisible). */
+    var vport=(e.ports && e.ports[0]) || null;
+    try{ if(vport) vport.postMessage({type:'gc-version', version:CACHE, cache:CACHE}); }catch(err){}
+  }
+  else if (e && e.data && e.data.type === 'gc-badge-reset'){
     var room=(typeof e.data.room==='string') ? e.data.room : '';
     var resetWork=pushRoomsEnsure().then(function(){
       if(room) delete pushRoomCounts[room]; else pushRoomCounts={};
