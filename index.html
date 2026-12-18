@@ -29,6 +29,37 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#21152e" id="themeColorMeta">
+<meta name="color-scheme" content="light dark">
+<link rel="preload" as="script" href="/mqtt.min.js" fetchpriority="low">
+<link rel="preload" as="script" href="/nostr.bundle.js" fetchpriority="low">
+<script>/* Early shell (audit v48): theme before first paint (no flash),
+   install-prompt capture before the main script parses (Chrome can
+   fire beforeinstallprompt during parse and a late listener loses
+   it), and the service-worker registration started at once so the
+   update/push wiring later only awaits this promise. */
+(function(){
+  try{
+    var mode=null; try{ mode=localStorage.getItem('gc_theme'); }catch(e){}
+    var dark=(mode==='dark') || ((mode!=='light') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark?'dark':'light');
+    var meta=document.getElementById('themeColorMeta');
+    if(meta) meta.setAttribute('content', dark?'#17101f':'#21152e');
+  }catch(e){}
+  window.__gcEarlyInstallPrompt=null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    try{ e.preventDefault(); }catch(err){}
+    window.__gcEarlyInstallPrompt=e;
+    if(typeof window.__gcOnInstallPrompt==='function'){ try{ window.__gcOnInstallPrompt(e); }catch(err){} }
+  });
+  window.__gcSwRegistration=null;
+  try{
+    if('serviceWorker' in navigator && location.protocol!=='file:'){
+      window.__gcSwRegistration=navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'});
+      if(window.__gcSwRegistration && window.__gcSwRegistration.catch) window.__gcSwRegistration.catch(function(){});
+    }
+  }catch(e){ window.__gcSwRegistration=null; }
+})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2063,6 +2094,16 @@ try{ if(window.top!==window.self){ document.documentElement.style.display='none'
     #chatBackBtn{display:none;}
   }
 </style>
+<style>
+/* v48 touch targets: every interactive control at least 44px. */
+.cbtn,.search-bar button,.reply-bar button,.edit-bar button,.media-act,.file-act,.saved-unpin,.panel-tab,.fmt-btn,.preview-close,.exp-btn,.fx-btn,.loc-stop,.uname-chip,.poll-opt,.check-add,.voice-seek,.rxn-quick,.rxn-tab,.hint-x,.home-search-clear{min-width:44px;min-height:44px;}
+button,input[type="button"],input[type="submit"],select{min-height:44px;}
+@media (hover:none){
+  /* Message menu must be discoverable on touch, not hover-only. */
+  .msg-menu-btn{opacity:.55;pointer-events:auto;}
+  .msg.menu-open .msg-menu-btn{opacity:1;}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -2300,7 +2341,7 @@ try{
   </div>
   <!-- ===== Toast (share / copy confirmations, shown by showToast()) ===== -->
   <div id="toast" role="status" aria-live="polite"></div>
-  <input type="file" id="fileInput" hidden>
+  <input type="file" id="fileInput" hidden multiple>
   <input type="file" id="p2pFileInput" hidden>
   <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
 
@@ -2801,7 +2842,8 @@ try{
       <p class="small">Pick a username. Your ID is shown with it, so others can identify you.</p>
       <form id="setupForm" action="#" method="post">
         <label for="setupName" id="setupNameLabel">Username</label>
-        <input type="text" id="setupName" name="username" autocomplete="username" maxlength="5" required aria-describedby="setupRule">
+        <input type="text" id="setupName" name="username" autocomplete="username" maxlength="5" required aria-describedby="setupRule setupNameCount setupError">
+        <p class="small" id="setupNameCount" aria-live="polite">0/5</p>
         <p class="small" id="setupRule">Short username — up to 5 characters (4–5 works best). Later you can set a longer display name (up to 30) in your profile.</p>
       <label for="setupUsernameInput" id="setupUsernameLabel">@username</label>
       <div class="uname-wrap"><span class="uname-at" aria-hidden="true">@</span><input type="text" id="setupUsernameInput" maxlength="21" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="setupUsernameStatus"></div>
@@ -2809,7 +2851,7 @@ try{
       <div class="uname-suggestions" id="setupUsernameSuggestions"></div>
       <p class="small uname-note" id="setupUsernameNote">Your unique @username — people can find and message you by it. 3–20 letters, numbers, dots or underscores.</p>
         <p class="small">Your ID: <b id="setupIdCode"></b></p>
-        <p class="small" id="setupError" style="display:none"></p>
+        <p class="small" id="setupError" role="alert" style="display:none"></p>
         <div class="row">
           <button class="btn primary" type="submit" id="setupSaveBtn">Save &amp; send</button>
           <button class="btn ghost" type="button" id="setupCancelBtn">Not now</button>
@@ -2981,7 +3023,7 @@ try{
   </div>
 
   <!-- ===== Reaction picker (quick emoji + any emoji) ===== -->
-  <div id="rxnPicker" aria-hidden="true"></div>
+  <div id="rxnPicker" role="menu" aria-label="React" aria-hidden="true"></div>
 
   <!-- ===== Who reacted ===== -->
   <div class="modal-bg" id="rxnModalBg">
@@ -4688,7 +4730,7 @@ badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Use a
 couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your encrypted backup can bring your ID and chats back on a new phone.',serverNotSignedInLine:'Not signed in. Optional: create an account so you can get your ID and chats back on a new phone.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',
 welcomeTitle:'Welcome to X Group',welcomeLine:'Download the X Group app for notifications and one-tap access. No account, no phone number.',
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
-createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is reported full (about 5,000 members). That count can be out of date, so you can still try to join.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
+createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is reported full (about 5,000 members). That count can be out of date, so you can still try to join.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',setupSaveFailed:'Could not save that username — try another.',setupCharCount:'{n}/5',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
 lockedMessage:'Locked message — sent before this device had the key. It may unlock when the sender is online.',
 tryAgain:'Try again',joinAnyway:'Join anyway',inviteNotFoundAnywayNote:'We could not load this group\'s details — it may be quiet or the connection is slow. The link itself is valid, so you can still join.',clearSearch:'Clear search',pinnedSection:'Pinned',membersCount:'{n} members',
 scanToJoin:'Scan to join {name}',scanToChat:'Scan to chat with me',sending:'Sending…',
@@ -4730,13 +4772,13 @@ deleteChat:'Delete chat',myGroups:'My groups',
 myGroupsNote:'Every group is its own room, with its own messages. Tap a group to open it. Share a group’s invite link and anyone can join — no login.',
 joinInviteLink:'Join with an invite link',waitingGroupInfo:'Waiting for group info…',
 noGroupFound:'No group found after 30 seconds — this invite may be for a group that does not exist.',
-removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesSub:'Only you — your private notes',savedMessagesNote:'Only you — your private notes. Nobody else can see or message you here.',shareToChat:'Share to chat',votesTitle:'Votes',whosComing:"Who's coming",forwardTo:'Forward to',pickerNoChats:'No chats yet — create a group or start a 1-to-1 chat first.',viewProfilePicture:'View profile picture',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
+removeThisGroup:'Remove this group',savedMessages:'Saved messages',savedMessagesSub:'Only you — your private notes',savedMessagesNote:'Only you — your private notes. Nobody else can see or message you here.',shareToChat:'Share to chat',shareTooLarge:'A shared file was too large to bring in (over 25 MB) and was skipped.',votesTitle:'Votes',whosComing:"Who's coming",forwardTo:'Forward to',pickerNoChats:'No chats yet — create a group or start a 1-to-1 chat first.',viewProfilePicture:'View profile picture',onDeviceAi:'On-device AI',onDeviceAiNote:'Runs on this device only. Summaries are English only and need Chrome.',catchMeUp:'Catch me up',aiSummaryNote:'Made on this device. Nothing was sent anywhere.',aiWorking:'Working on this device…',aiUnavailable:'On-device AI is not available here.',makeClearer:'Make clearer',useThis:'Use this',linkPreviews:'Link previews',linkPreviewsNote:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',makeSticker:'Make a sticker from a photo',stickerLimit:'You have 30 stickers — delete one first.',stickerSaved:'Sticker saved.',deleteSticker:'Delete sticker',emoji:'Emoji',
 findById:'Find by ID',find:'Find',enterIdCode:'Enter their 4-character ID code.',idCodePlaceholder:'ID code, e.g. AB12',noOneFoundId:'No one found with that ID. They may have turned off Find by ID.',thatsYourId:"That's your ID.",couldNotLookUpId:'Couldn’t reach the server — check your connection and try again.',searching:'Searching…',addPerson:'Add',addedPerson:'Added',directoryFindable:'Let people find me by my ID',directoryNote:'Off unless you turn it on: anyone who knows your ID code could then find your name and country and message you first.',addPeopleInviteNote:"They'll get an invite message. They tap the link to join — nobody is added without choosing to.",skip:'Skip',knownPeople:'People you know',noKnownPeople:'No one known yet — find someone by ID above.',selectedCount:'{n} selected',findIdHint:'Enter the 4-character ID code, for example AB12 — or an @username, for example @ram.kumar.',findIdSearching:'Searching for {code}…',findIdCancel:'Cancel search',findIdCancelled:'Search cancelled.',noOneFoundCode:'No one found with code {code}. They may have turned off Find by ID.',findIdServerError:'Couldn’t reach the server — check your connection and try again.',peopleNoMatches:'No matches for “{q}”.',peopleNoneSeen:'No one seen yet — find someone by ID above, or share your chat link.',peopleKnownNote:'People this device already knows.',alreadyMember:'Already in this group',alreadyInvited:'Invited ✓',existingChat:'Open chat',blockedPerson:'Blocked',
 inviteChecking:'Checking this invite…',inviteCheckingNote:'Checking whether this group exists. Join will appear only if it does.',inviteLinkTrust:'Official app link: {url}. The share preview may use a preview address, but it opens this same X Group invite.',invitePreviewTrust:'This preview link opens the official X Group app link for this group. If the address does not look right, do not join.',inviteExpiryHonest:'New links stop working for new members after the time you choose. Older links without expiry still work, and people already in the group are never locked out.',inviteExpiresIn:'This invite link expires {when}.',inviteNeverExpires:'This invite link does not expire.',
 newGroupDesc:'Create a group and invite people',newChatDesc:'Message one person by ID or from people you know',newGroupModeNote:'Create a group, or join one with an invite link.',newChatModeNote:'Find one person by ID, message someone you know, or join a group with a link.',createGroupFirst:'Create a group',joinGroupSection:'Join a group',
 safetyPickerNote:'Choose a 1-to-1 chat to see its safety number.',safetyNoChats:'No 1-to-1 chats yet — safety numbers appear in a 1-to-1 chat’s info once you have started one.',serverAccountOpen:'Account & recovery form opened below.',recoveryNote:'Optional. Create an account to get your ID and chats back after deleting the app or on a new phone. The app works without one. Your backup is encrypted on this device — the server cannot read it. Keep your password and your recovery code safe: if you lose both, the backup cannot be opened and the username stays reserved to that account.',recoveryPasswordShort:'Use a password of at least 8 characters.',recoveryCreated:'Account created — backup saved',recoveryCreatedNoBackup:'Account created — backup will save soon',recoveryRestored:'Welcome back — your ID and chats are restored',recoveryBackupSaved:'Backup saved',recoveryBackupFailed:'Backup could not be saved — try again later',recoveryWrongBackupPassword:'Signed in, but this backup could not be opened with that password. Nothing on this device was changed, and the backup was not overwritten.',recoveryReplaceTitle:'Restore this account’s backup?',recoveryReplaceBody:'This backup has a different ID and chats from this device. Restoring replaces the ID on this device and brings back the backed-up chats.',recoveryReplaceBtn:'Restore backup',recoveryKeptCurrent:'Signed in. This device’s ID and chats were kept, and the backup was not changed.',recoveryEnableAuto:'Enter password to turn on auto-backup',recoveryTurnOnAuto:'Turn on auto-backup',recoveryAutoOn:'Auto-backup is on while the app stays open.',recoveryAutoOff:'Auto-backup is off until you enter your password here.',recoveryBackupNow:'Back up now',recoveryLastBackup:'Last backup: {when}',recoveryNoBackupYet:'No backup saved yet.',recoveryPasswordNeeded:'Enter your account password first.',signinTitle:'Sign in to X Group',signinNote:'Optional. Sign in to get your ID and chats back on a new phone. You can keep chatting without an account.',forgotPassword:'Forgot password?',continueWithout:'Continue without account',showPassword:'Show',hidePassword:'Hide',showPasswordAria:'Show password',hidePasswordAria:'Hide password',forgotNote:'Enter your username and recovery code, then choose a new password. Your encrypted backup is re-locked with the new password on this device.',recoveryCode:'Recovery code',newPassword:'New password',currentPassword:'Current password',setNewPassword:'Set new password',forgotFailed:'That username and recovery code do not match. Check both and try again.',forgotRateLimited:'Too many attempts. Wait a while and try again.',forgotDone:'Password changed — you are signed in',recoveryCodeNote:'Save this recovery code somewhere safe. It is shown only once. With it you can set a new password if you forget yours. If you lose both the password and this code, your backup cannot be opened and the username stays reserved to that account.',copyCode:'Copy code',codeCopied:'Recovery code copied',savedIt:'I’ve saved it',createRecoveryCode:'Create recovery code',regenerateRecoveryCode:'Regenerate recovery code',recoveryCodeMissing:'No recovery code yet. Create one so a forgotten password is not the end of your backup.',recoveryCodeReady:'Recovery code is set. Regenerating makes the old code stop working.',recoveryCodePrompt:'Create a recovery code?',recoveryCodePromptBody:'Your account has no recovery code yet. Create one now so you can set a new password if you forget yours. You can skip this and do it later in Settings.',recoveryCodeFailed:'Recovery code could not be saved — try again later',changePassword:'Change password',changePasswordDone:'Password changed. Other devices were signed out.',changePasswordFailed:'Password could not be changed — check the current password and try again.',deleteAccount:'Delete account',deleteAccountNote:'Deletes your server account, its encrypted backup and all sessions, and frees the username. Chats and identity on this device stay.',deleteAccountTitle:'Delete your account?',deleteAccountBody:'This deletes your server account, its encrypted backup and all sessions, and frees the username. Chats and identity on this device stay. This cannot be undone.',deleteAccountDone:'Account deleted',deleteAccountFailed:'Account could not be deleted — try again later',alsoUpdatePassword:'Also update account password (optional)',alsoUpdatePasswordNote:'Changing your @username? You can set a new account password at the same time. Leave these blank to keep your current password.',accountPwHint:'Sign in or create an account in Settings > Account & recovery to protect this username with a password',accountPwCurrentNeeded:'Enter your current password to update it, or clear the new password to keep your current one. Nothing was saved yet.',accountPwNewNeeded:'Enter a new password, or clear the current password to keep your current one. Nothing was saved yet.',accountPwFailedAfterSave:'Your name and @username were saved, but the password was not changed — check the current password, then enter it and a new password again and tap Save name to retry.',changePasswordNote:'Change the password for your signed-in account.',
 alertWordsEmpty:'No alert words saved. Add words above if you want muted chats to alert for them.',blockedOpenList:'Blocked people are listed here. Unblock someone to let their new messages through again.',directoryOnNote:'Listed: anyone who knows your ID code can find your name and country and message you first. Turn off to remove your listing.',directoryOffNote:'Not listed: people cannot find you by your ID. You can still search for people and message them yourself. People you message, or who have your chat link or @username, can still reply.',bubblePreview:'Preview',bubblePreviewText:'This is how your messages will look.',
-historyHonest:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',historySettings:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',ticksLegend:'Clock = sending · One tick = sent to the network, not delivered or read · ! = could not send yet and will retry. There are no read receipts.',attachMore:'More…',voiceRecording:'Recording… tap Stop to listen before sending.',voicePreviewLabel:'Listen, then send or cancel.',voiceStop:'Stop',e2eeNoticeOnce:'Messages in this chat are end-to-end encrypted. Only people in this chat can read them.',dropFiles:'Drop files to send them in this chat',desktopPick:'Pick a chat on the left, or start a new group or chat. Unlimited messages, no account, no phone number.',updateReady:'A new version of X Group is ready — reopen the app to update.',aboutThisGroup:'About this group',topicsAdminsSafety:'Topics, admins & safety',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
+historyHonest:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',historySettings:'Unlimited messages — chat as much as you like. Download the app to keep your chats on your phone, unlimited, until you delete them.',ticksLegend:'Clock = sending · One tick = sent to the network, not delivered or read · ! = could not send yet and will retry. There are no read receipts.',attachMore:'More…',voiceRecording:'Recording… tap Stop to listen before sending.',voicePreviewLabel:'Listen, then send or cancel.',voiceStop:'Stop',e2eeNoticeOnce:'Messages in this chat are end-to-end encrypted. Only people in this chat can read them.',dropFiles:'Drop files to send them in this chat',desktopPick:'Pick a chat on the left, or start a new group or chat. Unlimited messages, no account, no phone number.',updateReady:'A new version of X Group is ready.',updateReload:'Reload',updateLater:'Later',aboutThisGroup:'About this group',topicsAdminsSafety:'Topics, admins & safety',tickSent:'Sent to the network — not a read receipt',tickSending:'Sending…',tickFailed:'Could not send yet — will retry',
 directoryChoice:'Let people find you by your ID? If on, anyone who knows your ID code can see your name and country and message you first. If off, you can still search for people and message them yourself.',directoryChoiceYes:'Yes, list me',directoryChoiceNo:'Don’t list me',directoryChoiceSavedOn:'You are listed by ID. You can turn this off in Settings.',directoryChoiceSavedOff:'You are not listed by ID. You can turn this on in Settings.',hideOnline:'Hide my online status',hideOnlineNote:'People can still see you when you send a message.',privacyDisclosures:'Link previews: when on, links you send go to the X Group server to fetch a title and picture; preview pictures load from the linked site. Country: your flag is guessed from your device timezone only — no IP lookup service is contacted. You can change it in your profile.',linkPreviewsDisclosure:'When on, links you send go to the X Group server to fetch a title and picture. Preview pictures load from the linked site.',countryTimezoneNote:'Your country flag is guessed from your device timezone only — no IP lookup service is contacted. Pick your country by hand if the flag is wrong.',
 identityWarning:'Strong warning: anyone with this identity file and its password can send messages as you. Export is password-encrypted. If you forget the password, the file cannot be opened and there is no reset. Your identity lives in this browser at x-group.is-a.dev — export it before changing phone, browser or address, then import it there. Notifications also need turning on again on a new device or address.',exportPassword:'Export password',repeatExportPassword:'Repeat export password',choosePassword:'Choose a password',repeatPassword:'Repeat the password',identityCopyDisabled:'Copy identity (disabled)',identityCopyDisabledNote:'Copy is disabled for identity safety — export the encrypted file instead.',identityPasswordShort:'Use a password of at least 8 characters.',identityPasswordMismatch:'The two passwords do not match.',identityEncryptedExported:'Encrypted identity exported — keep the file and password safe, and never share them.',identityExportFailed:'Export failed — nothing was exported.',identityImportPassword:'Identity file password',identityImportPasswordPlaceholder:'Password for this identity file',identityWrongPassword:'Wrong password, or the file is damaged — nothing was changed.',identityPlainWarning:'This is an older unencrypted identity file. Anyone with it can send messages as you.',identityFileLoaded:'File loaded — tick the box and tap Import identity.',identityFileLoadedPassword:'Encrypted file loaded — enter its password, tick the box, and tap Import identity.',identityImported:'Identity imported — reloading as the imported identity.',identityNotValid:'That does not look like an X Group identity — nothing was changed.',identityNothingImport:'Nothing to import — choose a file or paste an exported identity first.',identityTickFirst:'Tick the box first — importing replaces the identity on this device.',encryptionStarting:'Encryption is still starting — try again in a moment.',cryptoUnavailable:'Password encryption is not available in this browser — nothing was exported.',
 deleteEverything:'Delete everything on this device',deleteEverythingNote:'Removes your identity, chats and settings from this device. Messages already sent and copies on other devices are not deleted.',deleteEverythingTitle:'Delete everything on this device?',deleteEverythingBody:'This removes your identity, chats, groups and settings from this device and starts fresh. Messages already sent, copies on other devices, and any server account are not deleted. Export your identity first if you may need it.',deleteEverythingConfirm:'Delete everything',deleteEverythingDone:'Everything on this device was deleted. Starting fresh…',
@@ -4980,7 +5022,7 @@ badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ य
 couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका एन्क्रिप्टेड बैकअप नए फ़ोन पर आपकी ID और चैट वापस ला सकता है।',serverNotSignedInLine:'साइन इन नहीं है। वैकल्पिक: अकाउंट बनाएँ ताकि नए फ़ोन पर आपकी ID और चैट वापस मिल सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',
 welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'नोटिफ़िकेशन और एक टैप में खोलने के लिए X Group ऐप डाउनलोड करें। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
-createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भरा हुआ बताया गया है (करीब 5,000 सदस्य)। यह संख्या पुरानी हो सकती है, इसलिए आप फिर भी जुड़ने की कोशिश कर सकते हैं।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
+createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भरा हुआ बताया गया है (करीब 5,000 सदस्य)। यह संख्या पुरानी हो सकती है, इसलिए आप फिर भी जुड़ने की कोशिश कर सकते हैं।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',setupSaveFailed:'वह यूज़रनेम सेव नहीं हो सका — दूसरा आज़माएँ।',setupCharCount:'{n}/5',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
 lockedMessage:'लॉक मैसेज — यह उस समय भेजा गया था जब इस डिवाइस के पास चाबी नहीं थी। भेजने वाला ऑनलाइन आए तो खुल सकता है।',
 tryAgain:'फिर कोशिश करें',joinAnyway:'फिर भी जुड़ें',inviteNotFoundAnywayNote:'इस ग्रुप की जानकारी लोड नहीं हुई — ग्रुप शांत हो सकता है या कनेक्शन धीमा है। लिंक सही है, आप फिर भी जुड़ सकते हैं।',clearSearch:'खोज साफ़ करें',pinnedSection:'पिन किए',membersCount:'{n} सदस्य',
 scanToJoin:'{name} से जुड़ने के लिए स्कैन करें',scanToChat:'मुझसे चैट करने के लिए स्कैन करें',sending:'भेजा जा रहा है…',
@@ -5022,13 +5064,13 @@ deleteChat:'चैट मिटाएँ',myGroups:'मेरे ग्रुप
 myGroupsNote:'हर ग्रुप अपना अलग कमरा है, अपने मैसेज के साथ। ग्रुप खोलने के लिए दबाएँ। ग्रुप का इनवाइट लिंक शेयर करें, कोई भी जुड़ सकता है — लॉगिन नहीं चाहिए।',
 joinInviteLink:'इनवाइट लिंक से जुड़ें',waitingGroupInfo:'ग्रुप जानकारी का इंतज़ार…',
 noGroupFound:'30 सेकंड बाद भी ग्रुप नहीं मिला — यह इनवाइट किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं।',
-removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesSub:'सिर्फ़ आप — आपके निजी नोट्स',savedMessagesNote:'सिर्फ़ आप — आपके निजी नोट्स। यहाँ कोई और आपको देख या मैसेज नहीं कर सकता।',shareToChat:'चैट में शेयर करें',votesTitle:'वोट',whosComing:'कौन आ रहा है',forwardTo:'किसे आगे भेजें',pickerNoChats:'अभी कोई चैट नहीं है — पहले एक ग्रुप बनाएँ या 1-to-1 चैट शुरू करें।',viewProfilePicture:'प्रोफ़ाइल फ़ोटो देखें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
+removeThisGroup:'यह ग्रुप हटाएँ',savedMessages:'सेव किए संदेश',savedMessagesSub:'सिर्फ़ आप — आपके निजी नोट्स',savedMessagesNote:'सिर्फ़ आप — आपके निजी नोट्स। यहाँ कोई और आपको देख या मैसेज नहीं कर सकता।',shareToChat:'चैट में शेयर करें',shareTooLarge:'एक शेयर की गई फ़ाइल बहुत बड़ी थी (25 MB से ज़्यादा), इसलिए छोड़ दी गई।',votesTitle:'वोट',whosComing:'कौन आ रहा है',forwardTo:'किसे आगे भेजें',pickerNoChats:'अभी कोई चैट नहीं है — पहले एक ग्रुप बनाएँ या 1-to-1 चैट शुरू करें।',viewProfilePicture:'प्रोफ़ाइल फ़ोटो देखें',onDeviceAi:'डिवाइस पर AI',onDeviceAiNote:'सिर्फ़ इस डिवाइस पर चलता है। सारांश सिर्फ़ अंग्रेज़ी में, Chrome चाहिए।',catchMeUp:'सारांश बताओ',aiSummaryNote:'इस डिवाइस पर बना। कुछ भी कहीं नहीं भेजा गया।',aiWorking:'इस डिवाइस पर काम हो रहा है…',aiUnavailable:'यहाँ डिवाइस पर AI उपलब्ध नहीं है।',makeClearer:'स्पष्ट करो',useThis:'यह इस्तेमाल करो',linkPreviews:'लिंक प्रीव्यू',linkPreviewsNote:'लिंक भेजने पर शीर्षक और तस्वीर सबके लिए जुड़ जाती है।',makeSticker:'फ़ोटो से स्टिकर बनाओ',stickerLimit:'30 स्टिकर हो गए — पहले एक हटाओ।',stickerSaved:'स्टिकर सेव हो गया।',deleteSticker:'स्टिकर हटाओ',emoji:'इमोजी',
 findById:'ID से खोजें',find:'खोजें',enterIdCode:'उनका 4 अक्षरों का ID कोड लिखें।',idCodePlaceholder:'ID कोड, जैसे AB12',noOneFoundId:'इस ID से कोई नहीं मिला।',thatsYourId:'यह आपकी ID है।',couldNotLookUpId:'खोज नहीं हो सकी — फिर कोशिश करें।',searching:'खोजा जा रहा है…',addPerson:'जोड़ें',addedPerson:'जोड़ा गया',directoryFindable:'लोग मुझे मेरी ID से खोज सकें',directoryNote:'आपका नाम, ID कोड और देश सूची में रहता है ताकि लोग आपको आपकी ID से खोज सकें। सूची हटाने के लिए इसे बंद करें।',addPeopleInviteNote:'उन्हें इनवाइट मैसेज मिलेगा। जुड़ने के लिए वे लिंक दबाएँगे — कोई भी बिना चुने नहीं जुड़ता।',skip:'छोड़ें',knownPeople:'आपके जान-पहचान के लोग',noKnownPeople:'अभी कोई जान-पहचान वाला नहीं है — ऊपर ID से किसी को खोजें।',selectedCount:'{n} चुने गए',findIdHint:'4 अक्षरों का ID कोड लिखें, जैसे AB12 — या @यूज़रनेम लिखें, जैसे @ram.kumar।',findIdSearching:'{code} खोजा जा रहा है…',findIdCancel:'खोज रद्द करें',findIdCancelled:'खोज रद्द हो गई।',noOneFoundCode:'कोड {code} से कोई नहीं मिला। हो सकता है उन्होंने ID से खोज बंद कर रखी हो।',findIdServerError:'सर्वर से संपर्क नहीं हुआ — कनेक्शन जाँचकर फिर कोशिश करें।',peopleNoMatches:'“{q}” से कोई मेल नहीं मिला।',peopleNoneSeen:'अभी कोई नहीं दिखा — ऊपर ID से खोजें, या अपना चैट लिंक शेयर करें।',peopleKnownNote:'वे लोग जिन्हें यह डिवाइस पहले से जानता है।',alreadyMember:'पहले से इस ग्रुप में है',alreadyInvited:'न्योता भेजा गया ✓',existingChat:'चैट खोलें',blockedPerson:'ब्लॉक किया गया',
 inviteChecking:'यह न्योता जाँचा जा रहा है…',inviteCheckingNote:'जाँचा जा रहा है कि यह ग्रुप है या नहीं। जुड़ने का बटन तभी दिखेगा जब ग्रुप होगा।',inviteLinkTrust:'आधिकारिक ऐप लिंक: {url}। शेयर प्रीव्यू में प्रीव्यू पता दिख सकता है, लेकिन वह यही X Group न्योता खोलता है।',invitePreviewTrust:'यह प्रीव्यू लिंक इस ग्रुप का आधिकारिक X Group ऐप लिंक खोलता है। पता ठीक न लगे तो न जुड़ें।',inviteExpiryHonest:'चुने समय के बाद नए लिंक नए सदस्यों के लिए काम नहीं करेंगे। बिना expiry वाले पुराने लिंक फिर भी चलेंगे, और ग्रुप में पहले से मौजूद लोग कभी बाहर नहीं होंगे।',inviteExpiresIn:'यह न्योता लिंक {when} खत्म होगा।',inviteNeverExpires:'यह न्योता लिंक खत्म नहीं होता।',
 newGroupDesc:'ग्रुप बनाएँ और लोगों को बुलाएँ',newChatDesc:'ID से या जान-पहचान वाले को मैसेज करें',newGroupModeNote:'ग्रुप बनाएँ, या न्योता लिंक से जुड़ें।',newChatModeNote:'ID से एक व्यक्ति खोजें, जान-पहचान वाले को मैसेज करें, या लिंक से ग्रुप में जुड़ें।',createGroupFirst:'ग्रुप बनाएँ',joinGroupSection:'ग्रुप से जुड़ें',
 safetyPickerNote:'सुरक्षा नंबर देखने के लिए 1-to-1 चैट चुनें।',safetyNoChats:'अभी कोई 1-to-1 चैट नहीं है — चैट शुरू करने के बाद सुरक्षा नंबर उसकी जानकारी में दिखेगा।',serverAccountOpen:'अकाउंट और रिकवरी फ़ॉर्म नीचे खुल गया है।',recoveryNote:'वैकल्पिक। ऐप हटाने के बाद या नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए अकाउंट बनाएँ। इसके बिना भी ऐप चलता है। आपका बैकअप इसी डिवाइस पर एन्क्रिप्ट होता है — सर्वर उसे पढ़ नहीं सकता। अपना पासवर्ड और रिकवरी कोड सुरक्षित रखें: दोनों खो गए तो बैकअप नहीं खुलेगा और यूज़रनेम उसी अकाउंट के लिए आरक्षित रहेगा।',recoveryPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',recoveryCreated:'अकाउंट बन गया — बैकअप सेव हो गया',recoveryCreatedNoBackup:'अकाउंट बन गया — बैकअप जल्द सेव होगा',recoveryRestored:'वापसी पर स्वागत है — आपकी ID और चैट बहाल हो गईं',recoveryBackupSaved:'बैकअप सेव हो गया',recoveryBackupFailed:'बैकअप सेव नहीं हो सका — बाद में फिर कोशिश करें',recoveryWrongBackupPassword:'साइन इन हो गया, लेकिन यह बैकअप उस पासवर्ड से नहीं खुला। इस डिवाइस पर कुछ नहीं बदला, और बैकअप भी नहीं बदला गया।',recoveryReplaceTitle:'इस अकाउंट का बैकअप बहाल करें?',recoveryReplaceBody:'इस बैकअप में इस डिवाइस से अलग ID और चैट हैं। बहाल करने से इस डिवाइस की ID बदल जाएगी और बैकअप वाली चैट वापस आ जाएँगी।',recoveryReplaceBtn:'बैकअप बहाल करें',recoveryKeptCurrent:'साइन इन हो गया। इस डिवाइस की ID और चैट वैसे ही रहे, और बैकअप नहीं बदला गया।',recoveryEnableAuto:'ऑटो-बैकअप चालू करने के लिए पासवर्ड डालें',recoveryTurnOnAuto:'ऑटो-बैकअप चालू करें',recoveryAutoOn:'ऐप खुला रहने तक ऑटो-बैकअप चालू है।',recoveryAutoOff:'यहाँ पासवर्ड डालने तक ऑटो-बैकअप बंद है।',recoveryBackupNow:'अभी बैकअप करें',recoveryLastBackup:'आख़िरी बैकअप: {when}',recoveryNoBackupYet:'अभी कोई बैकअप सेव नहीं है।',recoveryPasswordNeeded:'पहले अपने अकाउंट का पासवर्ड डालें।',signinTitle:'X Group में साइन इन करें',signinNote:'वैकल्पिक। नए फ़ोन पर अपनी ID और चैट वापस पाने के लिए साइन इन करें। अकाउंट के बिना भी चैट चलती रहेगी।',forgotPassword:'पासवर्ड भूल गए?',continueWithout:'अकाउंट के बिना जारी रखें',showPassword:'दिखाएँ',hidePassword:'छिपाएँ',showPasswordAria:'पासवर्ड दिखाएँ',hidePasswordAria:'पासवर्ड छिपाएँ',forgotNote:'अपना यूज़रनेम और रिकवरी कोड डालें, फिर नया पासवर्ड चुनें। आपका एन्क्रिप्टेड बैकअप इसी डिवाइस पर नए पासवर्ड से फिर लॉक हो जाएगा।',recoveryCode:'रिकवरी कोड',newPassword:'नया पासवर्ड',currentPassword:'मौजूदा पासवर्ड',setNewPassword:'नया पासवर्ड रखें',forgotFailed:'यह यूज़रनेम और रिकवरी कोड मेल नहीं खाते। दोनों जाँचकर फिर कोशिश करें।',forgotRateLimited:'बहुत ज़्यादा कोशिशें। थोड़ी देर बाद फिर कोशिश करें।',forgotDone:'पासवर्ड बदल गया — आप साइन इन हैं',recoveryCodeNote:'इस रिकवरी कोड को सुरक्षित जगह रखें। यह सिर्फ़ एक बार दिखाया जाता है। पासवर्ड भूलने पर इससे नया पासवर्ड रखा जा सकता है। पासवर्ड और यह कोड दोनों खो गए तो बैकअप नहीं खुलेगा और यूज़रनेम उसी अकाउंट के लिए आरक्षित रहेगा।',copyCode:'कोड कॉपी करें',codeCopied:'रिकवरी कोड कॉपी हो गया',savedIt:'मैंने सेव कर लिया',createRecoveryCode:'रिकवरी कोड बनाएँ',regenerateRecoveryCode:'नया रिकवरी कोड बनाएँ',recoveryCodeMissing:'अभी कोई रिकवरी कोड नहीं है। एक बनाएँ ताकि भूला पासवर्ड आपके बैकअप का अंत न हो।',recoveryCodeReady:'रिकवरी कोड सेट है। नया कोड बनाने पर पुराना कोड काम करना बंद कर देगा।',recoveryCodePrompt:'रिकवरी कोड बनाएँ?',recoveryCodePromptBody:'आपके अकाउंट का अभी कोई रिकवरी कोड नहीं है। अभी एक बनाएँ ताकि पासवर्ड भूलने पर नया पासवर्ड रखा जा सके। इसे छोड़कर बाद में सेटिंग्स में भी कर सकते हैं।',recoveryCodeFailed:'रिकवरी कोड सेव नहीं हो सका — बाद में फिर कोशिश करें',changePassword:'पासवर्ड बदलें',changePasswordDone:'पासवर्ड बदल गया। दूसरे डिवाइस साइन आउट हो गए।',changePasswordFailed:'पासवर्ड नहीं बदला जा सका — मौजूदा पासवर्ड जाँचकर फिर कोशिश करें।',deleteAccount:'अकाउंट हटाएँ',deleteAccountNote:'आपका सर्वर अकाउंट, उसका एन्क्रिप्टेड बैकअप और सभी सेशन हट जाएँगे, और यूज़रनेम खाली हो जाएगा। इस डिवाइस की चैट और ID वैसे ही रहेंगे।',deleteAccountTitle:'अपना अकाउंट हटाएँ?',deleteAccountBody:'इससे आपका सर्वर अकाउंट, उसका एन्क्रिप्टेड बैकअप और सभी सेशन हट जाएँगे, और यूज़रनेम खाली हो जाएगा। इस डिवाइस की चैट और ID वैसे ही रहेंगे। यह वापस नहीं होगा।',deleteAccountDone:'अकाउंट हट गया',deleteAccountFailed:'अकाउंट नहीं हट सका — बाद में फिर कोशिश करें',alsoUpdatePassword:'अकाउंट पासवर्ड भी बदलें (वैकल्पिक)',alsoUpdatePasswordNote:'अपना @username बदल रहे हैं? साथ में नया अकाउंट पासवर्ड भी रख सकते हैं। मौजूदा पासवर्ड रखने के लिए ये खाली छोड़ दें।',accountPwHint:'इस यूज़रनेम को पासवर्ड से सुरक्षित करने के लिए सेटिंग्स > अकाउंट और रिकवरी में साइन इन करें या अकाउंट बनाएँ',accountPwCurrentNeeded:'पासवर्ड बदलने के लिए मौजूदा पासवर्ड डालें, या मौजूदा पासवर्ड रखने के लिए नया पासवर्ड साफ़ कर दें। अभी कुछ सेव नहीं हुआ।',accountPwNewNeeded:'नया पासवर्ड डालें, या मौजूदा पासवर्ड रखने के लिए मौजूदा पासवर्ड वाला खाना साफ़ कर दें। अभी कुछ सेव नहीं हुआ।',accountPwFailedAfterSave:'आपका नाम और @username सेव हो गए, लेकिन पासवर्ड नहीं बदला — मौजूदा पासवर्ड जाँचें, फिर मौजूदा और नया पासवर्ड दोबारा डालकर फिर कोशिश करने के लिए नाम सेव करें दबाएँ।',changePasswordNote:'अपने साइन-इन अकाउंट का पासवर्ड बदलें।',
 alertWordsEmpty:'कोई अलर्ट शब्द सेव नहीं है। म्यूट चैट के लिए अलर्ट चाहिए तो ऊपर शब्द जोड़ें।',blockedOpenList:'ब्लॉक किए लोग यहाँ दिखते हैं। नए मैसेज आने देने के लिए ब्लॉक हटाएँ।',directoryOnNote:'सूची में हैं: आपका ID कोड जानने वाला कोई भी आपका नाम और देश खोजकर आपको पहले मैसेज कर सकता है। सूची हटाने के लिए बंद करें।',directoryOffNote:'सूची में नहीं हैं: लोग आपको ID से नहीं खोज सकते। आप फिर भी लोगों को खोजकर खुद मैसेज कर सकते हैं। जिन्हें आप मैसेज करें, या जिनके पास आपकी चैट लिंक या @यूज़रनेम हो, वे जवाब दे सकते हैं।',bubblePreview:'झलक',bubblePreviewText:'आपके मैसेज ऐसे दिखेंगे।',
-historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए रोकें दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'रोकें',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है — अपडेट के लिए ऐप फिर से खोलें।',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
+historyHonest:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',historySettings:'असीमित मैसेज — जितना चाहें चैट करें। ऐप डाउनलोड करें ताकि आपकी चैट आपके फ़ोन पर असीमित रहें, जब तक आप खुद न मिटाएँ।',ticksLegend:'घड़ी = भेजा जा रहा है · एक टिक = नेटवर्क को भेजा गया, पहुँचा या पढ़ा नहीं · ! = अभी नहीं भेजा जा सका, फिर कोशिश होगी। पढ़ने की रसीद नहीं होती।',attachMore:'और…',voiceRecording:'रिकॉर्ड हो रहा है… भेजने से पहले सुनने के लिए रोकें दबाएँ।',voicePreviewLabel:'सुनें, फिर भेजें या रद्द करें।',voiceStop:'रोकें',e2eeNoticeOnce:'इस चैट के मैसेज एंड-टू-एंड एन्क्रिप्ट हैं। सिर्फ़ इस चैट के लोग ही इन्हें पढ़ सकते हैं।',dropFiles:'इस चैट में भेजने के लिए फ़ाइलें यहाँ छोड़ें',desktopPick:'बाएँ से कोई चैट चुनें, या नया ग्रुप या चैट शुरू करें। असीमित मैसेज, कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',updateReady:'X Group का नया संस्करण तैयार है।',updateReload:'रीलोड करें',updateLater:'बाद में',aboutThisGroup:'इस ग्रुप के बारे में',topicsAdminsSafety:'टॉपिक, एडमिन और सुरक्षा',tickSent:'नेटवर्क को भेजा गया — पढ़ने की रसीद नहीं',tickSending:'भेजा जा रहा है',tickFailed:'अभी नहीं भेजा जा सका — फिर कोशिश होगी',
 directoryChoice:'क्या लोग आपको ID से खोज सकें? चालू रहने पर आपका ID कोड जानने वाला कोई भी आपका नाम और देश देखकर आपको पहले मैसेज कर सकता है। बंद रहने पर भी आप लोगों को खोजकर खुद मैसेज कर सकते हैं।',directoryChoiceYes:'हाँ, मुझे सूची में रखें',directoryChoiceNo:'मुझे सूची में न रखें',directoryChoiceSavedOn:'आप ID से सूची में हैं। सेटिंग में बंद कर सकते हैं।',directoryChoiceSavedOff:'आप ID से सूची में नहीं हैं। सेटिंग में चालू कर सकते हैं।',hideOnline:'मेरी ऑनलाइन स्थिति छिपाएँ',hideOnlineNote:'मैसेज भेजने पर लोग आपको फिर भी देख सकते हैं।',privacyDisclosures:'लिंक प्रीव्यू: चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं; प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं। देश: आपका झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। प्रोफ़ाइल में बदल सकते हैं।',linkPreviewsDisclosure:'चालू होने पर आपके भेजे लिंक शीर्षक और तस्वीर लाने के लिए X Group सर्वर को जाते हैं। प्रीव्यू तस्वीरें लिंक वाली साइट से लोड होती हैं।',countryTimezoneNote:'आपका देश झंडा सिर्फ़ डिवाइस के टाइमज़ोन से अनुमानित है — किसी IP खोज सेवा से संपर्क नहीं होता। झंडा गलत हो तो देश खुद चुनें।',
 identityWarning:'कड़ी चेतावनी: जिसके पास यह पहचान फ़ाइल और उसका पासवर्ड होगा, वह आपके नाम से मैसेज भेज सकेगा। एक्सपोर्ट पासवर्ड से एन्क्रिप्ट होता है। पासवर्ड भूल गए तो फ़ाइल नहीं खुलेगी और रीसेट नहीं है। आपकी पहचान इस ब्राउज़र में x-group.is-a.dev पर रहती है — फ़ोन, ब्राउज़र या पता बदलने से पहले एक्सपोर्ट करें, फिर वहाँ इंपोर्ट करें। नए डिवाइस या पते पर नोटिफ़िकेशन भी फिर से चालू करने होंगे।',exportPassword:'एक्सपोर्ट पासवर्ड',repeatExportPassword:'एक्सपोर्ट पासवर्ड फिर लिखें',choosePassword:'पासवर्ड चुनें',repeatPassword:'पासवर्ड फिर लिखें',identityCopyDisabled:'पहचान कॉपी करें (बंद है)',identityCopyDisabledNote:'सुरक्षा के लिए कॉपी बंद है — एन्क्रिप्ट की हुई फ़ाइल एक्सपोर्ट करें।',identityPasswordShort:'कम से कम 8 अक्षरों का पासवर्ड रखें।',identityPasswordMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं।',identityEncryptedExported:'एन्क्रिप्ट पहचान एक्सपोर्ट हो गई — फ़ाइल और पासवर्ड सुरक्षित रखें, शेयर न करें।',identityExportFailed:'एक्सपोर्ट नहीं हुआ — कुछ एक्सपोर्ट नहीं हुआ।',identityImportPassword:'पहचान फ़ाइल का पासवर्ड',identityImportPasswordPlaceholder:'इस पहचान फ़ाइल का पासवर्ड',identityWrongPassword:'गलत पासवर्ड, या फ़ाइल खराब है — कुछ नहीं बदला।',identityPlainWarning:'यह पुरानी बिना एन्क्रिप्शन वाली पहचान फ़ाइल है। जिसके पास होगी, वह आपके नाम से मैसेज भेज सकेगा।',identityFileLoaded:'फ़ाइल लोड हो गई — बॉक्स टिक करके पहचान इंपोर्ट करें दबाएँ।',identityFileLoadedPassword:'एन्क्रिप्ट फ़ाइल लोड हो गई — पासवर्ड लिखें, बॉक्स टिक करें, और पहचान इंपोर्ट करें दबाएँ।',identityImported:'पहचान इंपोर्ट हो गई — इंपोर्ट की पहचान से फिर लोड हो रहा है।',identityNotValid:'यह X Group पहचान नहीं लगती — कुछ नहीं बदला।',identityNothingImport:'इंपोर्ट करने को कुछ नहीं है — फ़ाइल चुनें या एक्सपोर्ट पहचान चिपकाएँ।',identityTickFirst:'पहले बॉक्स टिक करें — इंपोर्ट से इस डिवाइस की पहचान बदल जाएगी।',encryptionStarting:'एन्क्रिप्शन अभी शुरू हो रहा है — थोड़ी देर में फिर कोशिश करें।',cryptoUnavailable:'इस ब्राउज़र में पासवर्ड एन्क्रिप्शन उपलब्ध नहीं है — कुछ एक्सपोर्ट नहीं हुआ।',
 deleteEverything:'इस डिवाइस पर सब कुछ मिटाएँ',deleteEverythingNote:'इस डिवाइस से आपकी पहचान, चैट और सेटिंग हट जाती हैं। पहले भेजे मैसेज और दूसरे डिवाइस की कॉपी नहीं मिटतीं।',deleteEverythingTitle:'इस डिवाइस पर सब कुछ मिटाएँ?',deleteEverythingBody:'इससे इस डिवाइस से आपकी पहचान, चैट, ग्रुप और सेटिंग हट जाएँगी और नई शुरुआत होगी। पहले भेजे मैसेज, दूसरे डिवाइस की कॉपी और सर्वर अकाउंट नहीं मिटेंगे। ज़रूरत हो सकती है तो पहले पहचान एक्सपोर्ट करें।',deleteEverythingConfirm:'सब कुछ मिटाएँ',deleteEverythingDone:'इस डिवाइस पर सब कुछ मिट गया। नई शुरुआत हो रही है…',
@@ -7556,6 +7598,9 @@ async function healPushDmRoom(roomId, peerPub){
    current-room UI state and is skipped — it backfills on open. */
 function handleBackgroundEvent(roomId, chan, data, ev){
   if(!roomId || !chan || !data) return;
+  /* Where a signed event is present, an E2EE envelope/keydist
+     must name its own signer: ev.pubkey === data.from. */
+  if(ev && ev.pubkey && (chan==='keydist' || (data.v===2 && data.enc===1)) && data.from!==ev.pubkey) return;
   /* Invite preview room: meta only, in memory — never filed,
      merged into saved meta, or answered before Join. */
   if(typeof invitePreviewRoomId==='function' && roomId===invitePreviewRoomId() && myRoomIds().indexOf(roomId)<0){
@@ -9218,16 +9263,18 @@ function syncPushRoomsToSW(){
        device's own service worker — alert words are never sent to
        any server. Blocked ids/names ride along so a blocked sender
        cannot keyword-alert through a push preview. */
-    var blockedIds=[], blockedNames=[];
+    var blockedIds=[], blockedNames=[], blockedPubs=[];
     try{
       blockedList().slice(0,200).forEach(function(b){
-        if(b.key && b.key.indexOf('pub:')!==0) blockedIds.push(String(b.key).slice(0,128));
+        if(b.key && b.key.indexOf('pub:')===0){ var _bp=String(b.key).slice(4).toLowerCase(); if(/^[0-9a-f]{64}$/.test(_bp)) blockedPubs.push(_bp); }
+        else if(b.key) blockedIds.push(String(b.key).slice(0,128));
         if(b.name) blockedNames.push(String(b.name).slice(0,60));
       });
     }catch(e){}
     var alerts={words:smartAlerts.words,quietEnabled:smartAlerts.quietEnabled,quietStart:smartAlerts.quietStart,
       quietEnd:smartAlerts.quietEnd,quietExceptions:smartAlerts.quietExceptions,
-      name:(typeof myName==='string'?myName.slice(0,30):''),blockedIds:blockedIds,blockedNames:blockedNames,
+      name:(typeof myName==='string'?myName.slice(0,30):''),blockedIds:blockedIds,blockedNames:blockedNames,blockedPubs:blockedPubs,
+      enabled:(typeof notifPrefs!=='undefined')?notifPrefs.enabled!==false:true,
       preview:(typeof notifPreviewOn==='function')?notifPreviewOn():true,
       lang:(typeof appLang==='string'&&appLang==='hi')?'hi':'en'};
     /* H6: the worker also needs the API base + server VAPID key
@@ -9868,6 +9915,10 @@ function restorePlaceFromIdb(bootLsPlace, bootSig, override, idbPromise){
       else done();
       return true;
     }
+    try{
+      if(/^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(place.r||'') && typeof surfaceOrphanDmRooms==='function')
+        surfaceOrphanDmRooms(place.p||null);
+    }catch(e){}
     if(!navRoomKnown(place.r) || isRemovedGroupId(place.r)){
       clearLastPlace();   /* stale mirror entry: forget it, stay Home */
       return true;
@@ -11168,7 +11219,7 @@ function renderHomeList(){
      ends (the pointerup handler re-renders if this flag was set). */
   if(typeof homePressActive!=='undefined' && homePressActive){ homeListDirty=true; return; }
   var listEl=$('homeList'); if(!listEl) return;
-  var qRaw=(($('homeSearchInput')&&$('homeSearchInput').value)||'').trim();
+  var qRaw=(($('homeSearchInput')&&$('homeSearchInput').value)||'').trim().slice(0,100);
   var q=qRaw.toLowerCase();
   var parsed=q ? parseHomeSearch(qRaw) : null;
   var plainQ=parsed ? parsed.plain.join(' ') : '';
@@ -11181,7 +11232,7 @@ function renderHomeList(){
     /* Search finds archived chats too (labelled), like WhatsApp.
        With operators, chats/people match the plain words only;
        an operator-only query is a message search. */
-    chats=plainQ ? all.filter(function(c){ var _pq=plainQ.replace(/^@+/,''); return (c.name||'').toLowerCase().indexOf(_pq)>=0 || (c.code||'').toLowerCase().indexOf(_pq)>=0 || (c.username||'').toLowerCase().indexOf(_pq)>=0; }) : [];
+    chats=plainQ ? all.filter(function(c){ var _pq=plainQ.replace(/^@+/,''); return (c.name||'').toLowerCase().indexOf(_pq)>=0 || (c.code||'').toLowerCase().indexOf(_pq)>=0 || (c.username||'').toLowerCase().indexOf(_pq)>=0; }).slice(0,50) : [];   /* search render cap */
   }else{
     chats=all.filter(function(c){ return !c.archived && !c.hideHome; });
     if(homeFilter==='unread') chats=chats.filter(function(c){ return c.unread>0 || c.markedUnread; });
@@ -12827,7 +12878,12 @@ function updateHomeSearchChrome(){
   if(clear) clear.style.display=hasText ? 'flex' : 'none';
   if(hint) hint.style.display=(homeSearchFocused || hasText) ? 'block' : 'none';
 }
-$('homeSearchInput').addEventListener('input', function(){ updateHomeSearchChrome(); renderHomeList(); });
+var _homeSearchTimer=null;
+$('homeSearchInput').addEventListener('input', function(){
+  updateHomeSearchChrome();
+  if(_homeSearchTimer) clearTimeout(_homeSearchTimer);
+  _homeSearchTimer=setTimeout(function(){ _homeSearchTimer=null; renderHomeList(); }, 150);
+});
 $('homeSearchInput').addEventListener('focus', function(){ homeSearchFocused=true; updateHomeSearchChrome(); });
 $('homeSearchInput').addEventListener('blur', function(){ homeSearchFocused=false; updateHomeSearchChrome(); });
 $('homeSearchClear').addEventListener('click', function(){
@@ -12898,7 +12954,7 @@ if(typeof document!=='undefined' && document.addEventListener){
     closeHomeRowMenu();
   }, true);
 }
-function dismissHomeWelcome(){ try{ localStorage.setItem('gc_welcome_dismissed','1'); }catch(e){} var hw=$('homeWelcome'); if(hw) hw.style.display='none'; try{ renderHomeList(); }catch(e){} try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){} }
+function dismissHomeWelcome(){ try{ localStorage.setItem('gc_welcome_dismissed','1'); }catch(e){} var hw=$('homeWelcome'); if(hw) hw.style.display='none'; try{ renderHomeList(); }catch(e){} try{ if(typeof maybeShowInstallBanner==='function') maybeShowInstallBanner(); }catch(e){} try{ if(typeof schedulePermSheet==='function') schedulePermSheet(600); }catch(e){} }
 function chooseDirectoryListing(on){
   if(typeof setDirectoryEnabled==='function') setDirectoryEnabled(!!on);
   try{ renderDirectoryChoice(); }catch(e){}
@@ -13338,11 +13394,17 @@ var MSG_TTL=30*24*60*60*1000;   /* server/relay + browser retention: copies off 
 var LS_PERMANENT_HINT='gc_permanent_storage_v1';
 var _persistentGranted=null;   /* null=not checked yet, true/false from persisted()/persist() */
 var LS_INSTALLED='gc_installed_v1';
-function markAppInstalled(){ try{ localStorage.setItem(LS_INSTALLED,'1'); }catch(e){} try{ if(typeof mirrorIdbSet==='function') mirrorIdbSet('id:installed','1'); }catch(e){} }
+/* Installed detection is SESSION-scoped (audit v48): a permanent
+   latch kept hiding install/download UI in a plain browser tab
+   forever after one install, even after uninstall. Standalone
+   display, source=pwa, or an appinstalled event mark THIS session
+   only (sessionStorage survives reloads of the installed app). */
+function markAppInstalled(){ try{ sessionStorage.setItem(LS_INSTALLED,'1'); }catch(e){} try{ localStorage.removeItem(LS_INSTALLED); }catch(e){} }
 function appInstalledKnown(){
-  try{ if(localStorage.getItem(LS_INSTALLED)==='1') return true; }catch(e){}
+  try{ if(sessionStorage.getItem(LS_INSTALLED)==='1') return true; }catch(e){}
   try{ if(typeof location!=='undefined' && /[?&]source=pwa(?:&|$)/.test(location.search||'')){ markAppInstalled(); return true; } }catch(e){}
-  return isStandaloneApp();
+  if(isStandaloneApp()){ markAppInstalled(); return true; }
+  return false;
 }
 function isStandaloneApp(includeJustInstalled){
   try{
@@ -13355,12 +13417,12 @@ function isStandaloneApp(includeJustInstalled){
       else if(window.matchMedia('(display-mode: fullscreen)').matches) installed=true;
       else if(window.matchMedia('(display-mode: minimal-ui)').matches) installed=true;
     }
-    if(installed){ try{ localStorage.setItem('gc_installed_v1','1'); }catch(e){} return true; }
+    if(installed){ return true; }
   }catch(e){}
   return false;
 }
 function permanentStorageMode(){
-  if(isStandaloneApp()) return true;
+  if(isStandaloneApp() || appInstalledKnown()) return true;
   if(_persistentGranted===true) return true;
   if(_persistentGranted===false) return false;
   try{ return localStorage.getItem(LS_PERMANENT_HINT)==='1'; }catch(e){ return false; }
@@ -13751,7 +13813,27 @@ function sanitizeMessage(m){
  return o;
 }
 function storageFullBanner(){ var b=$('floodBanner'); if(b){b.textContent='Storage is nearly full on this device — oldest saved media was cleared to make room. You can keep sending.';b.style.display='block';} }
-function persistStorageOnce(){ try{ var _c=JSON.parse(localStorage.getItem('gc_perm_sheet_v1')||'null'); if(!_c||_c.storage!=='granted')return; if(!window.__gcPersistAsked&&navigator.storage&&navigator.storage.persist){window.__gcPersistAsked=true; Promise.resolve(navigator.storage.persist()).then(function(v){ try{ setPersistentGranted(!!v); }catch(e){} }).catch(function(){});} }catch(e){} }
+function persistStorageOnce(){
+  /* Installed/standalone: ask for persistent storage once (no UI —
+     the browser decides from engagement/install state). Browser tab:
+     only when a previous grant was recorded, never a silent ask. */
+  try{
+    var installed=false;
+    try{ installed=isStandaloneApp() || appInstalledKnown(); }catch(e){}
+    if(!installed){
+      var _c=JSON.parse(localStorage.getItem('gc_perm_sheet_v1')||'null');
+      if(!_c||_c.storage!=='granted') return Promise.resolve(permanentStorageMode());
+    }
+    if(!window.__gcPersistAsked && navigator.storage && navigator.storage.persist){
+      window.__gcPersistAsked=true;
+      return Promise.resolve(navigator.storage.persist()).then(function(v){
+        try{ setPersistentGranted(!!v); }catch(e){}
+        return permanentStorageMode();
+      }).catch(function(){ return permanentStorageMode(); });
+    }
+    return refreshPermanentStorageMode();
+  }catch(e){ return Promise.resolve(permanentStorageMode()); }
+}
 function strippedForStorage(m){ var c={}; for(var k in m){ if(['pending','playing','playFailed','_canplay','_stallChecker','_playStartedAt','_lastProgressAt','_room','_decryptedUrl','_ingress','_actorPub','_dsLoaded','_lpLoaded','_decrypting','_decryptPct','_decryptPromise','_mediaBroken','_noNotify'].indexOf(k)<0)c[k]=m[k]; } if(c.data&&String(c.data).length>LS_MEDIA_MAX){c.data='';c.mediaDropped=true;} if(c.thumb&&String(c.thumb).length>LS_MEDIA_MAX)c.thumb=''; return c; }
 
 /* ---------------- unlimited messaging: on-device history store ----------------
@@ -14682,16 +14764,16 @@ function submitSetupForm(e){
   var nameEl=$('setupName'), err=$('setupError');
   var name=nameEl?String(nameEl.value||'').trim().slice(0,5):'';
   function fail(msg){ if(err){ err.textContent=msg; err.style.display='block'; } }
-  if(!name){ fail('Pick a username first.'); return; }
+  if(!name){ fail(L('pickUsernameFirst')); return; }
   /* Unique @username: claim on save when the server can verify it;
      taken/invalid stops here with suggestions, unreachable proceeds
      without one and prompts to claim later (never blocks chat). */
   return usernameGateAction('setup', function(unameRes){
     var res=null;
-    try{ res=setMyName(name, 5); }catch(ex){ fail('Could not save that username — try another.'); return; }
+    try{ res=setMyName(name, 5); }catch(ex){ fail(L('setupSaveFailed')); return; }
     if(res && res.wasTaken){
       if(nameEl) nameEl.value=res.name;
-      fail('“'+res.wanted+'” was already taken, so you are now “'+res.name+'”. Tap Save & send again to keep it.');
+      fail(L('usernameTakenNote',{wanted:res.wanted, name:res.name}));
       return;
     }
     if(err){ err.style.display='none'; err.textContent=''; }
@@ -14728,6 +14810,10 @@ function renderIdentityCard(){
 (function(){
   var sf=$('setupForm');
   if(sf) sf.addEventListener('submit', submitSetupForm);
+  var sn=$('setupName'), snc=$('setupNameCount');
+  function paintSetupCount(){ if(snc) snc.textContent=L('setupCharCount',{n:sn?String(sn.value||'').length:0}); }
+  if(sn){ sn.addEventListener('input', paintSetupCount); paintSetupCount(); }
+  window.paintSetupCount=paintSetupCount;
   var sc=$('setupCancelBtn');
   if(sc) sc.addEventListener('click', cancelSetupSheet);
   /* Own server API (tools/server-api): the optional account
@@ -14773,7 +14859,18 @@ function renderIdentityCard(){
   wirePwEye('settingsChangeNewEye','settingsChangeNewPass');
   wirePwEye('myAccountCurrentEye','myAccountCurrentPass');
   wirePwEye('myAccountNewEye','myAccountNewPass');
+  var _authInFlight=false;
+  function authButtonsDisabled(on){
+    ['homeSigninBtn','homeSigninCreateBtn','settingsServerSigninBtn','settingsServerCreateBtn'].forEach(function(id){
+      var b=$(id); if(b) b.disabled=!!on;
+    });
+  }
   async function attemptSignIn(userId, passId, noteId){
+    if(_authInFlight) return; _authInFlight=true; authButtonsDisabled(true);
+    try{ return await attemptSignInInner(userId, passId, noteId); }
+    finally{ _authInFlight=false; authButtonsDisabled(false); }
+  }
+  async function attemptSignInInner(userId, passId, noteId){
     var u=$(userId), p=$(passId);
     var un=u?String(u.value||'').trim():'', pw=p?String(p.value||''):'';
     if(!un || !pw){ accountSay(noteId, L('typeUserPass')); return; }
@@ -14802,6 +14899,11 @@ function renderIdentityCard(){
     }
   }
   async function attemptCreate(userId, passId, noteId){
+    if(_authInFlight) return; _authInFlight=true; authButtonsDisabled(true);
+    try{ return await attemptCreateInner(userId, passId, noteId); }
+    finally{ _authInFlight=false; authButtonsDisabled(false); }
+  }
+  async function attemptCreateInner(userId, passId, noteId){
     var u=$(userId), p=$(passId);
     var un=u?String(u.value||'').trim():'', pw=p?String(p.value||''):'';
     if(!un || !pw){ accountSay(noteId, L('typeUserPass')); return; }
@@ -21429,14 +21531,9 @@ function dlvSend(m, attemptFn){
 function dlvRunAttempt(rec){
   var m=rec.m;
   if(!m || !m.id || rec.settled) return;
-  /* A message for another room never publishes on this room's
-     transports — it stays queued until its room opens. */
-  if(m._room && m._room!==currentGroupId){
-    rec.settled=true; delete dlvPending[m.id];
-    try{ outboxPush(m); renderAll(); }catch(e){}
-    if(rec.resolve) rec.resolve(false);
-    return;
-  }
+  /* All-rooms flush (audit v48): a queued message publishes on
+     ITS OWN room's topics/tags, even when another room is open. */
+  var room=m._room||currentGroupId;
   var mqttOk=!!(client && client.connected);
   var nostrOk=!!nostrPool;
   var blossomOk=blossomFallbackArmed();
@@ -21460,8 +21557,8 @@ function dlvRunAttempt(rec){
     attempt = rec.attemptFn ? rec.attemptFn()
       : (function(){
           var legs=[];
-          if(mqttOk) legs.push(publishConfirmed(T_MSG, m));
-          if(nostrOk && isNostrEligible(m)) legs.push(nostrPublish('messages', m));
+          if(mqttOk) legs.push(publishConfirmed(room+'/messages', m));
+          if(nostrOk && isNostrEligible(m)) legs.push(nostrPublish('messages', m, room));
           /* Blossom HTTP fallback (resilience #5): when every wss
              transport is down, the same message goes out as a blob
              to the room's Blossom mailbox instead — the leg counts
@@ -21470,7 +21567,7 @@ function dlvRunAttempt(rec){
              a message too big for a relay event is too big for a
              mailbox blob. When wss is up this leg is never added,
              so the normal path is byte-identical to before. */
-          if(blossomOk && isNostrEligible(m)) legs.push(blossomPublishMessage(m));
+          if(blossomOk && isNostrEligible(m)) legs.push(blossomPublishMessage(m, room));
           /* Own server API (tools/server-api): the same message
              goes out as a stored envelope on our server too — an
              HTTP 2xx counts as a confirmation, like a relay OK,
@@ -21479,7 +21576,7 @@ function dlvRunAttempt(rec){
              decrypts. Unlike the Blossom leg this one runs
              whenever the API is configured, not only when wss is
              down — the server is a store, not an outage fallback. */
-          if(serverOk && isNostrEligible(m)) legs.push(serverPublishMessage(m));
+          if(serverOk && isNostrEligible(m)) legs.push(serverPublishMessage(m, room));
           return firstTrue(legs, DLV_ACK_TIMEOUT_MS);
         })();
   }catch(e){ attempt=Promise.resolve(false); }
@@ -21561,7 +21658,6 @@ function dlvExpedite(){
    outbox again (pending, never ✓✓) — the tap never invents a tick. */
 function retrySend(m){
   if(!m || !m.id) return;
-  if(m._room && m._room!==currentGroupId){ try{ outboxPush(m); renderAll(); }catch(e){} return; }
   m.sendFailed=false; m.pending=true;
   try{ saveHistory(); }catch(e){}
   try{ renderAll(); }catch(e){}
@@ -21842,11 +21938,10 @@ function flushOutbox(){
     if(typeof m.destructAt==='number' && Date.now()>=m.destructAt) return false;
     return true;
   }); outbox=[];
-  /* Multi-group: only this room's queued messages go out — the rest
-     wait in the outbox until the user returns to their room. */
-  var mine=[], other=[];
-  queued.forEach(function(m){ if(!m._room || m._room===currentGroupId) mine.push(m); else other.push(m); });
-  outbox=other;
+  /* All rooms flush on reconnect (audit v48), each on its own
+     room's topics/keys — nothing waits for its room to open. */
+  var mine=queued;
+  outbox=[];
   saveOutbox();   /* B-1: the flush itself is persisted — a reload mid-flush re-queues what is left */
   /* E2EE: publishMessageAsync encrypts when the room is encrypted and
      holds the message (re-queued) when encryption is unavailable —
@@ -22239,6 +22334,7 @@ function handleNostrEvent(ev, via){
   (ev.tags||[]).forEach(function(t){ if(t && t[0]==='c' && t[1]) chan=t[1]; if(t && t[0]==='g' && t[1]) roomTag=t[1]; });
   var data=safeJson(ev.content||'');
   if(!data) return;
+  if((chan==='keydist' || (data.v===2 && data.enc===1)) && data.from!==ev.pubkey) return;   /* envelope/keydist signer binding */
   if(roomTag && isRemovedGroupId(roomTag)) return;   /* the removed group is never applied, filed or answered */
   /* Multi-room routing: an event tagged for a room other than the
      one open now is NEVER applied to the open room — a stale
@@ -22649,14 +22745,14 @@ function pushFlagForObj(obj){
   if(typeof obj.type==='string' && obj.type) return pushWorthyType(obj.type)?1:0;
   return null;
 }
-function buildNostrMessageEvent(chan, obj){
+function buildNostrMessageEvent(chan, obj, roomId){
   if(!nostrSk || typeof NostrTools==='undefined' || !NostrTools.finalizeEvent) return null;
   var str;
   try{ str=JSON.stringify(obj); }catch(e){ return null; }
   if(str.length > NOSTR_MAX) return null;
   var ev;
   try{
-    var tags=[['g',TOPIC_BASE],['c',chan]];
+    var tags=[['g',roomId||TOPIC_BASE],['c',chan]];
     /* NIP-40: a message event carries its expiry, so a relay that
        honours expiration can drop it after one retention window (nos.lol
        advertises NIP-40; a relay that does not know the tag ignores
@@ -22685,10 +22781,11 @@ function buildNostrMessageEvent(chan, obj){
   }catch(e){ return null; }
   return ev;
 }
-function nostrPublish(chan, obj){
-  if(!validRoomId(TOPIC_BASE)) return Promise.resolve(false);   /* no room bound (or the removed group): never publish */
+function nostrPublish(chan, obj, roomId){
+  var room=roomId||TOPIC_BASE;
+  if(!validRoomId(room)) return Promise.resolve(false);   /* no room bound (or the removed group): never publish */
   if(!nostrPool) return Promise.resolve(false);
-  var ev=buildNostrMessageEvent(chan, obj);
+  var ev=buildNostrMessageEvent(chan, obj, room);
   if(!ev) return Promise.resolve(false);
   return nostrPublishEventToRelays(ev, NOSTR_RELAYS);
 }
@@ -23004,9 +23101,9 @@ async function blossomPublishEvent(ev){
 }
 /* The plaintext publish leg: build the same signed event the
    Nostr path would publish for this message, and upload it. */
-function blossomPublishMessage(m){
+function blossomPublishMessage(m, roomId){
   var ev=null;
-  try{ ev=buildNostrMessageEvent('messages', m); }catch(e){ ev=null; }
+  try{ ev=buildNostrMessageEvent('messages', m, roomId||(m&&m._room)); }catch(e){ ev=null; }
   if(!ev) return Promise.resolve(false);
   return blossomPublishEvent(ev);
 }
@@ -23403,11 +23500,11 @@ function serverNoteLive(){
    snippet — see buildPushPreview for the honest privacy note). */
 async function serverPublishEvent(ev, extra){
   if(!serverApiOn() || !ev || !ev.id || !Array.isArray(ev.tags)) return false;
+  /* The signed event's own room tag is authoritative — never the
+     room open now (a background-room publish must land in its room). */
   var room=null;
-  try{ room=(typeof currentGroupId==='string' && currentGroupId) ? currentGroupId : null; }catch(e){ room=null; }
-  if(!room){
-    for(var i=0;i<ev.tags.length;i++){ if(ev.tags[i] && ev.tags[i][0]==='g' && ev.tags[i][1]){ room=ev.tags[i][1]; break; } }
-  }
+  for(var i=0;i<ev.tags.length;i++){ if(ev.tags[i] && ev.tags[i][0]==='g' && ev.tags[i][1]){ room=ev.tags[i][1]; break; } }
+  if(!room){ try{ room=(typeof currentGroupId==='string' && currentGroupId) ? currentGroupId : null; }catch(e){ room=null; } }
   if(!room) return false;
   var str=null;
   try{ str=JSON.stringify(ev); }catch(e){ return false; }
@@ -23430,9 +23527,9 @@ async function serverPublishEvent(ev, extra){
 }
 /* The plaintext publish leg: build the same signed event the
    Nostr path would publish for this message, and post it. */
-function serverPublishMessage(m){
+function serverPublishMessage(m, roomId){
   var ev=null;
-  try{ ev=buildNostrMessageEvent('messages', m); }catch(e){ ev=null; }
+  try{ ev=buildNostrMessageEvent('messages', m, roomId||(m&&m._room)); }catch(e){ ev=null; }
   if(!ev) return Promise.resolve(false);
   var extra={};
   if(m && m.viewOnce) extra.viewOnce=true;
@@ -24403,7 +24500,11 @@ function renderHomeSigninCard(){
   if(typeof currentView!=='undefined' && currentView!=='home'){ card.style.display='none'; return; }
   var dismissed=false;
   try{ dismissed=localStorage.getItem(LS_SIGNIN_DISMISSED)==='1'; }catch(e){}
-  var show=!serverAccountName() && !dismissed;
+  /* Fresh Home one-ask: while the welcome card is up it is the
+     only ask — no sign-in card stacked under it. */
+  var welcomeUp=false;
+  try{ var hw=$('homeWelcome'); welcomeUp=!!(hw && hw.style.display && hw.style.display!=='none'); }catch(e){}
+  var show=!serverAccountName() && !dismissed && !welcomeUp;
   card.style.display=show?'block':'none';
   if(show){
     var u=$('homeSigninUser');
@@ -24483,6 +24584,14 @@ var serverPushAgain=false;      /* a room/mute change landed mid-flight: re-regi
 var serverPushAgainForce=false; /* H5: a force landed during a non-force flight: honour it after */
 var serverPushFlightForce=false;
 var LS_SERVER_VAPID='gc_server_vapid_v1';   /* last server VAPID public key seen (compare-only cache) */
+function normalizePushInterest(rooms, muted){
+  function valid(r){ return typeof r==='string' && (/^gc-[a-z0-9]{10}$/.test(r) || /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(r)); }
+  var outRooms=[], seen={};
+  (Array.isArray(rooms)?rooms:[]).forEach(function(r){ if(valid(r) && !seen[r] && outRooms.length<100){ seen[r]=1; outRooms.push(r); } });
+  var outMuted=[], seenM={};
+  (Array.isArray(muted)?muted:[]).forEach(function(r){ if(valid(r) && !seen[r] && !seenM[r] && outMuted.length<100){ seenM[r]=1; outMuted.push(r); } });
+  return {rooms:outRooms, muted:outMuted};
+}
 function serverPushRooms(){
   var out=[];
   try{
@@ -24650,6 +24759,8 @@ async function serverEnsurePushSub(force, _chained){
     if(!/^[0-9a-f]{64}$/.test(myPub)) myPub='';
     var muted=[];
     try{ muted=myRoomIds().filter(function(id){ return typeof isRoomMuted==='function' && isRoomMuted(id); }); }catch(e){ muted=[]; }
+    var _interest=normalizePushInterest(rooms, muted);
+    rooms=_interest.rooms; muted=_interest.muted;
     var quiet=pushQuietRegistration();
     /* The signed proof is built BEFORE the dedupe check: whether
        a proof rides along is part of the signature, so a device
@@ -25425,12 +25536,18 @@ var E2EE = (function(){
     if(waitingRoom(room) || !peerApprovedForRoom(room,peerPub)) return false;
     var st=rk(room);
     var all=(st.archive||[]).concat(legacyArchive);
+    var allOk=true;
     for(var k=0;k<all.length;k++){
       var a=all[k];
       if(a && a.dist && a.bytes && a.dist!==st.distId){
-        try{ await sendDistributionBytesTo(peerPub, a.dist, a.bytes, roomId); }catch(e){}
+        var sent=false;
+        try{ sent=await sendDistributionBytesTo(peerPub, a.dist, a.bytes, roomId); }catch(e){ sent=false; }
+        if(!sent) allOk=false;
       }
     }
+    /* Known only after every archive send succeeded — a failed
+       send retries next time instead of stranding old messages. */
+    if(!allOk) return false;
     st.known[peerPub]=1;
     await persistRoomKeys();
     return true;
@@ -25844,6 +25961,19 @@ var E2EE = (function(){
   function memberPubs(){
     return Object.keys(members).filter(function(pub){ return peerApprovedForRoom(currentGroupId,pub); });
   }
+  function memberPubsForRoom(room){
+    if(room===currentGroupId) return memberPubs();
+    var out={}, st=rk(room);
+    try{
+      if(isDM(room)){
+        var e=(typeof dmEntryByRoom==='function')?dmEntryByRoom(room):null;
+        if(e && e.peerPub) out[e.peerPub]=1;
+      }
+      Object.keys(st.known||{}).forEach(function(pub){ out[pub]=1; });
+      Object.keys(st.distSent||{}).forEach(function(pub){ out[pub]=1; });
+    }catch(e){}
+    return Object.keys(out).filter(function(pub){ return peerApprovedForRoom(room,pub); });
+  }
   /* background=true (see ingressKeyDistBackground): a sender-key
      distribution for a room that is not open. The crypto is
      room-agnostic, so it imports exactly like a foreground one —
@@ -25910,7 +26040,16 @@ var E2EE = (function(){
      (or while E2EE was still booting) — the room it belongs to rides
      along, so a drained import retries that room's stored stubs too
      (see ingressKeyDist's background branch). */
-  function queueKeyDist(data, roomId){ if(pendingKeyDist.length<20) pendingKeyDist.push({data:data, roomId:roomId||null}); }
+  function queueKeyDist(data, roomId){
+    var key=[data&&data.from||'',data&&data.dist||'',roomId||(data&&data.room)||''].join('|');
+    for(var i=0;i<pendingKeyDist.length;i++){
+      var d=pendingKeyDist[i];
+      var k=[d.data&&d.data.from||'',d.data&&d.data.dist||'',d.roomId||(d.data&&d.data.room)||''].join('|');
+      if(k===key) return;   /* dedupe */
+    }
+    if(pendingKeyDist.length>=64) pendingKeyDist.shift();
+    pendingKeyDist.push({data:data, roomId:roomId||null});
+  }
   async function drainKeyDist(){
     var list=pendingKeyDist; pendingKeyDist=[];
     for(var i=0;i<list.length;i++){ try{ await ingressKeyDist(list[i].data, 'drain', !!list[i].roomId, list[i].roomId||undefined); }catch(e){} }
@@ -26501,18 +26640,19 @@ var E2EE = (function(){
   }
 
   /* ---------- encrypt + publish ---------- */
-  async function encryptObject(obj){
-    if(!booted || !e2eeOn || wasmDead) return null;
-    if(waitingRoom(currentGroupId)) return null;
+  async function encryptObject(obj, roomId){
+    var room=roomId||(obj&&obj._room)||currentGroupId;
+    if(!booted || wasmDead) return null;
+    if(room===currentGroupId ? !e2eeOn : !(typeof roomE2eeKnown==='function' && roomE2eeKnown(room))) return null;
+    if(waitingRoom(room)) return null;
     try{
-      var room=currentGroupId;
       var st=rk(room);
       /* Lazy epoch rotation for this room (24h), then fan THIS
          room's sender key out first: every current member must
          hold this distribution before the ciphertext goes out. */
       if(st.distId && st.distTs && Date.now()-st.distTs>EPOCH_MS) await rotateSenderKey(room);
       else await createDistribution(room);
-      var pubs=memberPubs();
+      var pubs=memberPubsForRoom(room);
       for(var i=0;i<pubs.length;i++){ try{ await sendDistributionTo(pubs[i], false, room); }catch(e){} }
       var pt=new TextEncoder().encode(JSON.stringify(obj));
       var ct=await W.encryptGroupMessage(myAddr, st.distId, pt, senderKeyStore);
@@ -26528,13 +26668,14 @@ var E2EE = (function(){
       return null;
     }
   }
-  async function publishEnvelope(env, topic, chan, plainObj){
+  async function publishEnvelope(env, topic, chan, plainObj, roomId){
     /* B-14: assert the room HERE too — the topic must be this room's
        own topic. A stale caller passing another room's topic (e.g. a
        queued side event firing after a room switch) publishes
        nothing and returns false, so the caller re-queues it instead
        of leaking an envelope into the wrong room. */
-    if(!topic || typeof topic!=='string' || topic.indexOf(TOPIC_BASE+'/')!==0) return false;
+    var room=roomId||(env&&env.room)||currentGroupId;
+    if(!topic || typeof topic!=='string' || topic.indexOf(room+'/')!==0) return false;
     /* Stream 2 (supersedes Round 5): one attempt confirms on the
        FIRST transport that answers — MQTT QoS 1 PUBACK (see
        publishConfirmed) or a Nostr relay OK — bounded by
@@ -26545,7 +26686,7 @@ var E2EE = (function(){
        (QoS 0) as sent, so a ✓✓ never proved delivery. */
     var legs=[];
     try{ legs.push(publishConfirmed(topic, env)); }catch(e){}
-    try{ if(nostrPool) legs.push(nostrPublish(chan, env)); }catch(e){}
+    try{ if(nostrPool) legs.push(nostrPublish(chan, env, room)); }catch(e){}
     /* Blossom HTTP fallback (resilience #5): when every wss
        transport is down, the envelope goes out as a blob to the
        room's Blossom mailbox instead — an HTTP 2xx counts as a
@@ -26557,7 +26698,7 @@ var E2EE = (function(){
        E2EE-encrypted, never plaintext. */
     try{
       if(chan==='messages' && blossomFallbackArmed()){
-        var _bev=buildNostrMessageEvent(chan, env);
+        var _bev=buildNostrMessageEvent(chan, env, room);
         if(_bev) legs.push(blossomPublishEvent(_bev));
       }
     }catch(e){}
@@ -26569,7 +26710,7 @@ var E2EE = (function(){
        E2EE-encrypted here, never plaintext. */
     try{
       if(chan==='messages' && serverApiOn()){
-        var _sev=buildNostrMessageEvent(chan, env);
+        var _sev=buildNostrMessageEvent(chan, env, room);
         if(_sev){
           var _extra={};
           try{ var _pp=(plainObj && typeof buildPushPreview==='function')?buildPushPreview(plainObj):null; if(_pp) _extra.pushPreview=_pp; }catch(e){}
@@ -26580,16 +26721,18 @@ var E2EE = (function(){
     if(!legs.length) return false;
     try{ return await firstTrue(legs, DLV_ACK_TIMEOUT_MS); }catch(e){ return false; }
   }
-  async function sendEncrypted(obj, topic, chan){
-    if(!booted || !e2eeOn) return false;
-    if(waitingRoom(currentGroupId)) return false;
-    /* B-14: a side event / message for another room never encrypts
-       under this room's keys — false lets the caller re-queue it. */
-    if(obj && obj._room && obj._room!==currentGroupId) return false;
+  async function sendEncrypted(obj, topic, chan, roomId){
+    var room=roomId||(obj&&obj._room)||currentGroupId;
+    if(!booted) return false;
+    if(room===currentGroupId ? !e2eeOn : !(typeof roomE2eeKnown==='function' && roomE2eeKnown(room))) return false;
+    if(waitingRoom(room)) return false;
+    /* A side event / message encrypts only under ITS OWN room's
+       keys — a mismatched room argument re-queues, never leaks. */
+    if(obj && obj._room && obj._room!==room) return false;
     try{
-      var env=await encryptObject(obj);
+      var env=await encryptObject(obj, room);
       if(!env) return false;
-      return publishEnvelope(env, topic, chan, obj);
+      return publishEnvelope(env, topic, chan, obj, room);
     }catch(e){ return false; }
   }
 
@@ -27078,7 +27221,7 @@ function pumpSendQueue(){
     /* Re-scan at fire time: the room may have changed while the
        timer waited, and the queue may have grown. */
     var j=-1;
-    for(var k=0;k<sendQueue.length;k++){ var qk=sendQueue[k].m; if(!qk._room || qk._room===currentGroupId){ j=k; break; } }
+    if(sendQueue.length) j=0;   /* all rooms: each publishes on its own topics */
     if(j<0) return;
     var entry=sendQueue.splice(j,1)[0];
     lastPublishAt=Date.now();
@@ -27090,16 +27233,8 @@ function pumpSendQueue(){
 }
 function publishMessage(m){
   if(!m._room) m._room=currentGroupId;   /* multi-group: tag the room if the sender did not */
-  /* B-14: assert the room HERE, not only in the queue layer — a
-     message for another room must never go out on this room's
-     topics. It stays queued (visible ⏳ in its own room, retried
-     when that room opens) instead of sitting silently. */
-  if(m._room!==currentGroupId){
-    outboxPush(m);
-    if(!m._roomWarned){ m._roomWarned=true; try{ showToast(L('toastHeldOtherChat')); }catch(e){} }
-    renderAll();
-    return;
-  }
+  /* All-rooms: a message for another room publishes on ITS OWN
+     room's topics/keys (publishMessageAsync), never this room's. */
   /* Stream 2: a plaintext message counts as sent only when a
      transport confirms it (QoS 1 PUBACK, a Nostr OK, or the own
      echo) — see dlvSend. The returned promise settles true on
@@ -27117,15 +27252,8 @@ function publishMessage(m){
 async function publishMessageAsync(m){
   if(!m._room) m._room=currentGroupId;
   if(typeof isJoinWaiting==='function' && isJoinWaiting(m._room)){ outboxPush(m); renderAll(); return false; }
-  /* B-14: same room assert as publishMessage — a queued message for
-     another room never publishes on this room's topics or keys. */
-  if(m._room!==currentGroupId){
-    outboxPush(m);
-    if(!m._roomWarned){ m._roomWarned=true; try{ showToast(L('toastHeldOtherChat')); }catch(e){} }
-    renderAll();
-    return false;
-  }
-  if(e2eeOn || m._e2ee || (typeof roomE2eeKnown==='function' && roomE2eeKnown(m._room))){
+  /* All-rooms flush: publish on the message's own room topics/keys. */
+  if(m._e2ee || (typeof roomE2eeKnown==='function' && roomE2eeKnown(m._room))){
     if(!E2EE.isBooted() || E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){
       /* Held, never plaintext — and visibly failed (not a silent
          clock) when encryption itself failed/needs reload. */
@@ -27142,7 +27270,7 @@ async function publishMessageAsync(m){
        envelope carries the same message id (see encryptObject),
        so receivers dedupe it. */
     var ok=false;
-    try{ ok=await dlvSend(m, function(){ return E2EE.sendEncrypted(m, T_MSG, 'messages'); }); }catch(e){ ok=false; }
+    try{ ok=await dlvSend(m, function(){ return E2EE.sendEncrypted(m, m._room+'/messages', 'messages', m._room); }); }catch(e){ ok=false; }
     if(ok){ return true; }   /* closed-app push: server cron, generic payload (no peer fan-out) */
     renderAll();
     return false;
@@ -27161,22 +27289,23 @@ async function publishMessageAsync(m){
    as a v2 envelope; when encryption is unavailable it is queued via
    onFail, never sent as plaintext. Returns a Promise<boolean>;
    callers fire and forget, and re-queue on false. */
-function publishEvent(topic, chan, obj, onFail){
-  if(typeof isJoinWaiting==='function' && isJoinWaiting(currentGroupId)){ if(onFail) onFail(); return Promise.resolve(false); }
-  if(e2eeOn || (typeof roomE2eeKnown==='function' && roomE2eeKnown(currentGroupId))){
+function publishEvent(topic, chan, obj, onFail, roomId){
+  var room=roomId||(obj&&obj._room)||currentGroupId;
+  if(typeof isJoinWaiting==='function' && isJoinWaiting(room)){ if(onFail) onFail(); return Promise.resolve(false); }
+  if((room===currentGroupId && e2eeOn) || (typeof roomE2eeKnown==='function' && roomE2eeKnown(room))){
     if(!E2EE.isBooted() || E2EE.needsReload() || (E2EE.isFailed && E2EE.isFailed())){ if(onFail) onFail(); return Promise.resolve(false); }
-    return E2EE.sendEncrypted(obj, topic, chan).then(function(ok){ if(!ok && onFail) onFail(); return ok; });
+    return E2EE.sendEncrypted(obj, topic, chan, room).then(function(ok){ if(!ok && onFail) onFail(); return ok; });
   }
   var mqttOk=!!(client && client.connected);
   var eligible=isNostrEligible(obj);
   if(mqttOk){
     var okPub=publish(topic, obj);
-    if(eligible) nostrPublish(chan, obj);
+    if(eligible) nostrPublish(chan, obj, room);
     if(!okPub && onFail) onFail();
     return Promise.resolve(!!okPub);
   }
   if(eligible && nostrPool){
-    return nostrPublish(chan, obj).then(function(ok){ if(!ok && onFail) onFail(); return !!ok; });
+    return nostrPublish(chan, obj, room).then(function(ok){ if(!ok && onFail) onFail(); return !!ok; });
   }
   if(onFail) onFail();
   return Promise.resolve(false);
@@ -27478,7 +27607,11 @@ function notifBody(){
    Preview pref OFF (recipient-side) = fully generic. Same
    view-once / disappearing / system rules as push, via
    notifPreview. */
+var _notifSeenMids=[];
 function notifShowFor(roomId, m, roomTitle, keyword){
+  var midKey=(m && m.id) ? (roomId+'|'+m.id) : '';
+  if(midKey && _notifSeenMids.indexOf(midKey)>=0) return;   /* dedupe badge + renotify */
+  if(midKey){ _notifSeenMids.push(midKey); if(_notifSeenMids.length>200) _notifSeenMids=_notifSeenMids.slice(-200); }
   Badge.inc(roomId);
   notifLastFrom=senderDisplayName(roomId,m);
   notifLastPreview=notifPreview(m,roomId);
@@ -28533,6 +28666,7 @@ async function maybeShowPermSheet(){
     if(typeof currentView!=='undefined' && currentView!=='home') blocked=true;   /* never prompt over a chat */
     var sv=$('settingsView'); if(sv && sv.classList.contains('open')) blocked=true;
     if(document.querySelector && document.querySelector('.modal-bg.open')) blocked=true;
+    var hwEl=$('homeWelcome'); if(hwEl && hwEl.style.display && hwEl.style.display!=='none') blocked=true;   /* fresh Home one-ask: defer, do not consume */
   }catch(e){}
   try{ if(typeof document!=='undefined' && document.hidden) blocked=true; }catch(e){}
   if(blocked){
@@ -28795,14 +28929,18 @@ function maybeShowPermSheetForSend(){ return false; }
 async function pickAttachFile(){
   if(permFilePickerSupported()){
     try{
-      var opts={multiple:false};
+      var oneShot=(typeof viewOnceNext!=='undefined' && viewOnceNext) || (typeof docNext!=='undefined' && docNext);
+      var opts={multiple:!oneShot};
       if(typeof viewOnceNext!=='undefined' && viewOnceNext) opts.types=permMediaPickerTypes();
       var handles=await window.showOpenFilePicker(opts);
-      var h=handles && handles[0];
-      if(!h){ viewOnceNext=false; docNext=false; if(_ctxPermPending && _ctxPermPending.kind==='files') _ctxPermPending=null; return; }
-      var file=null;
-      try{ file=await h.getFile(); }catch(e){ viewOnceNext=false; docNext=false; showToast(L('permFilePickFailed')); return; }
-      if(file){ ctxPermMark('files','granted'); handleFile(file); }
+      if(!handles || !handles.length){ viewOnceNext=false; docNext=false; if(_ctxPermPending && _ctxPermPending.kind==='files') _ctxPermPending=null; return; }
+      var picked=[];
+      for(var hi=0;hi<handles.length;hi++){
+        try{ var f=await handles[hi].getFile(); if(f) picked.push(f); }catch(e){}
+      }
+      if(!picked.length){ viewOnceNext=false; docNext=false; showToast(L('permFilePickFailed')); return; }
+      ctxPermMark('files','granted');
+      picked.forEach(function(file){ handleFile(file); });
       return;
     }catch(e){
       if(e && e.name==='AbortError'){ viewOnceNext=false; docNext=false; if(_ctxPermPending && _ctxPermPending.kind==='files') _ctxPermPending=null; return; }
@@ -32614,7 +32752,8 @@ $('themeCloseBtn').addEventListener('click', closeThemeModal);
    written steps (and keep the small dismissible hint below too).
    The service worker is registered at boot (see below); it only
    caches the app shell, never live chat data. */
-var deferredInstallPrompt = null;
+var deferredInstallPrompt = (typeof window!=='undefined' && window.__gcEarlyInstallPrompt) || null;
+if(typeof window!=='undefined') window.__gcOnInstallPrompt=function(e){ deferredInstallPrompt=e; try{ updateInstallUI(); }catch(err){} };
 var pwaInstalled = false;   /* set on appinstalled, so the button hides at once — not only on relaunch */
 /* Installed = running from the home screen/launcher: standalone,
    fullscreen, minimal-ui, or iOS navigator.standalone. */
@@ -32684,6 +32823,7 @@ if(window.addEventListener){
     updateInstallUI();
     try{ var _hw=$('homeWelcome'); if(_hw) _hw.style.display='none'; if(typeof renderHomeList==='function') renderHomeList(); }catch(e){}
     try{ paintStorageModeWording(); }catch(e){}   /* installed: saved on your phone until you delete it */
+    try{ persistStorageOnce(); }catch(e){}
     try{ permSheetAfterInstall(); }catch(e){}   /* installed first open gets its own one attempt */
   });
 }
@@ -33301,7 +33441,7 @@ $('myNameInput').addEventListener('keydown', function(e){ if(e.key==='Enter'){ i
    Deliberately ABSENT: any group name/logo control (that stays in
    Group info's edit UI), and the shared group wallpaper (it lives
    in the group meta — Settings must never touch group state). */
-var APP_BUILD='v9';   /* build marker — keep in sync with CACHE in sw.js */
+var APP_BUILD='v48';   /* build marker — keep in sync with CACHE in sw.js */
 function fmtSettingsBytes(n){
   if(!(n>0)) return '0 KB';
   if(n<1024) return n+' B';
@@ -35345,23 +35485,20 @@ function toggleReaction(targetId, emoji){
   else sendReaction(targetId, emoji);
 }
 function publishReaction(r){
-  publishEvent(T_REACT, 'reaction', r, function(){ queuePendingReaction(r); });
+  var _room=r._room||currentGroupId; publishEvent(_room+'/reactions', 'reaction', r, function(){ queuePendingReaction(r); }, _room);
 }
 var pendingReactions=[];   /* reactions made while offline — sent when Live again */
 function queuePendingReaction(r){
   if(pendingReactions.length>=50) return;
   for(var i=0;i<pendingReactions.length;i++){ if(pendingReactions[i].id===r.id) return; }
-  r._room=currentGroupId;   /* multi-group: a queued item belongs to the room it was made in */
+  if(!r._room) r._room=currentGroupId;   /* multi-group: a queued item belongs to the room it was made in */
   pendingReactions.push(r);
 }
 function flushPendingReactions(){
   if(!pendingReactions.length) return;
   var q=pendingReactions.slice(); pendingReactions=[];
-  /* Multi-group: only this room's queued items go out — the rest wait until the user returns to their room. */
-  var mine=[], other=[];
-  q.forEach(function(r){ if(!r._room || r._room===currentGroupId) mine.push(r); else other.push(r); });
-  pendingReactions=pendingReactions.concat(other);
-  mine.forEach(function(r){ publishReaction(r); });
+  /* All rooms flush on reconnect, each on its own topics. */
+  q.forEach(function(r){ publishReaction(r); });
 }
 /* ---- message menu (long-press / right-click) ---- */
 var msgMenuMsg=null;
@@ -35625,17 +35762,19 @@ function openRxnPicker(msgId, x, y){
   var p=$('rxnPicker');
   positionPopup(p, x, y);
   p.classList.add('open');
+  p.setAttribute('aria-hidden','false');
   closeMsgMenu();
+  try{ var first=p.querySelector('[data-rxn]'); if(first) first.focus({preventScroll:true}); }catch(e){}
 }
-function closeRxnPicker(){ var p=$('rxnPicker'); if(p) p.classList.remove('open'); }
+function closeRxnPicker(){ var p=$('rxnPicker'); if(p){ p.classList.remove('open'); p.setAttribute('aria-hidden','true'); } }
 function renderRxnPicker(){
   var p=$('rxnPicker'); if(!p || !rxnTarget) return;
   var mine=(reactions[rxnTarget]||{})[myId];
   var html='';
   RXN_QUICK.forEach(function(e2){
-    html+='<button type="button" class="rxn-quick'+((mine&&mine.emoji===e2)?' mine':'')+'" data-rxn="'+esc(e2)+'" aria-label="React '+esc(e2)+'">'+esc(e2)+'</button>';
+    html+='<button type="button" role="menuitemradio" aria-checked="'+((mine&&mine.emoji===e2)?'true':'false')+'" class="rxn-quick'+((mine&&mine.emoji===e2)?' mine':'')+'" data-rxn="'+esc(e2)+'" aria-label="React '+esc(e2)+'">'+esc(e2)+'</button>';
   });
-  html+='<button type="button" class="rxn-quick rxn-plus" data-rxn-plus="1" aria-label="More emoji">+</button>';
+  html+='<button type="button" role="menuitem" class="rxn-quick rxn-plus" data-rxn-plus="1" aria-label="More emoji">+</button>';
   p.innerHTML=html;
   var btns=p.querySelectorAll('[data-rxn]');
   for(var i=0;i<btns.length;i++){
@@ -35922,21 +36061,18 @@ function applyPendingEdits(m){
   if(d){ delete pendingDeletes[m.id]; savePendingDeletes(); applyDelete(d); }
 }
 function publishEdit(e){
-  publishEvent(T_EDIT, 'edit', e, function(){ queuePendingEditOut(e); });
+  var _room=e._room||currentGroupId; publishEvent(_room+'/edits', 'edit', e, function(){ queuePendingEditOut(e); }, _room);
 }
 function queuePendingEditOut(e){
   if(pendingEditsOut.length>=50) return;
   for(var i=0;i<pendingEditsOut.length;i++){ if(pendingEditsOut[i].id===e.id) return; }
-  e._room=currentGroupId;
+  if(!e._room) e._room=currentGroupId;
   pendingEditsOut.push(e);
 }
 function flushPendingEditsOut(){
   if(!pendingEditsOut.length) return;
   var q=pendingEditsOut.slice(); pendingEditsOut=[];
-  var mine=[], other=[];
-  q.forEach(function(e){ if(!e._room || e._room===currentGroupId) mine.push(e); else other.push(e); });
-  pendingEditsOut=pendingEditsOut.concat(other);
-  mine.forEach(function(e){ publishEdit(e); });
+  q.forEach(function(e){ publishEdit(e); });
 }
 /* ---- delete ---- */
 var delTarget=null;
@@ -36080,21 +36216,18 @@ function deleteLocally(id){
   try{ if(_gone) refreshThreadUi(_gone); }catch(e){}
 }
 function publishDelete(d){
-  publishEvent(T_DELETE, 'delete', d, function(){ queuePendingDeleteOut(d); });
+  var _room=d._room||currentGroupId; publishEvent(_room+'/deletes', 'delete', d, function(){ queuePendingDeleteOut(d); }, _room);
 }
 function queuePendingDeleteOut(d){
   if(pendingDeletesOut.length>=50) return;
   for(var i=0;i<pendingDeletesOut.length;i++){ if(pendingDeletesOut[i].id===d.id) return; }
-  d._room=currentGroupId;
+  if(!d._room) d._room=currentGroupId;
   pendingDeletesOut.push(d);
 }
 function flushPendingDeletesOut(){
   if(!pendingDeletesOut.length) return;
   var q=pendingDeletesOut.slice(); pendingDeletesOut=[];
-  var mine=[], other=[];
-  q.forEach(function(d){ if(!d._room || d._room===currentGroupId) mine.push(d); else other.push(d); });
-  pendingDeletesOut=pendingDeletesOut.concat(other);
-  mine.forEach(function(d){ publishDelete(d); });
+  q.forEach(function(d){ publishDelete(d); });
 }
 
 /* ---------------- Polls (WhatsApp parity) --------------
@@ -36346,21 +36479,18 @@ function toggleVote(pollId, optionIdx){
   publishVote(v);
 }
 function publishVote(v){
-  publishEvent(T_VOTE, 'vote', v, function(){ queuePendingVoteOut(v); });
+  var _room=v._room||currentGroupId; publishEvent(_room+'/votes', 'vote', v, function(){ queuePendingVoteOut(v); }, _room);
 }
 function queuePendingVoteOut(v){
   if(pendingVotesOut.length>=50) return;
   for(var i=0;i<pendingVotesOut.length;i++){ if(pendingVotesOut[i].id===v.id) return; }
-  v._room=currentGroupId;
+  if(!v._room) v._room=currentGroupId;
   pendingVotesOut.push(v);
 }
 function flushPendingVotesOut(){
   if(!pendingVotesOut.length) return;
   var q=pendingVotesOut.slice(); pendingVotesOut=[];
-  var mine=[], other=[];
-  q.forEach(function(v){ if(!v._room || v._room===currentGroupId) mine.push(v); else other.push(v); });
-  pendingVotesOut=pendingVotesOut.concat(other);
-  mine.forEach(function(v){ publishVote(v); });
+  q.forEach(function(v){ publishVote(v); });
 }
 /* ---- ending a poll early (creator only) ---- */
 function sendPollEnd(pollId){
@@ -36869,21 +36999,18 @@ function applyPendingChecklists(m){
   if(q && q.length){ delete pendingChecklists[m.id]; savePendingChecklists(); q.forEach(function(e){ applyChecklistEvent(e); }); }
 }
 function publishChecklistEvent(e){
-  publishEvent(T_CHECKLIST, 'checklist', e, function(){ queuePendingChecklistOut(e); });
+  var _room=e._room||currentGroupId; publishEvent(_room+'/checklists', 'checklist', e, function(){ queuePendingChecklistOut(e); }, _room);
 }
 function queuePendingChecklistOut(e){
   if(pendingChecklistsOut.length>=50) return;
   for(var i=0;i<pendingChecklistsOut.length;i++){ if(pendingChecklistsOut[i].id===e.id) return; }
-  e._room=currentGroupId;
+  if(!e._room) e._room=currentGroupId;
   pendingChecklistsOut.push(e);
 }
 function flushPendingChecklistsOut(){
   if(!pendingChecklistsOut.length) return;
   var q=pendingChecklistsOut.slice(); pendingChecklistsOut=[];
-  var mine=[], other=[];
-  q.forEach(function(e){ if(!e._room || e._room===currentGroupId) mine.push(e); else other.push(e); });
-  pendingChecklistsOut=pendingChecklistsOut.concat(other);
-  mine.forEach(function(e){ publishChecklistEvent(e); });
+  q.forEach(function(e){ publishChecklistEvent(e); });
 }
 function toggleChecklistItem(checkId, itemId){
   var m=findMessage(checkId); if(!m || m.deleted || m.type!=='checklist') return false;
@@ -38082,20 +38209,17 @@ function applyPendingRsvps(m){
   if(q && q.length){ delete pendingRsvps[m.id]; savePendingRsvps(); q.forEach(function(v){ applyRsvpEvent(v); }); }
 }
 function publishRsvp(v){
-  publishEvent(T_RSVP, 'rsvp', v, function(){ queuePendingRsvpOut(v); });
+  var _room=v._room||currentGroupId; publishEvent(_room+'/rsvps', 'rsvp', v, function(){ queuePendingRsvpOut(v); }, _room);
 }
 function queuePendingRsvpOut(v){
   if(pendingRsvpsOut.length>=50) pendingRsvpsOut.shift();
-  v._room=currentGroupId;
+  if(!v._room) v._room=currentGroupId;
   pendingRsvpsOut.push(v);
 }
 function flushPendingRsvpsOut(){
   if(!pendingRsvpsOut.length) return;
   var q=pendingRsvpsOut; pendingRsvpsOut=[];
-  var mine=[], other=[];
-  q.forEach(function(v){ if(!v._room || v._room===currentGroupId) mine.push(v); else other.push(v); });
-  pendingRsvpsOut=pendingRsvpsOut.concat(other);
-  mine.forEach(function(v){ publishRsvp(v); });
+  q.forEach(function(v){ publishRsvp(v); });
 }
 function toggleRsvp(eventId, response){
   var m=findMessage(eventId);
@@ -38608,21 +38732,18 @@ function applyPendingPins(m){
   if(e){ delete pendingPins[m.id]; savePendingPins(); applyPinEvent(e); }
 }
 function publishPin(e){
-  publishEvent(T_PIN, 'pin', e, function(){ queuePendingPinOut(e); });
+  var _room=e._room||currentGroupId; publishEvent(_room+'/pins', 'pin', e, function(){ queuePendingPinOut(e); }, _room);
 }
 function queuePendingPinOut(e){
   if(pendingPinsOut.length>=50) return;
   for(var i=0;i<pendingPinsOut.length;i++){ if(pendingPinsOut[i].id===e.id) return; }
-  e._room=currentGroupId;
+  if(!e._room) e._room=currentGroupId;
   pendingPinsOut.push(e);
 }
 function flushPendingPinsOut(){
   if(!pendingPinsOut.length) return;
   var q=pendingPinsOut.slice(); pendingPinsOut=[];
-  var mine=[], other=[];
-  q.forEach(function(e){ if(!e._room || e._room===currentGroupId) mine.push(e); else other.push(e); });
-  pendingPinsOut=pendingPinsOut.concat(other);
-  mine.forEach(function(e){ publishPin(e); });
+  q.forEach(function(e){ publishPin(e); });
 }
 /* ---- pin cap modal: unpin the oldest pin to pin this one ---- */
 var pinCapTarget=null;
@@ -39077,7 +39198,7 @@ function runSearch(){
     /* A View Once placeholder hides its content, so it is not
        searchable by file name or caption either. */
     return m && !m.deleted && !m.viewOnce && !keywordHiddenFor(currentGroupId,m) && searchTextOf(m).toLowerCase().indexOf(lq)>=0;
-  }).map(function(m){ return m.id; });
+  }).map(function(m){ return m.id; }).slice(-50);   /* cap: most recent 50 matches */
   searchState.idx=searchState.matches.length?0:-1;
   renderSearchResults();
 }
@@ -39118,7 +39239,11 @@ function searchGo(dir){
   var ni=(searchState.idx+dir)%n; if(ni<0) ni+=n;
   searchIdxJump(ni);
 }
-$('searchInput').addEventListener('input', function(){ runSearch(); });
+var _chatSearchTimer=null;
+$('searchInput').addEventListener('input', function(){
+  if(_chatSearchTimer) clearTimeout(_chatSearchTimer);
+  _chatSearchTimer=setTimeout(function(){ _chatSearchTimer=null; runSearch(); }, 150);
+});
 $('searchInput').addEventListener('keydown', function(e){
   if(!e) return;
   if(e.key==='Escape'){ closeSearch(); if(e.preventDefault) e.preventDefault(); if(e.stopPropagation) e.stopPropagation(); }   /* stopPropagation: the central Escape handler must not also pop a history step */
@@ -40857,15 +40982,26 @@ try{ if(typeof maybeDirectorySync==='function') maybeDirectorySync(); }catch(e){
 try{ if(typeof syncMyUsername==='function') syncMyUsername(); }catch(e){}   /* @username: server wins, pending auto-claims */
 try{ if(typeof retryPendingUsername==='function') retryPendingUsername(); }catch(e){}
 try{ if(typeof removedGroupMigrationRan!=='undefined' && removedGroupMigrationRan && typeof mediaStoreDeleteRoom==='function') mediaStoreDeleteRoom(REMOVED_GROUP_ID); }catch(e){}   /* migration: the removed group's on-device media refs go too */
-initTheme(); persistStorageOnce();     /* theme follows the device; storage persist only if already granted in the permissions sheet/Settings — never a silent ask */
+initTheme();
+var _storageReadyP=null;
+try{ _storageReadyP=Promise.resolve(persistStorageOnce()).catch(function(){ return permanentStorageMode(); }); }catch(e){}
 try{ mediaStoreRefresh(); }catch(e){}   /* round 3b: warm the media index for the storage manager */
 loadChatTheme(); applyChatTheme();   /* personal wallpaper + bubble colour, or the shared group wallpaper */
 renderHeader();
 loadMediaState();        /* playback positions remembered for this session */
 loadReactions();         /* reaction chips remembered on this device */
 loadNostrEventIds();     /* own messages' Nostr event ids, so a purge can deletion-request them (NIP-09) */
-purgeExpired();          /* messages whose timer ran out while this tab was closed go now (their reactions/votes/pins go too) */
-purgeAllStoredHistory(); /* fresh start: stored history of rooms never opened goes too, so the home list shows no stale previews */
+/* Purge only after persistent/permanent mode has resolved: an
+   installed app must never prune its on-phone history because
+   persisted() had not answered yet at boot. */
+(function(){
+  var runPurge=function(){ try{ purgeExpired(); }catch(e){} try{ purgeAllStoredHistory(); }catch(e){} };
+  if(_storageReadyP && typeof _storageReadyP.then==='function'){
+    var done=false;
+    _storageReadyP.then(function(){ if(!done){ done=true; runPurge(); } });
+    setTimeout(function(){ if(!done){ done=true; runPurge(); } }, 3000);
+  } else runPurge();
+})();
 showResetNotice();       /* one-time notice for the history wipe, once per device */
 setInterval(purgeExpired, 60000);   /* and every minute while open */
 restorePendingUploads(); /* an upload interrupted by a reload comes back as "pick the file again" */
@@ -40887,6 +41023,14 @@ var _bootHashId=groupIdFromHash();
 var _bootDeep=!!((_bootHashId && validGroupId(_bootHashId) && currentGroupId===_bootHashId) ||
   (dmPubFromHash() && isDM(currentGroupId)));
 var _bootPlace=readLastPlace();
+/* DM restore early (audit v48): a DM-format last place whose
+   registry entry is missing but whose history is stored must be
+   surfaced/merged BEFORE the restore decision, or it is judged
+   stale and cleared. */
+try{
+  if(_bootPlace && _bootPlace.v==='chat' && /^dm-[0-9a-f]{24}-[0-9a-f]{24}$/.test(_bootPlace.r||'')
+     && typeof surfaceOrphanDmRooms==='function') surfaceOrphanDmRooms(_bootPlace.p||null);
+}catch(e){}
 /* Capture the IndexedDB mirror BEFORE the Home anchor render, and
    suppress place-saving until the restore decision is made, so
    the anchor can never overwrite the stored place in either store
@@ -41126,9 +41270,9 @@ function deliverShared(destRoomId, payload){
   }catch(e){ ok=false; }
   if(!ok){ showToast(L('couldNotOpenChat')); return false; }
   try{ showChatView(); }catch(e){}
-  if(payload.file){
-    try{ handleFile(payload.file); }catch(e){}
-  }
+  var _files=payload.files || (payload.file?[payload.file]:[]);
+  _files.forEach(function(f){ try{ handleFile(f); }catch(e){} });
+  if(payload.tooLarge){ try{ showToast(L('shareTooLarge')); }catch(e){} }
   if(payload.text){
     var inp=$('msgInput');
     if(inp){
@@ -41146,30 +41290,37 @@ function checkShareLanding(){
     var text=q.get('share_text')||q.get('text')||'';
     var url=q.get('share_url')||q.get('url')||'';
     var joined=[title,text,url].filter(Boolean).join('\n').trim().slice(0,4000);
-    if(q.get('share')==='1' && typeof caches!=='undefined'){
+    var shareId=q.get('share')||'';
+    if(shareId && typeof caches!=='undefined'){
       (async function(){
         var payload=null;
         try{
           var c=await caches.open('gc-share-v1');
-          var r=await c.match('/__gc_share__');
+          var metaKey=(shareId==='1') ? '/__gc_share__' : '/__gc_share__/'+shareId;
+          var r=await c.match(metaKey);
           var o=r ? await r.json() : null;
           if(o){
-            payload={text:[o.title,o.text,o.url].filter(Boolean).join('\n').trim().slice(0,4000), file:null};
-            if(o.fileName){
-              /* Read the file blob BEFORE deleting either entry —
-                 deleting first raced the match and lost the file. */
-              var fr=await c.match('/__gc_share_file__');
+            payload={text:[o.title,o.text,o.url].filter(Boolean).join('\n').trim().slice(0,4000), files:[], tooLarge:!!o.tooLarge};
+            var entries=Array.isArray(o.files) ? o.files
+              : (o.fileName ? [{name:o.fileName,type:o.fileType,key:'/ __gc_share_file__'.replace(' ','')}] : []);
+            for(var i=0;i<entries.length;i++){
+              var en=entries[i];
+              if(!en || en.tooLarge || !en.key) continue;
+              var fr=await c.match(en.key);
               var blob=fr ? await fr.blob() : null;
               if(blob){
-                try{ payload.file=new File([blob], o.fileName, {type:o.fileType||blob.type||''}); }
-                catch(e){ payload.file=blob; try{ payload.file.name=o.fileName; }catch(e2){} }
+                var f=null;
+                try{ f=new File([blob], en.name||'shared-file', {type:en.type||blob.type||''}); }
+                catch(e){ f=blob; try{ f.name=en.name||'shared-file'; }catch(e2){} }
+                payload.files.push(f);
               }
+              try{ await c.delete(en.key); }catch(e){}
             }
+            if(payload.files.length) payload.file=payload.files[0];
           }
-          try{ await c.delete('/__gc_share__'); }catch(e){}
-          try{ await c.delete('/__gc_share_file__'); }catch(e){}
+          try{ await c.delete(metaKey); }catch(e){}
         }catch(e){}
-        if(payload) openSharePicker(payload);
+        if(payload && (payload.text || payload.files.length || payload.tooLarge)) openSharePicker(payload);
       })();
       try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname); }catch(e){}
       return;
@@ -41782,17 +41933,55 @@ function runSuperAction(id){
     if(e.preventDefault) e.preventDefault();
     for(var i=0;i<files.length;i++) handleFile(files[i]);
   });
-  /* Manifest shortcuts: ?shortcut=new-group|new-chat|saved */
+  /* Manifest shortcuts + launchQueue (audit v48): a shortcut,
+     share, or hash launch into an already-open app routes in
+     place; anything arriving before boot completes is QUEUED and
+     flushed at boot-ready, never dropped or raced. */
+  var _launchQueue=[];
+  function runShortcut(sc){
+    try{
+      if(sc==='saved'){ if(switchGroup(SAVED_ROOM_ID)) showChatView(); }
+      else if(sc==='new-group' || sc==='new-chat') openNewChat(sc==='new-group'?'group':'chat');
+    }catch(e){}
+  }
+  function routeLaunchUrl(rawUrl){
+    try{
+      var u=new URL(String(rawUrl||''), location.origin);
+      var sc=u.searchParams.get('shortcut');
+      if(sc==='new-group' || sc==='new-chat' || sc==='saved'){ runShortcut(sc); return true; }
+      if(u.searchParams.get('share')){
+        /* Reuse the share landing by reflecting the param, then
+           consuming it exactly as a fresh load would. */
+        try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname+'?share='+encodeURIComponent(u.searchParams.get('share'))); }catch(e){}
+        if(typeof checkShareLanding==='function') checkShareLanding();
+        return true;
+      }
+      if(u.hash && typeof openPushRoom==='function') return openPushRoom('/'+u.hash, '');
+      if(u.pathname==='/' || u.pathname==='/index.html'){ showHome(); return true; }
+    }catch(e){}
+    return false;
+  }
+  function queueLaunch(rawUrl){
+    if(typeof window!=='undefined' && window.__gcBootReady) routeLaunchUrl(rawUrl);
+    else _launchQueue.push(String(rawUrl||''));
+  }
+  window.flushQueuedLaunch=function(){
+    var q=_launchQueue; _launchQueue=[];
+    q.forEach(function(u){ routeLaunchUrl(u); });
+  };
+  window.__gcQueueLaunch=queueLaunch;
+  try{
+    if(typeof window!=='undefined' && 'launchQueue' in window && window.launchQueue && window.launchQueue.setConsumer){
+      window.launchQueue.setConsumer(function(params){
+        if(params && params.targetURL) queueLaunch(params.targetURL);
+      });
+    }
+  }catch(e){}
   try{
     if(typeof location!=='undefined' && location.search){
-      var sc=new URLSearchParams(location.search).get('shortcut');
-      if(sc==='new-group' || sc==='new-chat' || sc==='saved'){
-        setTimeout(function(){
-          try{
-            if(sc==='saved'){ if(switchGroup(SAVED_ROOM_ID)) showChatView(); }
-            else openNewChat(sc==='new-group'?'group':'chat');
-          }catch(e){}
-        },600);
+      var sc0=new URLSearchParams(location.search).get('shortcut');
+      if(sc0==='new-group' || sc0==='new-chat' || sc0==='saved'){
+        queueLaunch(location.href);
         try{ history.replaceState(navLastRoute||{v:'home',_d:0},'',location.pathname); }catch(e){}
       }
     }
@@ -41804,6 +41993,34 @@ function runSuperAction(id){
    on repeat visits. Guarded — browsers without a service worker skip
    it and the app works fine without it. The worker caches the shell
    only; live chat data is never cached (see sw.js). */
+/* Actionable update banner (audit v48): Reload applies a waiting
+   worker (or reloads onto the new shell); Later dismisses. */
+function showUpdateBanner(reg){
+  try{
+    var old=$('updateBanner'); if(old && old.parentNode) old.parentNode.removeChild(old);
+    var bar=document.createElement('div');
+    bar.id='updateBanner'; bar.setAttribute('role','status');
+    bar.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;display:flex;gap:10px;align-items:center;background:#21152e;color:#fffbf2;border-radius:16px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.35)';
+    var txt=document.createElement('span');
+    txt.textContent=L('updateReady'); txt.style.cssText='flex:1;font-size:15px';
+    var reload=document.createElement('button');
+    reload.type='button'; reload.textContent=L('updateReload');
+    reload.style.cssText='min-height:44px;padding:10px 18px;border:0;border-radius:999px;background:#ffb020;color:#21152e;font-weight:700';
+    reload.addEventListener('click', function(){
+      try{
+        var waiting=reg && reg.waiting;
+        if(waiting && waiting.postMessage) waiting.postMessage({type:'gc-skip-waiting'});
+      }catch(e){}
+      setTimeout(function(){ try{ location.reload(); }catch(e){} }, 350);
+    });
+    var later=document.createElement('button');
+    later.type='button'; later.textContent=L('updateLater');
+    later.style.cssText='min-height:44px;padding:10px 14px;border:0;border-radius:999px;background:transparent;color:#fffbf2';
+    later.addEventListener('click', function(){ if(bar.parentNode) bar.parentNode.removeChild(bar); });
+    bar.appendChild(txt); bar.appendChild(reload); bar.appendChild(later);
+    document.body.appendChild(bar);
+  }catch(e){ try{ showToast(L('updateReady')); }catch(e2){} }
+}
 if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
   /* A new worker taking over (controllerchange) must be handed
      everything the old one had: the room list + alerts (reset the
@@ -41824,12 +42041,12 @@ if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
         try{ lastPushRoomsSig=''; syncPushRoomsToSW(); }catch(e){}
         try{ if(typeof Badge!=='undefined'){ if(Badge.pullFromSW) Badge.pullFromSW(); else Badge.sync(); } }catch(e){}
         try{ if(typeof Notif!=='undefined' && Notif.enabled() && typeof Push!=='undefined') Push.ensureSubscription(true); }catch(e){}
-        if(wasControlled){ try{ showToast(L('updateReady')); }catch(e){} }
+        if(wasControlled){ try{ showUpdateBanner(_swRegistration); }catch(e){} }
       });
     }
   }catch(e){}
   try{
-    navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(reg){
+    (window.__gcSwRegistration || navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'})).then(function(reg){
       if(!reg) return;
       try{ _swRegistration=reg; }catch(e){}
       /* Check for a new worker on boot too, not only when the app
@@ -41839,12 +42056,15 @@ if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
          stranded old worker keeps its old push behaviour. */
       var _lastSwUpdate=Date.now();
       try{ if(reg.update) reg.update().catch(function(){}); }catch(e){}
-      var checkSwUpdate=function(){
+      var checkSwUpdate=function(force){
         var now=Date.now();
-        if(now-_lastSwUpdate<60000) return;
+        if(!force && now-_lastSwUpdate<60000) return;
         _lastSwUpdate=now;
         try{ if(reg.update) reg.update().catch(function(){}); }catch(e){}
+        try{ if(reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg); }catch(e){}
       };
+      try{ setInterval(function(){ checkSwUpdate(true); }, 3600000); }catch(e){}   /* hourly update check */
+      try{ if(reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg); }catch(e){}
       if(typeof document!=='undefined' && document.addEventListener)
         document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkSwUpdate(); });
       if(typeof window!=='undefined' && window.addEventListener)
@@ -41854,7 +42074,7 @@ if(typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
         var nw=reg.installing; if(!nw || !nw.addEventListener) return;
         nw.addEventListener('statechange', function(){
           if(nw.state==='installed' && navigator.serviceWorker.controller){
-            try{ showToast(L('updateReady')); }catch(e){}
+            try{ showUpdateBanner(reg); }catch(e){}
           }
         });
       });
@@ -41891,12 +42111,12 @@ try{ permSheetBoot(); }catch(e){}   /* first-open notification attempt once per 
 try{ startTimedChecks(); }catch(e){}
 try{ renderSchedBar(); }catch(e){}
 try{ renderSafetyComposer(); }catch(e){}
-/* No Join Now barrier: in a chat the user is straight in, ready
-   to type. On Home, focusing the hidden composer would pop the
-   keyboard over the chat list — focus only in chat view. */
-if(typeof currentView!=='undefined' && currentView==='chat'){
-  try{ $('msgInput').focus({preventScroll:true}); }catch(e){ try{ $('msgInput').focus(); }catch(e2){} }
-}
+/* No composer autofocus on reopen/restore (audit v48): popping
+   the keyboard over a restored chat is hostile. The composer is
+   focused only on an explicit open/tap (switchGroup/switchDM user
+   actions and tapping the composer itself). */
+window.__gcBootReady=true;
+try{ if(typeof flushQueuedLaunch==='function') flushQueuedLaunch(); }catch(e){}
 </script>
 <!-- E2EE: Signal Protocol (libsignal) via WebAssembly. The module
      script loads signal_wasm.js, initialises it (fetching
