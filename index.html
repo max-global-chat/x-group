@@ -25122,6 +25122,57 @@ var E2EE = (function(){
       localStorage.setItem(LS_SEEN_BUNDLES, JSON.stringify(seenBundleKeys));
     }catch(e){}
   }
+  /* Verified-bundle cache (20 Dec 2026 residual): onRoomSwitch
+     wipes the in-memory bundles/members maps, and ingressKeyReq
+     gated its answer on bundles[requester] — so a key request
+     arriving after any room switch (or for a background room)
+     got only a bundle republish, never the distribution, and a
+     lost keydist stayed lost. Bundles are public signed events;
+     persist the verified bundle plus the rooms it was seen in
+     (capped, like seenBundleKeys) so a keyreq can be answered
+     for a room the requester demonstrably joined, even when
+     that room is not open and the in-memory map was wiped.
+     Room-scoped: a bundle seen only in another room is NOT
+     membership evidence for this one (see ingressKeyReq). */
+  var LS_BUNDLE_CACHE='gc_e2ee_bundle_cache_v1';
+  var bundleCache={};   /* pub -> {b:bundle, rooms:{roomId:ts}} */
+  try{
+    var _bc=JSON.parse(localStorage.getItem(LS_BUNDLE_CACHE)||'null');
+    if(_bc && typeof _bc==='object'){
+      Object.keys(_bc).slice(-200).forEach(function(pub){
+        var e=_bc[pub];
+        if(e && e.b && e.b.nostrPub===pub && e.b.identityKey && e.b.signedPreKey && e.b.kyberPreKey)
+          bundleCache[pub]={b:e.b, rooms:(e.rooms && typeof e.rooms==='object')?e.rooms:{}};
+      });
+    }
+  }catch(e){ bundleCache={}; }
+  function persistBundleCache(){
+    try{
+      var keys=Object.keys(bundleCache);
+      while(keys.length>200){ delete bundleCache[keys.shift()]; keys=Object.keys(bundleCache); }
+      localStorage.setItem(LS_BUNDLE_CACHE, JSON.stringify(bundleCache));
+    }catch(e){}
+  }
+  function cacheBundle(b, roomId){
+    if(!b || !b.nostrPub) return;
+    var e=bundleCache[b.nostrPub];
+    if(!e || !e.b || (b._evTs||0)>=(e.b._evTs||0)) bundleCache[b.nostrPub]={b:b, rooms:(e&&e.rooms)||{}};
+    if(roomId) bundleCache[b.nostrPub].rooms[roomId]=Date.now();
+    persistBundleCache();
+  }
+  function cachedBundle(pub){ var e=bundleCache[pub]; return (e && e.b) || null; }
+  function bundleSeenInRoom(pub, roomId){
+    var e=bundleCache[pub];
+    return !!(e && roomId && e.rooms && e.rooms[roomId]);
+  }
+  /* Restore a verified bundle into the live map (keyreq answer /
+     serveApprovedMember after a room switch wiped it). */
+  function restoreBundle(pub){
+    if(bundles[pub]) return bundles[pub];
+    var b=cachedBundle(pub);
+    if(b){ bundles[pub]=b; members[pub]=members[pub]||{lastSeen:0}; }
+    return b;
+  }
   var bundles={}, members={}, pubById={}, idByPub={}, trusted={}, changedIdentity={};
   var pendingRetry={}, failed={};
   var pendingBundles=[], pendingKeyDist=[];
@@ -25485,7 +25536,7 @@ var E2EE = (function(){
     var room=roomId||currentGroupId;
     if(!peerPub || waitingRoom(room)) return false;
     if(!peerApprovedForRoom(room,peerPub,peerId)) return false;
-    if(!bundles[peerPub]) return false;
+    if(!bundles[peerPub] && !restoreBundle(peerPub)) return false;
     try{ await sendDistributionTo(peerPub, true, room); }catch(e){}
     try{ if(!rk(room).known[peerPub]) await sendArchiveTo(peerPub, room); }catch(e){}
     try{ publishMyBundleTo(room); }catch(e){}
@@ -25737,6 +25788,7 @@ var E2EE = (function(){
     seenBundleKeys[b.nostrPub]=b.identityKey;
     try{ persistSeenBundles(); }catch(e){}
     bundles[b.nostrPub]=b;
+    try{ cacheBundle(b, roomId||currentGroupId); }catch(e){}
     members[b.nostrPub]=members[b.nostrPub]||{lastSeen:0};
     members[b.nostrPub].lastSeen=Date.now();
     /* The signed bundle is the ONLY authoritative device-id
@@ -25869,7 +25921,7 @@ var E2EE = (function(){
   async function ensureSession(peerPub){
     var addr=new W.WasmProtocolAddress(peerPub, 1);
     if(await sessionStore.has_session(addr)) return true;
-    var b=bundles[peerPub];
+    var b=bundles[peerPub]||restoreBundle(peerPub);
     if(!b) return false;
     /* No one-time prekey (see bundle()): signed prekey + last-resort
        Kyber prekey only, so any number of members can initiate to the
@@ -25913,19 +25965,38 @@ var E2EE = (function(){
        before. The Nostr leg is built by hand for the same reason:
        nostrPublish tags the current room. */
     var kdTopic=roomId?roomId+'/keydist':T_KEYDIST;
-    try{ publish(kdTopic, obj); }catch(e){}
+    /* Confirmed publish (20 Dec 2026 residual): this used to
+       return true unconditionally, so sendDistributionBytesTo
+       marked distSent[peer]=dist even when MQTT was disconnected
+       AND every relay rejected/timed out — the keydist was lost
+       and, distSent saying served, never resent (bundle refresh
+       and onRoomEncrypted both skip a marked peer). Now a
+       distribution counts as sent only on a transport
+       confirmation, exactly like a message (Stream 2): MQTT
+       QoS-1 PUBACK or at least one relay OK, first true wins,
+       bounded by the same ack timeout. Unconfirmed -> false ->
+       distSent stays unmarked -> the next bundle refresh / room
+       entry / keyreq resends it. */
+    var legs=[];
+    try{
+      legs.push((typeof publishConfirmed==='function')
+        ? publishConfirmed(kdTopic, obj)
+        : Promise.resolve(!!publish(kdTopic, obj)));
+    }catch(e){ legs.push(Promise.resolve(false)); }
     try{
       if(nostrPool){
         if(roomId && roomId!==currentGroupId && typeof NostrTools!=='undefined' && NostrTools.finalizeEvent && nostrSk){
           var ev=NostrTools.finalizeEvent({kind:1, created_at:Math.floor(Date.now()/1000),
             tags:[['g',roomId],['c','keydist']], content:JSON.stringify(obj)}, nostrSk);
-          nostrPublishEventToRelays(ev, NOSTR_RELAYS);
+          legs.push(Promise.resolve(nostrPublishEventToRelays(ev, NOSTR_RELAYS)).then(function(v){ return !!v; }, function(){ return false; }));
         }else{
-          nostrPublish('keydist', obj);
+          legs.push(Promise.resolve(nostrPublish('keydist', obj, roomId||undefined)).then(function(v){ return !!v; }, function(){ return false; }));
         }
       }
     }catch(e){}
-    return true;
+    if(typeof firstTrue==='function') return firstTrue(legs, (typeof DLV_ACK_TIMEOUT_MS!=='undefined'?DLV_ACK_TIMEOUT_MS:5000));
+    var results=await Promise.all(legs.map(function(p){ return Promise.resolve(p).catch(function(){ return false; }); }));
+    return results.some(function(v){ return !!v; });
   }
   async function createDistribution(roomId){
     var st=rk(roomId);
@@ -26124,11 +26195,25 @@ var E2EE = (function(){
     var st=rk(room);
     var dmPeerPub='';
     try{ if(isDM(room)){ var _de=dmEntryByRoom(room); if(_de) dmPeerPub=_de.peerPub||''; } }catch(e){}
-    var plausible=(!!bundles[data.from] || data.from===dmPeerPub || !!st.known[data.from] || !!members[data.from])
+    /* Room-scoped membership evidence. bundles/members are wiped
+       on every room switch, so gating on them alone made this
+       answer unreachable after a switch (20 Dec 2026 residual);
+       the persisted bundle cache (rooms the verified bundle was
+       seen in), this room's known/distSent records, and the DM
+       peer are the durable evidence. A bundle seen only in a
+       DIFFERENT room is not evidence for this one. */
+    var plausible=(bundleSeenInRoom(data.from, room) || data.from===dmPeerPub
+        || !!st.known[data.from] || !!st.distSent[data.from])
       && peerApprovedForRoom(room,data.from) && !waitingRoom(room);
     if(room!==currentGroupId){ try{ publishMyBundleTo(room); }catch(e){} }
     else publishMyBundle();
-    if(plausible && bundles[data.from]){
+    /* Answer needs the requester's bundle to encrypt to (unless a
+       pairwise session already exists — ensureSession covers
+       that); restore the verified cached bundle the room switch
+       wiped. No bundle anywhere -> bundle-only, and their bundle
+       republish then triggers the distribution via ingress. */
+    if(plausible) restoreBundle(data.from);
+    if(plausible && (bundles[data.from] || data.from===dmPeerPub)){
       try{ await resetSession(data.from); }catch(e){}   /* answer as a prekey message (see resetSession) */
       /* Answer ONLY with this room's keys (plus legacy global keys
          for pre-migration messages), pairwise-encrypted to the
@@ -26146,7 +26231,7 @@ var E2EE = (function(){
       }
       try{ resendDmPending(data.from); }catch(e){}
     }
-    return (plausible && bundles[data.from])?'answered':'bundle-only';
+    return (plausible && (bundles[data.from] || data.from===dmPeerPub))?'answered':'bundle-only';
   }
   /* A key request for a room that is not open (see
      handleBackgroundEvent). The crypto is room-agnostic, so the
