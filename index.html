@@ -3453,6 +3453,10 @@ try{
         </div>
         <p class="small">Keyword alerts and mentions still notify during quiet hours.</p>
         <div class="settings-row">
+          <span class="settings-row-text">Large groups: mentions only<small>In groups with over 500 members, only @mentions of you notify</small></span>
+          <button id="mentionsOnlyLargeBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Large groups: mentions only">On</button>
+        </div>
+        <div class="settings-row">
           <span class="settings-row-text">Allow keyword alerts and mentions<small>Turn off for complete quiet</small></span>
           <button id="quietExceptionsBtn" class="btn ghost switch-btn settings-toggle-btn" type="button" aria-pressed="true" role="switch" aria-checked="true" aria-label="Allow keyword alerts and mentions">On</button>
         </div>
@@ -4730,7 +4734,7 @@ badUsername:'Usernames are 3–32 letters, digits, . _ or -.',badPassword:'Use a
 couldNotCreateAccount:'Could not create the account — try again.',signedOut:'Signed out.',serverSignedInLine:'Signed in as {name} — your encrypted backup can bring your ID and chats back on a new phone.',serverNotSignedInLine:'Not signed in. Optional: create an account so you can get your ID and chats back on a new phone.',editedLabel:'Edited',notEncrypted:'not encrypted',unverified:'unverified',couldNotSend:'Could not send',
 welcomeTitle:'Welcome to X Group',welcomeLine:'Download the X Group app for notifications and one-tap access. No account, no phone number.',
 welcomeIdentity:'You’re {name} · {code} — created automatically, no account or phone number.',
-createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is reported full (about 5,000 members). That count can be out of date, so you can still try to join.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',setupSaveFailed:'Could not save that username — try another.',setupCharCount:'{n}/5',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
+createAGroup:'Create a group',yourChats:'Your chats',emptyChatsLine:'No chats yet. Create a group, or start a chat with someone you know.',groupRemoved:'This group was removed.',groupRemovedNote:'Create your own group, or start a chat with someone you know.',joinNow:'Join Now',requestToJoin:'Request to join',notNow:'Not now',invitedToJoin:"You're invited to join this group.",inviteLoading:'Loading group…',inviteApprovalNote:'An admin approves new members. You can read and send once approved.',inviteExpiredTitle:'This invite link has expired',inviteExpiredNote:'Ask the person who shared it for a new link, or create your own group.',inviteFullNote:'This group is full at 5,000 members. New members cannot join until someone leaves. Existing members keep full access.',inviteNotFoundTitle:'No group found',inviteNotFoundNote:'This invite may be for a group that does not exist. Check the link, or create your own group.',createYourId:'Create your ID',createIdAndJoin:'Create ID & join',createIdAndRequest:'Create ID & request to join',yourIdCode:'Your ID: {code}',pickUsernameFirst:'Pick a username first.',setupSaveFailed:'Could not save that username — try another.',setupCharCount:'{n}/5',usernameTakenNote:'“{wanted}” was already taken, so you are now “{name}”. Tap again to keep it.',backBtn:'Back',goToMyChats:'Go to my chats',welcomeIdentityNoCode:'You’re {name} — created automatically, no account or phone number.',dmSeenNote:'People this device already knows.',
 lockedMessage:'Locked message — sent before this device had the key. It may unlock when the sender is online.',
 tryAgain:'Try again',joinAnyway:'Join anyway',inviteNotFoundAnywayNote:'We could not load this group\'s details — it may be quiet or the connection is slow. The link itself is valid, so you can still join.',clearSearch:'Clear search',pinnedSection:'Pinned',membersCount:'{n} members',
 scanToJoin:'Scan to join {name}',scanToChat:'Scan to chat with me',sending:'Sending…',
@@ -5022,7 +5026,7 @@ badUsername:'यूज़रनेम 3–32 अक्षर, अंक, . _ य
 couldNotCreateAccount:'अकाउंट नहीं बन सका — फिर कोशिश करें।',signedOut:'साइन आउट हो गया।',serverSignedInLine:'{name} के रूप में साइन इन है — आपका एन्क्रिप्टेड बैकअप नए फ़ोन पर आपकी ID और चैट वापस ला सकता है।',serverNotSignedInLine:'साइन इन नहीं है। वैकल्पिक: अकाउंट बनाएँ ताकि नए फ़ोन पर आपकी ID और चैट वापस मिल सकें।',editedLabel:'बदला गया',notEncrypted:'एन्क्रिप्ट नहीं है',unverified:'जाँचा नहीं गया',couldNotSend:'भेजा नहीं जा सका',
 welcomeTitle:'X Group में आपका स्वागत है',welcomeLine:'नोटिफ़िकेशन और एक टैप में खोलने के लिए X Group ऐप डाउनलोड करें। कोई अकाउंट नहीं, कोई फ़ोन नंबर नहीं।',
 welcomeIdentity:'आप {name} · {code} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',
-createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप भरा हुआ बताया गया है (करीब 5,000 सदस्य)। यह संख्या पुरानी हो सकती है, इसलिए आप फिर भी जुड़ने की कोशिश कर सकते हैं।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',setupSaveFailed:'वह यूज़रनेम सेव नहीं हो सका — दूसरा आज़माएँ।',setupCharCount:'{n}/5',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
+createAGroup:'ग्रुप बनाएँ',yourChats:'आपकी चैट',emptyChatsLine:'अभी कोई चैट नहीं है। ग्रुप बनाएँ, या किसी जानने वाले से चैट शुरू करें।',groupRemoved:'यह ग्रुप हटा दिया गया है।',groupRemovedNote:'अपना ग्रुप बनाएँ, या किसी जान-पहचान वाले से चैट शुरू करें।',joinNow:'अभी जुड़ें',requestToJoin:'जुड़ने का अनुरोध करें',notNow:'अभी नहीं',invitedToJoin:'आपको इस ग्रुप में जुड़ने का न्योता है।',inviteLoading:'ग्रुप लोड हो रहा है…',inviteApprovalNote:'एडमिन नए सदस्यों को मंज़ूरी देते हैं। मंज़ूरी मिलने पर आप पढ़ और भेज सकेंगे।',inviteExpiredTitle:'यह न्योता लिंक खत्म हो गया है',inviteExpiredNote:'जिसने भेजा था उससे नया लिंक माँगें, या अपना ग्रुप बनाएँ।',inviteFullNote:'यह ग्रुप 5,000 सदस्यों पर भर गया है। कोई नया सदस्य नहीं जुड़ सकता। मौजूदा सदस्यों की पहुँच बनी रहेगी।',inviteNotFoundTitle:'कोई ग्रुप नहीं मिला',inviteNotFoundNote:'यह न्योता किसी ऐसे ग्रुप का हो सकता है जो है ही नहीं। लिंक जाँचें, या अपना ग्रुप बनाएँ।',createYourId:'अपनी ID बनाएँ',createIdAndJoin:'ID बनाएँ और जुड़ें',createIdAndRequest:'ID बनाएँ और जुड़ने का अनुरोध करें',yourIdCode:'आपकी ID: {code}',pickUsernameFirst:'पहले यूज़रनेम चुनें।',setupSaveFailed:'वह यूज़रनेम सेव नहीं हो सका — दूसरा आज़माएँ।',setupCharCount:'{n}/5',usernameTakenNote:'“{wanted}” पहले से लिया हुआ था, इसलिए अब आप “{name}” हैं। रखने के लिए फिर दबाएँ।',backBtn:'पीछे',goToMyChats:'मेरी चैट पर जाएँ',welcomeIdentityNoCode:'आप {name} हैं — अपने आप बना है, कोई अकाउंट या फ़ोन नंबर नहीं।',dmSeenNote:'वे लोग जिन्हें यह डिवाइस किसी ग्रुप में पहले देख चुका है।',
 lockedMessage:'लॉक मैसेज — यह उस समय भेजा गया था जब इस डिवाइस के पास चाबी नहीं थी। भेजने वाला ऑनलाइन आए तो खुल सकता है।',
 tryAgain:'फिर कोशिश करें',joinAnyway:'फिर भी जुड़ें',inviteNotFoundAnywayNote:'इस ग्रुप की जानकारी लोड नहीं हुई — ग्रुप शांत हो सकता है या कनेक्शन धीमा है। लिंक सही है, आप फिर भी जुड़ सकते हैं।',clearSearch:'खोज साफ़ करें',pinnedSection:'पिन किए',membersCount:'{n} सदस्य',
 scanToJoin:'{name} से जुड़ने के लिए स्कैन करें',scanToChat:'मुझसे चैट करने के लिए स्कैन करें',sending:'भेजा जा रहा है…',
@@ -6105,19 +6109,19 @@ function cleanQuietTime(v,fallback){
   v=String(v==null?'':v).trim();
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback;
 }
-function defaultSmartAlerts(){ return {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true}; }
+function defaultSmartAlerts(){ return {words:[],quietEnabled:false,quietStart:'22:00',quietEnd:'07:00',quietExceptions:true,mentionsOnlyLarge:true}; }
 function cleanSmartAlerts(v){
   var d=defaultSmartAlerts(); if(!v||typeof v!=='object'||Array.isArray(v)) return d;
   return {words:cleanAlertWords(v.words),quietEnabled:v.quietEnabled===true,
     quietStart:cleanQuietTime(v.quietStart,d.quietStart),quietEnd:cleanQuietTime(v.quietEnd,d.quietEnd),
-    quietExceptions:v.quietExceptions!==false};
+    quietExceptions:v.quietExceptions!==false,mentionsOnlyLarge:v.mentionsOnlyLarge!==false};
 }
 var smartAlerts=defaultSmartAlerts();
 try{ smartAlerts=cleanSmartAlerts(JSON.parse(localStorage.getItem(LS_SMART_ALERTS)||'null')); }catch(e){}
 function saveSmartAlerts(){ try{ localStorage.setItem(LS_SMART_ALERTS,JSON.stringify(smartAlerts)); }catch(e){} }
 function setSmartAlerts(patch){
   var next={words:smartAlerts.words,quietEnabled:smartAlerts.quietEnabled,quietStart:smartAlerts.quietStart,
-    quietEnd:smartAlerts.quietEnd,quietExceptions:smartAlerts.quietExceptions};
+    quietEnd:smartAlerts.quietEnd,quietExceptions:smartAlerts.quietExceptions,mentionsOnlyLarge:smartAlerts.mentionsOnlyLarge};
   if(patch&&typeof patch==='object') for(var k in patch) next[k]=patch[k];
   smartAlerts=cleanSmartAlerts(next); saveSmartAlerts();
   /* Same-device service worker gets the rules for closed-app push
@@ -8079,7 +8083,7 @@ function applyInvitePreviewMeta(id, data){
       if(lg && lg!==inviteLanding.logo){ inviteLanding.logo=lg; changed=true; }
     }
     if(typeof data.memberCount==='number' && isFinite(data.memberCount)){
-      var mc=Math.max(0, Math.floor(data.memberCount));
+      var mc=Math.min(5000, Math.max(0, Math.floor(data.memberCount)));
       if(mc!==inviteLanding.memberCount){ inviteLanding.memberCount=mc; changed=true; }
     }
     if(data.parent && typeof data.parent==='object' && typeof cleanTopicParent==='function'){
@@ -8094,10 +8098,12 @@ function applyInvitePreviewMeta(id, data){
     }
   }catch(e){}
   if(inviteLanding.known && (inviteLanding.state==='loading' || inviteLanding.state==='notfound')) inviteLanding.state='ready';
-  /* memberCount is unverified public meta — advisory only. It must
-     never block Join (a forged/stale 5000 would lock everyone out);
-     the real cap is enforced in-room after joining. */
-  if(inviteLanding.state==='full') inviteLanding.state=inviteLanding.known?'ready':'loading';
+  /* Strict 5,000 cap: a reported-full group refuses NEW joins at
+     the landing (existing members open the group directly and
+     never see this). The count is monotonic meta, so full is
+     fail-safe; there is no >5,000 mode. */
+  if(inviteLanding.memberCount>=5000) inviteLanding.state='full';
+  else if(inviteLanding.state==='full') inviteLanding.state=inviteLanding.known?'ready':'loading';
   if(changed) renderInviteLanding();
   return changed;
 }
@@ -8168,7 +8174,7 @@ function renderInviteLanding(){
     : L('invitedToJoin');
   var join=$('inviteJoinBtn'), retry=$('inviteRetryBtn'), own=$('inviteCreateOwnBtn'), notNow=$('inviteNotNowBtn');
   if(join){
-    join.style.display=(st==='ready'||st==='notfound')?'':'none';
+    join.style.display=(st==='ready'||st==='notfound'||st==='full')?'':'none';
     join.disabled=!(st==='ready'||st==='notfound');
     join.textContent=(st==='notfound') ? L('joinAnyway') : L(inviteLanding.approveJoin?'requestToJoin':'joinNow');
   }
@@ -10450,7 +10456,7 @@ function chatPreviewText(m,roomId){
   if(!m) return '';
   if(keywordHiddenFor(roomId||currentGroupId,m)) return L('hiddenFilter');
   if(m.deleted) return L('deletedMessage');
-  if(m._undecryptable) return L('encryptedMessage');
+  if(m._undecryptable) return ''; /* invisible until readable */
   if(m.type==='text') return String(m.text||'').replace(/\s+/g,' ').slice(0,120) || L('newMessage');
   if(m.type==='photo'||m.type==='image') return m.viewOnce?L('viewOncePhoto'):L('photo');
   if(m.type==='video'||m.type==='hosted-video'||m.type==='hosted-video-pending') return m.viewOnce?L('viewOnceVideo'):L('video');
@@ -10537,12 +10543,12 @@ function roomHomeStats(id){
     var best=null;
     for(var i=0;i<arr.length;i++){
       var m=arr[i]; if(!m || !m.id) continue;
-      if(!(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId))){
+      if(!m._undecryptable && !(m.fromId && m.fromId!==myId && isBlockedSender(m.fromId))){
         if(!best || (m.ts||0)>=(best.ts||0)) best=m;
       }
       if((m.ts||0)<=since) continue;
       if(m.fromId && m.fromId!==myId){ out.unread++; if(mentionsMe(m)) out.mentions++; }
-      else if(m._undecryptable && m._e2eeFrom && m._e2eeFrom!==myPubHex) out.unread++;
+      /* undecryptable: invisible, no unread until readable */
     }
     if(best){
       out.last={text:'', name:String(best.name||'Someone'), ts:(typeof best.ts==='number')?best.ts:0,
@@ -12219,6 +12225,8 @@ function markJoinNoted(peerId, groupId){
    Returns true when a note was posted. */
 function maybeNoteJoin(peerId, groupId){
   groupId=groupId||currentGroupId;
+  /* Silent join above 100 members: no join notices in big groups. */
+  try{ if(typeof groupKnownCount==='function' && groupKnownCount(groupId)>100){ markJoinNoted(peerId, groupId); return false; } }catch(e){}
   if(!peerId || peerId===myId || isDM(groupId) || groupId!==currentGroupId) return false;
   if(typeof isJoinWaiting==='function' && isJoinWaiting(groupId)) return false;
   if(safetyForRoom(groupId).approveJoin && !isApprovedInRoom(groupId,peerId)) return false;
@@ -17189,6 +17197,11 @@ function notificationDecision(roomId,m,when){
   out.mention=mentionsMe(m);
   out.quiet=quietHoursActiveAt(when);
   if(out.muted && !out.keyword){ out.reason='muted'; return out; }
+  /* Smart notifications: groups over 500 members notify only for
+     mentions / alert words (option, default on). Unread still counts. */
+  if(smartAlerts.mentionsOnlyLarge && !isDM(roomId) && !out.keyword && !out.mention){
+    try{ if(typeof groupKnownCount==='function' && groupKnownCount(roomId)>500){ out.reason='large-group-mentions-only'; return out; } }catch(e){}
+  }
   if(out.quiet && !(smartAlerts.quietExceptions && (out.keyword || out.mention))){ out.reason='quiet'; return out; }
   out.allow=true;
   out.reason=out.keyword?'keyword':(out.mention?'mention':'normal');
@@ -19004,6 +19017,7 @@ function senderColorClass(id){
 function buildMessageWrap(m, prevDay, prevMsg){
   var frag=document.createDocumentFragment();
   var day = todayLabel(m.ts||Date.now());
+  if(m._undecryptable){ return {frag:frag, day:prevDay}; } /* invisible until readable, heals in background */
   if(m.type==='p2p-signal' || m.type==='group-note' || m.type==='location-update'){ return {frag:frag, day:prevDay}; }   /* signalling / shared note never render — not even a day chip */
   if(day!==prevDay){ var dc=document.createElement('div'); dc.className='day-chip'; dc.textContent=day; frag.appendChild(dc); }
   /* A system notice (e.g. the disappearing-messages timer changed)
@@ -26793,17 +26807,26 @@ var E2EE = (function(){
        ONLY, like Blossom: key distribution, key requests and the
        side channels stay wss-only. The envelope is already
        E2EE-encrypted here, never plaintext. */
+    var serverLeg=null;
     try{
       if(chan==='messages' && serverApiOn()){
         var _sev=buildNostrMessageEvent(chan, env, room);
         if(_sev){
           var _extra={};
           try{ var _pp=(plainObj && typeof buildPushPreview==='function')?buildPushPreview(plainObj):null; if(_pp) _extra.pushPreview=_pp; }catch(e){}
-          legs.push(serverPublishEvent(_sev, _extra));
+          serverLeg=serverPublishEvent(_sev, _extra);
+          legs.push(serverLeg);
         }
       }
     }catch(e){}
     if(!legs.length) return false;
+    /* Server leg REQUIRED for messages: it stores the envelope
+       and fires closed-app push/FCM wake. First-ack-wins let
+       MQTT/Nostr mark sent while the server copy (and wake)
+       never landed (23 Dec). Other legs keep running. */
+    if(serverLeg){
+      try{ return await Promise.race([serverLeg, new Promise(function(r){ setTimeout(function(){ r(false); }, DLV_ACK_TIMEOUT_MS); })]); }catch(e){ return false; }
+    }
     try{ return await firstTrue(legs, DLV_ACK_TIMEOUT_MS); }catch(e){ return false; }
   }
   async function sendEncrypted(obj, topic, chan, roomId){
@@ -33846,6 +33869,8 @@ function renderSmartAlertSettings(){
   if(qh){ setSwitch(qh,smartAlerts.quietEnabled,onOffLabel(smartAlerts.quietEnabled)); }
   var qs=$('quietStartInput'); if(qs){ if(document.activeElement!==qs) qs.value=smartAlerts.quietStart; qs.disabled=!smartAlerts.quietEnabled; qs.setAttribute('aria-label',L('quietHours')); }
   var qe=$('quietEndInput'); if(qe){ if(document.activeElement!==qe) qe.value=smartAlerts.quietEnd; qe.disabled=!smartAlerts.quietEnabled; qe.setAttribute('aria-label',L('quietHours')); }
+  var mol=$('mentionsOnlyLargeBtn');
+  if(mol){ setSwitch(mol,smartAlerts.mentionsOnlyLarge,onOffLabel(smartAlerts.mentionsOnlyLarge)); }
   var qx=$('quietExceptionsBtn');
   if(qx){ setSwitch(qx,smartAlerts.quietExceptions,onOffLabel(smartAlerts.quietExceptions)); qx.setAttribute('aria-label',L('quietExceptions')); }
   var ds=$('dataSaverBtn');
@@ -34405,6 +34430,11 @@ $('quietEndInput').addEventListener('change', function(){
   setSmartAlerts({quietEnd:this.value}); renderSettings();
   if(smartAlerts.quietEnabled && smartAlerts.quietStart===smartAlerts.quietEnd)
     showToast(L('quietTimesToast'));
+});
+var _molBtn=$('mentionsOnlyLargeBtn');
+if(_molBtn) _molBtn.addEventListener('click', function(){
+  setSmartAlerts({mentionsOnlyLarge:!smartAlerts.mentionsOnlyLarge});
+  renderSettings();
 });
 $('quietExceptionsBtn').addEventListener('click', function(){
   setSmartAlerts({quietExceptions:!smartAlerts.quietExceptions});
