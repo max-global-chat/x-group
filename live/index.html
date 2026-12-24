@@ -197,8 +197,11 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
     <div id="profileInitials"></div>
     <h2 id="profileName"></h2>
     <div id="profileHandle" style="color:var(--brand);font-weight:700"></div>
-    <p class="sub">🔒 <span data-i18n="usernamePermanent">Your username is permanent and cannot be changed.</span></p>
+    <p class="sub" data-i18n="usernameCanChange">You can change your username anytime.</p>
   </div>
+  <label for="nameInput" data-i18n="displayName">Your name / username</label>
+  <input type="text" id="nameInput" maxlength="40" autocomplete="off" placeholder="Your name">
+  <button class="btn block" id="saveNameBtn" data-i18n="saveName">Save username</button>
   <button class="btn block" id="changeAvatarBtn">🖼️ <span data-i18n="changePhoto">Change profile photo</span></button>
   <button class="btn ghost block" id="cameraAvatarBtn">📷 <span data-i18n="takePhoto">Take photo</span></button>
   <button class="btn ghost block" id="removeAvatarBtn">🗑️ <span data-i18n="removePhoto">Remove profile photo</span></button>
@@ -211,7 +214,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
     <h2 id="infoName">X Group</h2>
     <div style="color:var(--brand);font-weight:700">@xgroup</div>
     <p class="sub" id="infoDesc"></p>
-    <p class="small" data-i18n="permNote">Username @xgroup is permanent and never changes. Anyone in the group can update the group photo, name and description.</p>
+    <p class="small">🔒 <span data-i18n="groupNamePermanent">Group name is permanent and cannot be changed.</span> <span data-i18n="permNote">Anyone in the group can update the group photo and description.</span></p>
   </div>
   <div id="qrBox"></div>
   <div class="linkbox">
@@ -220,11 +223,9 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
   </div>
   <button class="btn block" id="infoShareBtn">↗ <span data-i18n="shareGroup">Share this group</span></button>
   <button class="btn ghost block" id="changeImgBtn">🖼️ <span data-i18n="changeImg">Change group photo</span></button>
-  <label for="editGroupName" data-i18n="groupName">Group name</label>
-  <input type="text" id="editGroupName" maxlength="60">
   <label for="editGroupDesc" data-i18n="groupDesc">Description</label>
   <textarea id="editGroupDesc" rows="2" maxlength="160"></textarea>
-  <button class="btn ghost block" id="saveGroupBtn" data-i18n="saveGroup">Save name &amp; description</button>
+  <button class="btn ghost block" id="saveGroupBtn" data-i18n="saveGroup">Save description</button>
   <div style="margin-top:16px">
     <div class="kv"><b data-i18n="username">Username</b><span>@xgroup (permanent)</span></div>
     <div class="kv"><b data-i18n="onlineNow">Online now</b><span id="infoOnline">—</span></div>
@@ -238,7 +239,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
   <h2 data-i18n="menu">Menu</h2>
   <button class="menuItem" id="mShare">↗ <span data-i18n="shareGroup">Share this group</span></button>
   <button class="menuItem" id="mInfo">ℹ️ <span data-i18n="groupInfo">Group info &amp; QR code</span></button>
-  <button class="menuItem" id="mProfile"><img class="menuAvatar" id="menuAvatar" alt="" style="display:none"><span class="menuInitials" id="menuInitials"></span><span><span data-i18n="myProfile">My profile</span><br><span class="small" id="myNameNow"></span></span><span style="margin-left:auto">🔒</span></button>
+  <button class="menuItem" id="mProfile"><img class="menuAvatar" id="menuAvatar" alt="" style="display:none"><span class="menuInitials" id="menuInitials"></span><span><span data-i18n="myProfile">My profile</span><br><span class="small" id="myNameNow"></span></span><span style="margin-left:auto">✏️</span></button>
   <button class="menuItem" id="mLang">🌐 <span id="langLabel">हिन्दी में देखें</span></button>
   <button class="menuItem" id="mTheme">🌙 <span data-i18n="darkMode">Dark / light mode</span></button>
   <button class="menuItem" id="mBlocked">🚫 <span data-i18n="blocked">Blocked people</span> <span class="small" id="blockedCount"></span></button>
@@ -276,7 +277,8 @@ const BROKERS=[
   'wss://test.mosquitto.org:8081/mqtt'
 ];
 const MAX_TEXT=2000, MAX_IMG_CHARS=330000, MAX_FILE_BYTES=300*1024, MAX_PAYLOAD=460000;
-const DEFAULT_META={name:'X Group',desc:'One single live group for everyone — chat, photos & media, live. Tap Share and bring your people in!',
+const GROUP_NAME='X Group'; // permanent, never changes
+const DEFAULT_META={name:GROUP_NAME,desc:'One single live group for everyone — chat, photos & media, live. Tap Share and bring your people in!',
   img:'https://x-group.is-a.dev/icons/apple-touch-icon-180.png',ts:0,by:''};
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('xglive.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
@@ -332,21 +334,39 @@ let myNum=store.get('num','');
 })();
 function refreshYouAreIn(){
   const el=$('youAreIn');if(!el)return;
-  el.textContent=t('youAre')+' '+myName+' '+myHandle+' 🔒 — '+t('usernamePermanent');
+  el.textContent=t('youAre')+' '+myName+' '+myHandle+' — '+t('usernameCanChange');
 }
 let myAvatar=store.get('avatar','');if(typeof myAvatar!=='string'||myAvatar.length>32000)myAvatar='';
 let avatarMap=store.get('avatars',{});if(!avatarMap||typeof avatarMap!=='object'||Array.isArray(avatarMap))avatarMap={};
 let blocked=new Set(store.get('blocked',[]));
+/* Identity also mirrored to IndexedDB: localStorage alone can lose a just-changed
+   username if the app is hard-killed before Chrome flushes it. */
+function persistIdentity(){
+  const ts=Date.now();store.set('identityTs',ts);
+  idb.set('identity',{uid,name:myName,handle:myHandle,num:myNum,avatar:myAvatar,ts});
+}
+(async()=>{try{
+  const saved=await idb.get('identity');
+  if(saved&&saved.uid===uid&&saved.name&&(saved.ts||0)>(store.get('identityTs',0)||0)){
+    myName=String(saved.name).slice(0,40);myHandle=String(saved.handle||myHandle);
+    if(saved.num)myNum=String(saved.num);
+    if(typeof saved.avatar==='string'&&saved.avatar.length<=32000)myAvatar=saved.avatar;
+    store.set('name',myName);store.set('handle',myHandle);store.set('num',myNum);
+    store.set('avatar',myAvatar);store.set('identityTs',saved.ts);
+    refreshYouAreIn();refreshProfileUI();noteAvatar(uid,myAvatar,myName);publishMyAvatar();
+  }else persistIdentity();
+}catch(e){}})();
 let meta=Object.assign({},DEFAULT_META,store.get('meta',{}));
+meta.name=GROUP_NAME; // ignore any stored rename attempt
 if(!meta.img)meta.img=DEFAULT_META.img;
 
 /* ---------- i18n ---------- */
 const I18N={
  en:{share:'Share',invite:'Invite people',welcome:'One single live group for everyone. Chat, photos and media — happening live, right here. No login, no download. Just say hello 👋',
   photo:'Photo',camera:'Camera',file:'Video / audio / file',mediaNote:'Photos are auto-compressed. Video/audio/files up to 300 KB in this live room.',
-  youAre:'You are in as',usernamePermanent:'Your username is permanent and cannot be changed.',myProfile:'My profile',changePhoto:'Change profile photo',takePhoto:'Take photo',removePhoto:'Remove profile photo',photoSaved:'Profile photo updated ✓',photoRemoved:'Profile photo removed ✓',unreadMsgs:'unread messages',sending:'Sending…',
-  permNote:'Username @xgroup is permanent and never changes. Anyone in the group can update the group photo, name and description.',copy:'Copy',shareGroup:'Share this group',
-  changeImg:'Change group photo',groupName:'Group name',groupDesc:'Description',saveGroup:'Save name & description',username:'Username',onlineNow:'Online now',
+  youAre:'You are in as',groupNamePermanent:'Group name is permanent and cannot be changed.',usernameCanChange:'You can change your username anytime from My profile.',displayName:'Your name / username',saveName:'Save username',nameSaved:'Username updated ✓',nameEmpty:'Type a name first — your current username stays.',myProfile:'My profile',changePhoto:'Change profile photo',takePhoto:'Take photo',removePhoto:'Remove profile photo',photoSaved:'Profile photo updated ✓',photoRemoved:'Profile photo removed ✓',unreadMsgs:'unread messages',sending:'Sending…',
+  permNote:'Anyone in the group can update the group photo and description.',copy:'Copy',shareGroup:'Share this group',
+  changeImg:'Change group photo',groupName:'Group name',groupDesc:'Description',saveGroup:'Save description',username:'Username',onlineNow:'Online now',
   mediaLimits:'Media limits',mediaLimitsVal:'Photos auto-compressed · files ≤ 300 KB · voice ≤ 60s',
   publicNote:"This is one big public room — anyone with the link can read and post. Don't share private information here. Tap a sender's name to hide/block them on your device.",
   close:'Close',menu:'Menu',groupInfo:'Group info & QR code',darkMode:'Dark / light mode',blocked:'Blocked people',oneRoom:'One live room for everyone.',
@@ -354,15 +374,15 @@ const I18N={
   live:'live',msgPh:'Message @xgroup…',copied:'Link copied — share it anywhere!',shareText:'Join X Group @xgroup — one live group for everyone. Chat, photos & media, live:',
   newMsgs:'new messages',slow:'This room is very busy right now — showing the latest messages live.',waitSend:'Slow down a little — try again in a moment.',
   tooBig:'That file is over 300 KB, so it cannot be sent in this live room. Photos are compressed automatically.',imgFail:'Could not read that photo. Try another one.',
-  sentPhoto:'📷 Photo',sentVoice:'🎤 Voice note',sentFile:'📎 File',changedImg:'changed the group photo',changedInfo:'updated the group name/description',
+  sentPhoto:'📷 Photo',sentVoice:'🎤 Voice note',sentFile:'📎 File',changedImg:'changed the group photo',changedInfo:'updated the group description',
   you:'You',blockedDone:'Blocked on this device. Their messages are hidden for you.',unblockAll:'Tap to unblock everyone',noneBlocked:'Nobody blocked.',
   groupSaved:'Group updated for everyone ✓',recording:'Recording… tap 🎤 again to send (max 60s)',micDenied:'Microphone permission was denied.',
   today:'Today',yesterday:'Yesterday',histLoading:'Loading earlier messages…',histStart:'This is the beginning of X Group @xgroup',offlineQueued:'You are offline — your message will send when connection returns.'},
  hi:{share:'शेयर',invite:'लोगों को बुलाएँ',welcome:'सबके लिए एक ही लाइव ग्रुप। चैट, फोटो और मीडिया — सब कुछ लाइव, यहीं। कोई लॉगिन नहीं, कोई डाउनलोड नहीं। बस hello कहिए 👋',
   photo:'फोटो',camera:'कैमरा',file:'वीडियो / ऑडियो / फ़ाइल',mediaNote:'फोटो अपने-आप छोटे हो जाते हैं। वीडियो/ऑडियो/फ़ाइल 300 KB तक।',
-  youAre:'आप इस नाम से हैं',usernamePermanent:'आपका यूज़रनेम स्थायी है और बदला नहीं जा सकता।',myProfile:'मेरी प्रोफ़ाइल',changePhoto:'प्रोफ़ाइल फोटो बदलें',takePhoto:'फोटो लें',removePhoto:'प्रोफ़ाइल फोटो हटाएँ',photoSaved:'प्रोफ़ाइल फोटो अपडेट हो गया ✓',photoRemoved:'प्रोफ़ाइल फोटो हट गया ✓',unreadMsgs:'अपठित मैसेज',sending:'भेज रहे हैं…',
-  permNote:'यूज़रनेम @xgroup स्थायी है, कभी नहीं बदलेगा। ग्रुप का कोई भी सदस्य फोटो, नाम और विवरण बदल सकता है।',copy:'कॉपी',shareGroup:'यह ग्रुप शेयर करें',
-  changeImg:'ग्रुप फोटो बदलें',groupName:'ग्रुप का नाम',groupDesc:'विवरण',saveGroup:'नाम व विवरण सेव करें',username:'यूज़रनेम',onlineNow:'अभी ऑनलाइन',
+  youAre:'आप इस नाम से हैं',groupNamePermanent:'ग्रुप का नाम स्थायी है और बदला नहीं जा सकता।',usernameCanChange:'आप अपना यूज़रनेम कभी भी मेरी प्रोफ़ाइल से बदल सकते हैं।',displayName:'आपका नाम / यूज़रनेम',saveName:'यूज़रनेम सेव करें',nameSaved:'यूज़रनेम अपडेट हो गया ✓',nameEmpty:'पहले नाम लिखें — आपका मौजूदा यूज़रनेम रहेगा।',myProfile:'मेरी प्रोफ़ाइल',changePhoto:'प्रोफ़ाइल फोटो बदलें',takePhoto:'फोटो लें',removePhoto:'प्रोफ़ाइल फोटो हटाएँ',photoSaved:'प्रोफ़ाइल फोटो अपडेट हो गया ✓',photoRemoved:'प्रोफ़ाइल फोटो हट गया ✓',unreadMsgs:'अपठित मैसेज',sending:'भेज रहे हैं…',
+  permNote:'ग्रुप का कोई भी सदस्य फोटो और विवरण बदल सकता है।',copy:'कॉपी',shareGroup:'यह ग्रुप शेयर करें',
+  changeImg:'ग्रुप फोटो बदलें',groupName:'ग्रुप का नाम',groupDesc:'विवरण',saveGroup:'विवरण सेव करें',username:'यूज़रनेम',onlineNow:'अभी ऑनलाइन',
   mediaLimits:'मीडिया सीमा',mediaLimitsVal:'फोटो auto-compress · फ़ाइल ≤ 300 KB · वॉइस ≤ 60s',
   publicNote:'यह एक बड़ा पब्लिक रूम है — लिंक वाला कोई भी पढ़ और लिख सकता है। निजी जानकारी यहाँ न डालें। किसी को छिपाने के लिए उसके नाम पर टैप करें।',
   close:'बंद करें',menu:'मेनू',groupInfo:'ग्रुप जानकारी व QR कोड',darkMode:'डार्क / लाइट मोड',blocked:'ब्लॉक किए लोग',oneRoom:'सबके लिए एक लाइव रूम।',
@@ -370,7 +390,7 @@ const I18N={
   live:'लाइव',msgPh:'@xgroup में मैसेज…',copied:'लिंक कॉपी हो गया — कहीं भी शेयर करें!',shareText:'X Group @xgroup जॉइन करें — सबके लिए एक लाइव ग्रुप। चैट, फोटो व मीडिया, लाइव:',
   newMsgs:'नए मैसेज',slow:'रूम अभी बहुत व्यस्त है — सबसे नए मैसेज लाइव दिखा रहे हैं।',waitSend:'थोड़ा धीरे — एक पल बाद फिर कोशिश करें।',
   tooBig:'यह फ़ाइल 300 KB से बड़ी है, इसलिए इस लाइव रूम में नहीं जा सकती। फोटो अपने-आप छोटे हो जाते हैं।',imgFail:'यह फोटो नहीं खुला। दूसरा चुनें।',
-  sentPhoto:'📷 फोटो',sentVoice:'🎤 वॉइस नोट',sentFile:'📎 फ़ाइल',changedImg:'ने ग्रुप फोटो बदला',changedInfo:'ने ग्रुप नाम/विवरण बदला',
+  sentPhoto:'📷 फोटो',sentVoice:'🎤 वॉइस नोट',sentFile:'📎 फ़ाइल',changedImg:'ने ग्रुप फोटो बदला',changedInfo:'ने ग्रुप विवरण बदला',
   you:'आप',blockedDone:'इस डिवाइस पर ब्लॉक हो गया। उनके मैसेज आपको नहीं दिखेंगे।',unblockAll:'सबको अनब्लॉक करने के लिए टैप करें',noneBlocked:'कोई ब्लॉक नहीं है।',
   groupSaved:'ग्रुप सबके लिए अपडेट हो गया ✓',recording:'रिकॉर्डिंग… भेजने के लिए 🎤 फिर टैप करें (अधिकतम 60s)',micDenied:'माइक्रोफ़ोन की अनुमति नहीं मिली।',
   today:'आज',yesterday:'कल',histLoading:'पुराने मैसेज लोड हो रहे हैं…',histStart:'यह X Group @xgroup की शुरुआत है',offlineQueued:'आप ऑफ़लाइन हैं — कनेक्शन आते ही मैसेज जाएगा।'}
@@ -767,9 +787,9 @@ function fmtOnline(){
   return shown+' '+t('online');
 }
 function updateHeader(){
-  $('groupName').textContent=meta.name||'X Group';
-  $('welcomeName').textContent=meta.name||'X Group';
-  document.title=(meta.name||'X Group')+' (@xgroup) — One Live Group for Everyone';
+  $('groupName').textContent=GROUP_NAME;
+  $('welcomeName').textContent=GROUP_NAME;
+  document.title=GROUP_NAME+' (@xgroup) — One Live Group for Everyone';
   const img=meta.img||DEFAULT_META.img;
   if($('groupImg').src!==img)$('groupImg').src=img;
   if($('welcomeImg').src!==img)$('welcomeImg').src=img;
@@ -780,12 +800,11 @@ function applyMeta(incoming,announce){
   if(!incoming||typeof incoming!=='object')return;
   const ts=Number(incoming.ts)||0;
   if(ts<=(meta.ts||0))return;
-  const name=cleanStr(incoming.name,60).trim();
-  const desc=cleanStr(incoming.desc,160);
+  const desc=cleanStr(incoming.desc,160); // incoming.name deliberately ignored: group name is permanent
   let img=cleanStr(incoming.img,MAX_IMG_CHARS);
   if(!(IMG_RE.test(img)||/^https:\/\/[^\s"'<>]+$/.test(img)))img=meta.img;
-  const imgChanged=img!==meta.img, infoChanged=(name&&name!==meta.name)||desc!==meta.desc;
-  meta={name:name||meta.name,desc,img,ts,by:cleanStr(incoming.by,40)};
+  const imgChanged=img!==meta.img, infoChanged=desc!==meta.desc;
+  meta={name:GROUP_NAME,desc,img,ts,by:cleanStr(incoming.by,40)};
   store.set('meta',meta);
   // Gossip-heal: re-publish retained meta so persistence survives any single broker.
   if(incoming.byUid!==uid)setTimeout(()=>{if(meta.ts===ts)sendPayload(T_META,meta,true)},1000+Math.random()*3000);
@@ -917,8 +936,9 @@ function sendMedia(kind,data,name,size,caption,thumb){
   return true;
 }
 function publishMeta(newMeta,announceText){
+  delete newMeta.name; // group name can never be published/changed
   newMeta.ts=Date.now();newMeta.by=myName;newMeta.byUid=uid;
-  meta=Object.assign({},meta,newMeta);store.set('meta',meta);
+  meta=Object.assign({},meta,newMeta,{name:GROUP_NAME});store.set('meta',meta);
   updateHeader();fillInfo();
   sendPayload(T_META,meta,true);
   sendPayload(T_MSG,{type:'meta',meta},false);
@@ -1162,7 +1182,7 @@ async function histStoreMeta(mt){
     await histProbe();
     if(histMode==='php'){
       await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({meta:{name:mt.name,desc:mt.desc,img:mt.img,ts:mt.ts,by:mt.by}})});
+        body:JSON.stringify({meta:{name:GROUP_NAME,desc:mt.desc,img:mt.img,ts:mt.ts,by:mt.by}})});
     }else{
       await histPostEvent({id:'meta-'+mt.ts+'-'+uid.slice(0,6),type:'xgmeta',meta:mt});
     }
@@ -1490,10 +1510,9 @@ function drawQr(){
 
 /* ---------- group info / editing ---------- */
 function fillInfo(){
-  $('infoName').textContent=meta.name||'X Group';
+  $('infoName').textContent=GROUP_NAME;
   $('infoDesc').textContent=meta.desc||'';
   $('infoImg').src=meta.img||DEFAULT_META.img;
-  $('editGroupName').value=meta.name||'';
   $('editGroupDesc').value=meta.desc||'';
   $('shareLink').value=SHARE_URL;
 }
@@ -1519,17 +1538,16 @@ $('groupImgInput').addEventListener('change',async e=>{
   }catch(err){toast(t('imgFail'))}
 });
 $('saveGroupBtn').addEventListener('click',()=>{
-  const name=$('editGroupName').value.trim().slice(0,60);
   const desc=$('editGroupDesc').value.trim().slice(0,160);
-  if(!name)return;
-  publishMeta({name,desc},t('you')+' '+t('changedInfo'));
+  publishMeta({desc},t('you')+' '+t('changedInfo'));
   toast(t('groupSaved'));
 });
 
-/* ---------- profile (username permanent) / menu / sender ---------- */
+/* ---------- profile (username changeable, group name permanent) / menu / sender ---------- */
 function refreshProfileUI(){
   $('profileName').textContent=myName;
   $('profileHandle').textContent=myHandle;
+  const ni=$('nameInput');if(ni&&document.activeElement!==ni)ni.value=myName;
   const img=$('profileAvatar'),ini=$('profileInitials');
   if(myAvatar){img.src=myAvatar;img.style.display='block';ini.style.display='none'}
   else{img.style.display='none';ini.style.display='grid';ini.textContent=initialsFor(myName);ini.style.background=colorFor(uid)}
@@ -1558,7 +1576,7 @@ async function setAvatarFromFile(file){
       if(data.length<=26000)break;
     }
     if(!validAvatar(data)){toast(t('imgFail'));return}
-    myAvatar=data;store.set('avatar',myAvatar);
+    myAvatar=data;store.set('avatar',myAvatar);persistIdentity();
     noteAvatar(uid,myAvatar,myName);refreshProfileUI();publishMyAvatar();
     sendPayload(T_MSG,{type:'avatar',uid,avatar:myAvatar,name:myName,handle:myHandle,ts:Date.now()},false);
     toast(t('photoSaved'));
@@ -1569,13 +1587,26 @@ $('cameraAvatarBtn').addEventListener('click',()=>$('avatarCameraInput').click()
 $('avatarInput').addEventListener('change',e=>{setAvatarFromFile(e.target.files[0]);e.target.value=''});
 $('avatarCameraInput').addEventListener('change',e=>{setAvatarFromFile(e.target.files[0]);e.target.value=''});
 $('removeAvatarBtn').addEventListener('click',()=>{
-  myAvatar='';store.set('avatar','');
+  myAvatar='';store.set('avatar','');persistIdentity();
   noteAvatar(uid,'',myName);refreshProfileUI();publishMyAvatar();
   sendPayload(T_MSG,{type:'avatar',uid,avatar:'',name:myName,handle:myHandle,ts:Date.now()},false);
   toast(t('photoRemoved'));
 });
+function changeUsername(){
+  const v=cleanStr($('nameInput').value,40).replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+  if(!v){toast(t('nameEmpty'));$('nameInput').value=myName;return}
+  myName=v;
+  const slug=v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'').slice(0,16)||'member';
+  myHandle='@'+slug+'-'+myNum;
+  store.set('name',myName);store.set('handle',myHandle);store.set('named',true);store.set('autoName',false);persistIdentity();
+  noteAvatar(uid,myAvatar,myName);refreshProfileUI();refreshYouAreIn();publishMyAvatar();
+  sendPayload(T_MSG,{type:'avatar',uid,avatar:myAvatar||'',name:myName,handle:myHandle,ts:Date.now()},false);
+  toast(t('nameSaved'));
+}
+$('saveNameBtn').addEventListener('click',changeUsername);
+$('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')changeUsername()});
 $('menuBtn').addEventListener('click',()=>{
-  $('myNameNow').textContent=myName+' '+myHandle+' 🔒';
+  $('myNameNow').textContent=myName+' '+myHandle;
   $('blockedCount').textContent='· '+blocked.size;
   refreshProfileUI();
   openSheet('menuSheet');
@@ -1623,7 +1654,7 @@ loadMqttOutbox();loadHistOutbox();
 histInit();
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-window.XGLive={version:'1.3.0',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,handle:'@xgroup',
+window.XGLive={version:'1.3.1',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,handle:'@xgroup',
   connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
