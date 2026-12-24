@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "checkedAt": 1798028735634,
+  "checkedAt": 1798093540346,
   "relays": [
     {
       "url": "wss://nos.lol",
       "status": "healthy",
-      "latencyMs": 1368,
+      "latencyMs": 1651,
       "note": ""
     },
     {
       "url": "wss://relay.primal.net",
       "status": "healthy",
-      "latencyMs": 1335,
+      "latencyMs": 1366,
       "note": ""
     },
     {
@@ -23,25 +23,25 @@
     {
       "url": "wss://relay.snort.social",
       "status": "healthy",
-      "latencyMs": 1537,
+      "latencyMs": 1551,
       "note": ""
     },
     {
       "url": "wss://relay.nos.social",
       "status": "healthy",
-      "latencyMs": 1138,
+      "latencyMs": 846,
       "note": ""
     },
     {
       "url": "wss://nostr.mom",
       "status": "healthy",
-      "latencyMs": 1288,
+      "latencyMs": 1232,
       "note": ""
     },
     {
       "url": "wss://offchain.pub",
       "status": "healthy",
-      "latencyMs": 990,
+      "latencyMs": 1003,
       "note": ""
     }
   ],
@@ -50,7 +50,7 @@
       "url": "wss://broker.emqx.io:8084/mqtt",
       "name": "EMQX",
       "status": "healthy",
-      "latencyMs": 93,
+      "latencyMs": 191,
       "note": ""
     },
     {
