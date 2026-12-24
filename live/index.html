@@ -150,6 +150,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
       <img id="welcomeImg" alt="X Group">
       <h1><span id="welcomeName">X Group</span> <span class="handle">@xgroup</span></h1>
       <p data-i18n="welcome">One single live group for everyone. Chat, photos and media — happening live, right here. No login, no download. Just say hello 👋</p>
+      <p id="youAreIn" style="font-weight:700;color:var(--brand)"></p>
       <button class="btn" id="welcomeShare">↗ <span data-i18n="invite">Invite people</span></button>
     </div>
     <div id="msgList"></div>
@@ -180,8 +181,8 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
   <label for="nameInput" data-i18n="displayName">Display name</label>
   <input type="text" id="nameInput" maxlength="40" autocomplete="name" placeholder="e.g. Sahil">
   <div class="btnrow">
-    <button class="btn ghost" id="nameSkip" data-i18n="skip">Skip</button>
-    <button class="btn" id="nameSave" data-i18n="join">Join group</button>
+    <button class="btn ghost" id="nameSkip" data-i18n="cancel">Cancel</button>
+    <button class="btn" id="nameSave" data-i18n="save">Save</button>
   </div>
 </div></div>
 
@@ -262,6 +263,37 @@ function rid(n){const a='abcdefghijklmnopqrstuvwxyz0123456789';let s='';const c=
 const uid=store.get('uid','')||(()=>{const v=rid(14);store.set('uid',v);return v})();
 let myName=store.get('name','');
 function handleFor(name,u){const slug=(name||'guest').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'').slice(0,16)||'guest';return '@'+slug+'-'+String(u||'').slice(0,4)}
+/* Automatic username: everyone gets one on arrival, zero action needed.
+   Existing users keep the name they already have; only a missing name or an
+   old auto 'Guest XXXX' placeholder is replaced with a friendly username.
+   The uid never changes, so identity is never reset. */
+const AUTO_ADJ=['Happy','Brave','Swift','Bright','Calm','Bold','Kind','Lucky','Sunny','Merry','Proud','Smart','Gentle','Fearless','Cheerful','Golden','Royal','Star','Magic','Super'];
+const AUTO_NOUN=['Tiger','Lion','Eagle','Falcon','Panda','Dolphin','Phoenix','Lotus','River','Mountain','Comet','Peacock','Cobra','Elephant','Leopard','Butterfly','Rainbow','Warrior','Explorer','Champion'];
+function autoIdentity(){
+  const r=new Uint8Array(3);crypto.getRandomValues(r);
+  const adj=AUTO_ADJ[r[0]%AUTO_ADJ.length],noun=AUTO_NOUN[r[1]%AUTO_NOUN.length];
+  const num=1000+((r[2]<<8|r[0])%9000);
+  return{name:adj+' '+noun+' '+num,handle:'@'+(adj+noun).toLowerCase()+'-'+num,num:String(num)};
+}
+let myHandle=store.get('handle','');
+let myNum=store.get('num','');
+(function ensureIdentity(){
+  const isOldGuest=/^Guest [A-Z0-9]{4}$/.test(myName||'');
+  if(!myName||isOldGuest){
+    const a=autoIdentity();
+    myName=a.name;myHandle=a.handle;myNum=a.num;
+    store.set('name',myName);store.set('handle',myHandle);store.set('num',myNum);
+    store.set('named',true);store.set('autoName',true);
+  }else if(!myHandle){
+    // existing user with their own name: keep name, keep the handle they already had
+    myHandle=handleFor(myName,uid);store.set('handle',myHandle);
+  }
+  if(!myNum){myNum=String(1000+(parseInt(uid.slice(0,4),36)%9000));store.set('num',myNum)}
+})();
+function refreshYouAreIn(){
+  const el=$('youAreIn');if(!el)return;
+  el.textContent=t('youAre')+' '+myName+' '+myHandle+' — '+t('changeAnytime');
+}
 let blocked=new Set(store.get('blocked',[]));
 let meta=Object.assign({},DEFAULT_META,store.get('meta',{}));
 if(!meta.img)meta.img=DEFAULT_META.img;
@@ -270,7 +302,7 @@ if(!meta.img)meta.img=DEFAULT_META.img;
 const I18N={
  en:{share:'Share',invite:'Invite people',welcome:'One single live group for everyone. Chat, photos and media — happening live, right here. No login, no download. Just say hello 👋',
   photo:'Photo',camera:'Camera',file:'Video / audio / file',mediaNote:'Photos are auto-compressed. Video/audio/files up to 300 KB in this live room.',
-  yourName:'Your name',nameSub:'This name shows on your messages in @xgroup. No login or phone number needed. Saved only on this device.',displayName:'Display name',skip:'Skip',join:'Join group',
+  yourName:'Your name',nameSub:'You already have a username — change it here only if you want. No login or phone number needed. Saved only on this device.',displayName:'Display name',cancel:'Cancel',save:'Save',youAre:'You are in as',changeAnytime:'You can change it anytime from the menu.',
   permNote:'Username @xgroup is permanent and never changes. Anyone in the group can update the group photo, name and description.',copy:'Copy',shareGroup:'Share this group',
   changeImg:'Change group photo',groupName:'Group name',groupDesc:'Description',saveGroup:'Save name & description',username:'Username',onlineNow:'Online now',
   mediaLimits:'Media limits',mediaLimitsVal:'Photos auto-compressed · files ≤ 300 KB · voice ≤ 60s',
@@ -286,7 +318,7 @@ const I18N={
   today:'Today',yesterday:'Yesterday',offlineQueued:'You are offline — your message will send when connection returns.'},
  hi:{share:'शेयर',invite:'लोगों को बुलाएँ',welcome:'सबके लिए एक ही लाइव ग्रुप। चैट, फोटो और मीडिया — सब कुछ लाइव, यहीं। कोई लॉगिन नहीं, कोई डाउनलोड नहीं। बस hello कहिए 👋',
   photo:'फोटो',camera:'कैमरा',file:'वीडियो / ऑडियो / फ़ाइल',mediaNote:'फोटो अपने-आप छोटे हो जाते हैं। वीडियो/ऑडियो/फ़ाइल 300 KB तक।',
-  yourName:'आपका नाम',nameSub:'यह नाम @xgroup में आपके मैसेज पर दिखेगा। लॉगिन या फ़ोन नंबर नहीं चाहिए। सिर्फ़ इस डिवाइस पर सेव होता है।',displayName:'नाम',skip:'छोड़ें',join:'ग्रुप जॉइन करें',
+  yourName:'आपका नाम',nameSub:'आपको यूज़रनेम मिल चुका है — यहाँ सिर्फ़ चाहें तो बदलें। लॉगिन या फ़ोन नंबर नहीं चाहिए। सिर्फ़ इस डिवाइस पर सेव होता है।',displayName:'नाम',cancel:'रद्द करें',save:'सेव करें',youAre:'आप इस नाम से हैं',changeAnytime:'मेनू से कभी भी बदल सकते हैं।',
   permNote:'यूज़रनेम @xgroup स्थायी है, कभी नहीं बदलेगा। ग्रुप का कोई भी सदस्य फोटो, नाम और विवरण बदल सकता है।',copy:'कॉपी',shareGroup:'यह ग्रुप शेयर करें',
   changeImg:'ग्रुप फोटो बदलें',groupName:'ग्रुप का नाम',groupDesc:'विवरण',saveGroup:'नाम व विवरण सेव करें',username:'यूज़रनेम',onlineNow:'अभी ऑनलाइन',
   mediaLimits:'मीडिया सीमा',mediaLimitsVal:'फोटो auto-compress · फ़ाइल ≤ 300 KB · वॉइस ≤ 60s',
@@ -308,6 +340,7 @@ function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
   $('msgInput').placeholder=t('msgPh');
   $('langLabel').textContent=lang==='hi'?'View in English':'हिन्दी में देखें';
+  refreshYouAreIn();
   updateHeader();
 }
 /* ---------- theme ---------- */
@@ -521,7 +554,7 @@ function validMsg(m){
   const now=Date.now();
   m.ts=(typeof m.ts==='number'&&isFinite(m.ts))?Math.min(m.ts,now+5*60000):now;
   if(m.ts<now-7*864e5&&m.type!=='hist')return null;
-  m.name=cleanStr(m.name,40)||'Guest';
+  m.name=cleanStr(m.name,40)||'Member';
   m.handle=/^@[a-z0-9\-]{2,24}$/.test(m.handle||'')?m.handle:handleFor(m.name,m.uid);
   m.text=cleanStr(m.text,MAX_TEXT);
   if(m.media){
@@ -689,8 +722,7 @@ function rateOk(isMedia){
 }
 function markSent(isMedia){lastSendAt=Date.now();sendLog.push({ts:lastSendAt,media:!!isMedia})}
 function baseMsg(){return{id:uid.slice(0,6)+'-'+Date.now().toString(36)+rid(5),uid,ts:Date.now(),
-  name:myName||defaultName(),handle:handleFor(myName||defaultName(),uid)}}
-function defaultName(){return 'Guest '+uid.slice(0,4).toUpperCase()}
+  name:myName,handle:myHandle}}
 function dispatch(m,histVersion){
   // visible immediately on own screen, always
   seen.set(m.id,Date.now());addRecent(histVersion||m);queueRender(m);
@@ -723,7 +755,7 @@ function sendMedia(kind,data,name,size,caption,thumb){
   return true;
 }
 function publishMeta(newMeta,announceText){
-  newMeta.ts=Date.now();newMeta.by=myName||defaultName();newMeta.byUid=uid;
+  newMeta.ts=Date.now();newMeta.by=myName;newMeta.byUid=uid;
   meta=Object.assign({},meta,newMeta);store.set('meta',meta);
   updateHeader();fillInfo();
   sendPayload(T_META,meta,true);
@@ -903,19 +935,23 @@ $('saveGroupBtn').addEventListener('click',()=>{
 });
 
 /* ---------- name / menu / sender ---------- */
-function openName(){ $('nameInput').value=myName||'';openSheet('nameSheet');setTimeout(()=>$('nameInput').focus(),250) }
+function openName(){ $('nameInput').value=myName;openSheet('nameSheet');setTimeout(()=>$('nameInput').focus(),250) }
 $('nameSave').addEventListener('click',()=>{
   const v=$('nameInput').value.trim().slice(0,40);
-  myName=v||defaultName();store.set('name',myName);store.set('named',true);
+  if(v&&v!==myName){
+    myName=v;
+    const slug=v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'').slice(0,16)||'member';
+    myHandle='@'+slug+'-'+myNum;
+    store.set('name',myName);store.set('handle',myHandle);store.set('autoName',false);
+    refreshYouAreIn();
+  }
+  store.set('named',true);
   closeSheet('nameSheet');toast(t('nameSaved'));input.focus();
 });
-$('nameSkip').addEventListener('click',()=>{
-  if(!myName){myName=defaultName();store.set('name',myName)}
-  store.set('named',true);closeSheet('nameSheet');input.focus();
-});
+$('nameSkip').addEventListener('click',()=>{closeSheet('nameSheet');input.focus()});
 $('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('nameSave').click()});
 $('menuBtn').addEventListener('click',()=>{
-  $('myNameNow').textContent='· '+(myName||defaultName())+' '+handleFor(myName||defaultName(),uid);
+  $('myNameNow').textContent='· '+myName+' '+myHandle;
   $('blockedCount').textContent='· '+blocked.size;
   openSheet('menuSheet');
 });
@@ -951,8 +987,7 @@ applyLang();fillInfo();updateHeader();syncComposer();
 for(const m of store.get('recent',[]))acceptMsg(m,true);
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-if(!store.get('named',false))setTimeout(openName,600);
-window.XGLive={version:'1.0.0',url:SHARE_URL,handle:'@xgroup',
+window.XGLive={version:'1.1.0',me:()=>({name:myName,handle:myHandle}),url:SHARE_URL,handle:'@xgroup',
   connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
