@@ -5,23 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
-<!-- Share preview: ONLY the image set for the group, nothing else.
-     og:image/twitter:image serve the current group image exactly as set
-     (full-bleed, no text/logo/other image). Title/description are empty
-     on purpose so no text appears around the image in a shared card. -->
-<title> </title>
+<!-- Share preview, WhatsApp-group style: the image set for the group
+     plus the locked group name, nothing else. og:image/twitter:image
+     serve the current group image exactly as set (full-bleed, no
+     text/logo/other image drawn on it). The only text is the group
+     name "X Group" (title); descriptions are empty on purpose. -->
+<title>X Group</title>
 <link rel="canonical" href="https://x-group.is-a.dev/live/">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
 <meta name="theme-color" content="#e8490f">
 <meta property="og:type" content="website">
-<meta property="og:title" content=" ">
+<meta property="og:title" content="X Group">
 <meta property="og:description" content="">
 <meta property="og:url" content="https://x-group.is-a.dev/live/">
 <meta property="og:image" content="https://spry-lightseagreen-eel-67.hostingersite.com/api/live-history.php?img=1">
 <meta property="og:image:alt" content="">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content=" ">
+<meta name="twitter:title" content="X Group">
 <meta name="twitter:description" content="">
 <meta name="twitter:image" content="https://spry-lightseagreen-eel-67.hostingersite.com/api/live-history.php?img=1">
 <meta name="twitter:image:alt" content="">
@@ -791,7 +792,7 @@ function fmtOnline(){
 function updateHeader(){
   $('groupName').textContent=GROUP_NAME;
   $('welcomeName').textContent=GROUP_NAME;
-  document.title=GROUP_NAME+' (@xgroup) — One Live Group for Everyone';
+  document.title=GROUP_NAME;
   const img=meta.img||DEFAULT_META.img;
   if($('groupImg').src!==img)$('groupImg').src=img;
   if($('welcomeImg').src!==img)$('welcomeImg').src=img;
@@ -1661,7 +1662,7 @@ loadMqttOutbox();loadHistOutbox();
 histInit();
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-window.XGLive={version:'1.3.2',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,shareUrl,handle:'@xgroup',
+window.XGLive={version:'1.3.3',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,shareUrl,handle:'@xgroup',
   connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
