@@ -62,7 +62,20 @@ html[data-theme="dark"] #slowBar{background:#450a0a;color:#fca5a5}
 #welcome h1{font-size:21px;margin:8px 0 2px}
 #welcome .handle{color:var(--brand);font-weight:700}
 #welcome p{color:var(--muted);font-size:14px;line-height:1.5;margin:8px 0}
-.row{display:flex;margin:3px 0}
+.row{display:flex;margin:3px 0;gap:6px;align-items:flex-end}
+.avatar{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;border:0;padding:0;font-family:inherit}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.row.me .avatar{order:2}
+.unreadsep{text-align:center;margin:14px 0 8px}
+.unreadsep span{background:#dcf8c6;color:#14532d;font-size:12.5px;font-weight:700;border-radius:8px;padding:5px 12px;box-shadow:var(--shadow)}
+html[data-theme="dark"] .unreadsep span{background:#005c4b;color:#d9fdd3}
+.sendstate{font-size:11px;color:var(--muted);margin-top:2px}
+#profileAvatar{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;margin:6px auto;background:var(--panel2)}
+#profileInitials{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:36px;margin:6px auto}
+.menuAvatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.menuInitials{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+#senderAvatar{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:4px auto}
+#senderInitials{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:26px;margin:4px auto}
 .row.me{justify-content:flex-end}
 .bubble{max-width:min(82%,520px);background:var(--bubble-in);border-radius:12px;border-top-left-radius:2px;padding:6px 9px 5px;box-shadow:var(--shadow);overflow-wrap:anywhere}
 .row.me .bubble{background:var(--bubble-out);border-radius:12px;border-top-right-radius:2px}
@@ -175,16 +188,21 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileInput" accept="video/*,audio/*,.pdf,.txt,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.mp3,.mp4,.webm,.ogg,.wav,.m4a" hidden>
 <input type="file" id="groupImgInput" accept="image/*" hidden>
+<input type="file" id="avatarInput" accept="image/*" hidden>
+<input type="file" id="avatarCameraInput" accept="image/*" capture="user" hidden>
 
-<div class="sheetWrap" id="nameSheet"><div class="sheet">
-  <h2 data-i18n="yourName">Your name</h2>
-  <p class="sub" data-i18n="nameSub">This name shows on your messages in @xgroup. No login or phone number needed. Saved only on this device.</p>
-  <label for="nameInput" data-i18n="displayName">Display name</label>
-  <input type="text" id="nameInput" maxlength="40" autocomplete="name" placeholder="e.g. Sahil">
-  <div class="btnrow">
-    <button class="btn ghost" id="nameSkip" data-i18n="cancel">Cancel</button>
-    <button class="btn" id="nameSave" data-i18n="save">Save</button>
+<div class="sheetWrap" id="profileSheet"><div class="sheet">
+  <div class="center">
+    <img id="profileAvatar" alt="" style="display:none">
+    <div id="profileInitials"></div>
+    <h2 id="profileName"></h2>
+    <div id="profileHandle" style="color:var(--brand);font-weight:700"></div>
+    <p class="sub">🔒 <span data-i18n="usernamePermanent">Your username is permanent and cannot be changed.</span></p>
   </div>
+  <button class="btn block" id="changeAvatarBtn">🖼️ <span data-i18n="changePhoto">Change profile photo</span></button>
+  <button class="btn ghost block" id="cameraAvatarBtn">📷 <span data-i18n="takePhoto">Take photo</span></button>
+  <button class="btn ghost block" id="removeAvatarBtn">🗑️ <span data-i18n="removePhoto">Remove profile photo</span></button>
+  <button class="btn ghost block" data-close="profileSheet" data-i18n="close">Close</button>
 </div></div>
 
 <div class="sheetWrap" id="infoSheet"><div class="sheet">
@@ -220,7 +238,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
   <h2 data-i18n="menu">Menu</h2>
   <button class="menuItem" id="mShare">↗ <span data-i18n="shareGroup">Share this group</span></button>
   <button class="menuItem" id="mInfo">ℹ️ <span data-i18n="groupInfo">Group info &amp; QR code</span></button>
-  <button class="menuItem" id="mName">✏️ <span data-i18n="changeMyName">Change my name</span> <span class="small" id="myNameNow"></span></button>
+  <button class="menuItem" id="mProfile"><img class="menuAvatar" id="menuAvatar" alt="" style="display:none"><span class="menuInitials" id="menuInitials"></span><span><span data-i18n="myProfile">My profile</span><br><span class="small" id="myNameNow"></span></span><span style="margin-left:auto">🔒</span></button>
   <button class="menuItem" id="mLang">🌐 <span id="langLabel">हिन्दी में देखें</span></button>
   <button class="menuItem" id="mTheme">🌙 <span data-i18n="darkMode">Dark / light mode</span></button>
   <button class="menuItem" id="mBlocked">🚫 <span data-i18n="blocked">Blocked people</span> <span class="small" id="blockedCount"></span></button>
@@ -229,7 +247,8 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
 </div></div>
 
 <div class="sheetWrap" id="senderSheet"><div class="sheet">
-  <h2 id="senderTitle"></h2>
+  <div class="center"><img id="senderAvatar" alt="" style="display:none"><div id="senderInitials"></div></div>
+  <h2 id="senderTitle" class="center"></h2>
   <p class="sub" id="senderSub"></p>
   <button class="btn ghost block" id="blockBtn">🚫 <span data-i18n="block">Hide / block this person</span></button>
   <button class="btn ghost block" data-close="senderSheet" data-i18n="close">Close</button>
@@ -245,8 +264,10 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
    Transport: public MQTT-over-WebSocket brokers (multiple, failover, dedupe by id).
    Swap BROKERS for a paid realtime backend later; link + @xgroup stay the same. */
 const SHARE_URL='https://x-group.is-a.dev/live/';
-const TOPIC='xg-live-v1/xgroup';
-const T_MSG=TOPIC+'/msg', T_META=TOPIC+'/meta', T_HIST=TOPIC+'/hist/', T_PRES=TOPIC+'/presence';
+const URL_PARAMS=new URLSearchParams(location.search);
+const IS_TEST_ROOM=URL_PARAMS.get('histroom')==='gc-xgtest0001';
+const TOPIC=IS_TEST_ROOM?'xg-live-v1/xgroup-test-gc-xgtest0001':'xg-live-v1/xgroup';
+const T_MSG=TOPIC+'/msg', T_META=TOPIC+'/meta', T_HIST=TOPIC+'/hist/', T_PRES=TOPIC+'/presence', T_AVATAR=TOPIC+'/avatar';
 const HIST_SLOTS=60;
 const BROKERS=[
   'wss://broker.emqx.io:8084/mqtt',
@@ -260,6 +281,24 @@ const DEFAULT_META={name:'X Group',desc:'One single live group for everyone — 
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('xglive.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
              set(k,v){try{localStorage.setItem('xglive.'+k,JSON.stringify(v))}catch(e){}}};
+/* IndexedDB key-value for outboxes (media payloads exceed localStorage) */
+const idb={
+  db:null,
+  open(){return new Promise(res=>{
+    if(this.db)return res(this.db);
+    try{const rq=indexedDB.open('xglive-db',1);
+      rq.onupgradeneeded=()=>{rq.result.createObjectStore('kv')};
+      rq.onsuccess=()=>{this.db=rq.result;res(this.db)};
+      rq.onerror=()=>res(null);
+    }catch(e){res(null)}
+  })},
+  async get(k){const db=await this.open();if(!db)return null;
+    return new Promise(res=>{try{const rq=db.transaction('kv').objectStore('kv').get(k);
+      rq.onsuccess=()=>res(rq.result??null);rq.onerror=()=>res(null)}catch(e){res(null)}})},
+  async set(k,v){const db=await this.open();if(!db)return false;
+    return new Promise(res=>{try{const tx=db.transaction('kv','readwrite');
+      tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)}catch(e){res(false)}})}
+};
 function rid(n){const a='abcdefghijklmnopqrstuvwxyz0123456789';let s='';const c=new Uint8Array(n);crypto.getRandomValues(c);for(const b of c)s+=a[b%a.length];return s}
 const uid=store.get('uid','')||(()=>{const v=rid(14);store.set('uid',v);return v})();
 let myName=store.get('name','');
@@ -293,8 +332,10 @@ let myNum=store.get('num','');
 })();
 function refreshYouAreIn(){
   const el=$('youAreIn');if(!el)return;
-  el.textContent=t('youAre')+' '+myName+' '+myHandle+' — '+t('changeAnytime');
+  el.textContent=t('youAre')+' '+myName+' '+myHandle+' 🔒 — '+t('usernamePermanent');
 }
+let myAvatar=store.get('avatar','');if(typeof myAvatar!=='string'||myAvatar.length>32000)myAvatar='';
+let avatarMap=store.get('avatars',{});if(!avatarMap||typeof avatarMap!=='object'||Array.isArray(avatarMap))avatarMap={};
 let blocked=new Set(store.get('blocked',[]));
 let meta=Object.assign({},DEFAULT_META,store.get('meta',{}));
 if(!meta.img)meta.img=DEFAULT_META.img;
@@ -303,35 +344,35 @@ if(!meta.img)meta.img=DEFAULT_META.img;
 const I18N={
  en:{share:'Share',invite:'Invite people',welcome:'One single live group for everyone. Chat, photos and media — happening live, right here. No login, no download. Just say hello 👋',
   photo:'Photo',camera:'Camera',file:'Video / audio / file',mediaNote:'Photos are auto-compressed. Video/audio/files up to 300 KB in this live room.',
-  yourName:'Your name',nameSub:'You already have a username — change it here only if you want. No login or phone number needed. Saved only on this device.',displayName:'Display name',cancel:'Cancel',save:'Save',youAre:'You are in as',changeAnytime:'You can change it anytime from the menu.',
+  youAre:'You are in as',usernamePermanent:'Your username is permanent and cannot be changed.',myProfile:'My profile',changePhoto:'Change profile photo',takePhoto:'Take photo',removePhoto:'Remove profile photo',photoSaved:'Profile photo updated ✓',photoRemoved:'Profile photo removed ✓',unreadMsgs:'unread messages',sending:'Sending…',
   permNote:'Username @xgroup is permanent and never changes. Anyone in the group can update the group photo, name and description.',copy:'Copy',shareGroup:'Share this group',
   changeImg:'Change group photo',groupName:'Group name',groupDesc:'Description',saveGroup:'Save name & description',username:'Username',onlineNow:'Online now',
   mediaLimits:'Media limits',mediaLimitsVal:'Photos auto-compressed · files ≤ 300 KB · voice ≤ 60s',
   publicNote:"This is one big public room — anyone with the link can read and post. Don't share private information here. Tap a sender's name to hide/block them on your device.",
-  close:'Close',menu:'Menu',groupInfo:'Group info & QR code',changeMyName:'Change my name',darkMode:'Dark / light mode',blocked:'Blocked people',oneRoom:'One live room for everyone.',
+  close:'Close',menu:'Menu',groupInfo:'Group info & QR code',darkMode:'Dark / light mode',blocked:'Blocked people',oneRoom:'One live room for everyone.',
   block:'Hide / block this person',online:'online (approx)',connecting:'Connecting to the live room…',reconnecting:'Connection lost — reconnecting… messages you send will go out when back.',
   live:'live',msgPh:'Message @xgroup…',copied:'Link copied — share it anywhere!',shareText:'Join X Group @xgroup — one live group for everyone. Chat, photos & media, live:',
   newMsgs:'new messages',slow:'This room is very busy right now — showing the latest messages live.',waitSend:'Slow down a little — try again in a moment.',
   tooBig:'That file is over 300 KB, so it cannot be sent in this live room. Photos are compressed automatically.',imgFail:'Could not read that photo. Try another one.',
   sentPhoto:'📷 Photo',sentVoice:'🎤 Voice note',sentFile:'📎 File',changedImg:'changed the group photo',changedInfo:'updated the group name/description',
   you:'You',blockedDone:'Blocked on this device. Their messages are hidden for you.',unblockAll:'Tap to unblock everyone',noneBlocked:'Nobody blocked.',
-  groupSaved:'Group updated for everyone ✓',nameSaved:'Name saved ✓',recording:'Recording… tap 🎤 again to send (max 60s)',micDenied:'Microphone permission was denied.',
+  groupSaved:'Group updated for everyone ✓',recording:'Recording… tap 🎤 again to send (max 60s)',micDenied:'Microphone permission was denied.',
   today:'Today',yesterday:'Yesterday',histLoading:'Loading earlier messages…',histStart:'This is the beginning of X Group @xgroup',offlineQueued:'You are offline — your message will send when connection returns.'},
  hi:{share:'शेयर',invite:'लोगों को बुलाएँ',welcome:'सबके लिए एक ही लाइव ग्रुप। चैट, फोटो और मीडिया — सब कुछ लाइव, यहीं। कोई लॉगिन नहीं, कोई डाउनलोड नहीं। बस hello कहिए 👋',
   photo:'फोटो',camera:'कैमरा',file:'वीडियो / ऑडियो / फ़ाइल',mediaNote:'फोटो अपने-आप छोटे हो जाते हैं। वीडियो/ऑडियो/फ़ाइल 300 KB तक।',
-  yourName:'आपका नाम',nameSub:'आपको यूज़रनेम मिल चुका है — यहाँ सिर्फ़ चाहें तो बदलें। लॉगिन या फ़ोन नंबर नहीं चाहिए। सिर्फ़ इस डिवाइस पर सेव होता है।',displayName:'नाम',cancel:'रद्द करें',save:'सेव करें',youAre:'आप इस नाम से हैं',changeAnytime:'मेनू से कभी भी बदल सकते हैं।',
+  youAre:'आप इस नाम से हैं',usernamePermanent:'आपका यूज़रनेम स्थायी है और बदला नहीं जा सकता।',myProfile:'मेरी प्रोफ़ाइल',changePhoto:'प्रोफ़ाइल फोटो बदलें',takePhoto:'फोटो लें',removePhoto:'प्रोफ़ाइल फोटो हटाएँ',photoSaved:'प्रोफ़ाइल फोटो अपडेट हो गया ✓',photoRemoved:'प्रोफ़ाइल फोटो हट गया ✓',unreadMsgs:'अपठित मैसेज',sending:'भेज रहे हैं…',
   permNote:'यूज़रनेम @xgroup स्थायी है, कभी नहीं बदलेगा। ग्रुप का कोई भी सदस्य फोटो, नाम और विवरण बदल सकता है।',copy:'कॉपी',shareGroup:'यह ग्रुप शेयर करें',
   changeImg:'ग्रुप फोटो बदलें',groupName:'ग्रुप का नाम',groupDesc:'विवरण',saveGroup:'नाम व विवरण सेव करें',username:'यूज़रनेम',onlineNow:'अभी ऑनलाइन',
   mediaLimits:'मीडिया सीमा',mediaLimitsVal:'फोटो auto-compress · फ़ाइल ≤ 300 KB · वॉइस ≤ 60s',
   publicNote:'यह एक बड़ा पब्लिक रूम है — लिंक वाला कोई भी पढ़ और लिख सकता है। निजी जानकारी यहाँ न डालें। किसी को छिपाने के लिए उसके नाम पर टैप करें।',
-  close:'बंद करें',menu:'मेनू',groupInfo:'ग्रुप जानकारी व QR कोड',changeMyName:'मेरा नाम बदलें',darkMode:'डार्क / लाइट मोड',blocked:'ब्लॉक किए लोग',oneRoom:'सबके लिए एक लाइव रूम।',
+  close:'बंद करें',menu:'मेनू',groupInfo:'ग्रुप जानकारी व QR कोड',darkMode:'डार्क / लाइट मोड',blocked:'ब्लॉक किए लोग',oneRoom:'सबके लिए एक लाइव रूम।',
   block:'इस व्यक्ति को छिपाएँ / ब्लॉक करें',online:'ऑनलाइन (लगभग)',connecting:'लाइव रूम से जुड़ रहे हैं…',reconnecting:'कनेक्शन गया — फिर जुड़ रहे हैं… मैसेज वापस आते ही जाएँगे।',
   live:'लाइव',msgPh:'@xgroup में मैसेज…',copied:'लिंक कॉपी हो गया — कहीं भी शेयर करें!',shareText:'X Group @xgroup जॉइन करें — सबके लिए एक लाइव ग्रुप। चैट, फोटो व मीडिया, लाइव:',
   newMsgs:'नए मैसेज',slow:'रूम अभी बहुत व्यस्त है — सबसे नए मैसेज लाइव दिखा रहे हैं।',waitSend:'थोड़ा धीरे — एक पल बाद फिर कोशिश करें।',
   tooBig:'यह फ़ाइल 300 KB से बड़ी है, इसलिए इस लाइव रूम में नहीं जा सकती। फोटो अपने-आप छोटे हो जाते हैं।',imgFail:'यह फोटो नहीं खुला। दूसरा चुनें।',
   sentPhoto:'📷 फोटो',sentVoice:'🎤 वॉइस नोट',sentFile:'📎 फ़ाइल',changedImg:'ने ग्रुप फोटो बदला',changedInfo:'ने ग्रुप नाम/विवरण बदला',
   you:'आप',blockedDone:'इस डिवाइस पर ब्लॉक हो गया। उनके मैसेज आपको नहीं दिखेंगे।',unblockAll:'सबको अनब्लॉक करने के लिए टैप करें',noneBlocked:'कोई ब्लॉक नहीं है।',
-  groupSaved:'ग्रुप सबके लिए अपडेट हो गया ✓',nameSaved:'नाम सेव हो गया ✓',recording:'रिकॉर्डिंग… भेजने के लिए 🎤 फिर टैप करें (अधिकतम 60s)',micDenied:'माइक्रोफ़ोन की अनुमति नहीं मिली।',
+  groupSaved:'ग्रुप सबके लिए अपडेट हो गया ✓',recording:'रिकॉर्डिंग… भेजने के लिए 🎤 फिर टैप करें (अधिकतम 60s)',micDenied:'माइक्रोफ़ोन की अनुमति नहीं मिली।',
   today:'आज',yesterday:'कल',histLoading:'पुराने मैसेज लोड हो रहे हैं…',histStart:'यह X Group @xgroup की शुरुआत है',offlineQueued:'आप ऑफ़लाइन हैं — कनेक्शन आते ही मैसेज जाएगा।'}
 };
 let lang=store.get('lang','')||((navigator.language||'en').toLowerCase().startsWith('hi')?'hi':'en');
@@ -384,7 +425,7 @@ class Broker{
           clearTimeout(failTimer);
           if(body[1]!==0){try{ws.close()}catch(e){}continue}
           this.up=true;this.backoff=1000+Math.random()*2000;this.onState();
-          const subs=[T_MSG,T_META,T_HIST+'+',T_PRES];
+          const subs=[T_MSG,T_META,T_HIST+'+',T_PRES,T_AVATAR+'/+' ];
           let sb=[0,7];for(const s of subs)sb.push(...encStr(s),0);
           ws.send(mqttPkt(0x82,sb));
           clearInterval(this.pingTimer);
@@ -409,6 +450,24 @@ class Broker{
 }
 const brokers=BROKERS.map((u,i)=>new Broker(u,onBrokerMsg,onBrokerState));
 let everConnected=false, outbox=[];
+let outboxLoaded=false;
+async function loadMqttOutbox(){
+  const saved=await idb.get('mqttOutbox');
+  if(Array.isArray(saved)&&saved.length){
+    const ids=new Set(outbox.map(x=>x.topic+'|'+x.payload.slice(0,80)));
+    for(const it of saved)if(it&&it.topic&&it.payload&&!ids.has(it.topic+'|'+it.payload.slice(0,80)))outbox.push(it);
+  }
+  outboxLoaded=true;persistMqttOutbox();
+  if(connectedCount()>0)flushMqttOutbox();
+}
+function persistMqttOutbox(){idb.set('mqttOutbox',outbox.slice(-50))}
+function flushMqttOutbox(){
+  if(!outbox.length||connectedCount()===0)return;
+  const q=outbox;outbox=[];
+  for(const item of q){const n=publishAll(item.topic,item.payload,item.retain);
+    if(n===0)outbox.push(item)}
+  persistMqttOutbox();updateOwnStates();
+}
 function connectedCount(){return brokers.filter(b=>b.up).length}
 function publishAll(topic,payload,retain){
   let n=0;for(const b of brokers)if(b.publish(topic,payload,retain))n++;
@@ -418,8 +477,8 @@ function onBrokerState(){
   const n=connectedCount();
   const bar=$('connBar');
   if(n>0){everConnected=true;bar.classList.remove('show');
-    const q=outbox;outbox=[];for(const item of q)publishAll(item.topic,item.payload,item.retain);
-    sendPresence(true);
+    flushMqttOutbox();
+    sendPresence(true);publishMyAvatar();
   }else{
     bar.textContent=everConnected?t('reconnecting'):t('connecting');
     bar.classList.add('show');
@@ -430,7 +489,12 @@ function sendPayload(topic,obj,retain){
   const payload=JSON.stringify(obj);
   if(payload.length>MAX_PAYLOAD)return 0;
   const n=publishAll(topic,payload,retain);
-  if(n===0){if(outbox.length<30)outbox.push({topic,payload,retain});else outbox.shift(),outbox.push({topic,payload,retain})}
+  if(n===0){
+    if(retain)outbox=outbox.filter(x=>!(x.retain&&x.topic===topic));
+    outbox.push({topic,payload,retain,ts:Date.now()});
+    if(outbox.length>50)outbox=outbox.slice(-50);
+    persistMqttOutbox();
+  }
   return n;
 }
 
@@ -442,6 +506,36 @@ let renderQueue=[], renderScheduled=false, pendingBelow=0, lastDay='';
 const msgsEl=$('msgs'), listEl=$('msgList');
 const SENDER_COLORS=['#e8490f','#027eb5','#7c3aed','#059669','#db2777','#b45309','#0891b2','#65a30d','#9333ea','#dc2626'];
 function colorFor(u){let h=0;for(const c of String(u))h=(h*31+c.charCodeAt(0))>>>0;return SENDER_COLORS[h%SENDER_COLORS.length]}
+const AVATAR_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function validAvatar(v){return typeof v==='string'&&v.length<=32000&&AVATAR_RE.test(v)?v:''}
+function initialsFor(name){const w=String(name||'M').trim().split(/\s+/);return((w[0]||'M')[0]+(w[1]?w[1][0]:'')).toUpperCase()}
+function avatarFor(m){if(m.uid===uid)return myAvatar;return validAvatar(m.avatar)||validAvatar(avatarMap[m.uid])||''}
+function fillAvatarEl(el,m){
+  const av=avatarFor(m);el.textContent='';
+  if(av){const img=document.createElement('img');img.alt='';img.src=av;el.appendChild(img);el.style.background='transparent'}
+  else{el.textContent=initialsFor(m.name);el.style.background=colorFor(m.uid)}
+}
+function makeAvatar(m){
+  const b=document.createElement('button');b.className='avatar';b.dataset.uid=m.uid;b.setAttribute('aria-label',m.name||'');
+  fillAvatarEl(b,m);b.addEventListener('click',()=>showSender(m));return b;
+}
+let avatarPersistTimer=0;
+function noteAvatar(uidv,data,name){
+  if(typeof uidv!=='string'||uidv.length<4||uidv.length>40)return;
+  const av=validAvatar(data);
+  if(uidv===uid){/* own avatar is authoritative from myAvatar */}
+  else if((avatarMap[uidv]||'')!==av){
+    if(av)avatarMap[uidv]=av;else delete avatarMap[uidv];
+    const keys=Object.keys(avatarMap);while(keys.length>60)delete avatarMap[keys.shift()];
+    clearTimeout(avatarPersistTimer);
+    avatarPersistTimer=setTimeout(()=>{try{store.set('avatars',avatarMap)}catch(e){}},600);
+  }
+  document.querySelectorAll('.avatar[data-uid]').forEach(el=>{
+    if(el.dataset.uid===uidv)fillAvatarEl(el,{uid:uidv,name:name||el.getAttribute('aria-label')||'Member',avatar:uidv===uid?myAvatar:av});
+  });
+  if(senderTarget&&senderTarget.uid===uidv)fillSenderAvatar(senderTarget);
+  if(uidv===uid)refreshProfileUI();
+}
 function fmtTime(ts){const d=new Date(ts);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
 function dayLabel(ts){
   const d=new Date(ts),now=new Date(),y=new Date(now-864e5);
@@ -450,9 +544,44 @@ function dayLabel(ts){
   return d.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'});
 }
 function nearBottom(){return msgsEl.scrollHeight-msgsEl.scrollTop-msgsEl.clientHeight<160}
-function scrollBottom(){msgsEl.scrollTop=msgsEl.scrollHeight;pendingBelow=0;$('newPill').classList.remove('show')}
-msgsEl.addEventListener('scroll',()=>{if(nearBottom()){pendingBelow=0;$('newPill').classList.remove('show')}});
+function scrollBottom(){
+  const go=()=>{msgsEl.scrollTop=msgsEl.scrollHeight};
+  go();requestAnimationFrame(go);setTimeout(go,350);
+  pendingBelow=0;$('newPill').classList.remove('show');savePos(true);
+  setTimeout(()=>savePos(true),400);
+}
+let posTimer=0, restoringPos=false, posReady=false;
+function renderedRows(){return [...listEl.querySelectorAll('.row[data-id]')]}
+function maxRenderedTs(){let m=0;for(const r of renderedRows())m=Math.max(m,Number(r.dataset.ts)||0);return m}
+function savePos(force){
+  if(restoringPos||!posReady)return;
+  const write=()=>{
+    const rows=renderedRows();if(!rows.length)return;
+    const top=msgsEl.getBoundingClientRect().top;
+    let anchor=rows[rows.length-1],seenTs=maxRenderedTs();
+    if(!nearBottom()){
+      seenTs=0;
+      for(const r of rows){const rc=r.getBoundingClientRect();
+        if(rc.bottom>top+4){anchor=r;break}}
+      for(const r of rows){const rc=r.getBoundingClientRect();
+        if(rc.top<top+msgsEl.clientHeight)seenTs=Math.max(seenTs,Number(r.dataset.ts)||0)}
+    }
+    const prev=store.get('readPos',null)||{};
+    const posObj={anchorId:anchor.dataset.id,anchorTs:Number(anchor.dataset.ts)||0,
+      offset:Math.round(anchor.getBoundingClientRect().top-top),
+      atBottom:nearBottom(),seenTs:Math.max(seenTs,nearBottom()?maxRenderedTs():(prev.seenTs||0)),savedAt:Date.now()};
+    store.set('readPos',posObj);idb.set('readPos',posObj);
+  };
+  if(force){clearTimeout(posTimer);write()}
+  else{clearTimeout(posTimer);posTimer=setTimeout(write,250)}
+}
+msgsEl.addEventListener('scroll',()=>{
+  if(nearBottom()){pendingBelow=0;$('newPill').classList.remove('show')}
+  savePos(false);
+});
 $('newPill').addEventListener('click',scrollBottom);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos(true)});
+window.addEventListener('beforeunload',()=>savePos(true));
 
 function linkify(el,text){
   const parts=String(text).split(/(https?:\/\/[^\s<>"']+)/g);
@@ -467,6 +596,7 @@ const VID_RE=/^data:video\/[a-z0-9.+-]+(;[^;,=]+=[^;,]+)*;base64,[A-Za-z0-9+/=]+
 function buildBubble(m){
   const row=document.createElement('div');row.className='row'+(m.uid===uid?' me':'');row.dataset.id=m.id;row.dataset.ts=m.ts;if(m._row)row.dataset.row=m._row;
   const bub=document.createElement('div');bub.className='bubble';
+  row.appendChild(makeAvatar(m));
   if(m.uid!==uid){
     const s=document.createElement('button');s.className='sender';s.style.color=colorFor(m.uid);
     s.textContent=m.name+' ';
@@ -497,8 +627,9 @@ function buildBubble(m){
   }
   const ml=document.createElement('span');ml.className='meta-line';
   ml.textContent=fmtTime(m.ts)+' ';
-  if(m.uid===uid){const tk=document.createElement('span');tk.className='tick';tk.textContent=m._echo?'✓✓':'✓';ml.appendChild(tk)}
+  if(m.uid===uid){const tk=document.createElement('span');tk.className='tick';tk.textContent=(m._pending&&histOutbox.some(x=>x.id===m.id))?'🕐':(m._echo?'✓✓':'✓');ml.appendChild(tk)}
   bub.appendChild(ml);
+  if(m.uid===uid&&m._pending&&histOutbox.some(x=>x.id===m.id)){const ss=document.createElement('div');ss.className='sendstate';ss.textContent=t('sending');bub.appendChild(ss)}
   row.appendChild(bub);
   return row;
 }
@@ -539,7 +670,7 @@ function flushRender(){
   renderQueue=[];
   listEl.appendChild(frag);
   trimDom();
-  if(stick)scrollBottom();
+  if(stick&&!restoringPos)scrollBottom();
   else if(added>0){pendingBelow+=added;const p=$('newPill');p.textContent='↓ '+pendingBelow+' '+t('newMsgs');p.classList.add('show')}
 }
 function queueRender(m){
@@ -567,6 +698,7 @@ function validMsg(m){
   m.name=cleanStr(m.name,40)||'Member';
   m.handle=/^@[a-z0-9\-]{2,24}$/.test(m.handle||'')?m.handle:handleFor(m.name,m.uid);
   m.text=cleanStr(m.text,MAX_TEXT);
+  m.avatar=validAvatar(m.avatar);if(m.avatar)noteAvatar(m.uid,m.avatar,m.name);
   if(m.media){
     const d=m.media.data;
     if(typeof d!=='string'||d.length>MAX_IMG_CHARS+120000)return null;
@@ -584,7 +716,7 @@ function acceptMsg(m,isHist){
   if(seen.has(m.id)){
     // echo of own message -> double tick
     if(m.uid===uid&&rendered.has(m.id)){
-      const tk=rendered.get(m.id).querySelector('.tick');if(tk)tk.textContent='✓✓';
+      const tk=rendered.get(m.id).querySelector('.tick');if(tk&&!histOutbox.some(x=>x.id===m.id))tk.textContent='✓✓';
     }
     return;
   }
@@ -610,6 +742,7 @@ function acceptMsg(m,isHist){
 const recent=[];const recentIds=new Set();
 function slimMsg(m){
   const o={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
+  if(validAvatar(m.avatar))o.avatar=m.avatar;
   if(m.media&&m.media.kind==='image'&&m.media.data&&m.media.data.length<=26000)o.media={kind:'image',data:m.media.data,name:m.media.name||'',size:0};
   else if(m.media&&!o.text)o.text=m.media.kind==='image'?t('sentPhoto'):m.media.kind==='audio'?t('sentVoice'):t('sentFile');
   return o;
@@ -685,6 +818,10 @@ function onBrokerMsg(topic,payload,retained){
     }
     return;
   }
+  if(topic.startsWith(T_AVATAR+'/')){
+    if(obj&&typeof obj.uid==='string')noteAvatar(obj.uid,obj.avatar||'',obj.name);
+    return;
+  }
   if(topic===T_META){applyMeta(obj,Date.now()-pageLoadedAt>4000);return}
   if(topic.startsWith(T_HIST)){
     if(obj&&obj.type==='meta'){applyMeta(obj.meta,false);return}
@@ -703,6 +840,7 @@ function onBrokerMsg(topic,payload,retained){
       }
       return;
     }
+    if(obj&&obj.type==='avatar'){noteAvatar(obj.uid,obj.avatar||'',obj.name);return}
     acceptMsg(obj,false);
   }
 }
@@ -732,10 +870,22 @@ function rateOk(isMedia){
   return true;
 }
 function markSent(isMedia){lastSendAt=Date.now();sendLog.push({ts:lastSendAt,media:!!isMedia})}
-function baseMsg(){return{id:uid.slice(0,6)+'-'+Date.now().toString(36)+rid(5),uid,ts:Date.now(),
-  name:myName,handle:myHandle}}
+function baseMsg(){const m={id:uid.slice(0,6)+'-'+Date.now().toString(36)+rid(5),uid,ts:Date.now(),
+  name:myName,handle:myHandle};if(myAvatar)m.avatar=myAvatar;return m}
+function updateOwnStates(){
+  const pend=new Set(histOutbox.map(x=>x.id));
+  for(const[id,row]of rendered){
+    const tk=row.querySelector('.tick');if(!tk)continue;
+    const isPend=pend.has(id);
+    let ss=row.querySelector('.sendstate');
+    if(isPend){tk.textContent='🕐';
+      if(!ss){ss=document.createElement('div');ss.className='sendstate';ss.textContent=t('sending');row.querySelector('.bubble').appendChild(ss)}}
+    else{if(ss)ss.remove();if(tk.textContent==='🕐')tk.textContent='✓'}
+  }
+}
 function dispatch(m,histVersion){
   // visible immediately on own screen, always
+  m._pending=true;
   seen.set(m.id,Date.now());addRecent(histVersion||m);queueRender(m);
   const n=sendPayload(T_MSG,m,false);
   if(n===0)toast(t('offlineQueued'));
@@ -907,7 +1057,7 @@ async function sc_nostrEvent(skHex, { created_at, tags, content, kind = 1 }) {
    2. Until then, the already-live /api/messages store (signed events,
       room gc-xgroup0001, media chunked under its 100KB cap).
    Fetch failure degrades to MQTT gossip; chat never blocks on history. */
-const HIST_PARAMS=new URLSearchParams(location.search);
+const HIST_PARAMS=URL_PARAMS;
 const HIST_API=(()=>{const v=HIST_PARAMS.get('histapi')||'';
   return /^http:\/\/127\.0\.0\.1:\d+(\/api)?$/.test(v)?v:'https://spry-lightseagreen-eel-67.hostingersite.com/api'})();
 const HIST_ROOM=HIST_PARAMS.get('histroom')==='gc-xgtest0001'?'gc-xgtest0001':'gc-xgroup0001';
@@ -933,6 +1083,7 @@ function updateHistTop(){
 }
 async function histProbe(){
   if(histMode)return histMode;
+  if(IS_TEST_ROOM){histMode='msg';return histMode} // never pollute permanent history with tests
   try{
     const r=await histFetch(HIST_API+'/live-history.php?meta=1');
     if(r.ok){const j=await r.json();if(j&&j.ok){histMode='php';if(j.meta)applyMeta(j.meta,false);return histMode}}
@@ -941,11 +1092,23 @@ async function histProbe(){
 }
 /* --- writing --- */
 let histOutbox=store.get('histOutbox',[]);if(!Array.isArray(histOutbox))histOutbox=[];
-let histFlushing=false;
+let histFlushing=false,histRetryMs=5000,histRetryTimer=0;
+function persistHistOutbox(){
+  idb.set('histOutbox',histOutbox);
+  try{store.set('histOutbox',histOutbox.filter(m=>JSON.stringify(m).length<60000))}catch(e){}
+}
+async function loadHistOutbox(){
+  const saved=await idb.get('histOutbox');
+  if(Array.isArray(saved)){
+    for(const m of saved)if(m&&m.id&&!histOutbox.some(x=>x.id===m.id))histOutbox.push(m);
+  }
+  persistHistOutbox();updateOwnStates();histFlush();
+}
 function histQueue(m){
   if(histOutbox.some(x=>x.id===m.id))return;
-  histOutbox.push(m);if(histOutbox.length>20)histOutbox=histOutbox.slice(-20);
-  try{store.set('histOutbox',histOutbox)}catch(e){/* media too big for storage: keep in memory */}
+  const copy=Object.assign({},m);delete copy._pending;
+  histOutbox.push(copy);if(histOutbox.length>50)histOutbox=histOutbox.slice(-50);
+  persistHistOutbox();updateOwnStates();
 }
 async function histPostEvent(content){
   const ev=await sc_nostrEvent(histSk(),{created_at:Math.floor(Date.now()/1000),
@@ -958,12 +1121,15 @@ async function histPostEvent(content){
 async function histWriteMsg(m){
   await histProbe();
   const clean={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
+  if(validAvatar(m.avatar))clean.avatar=m.avatar;
   if(histMode==='php'){
     if(m.media)clean.media=m.media;
-    const r=await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({msg:clean})});
-    if(!r.ok)throw new Error('php hist '+r.status);
-    return;
+    try{
+      const r=await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({msg:clean})});
+      if(!r.ok)throw new Error('php hist '+r.status);
+      return;
+    }catch(e){/* fall through to messages-API store; dedupe by id makes retry safe */}
   }
   // messages-API backend: 100KB/event cap -> chunk big media into parts first
   if(m.media&&m.media.data&&m.media.data.length>68000){
@@ -979,11 +1145,17 @@ async function histFlush(){
   histFlushing=true;
   while(histOutbox.length){
     const m=histOutbox[0];
-    try{await histWriteMsg(m);histOutbox.shift();try{store.set('histOutbox',histOutbox)}catch(e){}}
-    catch(e){break} // retry later; message already visible live, never blocked
+    try{await histWriteMsg(m);histOutbox.shift();persistHistOutbox();histRetryMs=5000;updateOwnStates()}
+    catch(e){
+      clearTimeout(histRetryTimer);
+      histRetryTimer=setTimeout(histFlush,histRetryMs);
+      histRetryMs=Math.min(histRetryMs*2,120000);
+      break; // retry with backoff; message already visible live, never blocked
+    }
   }
-  histFlushing=false;
+  histFlushing=false;updateOwnStates();
 }
+window.addEventListener('online',()=>{histRetryMs=5000;histFlush();flushMqttOutbox()});
 function histStore(m){histQueue(m);histFlush()}
 async function histStoreMeta(mt){
   try{
@@ -1087,7 +1259,56 @@ async function histLoadOlder(){
   }catch(e){/* degrade to gossip history; retry on next scroll */}
   histLoading=false;updateHistTop();
 }
+async function restorePosition(){
+  const pos=store.get('readPos',null);
+  if(!pos||!pos.seenTs){posReady=true;scrollBottom();return}
+  restoringPos=true;
+  try{
+    // load older pages until the anchor row is present (bounded)
+    let guard=0;
+    while(pos.anchorId&&!rendered.has(pos.anchorId)&&histHasMore&&guard++<12){
+      histLoading=false;await histLoadOlder();
+    }
+    const rows=renderedRows();
+    const unread=rows.filter(r=>Number(r.dataset.ts)>pos.seenTs&&!r.classList.contains('me'));
+    // unread divider before first unread message
+    document.querySelectorAll('.unreadsep').forEach(e=>e.remove());
+    let divider=null;
+    if(unread.length){
+      divider=document.createElement('div');divider.className='unreadsep';
+      const sp=document.createElement('span');
+      sp.textContent=unread.length+(histHasMore&&unread.length>=60?'+':'')+' '+t('unreadMsgs');
+      divider.appendChild(sp);unread[0].before(divider);
+    }
+    const anchor=pos.anchorId?rendered.get(pos.anchorId):null;
+    if(anchor&&!pos.atBottom){
+      const top=msgsEl.getBoundingClientRect().top;
+      msgsEl.scrollTop+=anchor.getBoundingClientRect().top-top-(pos.offset||0);
+    }else if(divider){
+      const top=msgsEl.getBoundingClientRect().top;
+      msgsEl.scrollTop+=divider.getBoundingClientRect().top-top-60;
+    }else{
+      msgsEl.scrollTop=msgsEl.scrollHeight;
+    }
+    if(unread.length&&!nearBottom()){
+      pendingBelow=unread.length;
+      const pill=$('newPill');pill.textContent='↓ '+pendingBelow+' '+t('newMsgs');pill.classList.add('show');
+    }
+  }finally{restoringPos=false;posReady=true}
+}
+let posDraftPromise=null;
+function loadPosDraft(){
+  if(!posDraftPromise)posDraftPromise=(async()=>{
+    try{
+      const [pos,draft]=await Promise.all([idb.get('readPos'),idb.get('draft')]);
+      if(pos&&pos.anchorId)store.set('readPos',pos);
+      if(typeof draft==='string'&&draft){input.value=draft;syncComposer()}
+    }catch(e){}
+  })();
+  return posDraftPromise;
+}
 async function histInit(){
+  await loadPosDraft();
   histStarted=true;histLoading=true;updateHistTop();
   try{
     const page=await histFetchPage(0);
@@ -1097,10 +1318,12 @@ async function histInit(){
     if(page.prev)histCursor=page.prev;
     histHasMore=page.hasMore;
     if(!page.hasMore)histExhausted=true;
-    scrollBottom();
-    if(histPending.size&&histHasMore){histLoading=false;await histLoadOlder();scrollBottom()}
+    if(histPending.size&&histHasMore){histLoading=false;await histLoadOlder()}
+    await restorePosition();
     if(histMode==='php')histMigrate();
-  }catch(e){/* offline/API down: gossip + on-device recent still show */}
+  }catch(e){/* offline/API down: gossip + on-device recent still show */
+    try{await restorePosition()}catch(_){posReady=true;scrollBottom()}
+  }
   histLoading=false;updateHistTop();histFlush();
 }
 /* one-time migration: copy messages-API history into live-history.php
@@ -1120,6 +1343,7 @@ async function histMigrate(){
     for(const m of msgs){
       if(!histAssemble(m))continue;
       const clean={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
+      if(validAvatar(m.avatar))clean.avatar=m.avatar;
       if(m.media)clean.media=m.media;
       await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({msg:clean})}).catch(()=>{});
@@ -1138,13 +1362,14 @@ function syncComposer(){
   $('micBtn').style.display=has?'none':'grid';
   input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';
 }
-input.addEventListener('input',syncComposer);
+input.addEventListener('input',()=>{syncComposer();store.set('draft',input.value);idb.set('draft',input.value)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)store.set('draft',input.value)});
 input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){
     e.preventDefault();doSend();
   }
 });
-function doSend(){if(sendText(input.value)){input.value='';syncComposer();input.focus()}}
+function doSend(){if(sendText(input.value)){input.value='';store.set('draft','');idb.set('draft','');syncComposer();input.focus()}}
 $('sendBtn').addEventListener('click',doSend);
 $('attachBtn').addEventListener('click',e=>{e.stopPropagation();$('attachMenu').classList.toggle('show')});
 document.addEventListener('click',e=>{if(!$('attachMenu').contains(e.target))$('attachMenu').classList.remove('show')});
@@ -1187,7 +1412,7 @@ async function handlePhoto(file){
     const thumb=await compressImage(file,320,20000);
     if(data.length>MAX_IMG_CHARS){toast(t('tooBig'));return}
     sendMedia('image',data,file.name||'photo.jpg',Math.round(data.length*0.75),input.value.trim(),thumb);
-    input.value='';syncComposer();
+    input.value='';store.set('draft','');idb.set('draft','');syncComposer();
   }catch(e){toast(t('imgFail'))}
 }
 $('photoInput').addEventListener('change',e=>{handlePhoto(e.target.files[0]);e.target.value=''});
@@ -1207,7 +1432,7 @@ $('fileInput').addEventListener('change',e=>{
     else if(/^data:image\//.test(data)){handlePhoto(file);return}
     if(data.length>MAX_IMG_CHARS+120000){toast(t('tooBig'));return}
     sendMedia(kind,data,file.name,file.size,input.value.trim(),null);
-    input.value='';syncComposer();
+    input.value='';store.set('draft','');idb.set('draft','');syncComposer();
   };
   r.onerror=()=>toast(t('imgFail'));
   r.readAsDataURL(file);
@@ -1301,28 +1526,61 @@ $('saveGroupBtn').addEventListener('click',()=>{
   toast(t('groupSaved'));
 });
 
-/* ---------- name / menu / sender ---------- */
-function openName(){ $('nameInput').value=myName;openSheet('nameSheet');setTimeout(()=>$('nameInput').focus(),250) }
-$('nameSave').addEventListener('click',()=>{
-  const v=$('nameInput').value.trim().slice(0,40);
-  if(v&&v!==myName){
-    myName=v;
-    const slug=v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'').slice(0,16)||'member';
-    myHandle='@'+slug+'-'+myNum;
-    store.set('name',myName);store.set('handle',myHandle);store.set('autoName',false);
-    refreshYouAreIn();
+/* ---------- profile (username permanent) / menu / sender ---------- */
+function refreshProfileUI(){
+  $('profileName').textContent=myName;
+  $('profileHandle').textContent=myHandle;
+  const img=$('profileAvatar'),ini=$('profileInitials');
+  if(myAvatar){img.src=myAvatar;img.style.display='block';ini.style.display='none'}
+  else{img.style.display='none';ini.style.display='grid';ini.textContent=initialsFor(myName);ini.style.background=colorFor(uid)}
+  const mi=$('menuAvatar'),mn=$('menuInitials');
+  if(mi&&mn){
+    if(myAvatar){mi.src=myAvatar;mi.style.display='block';mn.style.display='none'}
+    else{mi.style.display='none';mn.style.display='grid';mn.textContent=initialsFor(myName);mn.style.background=colorFor(uid)}
   }
-  store.set('named',true);
-  closeSheet('nameSheet');toast(t('nameSaved'));input.focus();
+  $('removeAvatarBtn').style.display=myAvatar?'':'none';
+}
+function publishMyAvatar(){
+  if(connectedCount()===0)return;
+  sendPayload(T_AVATAR+'/'+uid,{uid,avatar:myAvatar||'',name:myName,handle:myHandle,ts:Date.now()},true);
+}
+async function setAvatarFromFile(file){
+  if(!file)return;
+  try{
+    const img=await loadImage(file);
+    const side=Math.min(img.naturalWidth,img.naturalHeight);
+    let data='';
+    for(const dim of[256,192,128]){
+      const c=document.createElement('canvas');c.width=dim;c.height=dim;
+      const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,dim,dim);
+      ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,dim,dim);
+      for(const q of[0.82,0.68,0.52]){data=c.toDataURL('image/jpeg',q);if(data.length<=26000)break}
+      if(data.length<=26000)break;
+    }
+    if(!validAvatar(data)){toast(t('imgFail'));return}
+    myAvatar=data;store.set('avatar',myAvatar);
+    noteAvatar(uid,myAvatar,myName);refreshProfileUI();publishMyAvatar();
+    sendPayload(T_MSG,{type:'avatar',uid,avatar:myAvatar,name:myName,handle:myHandle,ts:Date.now()},false);
+    toast(t('photoSaved'));
+  }catch(e){toast(t('imgFail'))}
+}
+$('changeAvatarBtn').addEventListener('click',()=>$('avatarInput').click());
+$('cameraAvatarBtn').addEventListener('click',()=>$('avatarCameraInput').click());
+$('avatarInput').addEventListener('change',e=>{setAvatarFromFile(e.target.files[0]);e.target.value=''});
+$('avatarCameraInput').addEventListener('change',e=>{setAvatarFromFile(e.target.files[0]);e.target.value=''});
+$('removeAvatarBtn').addEventListener('click',()=>{
+  myAvatar='';store.set('avatar','');
+  noteAvatar(uid,'',myName);refreshProfileUI();publishMyAvatar();
+  sendPayload(T_MSG,{type:'avatar',uid,avatar:'',name:myName,handle:myHandle,ts:Date.now()},false);
+  toast(t('photoRemoved'));
 });
-$('nameSkip').addEventListener('click',()=>{closeSheet('nameSheet');input.focus()});
-$('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('nameSave').click()});
 $('menuBtn').addEventListener('click',()=>{
-  $('myNameNow').textContent='· '+myName+' '+myHandle;
+  $('myNameNow').textContent=myName+' '+myHandle+' 🔒';
   $('blockedCount').textContent='· '+blocked.size;
+  refreshProfileUI();
   openSheet('menuSheet');
 });
-$('mName').addEventListener('click',()=>{closeSheet('menuSheet');openName()});
+$('mProfile').addEventListener('click',()=>{closeSheet('menuSheet');refreshProfileUI();openSheet('profileSheet')});
 $('mLang').addEventListener('click',()=>{lang=lang==='hi'?'en':'hi';store.set('lang',lang);applyLang();closeSheet('menuSheet')});
 $('mTheme').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';applyTheme();closeSheet('menuSheet')});
 $('mBlocked').addEventListener('click',()=>{
@@ -1331,10 +1589,18 @@ $('mBlocked').addEventListener('click',()=>{
   closeSheet('menuSheet');
 });
 let senderTarget=null;
+function fillSenderAvatar(m){
+  const img=$('senderAvatar'),ini=$('senderInitials');
+  const av=avatarFor(m);
+  if(av){img.src=av;img.style.display='block';ini.style.display='none'}
+  else{img.style.display='none';ini.style.display='grid';ini.textContent=initialsFor(m.name);ini.style.background=colorFor(m.uid)}
+}
 function showSender(m){
   senderTarget=m;
   $('senderTitle').textContent=m.name;
   $('senderSub').textContent=m.handle+' · @xgroup';
+  fillSenderAvatar(m);
+  $('blockBtn').style.display=m.uid===uid?'none':'';
   openSheet('senderSheet');
 }
 $('blockBtn').addEventListener('click',()=>{
@@ -1350,12 +1616,14 @@ $('blockBtn').addEventListener('click',()=>{
 $('viewer').addEventListener('click',()=>$('viewer').classList.remove('show'));
 
 /* ---------- init ---------- */
-applyLang();fillInfo();updateHeader();syncComposer();
+applyLang();fillInfo();updateHeader();refreshProfileUI();
+input.value=store.get('draft','')||'';syncComposer();loadPosDraft();
 for(const m of store.get('recent',[]))acceptMsg(m,true);
+loadMqttOutbox();loadHistOutbox();
 histInit();
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-window.XGLive={version:'1.2.0',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle}),url:SHARE_URL,handle:'@xgroup',
+window.XGLive={version:'1.3.0',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,handle:'@xgroup',
   connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
