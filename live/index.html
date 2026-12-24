@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- Share preview, WhatsApp-group style: the image set for the group
      plus the locked group name, nothing else. og:image/twitter:image
@@ -177,7 +177,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
     <button id="attPhoto">🖼️ <span data-i18n="photo">Photo</span></button>
     <button id="attCamera">📷 <span data-i18n="camera">Camera</span></button>
     <button id="attFile">📎 <span data-i18n="file">Video / audio / file</span></button>
-    <div class="note" data-i18n="mediaNote">Photos are auto-compressed. Video/audio/files up to 300 KB in this live room.</div>
+    <div class="note" data-i18n="mediaNote">Photos are auto-compressed. Any video, audio or file up to 2 GB can be sent.</div>
   </div>
   <footer id="composer">
     <button class="cbtn" id="attachBtn" aria-label="Attach">＋</button>
@@ -189,7 +189,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
 
 <input type="file" id="photoInput" accept="image/*" hidden>
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
-<input type="file" id="fileInput" accept="video/*,audio/*,.pdf,.txt,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.mp3,.mp4,.webm,.ogg,.wav,.m4a" hidden>
+<input type="file" id="fileInput" accept="video/*,audio/*,.pdf,.txt,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.mp3,.mp4,.mov,.webm,.mkv,.avi,.3gp,.mpeg,.mpg,.ogg,.wav,.m4a,.aac,.flac" hidden>
 <input type="file" id="groupImgInput" accept="image/*" hidden>
 <input type="file" id="avatarInput" accept="image/*" hidden>
 <input type="file" id="avatarCameraInput" accept="image/*" capture="user" hidden>
@@ -232,7 +232,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
   <div style="margin-top:16px">
     <div class="kv"><b data-i18n="username">Username</b><span>@xgroup (permanent)</span></div>
     <div class="kv"><b data-i18n="onlineNow">Online now</b><span id="infoOnline">—</span></div>
-    <div class="kv"><b data-i18n="mediaLimits">Media limits</b><span data-i18n="mediaLimitsVal">Photos auto-compressed · files ≤ 300 KB · voice ≤ 60s</span></div>
+    <div class="kv"><b data-i18n="mediaLimits">Media limits</b><span data-i18n="mediaLimitsVal">Photos auto-compressed · video/audio/files up to 2 GB · voice ≤ 60s</span></div>
   </div>
   <p class="small" style="margin-top:12px" data-i18n="publicNote">This is one big public room — anyone with the link can read and post. Don't share private information here. Tap a sender's name to hide/block them on your device.</p>
   <button class="btn ghost block" data-close="infoSheet" data-i18n="close">Close</button>
@@ -280,6 +280,7 @@ const BROKERS=[
   'wss://test.mosquitto.org:8081/mqtt'
 ];
 const MAX_TEXT=2000, MAX_IMG_CHARS=330000, MAX_FILE_BYTES=300*1024, MAX_PAYLOAD=460000;
+const MAX_UPLOAD_BYTES=2*1024*1024*1024, UPLOAD_CHUNK=2*1024*1024; // any video/audio/file up to 2 GB, chunked to our server
 const GROUP_NAME='X Group'; // permanent, never changes
 const DEFAULT_META={name:GROUP_NAME,desc:'One single live group for everyone — chat, photos & media, live. Tap Share and bring your people in!',
   img:'https://x-group.is-a.dev/icons/apple-touch-icon-180.png',ts:0,by:''};
@@ -366,33 +367,33 @@ if(!meta.img)meta.img=DEFAULT_META.img;
 /* ---------- i18n ---------- */
 const I18N={
  en:{share:'Share',invite:'Invite people',welcome:'One single live group for everyone. Chat, photos and media — happening live, right here. No login, no download. Just say hello 👋',
-  photo:'Photo',camera:'Camera',file:'Video / audio / file',mediaNote:'Photos are auto-compressed. Video/audio/files up to 300 KB in this live room.',
+  photo:'Photo',camera:'Camera',file:'Video / audio / file',mediaNote:'Photos are auto-compressed. Any video, audio or file up to 2 GB can be sent.',uploading:'Uploading',uploadFail:'Upload stopped — tap the message to retry.',uploadDone:'Sent ✓',
   youAre:'You are in as',groupNamePermanent:'Group name is permanent and cannot be changed.',usernameCanChange:'You can change your username anytime from My profile.',displayName:'Your name / username',saveName:'Save username',nameSaved:'Username updated ✓',nameEmpty:'Type a name first — your current username stays.',myProfile:'My profile',changePhoto:'Change profile photo',takePhoto:'Take photo',removePhoto:'Remove profile photo',photoSaved:'Profile photo updated ✓',photoRemoved:'Profile photo removed ✓',unreadMsgs:'unread messages',sending:'Sending…',
   permNote:'Anyone in the group can update the group photo and description.',copy:'Copy',shareGroup:'Share this group',
   changeImg:'Change group photo',groupName:'Group name',groupDesc:'Description',saveGroup:'Save description',username:'Username',onlineNow:'Online now',
-  mediaLimits:'Media limits',mediaLimitsVal:'Photos auto-compressed · files ≤ 300 KB · voice ≤ 60s',
+  mediaLimits:'Media limits',mediaLimitsVal:'Photos auto-compressed · video/audio/files up to 2 GB · voice ≤ 60s',
   publicNote:"This is one big public room — anyone with the link can read and post. Don't share private information here. Tap a sender's name to hide/block them on your device.",
   close:'Close',menu:'Menu',groupInfo:'Group info & QR code',darkMode:'Dark / light mode',blocked:'Blocked people',oneRoom:'One live room for everyone.',
   block:'Hide / block this person',online:'online (approx)',connecting:'Connecting to the live room…',reconnecting:'Connection lost — reconnecting… messages you send will go out when back.',
   live:'live',msgPh:'Message @xgroup…',copied:'Link copied — share it anywhere!',
   newMsgs:'new messages',slow:'This room is very busy right now — showing the latest messages live.',waitSend:'Slow down a little — try again in a moment.',
-  tooBig:'That file is over 300 KB, so it cannot be sent in this live room. Photos are compressed automatically.',imgFail:'Could not read that photo. Try another one.',
+  tooBig:'That file is over 2 GB, so it cannot be sent. Photos are compressed automatically.',imgFail:'Could not read that photo. Try another one.',
   sentPhoto:'📷 Photo',sentVoice:'🎤 Voice note',sentFile:'📎 File',changedImg:'changed the group photo',changedInfo:'updated the group description',
   you:'You',blockedDone:'Blocked on this device. Their messages are hidden for you.',unblockAll:'Tap to unblock everyone',noneBlocked:'Nobody blocked.',
   groupSaved:'Group updated for everyone ✓',recording:'Recording… tap 🎤 again to send (max 60s)',micDenied:'Microphone permission was denied.',
   today:'Today',yesterday:'Yesterday',histLoading:'Loading earlier messages…',histStart:'This is the beginning of X Group @xgroup',offlineQueued:'You are offline — your message will send when connection returns.'},
  hi:{share:'शेयर',invite:'लोगों को बुलाएँ',welcome:'सबके लिए एक ही लाइव ग्रुप। चैट, फोटो और मीडिया — सब कुछ लाइव, यहीं। कोई लॉगिन नहीं, कोई डाउनलोड नहीं। बस hello कहिए 👋',
-  photo:'फोटो',camera:'कैमरा',file:'वीडियो / ऑडियो / फ़ाइल',mediaNote:'फोटो अपने-आप छोटे हो जाते हैं। वीडियो/ऑडियो/फ़ाइल 300 KB तक।',
+  photo:'फोटो',camera:'कैमरा',file:'वीडियो / ऑडियो / फ़ाइल',mediaNote:'फोटो अपने-आप छोटे हो जाते हैं। कोई भी वीडियो/ऑडियो/फ़ाइल 2 GB तक भेज सकते हैं।',uploading:'अपलोड हो रहा है',uploadFail:'अपलोड रुक गया — फिर कोशिश के लिए मैसेज पर टैप करें।',uploadDone:'भेज दिया ✓',
   youAre:'आप इस नाम से हैं',groupNamePermanent:'ग्रुप का नाम स्थायी है और बदला नहीं जा सकता।',usernameCanChange:'आप अपना यूज़रनेम कभी भी मेरी प्रोफ़ाइल से बदल सकते हैं।',displayName:'आपका नाम / यूज़रनेम',saveName:'यूज़रनेम सेव करें',nameSaved:'यूज़रनेम अपडेट हो गया ✓',nameEmpty:'पहले नाम लिखें — आपका मौजूदा यूज़रनेम रहेगा।',myProfile:'मेरी प्रोफ़ाइल',changePhoto:'प्रोफ़ाइल फोटो बदलें',takePhoto:'फोटो लें',removePhoto:'प्रोफ़ाइल फोटो हटाएँ',photoSaved:'प्रोफ़ाइल फोटो अपडेट हो गया ✓',photoRemoved:'प्रोफ़ाइल फोटो हट गया ✓',unreadMsgs:'अपठित मैसेज',sending:'भेज रहे हैं…',
   permNote:'ग्रुप का कोई भी सदस्य फोटो और विवरण बदल सकता है।',copy:'कॉपी',shareGroup:'यह ग्रुप शेयर करें',
   changeImg:'ग्रुप फोटो बदलें',groupName:'ग्रुप का नाम',groupDesc:'विवरण',saveGroup:'विवरण सेव करें',username:'यूज़रनेम',onlineNow:'अभी ऑनलाइन',
-  mediaLimits:'मीडिया सीमा',mediaLimitsVal:'फोटो auto-compress · फ़ाइल ≤ 300 KB · वॉइस ≤ 60s',
+  mediaLimits:'मीडिया सीमा',mediaLimitsVal:'फोटो auto-compress · वीडियो/ऑडियो/फ़ाइल 2 GB तक · वॉइस ≤ 60s',
   publicNote:'यह एक बड़ा पब्लिक रूम है — लिंक वाला कोई भी पढ़ और लिख सकता है। निजी जानकारी यहाँ न डालें। किसी को छिपाने के लिए उसके नाम पर टैप करें।',
   close:'बंद करें',menu:'मेनू',groupInfo:'ग्रुप जानकारी व QR कोड',darkMode:'डार्क / लाइट मोड',blocked:'ब्लॉक किए लोग',oneRoom:'सबके लिए एक लाइव रूम।',
   block:'इस व्यक्ति को छिपाएँ / ब्लॉक करें',online:'ऑनलाइन (लगभग)',connecting:'लाइव रूम से जुड़ रहे हैं…',reconnecting:'कनेक्शन गया — फिर जुड़ रहे हैं… मैसेज वापस आते ही जाएँगे।',
   live:'लाइव',msgPh:'@xgroup में मैसेज…',copied:'लिंक कॉपी हो गया — कहीं भी शेयर करें!',
   newMsgs:'नए मैसेज',slow:'रूम अभी बहुत व्यस्त है — सबसे नए मैसेज लाइव दिखा रहे हैं।',waitSend:'थोड़ा धीरे — एक पल बाद फिर कोशिश करें।',
-  tooBig:'यह फ़ाइल 300 KB से बड़ी है, इसलिए इस लाइव रूम में नहीं जा सकती। फोटो अपने-आप छोटे हो जाते हैं।',imgFail:'यह फोटो नहीं खुला। दूसरा चुनें।',
+  tooBig:'यह फ़ाइल 2 GB से बड़ी है, इसलिए नहीं जा सकती। फोटो अपने-आप छोटे हो जाते हैं।',imgFail:'यह फोटो नहीं खुला। दूसरा चुनें।',
   sentPhoto:'📷 फोटो',sentVoice:'🎤 वॉइस नोट',sentFile:'📎 फ़ाइल',changedImg:'ने ग्रुप फोटो बदला',changedInfo:'ने ग्रुप विवरण बदला',
   you:'आप',blockedDone:'इस डिवाइस पर ब्लॉक हो गया। उनके मैसेज आपको नहीं दिखेंगे।',unblockAll:'सबको अनब्लॉक करने के लिए टैप करें',noneBlocked:'कोई ब्लॉक नहीं है।',
   groupSaved:'ग्रुप सबके लिए अपडेट हो गया ✓',recording:'रिकॉर्डिंग… भेजने के लिए 🎤 फिर टैप करें (अधिकतम 60s)',micDenied:'माइक्रोफ़ोन की अनुमति नहीं मिली।',
@@ -616,6 +617,8 @@ function linkify(el,text){
 const IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const AUD_RE=/^data:audio\/[a-z0-9.+-]+(;[^;,=]+=[^;,]+)*;base64,[A-Za-z0-9+/=]+$/;
 const VID_RE=/^data:video\/[a-z0-9.+-]+(;[^;,=]+=[^;,]+)*;base64,[A-Za-z0-9+/=]+$/;
+const MEDIA_URL_RE=/^(https:\/\/spry-lightseagreen-eel-67\.hostingersite\.com\/api|http:\/\/127\.0\.0\.1:\d+(\/api)?)\/live-history\.php\?media=[a-f0-9]{32}$/;
+function fmtSize(n){n=Number(n)||0;if(n>=1073741824)return (n/1073741824).toFixed(2)+' GB';if(n>=1048576)return (n/1048576).toFixed(1)+' MB';return Math.max(1,Math.round(n/1024))+' KB'}
 function buildBubble(m){
   const row=document.createElement('div');row.className='row'+(m.uid===uid?' me':'');row.dataset.id=m.id;row.dataset.ts=m.ts;if(m._row)row.dataset.row=m._row;
   const bub=document.createElement('div');bub.className='bubble';
@@ -632,17 +635,18 @@ function buildBubble(m){
     img.addEventListener('click',()=>{$('viewerImg').src=m.media.data;$('viewer').classList.add('show')});
     img.addEventListener('load',()=>{if(nearBottom())scrollBottom()});
     bub.appendChild(img);
-  }else if(m.media&&m.media.kind==='audio'&&AUD_RE.test(m.media.data||'')){
-    const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=m.media.data;bub.appendChild(au);
-  }else if(m.media&&m.media.kind==='video'&&VID_RE.test(m.media.data||'')){
-    const v=document.createElement('video');v.controls=true;v.preload='metadata';v.playsInline=true;v.src=m.media.data;bub.appendChild(v);
-  }else if(m.media&&m.media.kind==='file'&&typeof m.media.data==='string'&&m.media.data.startsWith('data:')){
-    const a=document.createElement('a');a.className='filecard';a.href=m.media.data;
+  }else if(m.media&&m.media.kind==='audio'&&(AUD_RE.test(m.media.data||'')||MEDIA_URL_RE.test(m.media.url||'')||m._uploading)){
+    const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=m.media.data||m.media.url;bub.appendChild(au);
+  }else if(m.media&&m.media.kind==='video'&&(VID_RE.test(m.media.data||'')||MEDIA_URL_RE.test(m.media.url||'')||m._uploading)){
+    const v=document.createElement('video');v.controls=true;v.preload='metadata';v.playsInline=true;v.src=m.media.data||m.media.url;bub.appendChild(v);
+    if(m.media.size){const vs=document.createElement('div');vs.className='fs';vs.textContent='🎬 '+fmtSize(m.media.size);bub.appendChild(vs)}
+  }else if(m.media&&m.media.kind==='file'&&((typeof m.media.data==='string'&&m.media.data.startsWith('data:'))||MEDIA_URL_RE.test(m.media.url||'')||m._uploading)){
+    const a=document.createElement('a');a.className='filecard';a.href=m.media.data||m.media.url;
     a.download=(m.media.name||'file').replace(/[^\w.\- ]+/g,'_').slice(0,80);
     const fi=document.createElement('span');fi.className='fi';fi.textContent='📎';
     const wrap=document.createElement('span');
     const fn=document.createElement('div');fn.className='fn';fn.textContent=m.media.name||'file';
-    const fs=document.createElement('div');fs.className='fs';fs.textContent=Math.max(1,Math.round((m.media.size||0)/1024))+' KB · tap to download';
+    const fs=document.createElement('div');fs.className='fs';fs.textContent=fmtSize(m.media.size)+' · tap to download';
     wrap.append(fn,fs);a.append(fi,wrap);bub.appendChild(a);
   }
   if(m.text){
@@ -652,7 +656,8 @@ function buildBubble(m){
   ml.textContent=fmtTime(m.ts)+' ';
   if(m.uid===uid){const tk=document.createElement('span');tk.className='tick';tk.textContent=(m._pending&&histOutbox.some(x=>x.id===m.id))?'🕐':(m._echo?'✓✓':'✓');ml.appendChild(tk)}
   bub.appendChild(ml);
-  if(m.uid===uid&&m._pending&&histOutbox.some(x=>x.id===m.id)){const ss=document.createElement('div');ss.className='sendstate';ss.textContent=t('sending');bub.appendChild(ss)}
+  if(m._uploading){row.dataset.uploading='1';const ss=document.createElement('div');ss.className='sendstate';ss.textContent=m._uploadState||(t('uploading')+'…');bub.appendChild(ss)}
+  else if(m.uid===uid&&m._pending&&histOutbox.some(x=>x.id===m.id)){const ss=document.createElement('div');ss.className='sendstate';ss.textContent=t('sending');bub.appendChild(ss)}
   row.appendChild(bub);
   return row;
 }
@@ -723,11 +728,18 @@ function validMsg(m){
   m.text=cleanStr(m.text,MAX_TEXT);
   m.avatar=validAvatar(m.avatar);if(m.avatar)noteAvatar(m.uid,m.avatar,m.name);
   if(m.media){
-    const d=m.media.data;
-    if(typeof d!=='string'||d.length>MAX_IMG_CHARS+120000)return null;
     if(!['image','audio','video','file'].includes(m.media.kind))return null;
     m.media.name=cleanStr(m.media.name,90);
-    m.media.size=Math.min(Number(m.media.size)||0,MAX_FILE_BYTES);
+    if(typeof m.media.url==='string'&&m.media.url){
+      // large media: only our own upload endpoint (or local test origin)
+      if(!MEDIA_URL_RE.test(m.media.url))return null;
+      delete m.media.data;
+      m.media.size=Math.min(Number(m.media.size)||0,MAX_UPLOAD_BYTES);
+    }else{
+      const d=m.media.data;
+      if(typeof d!=='string'||d.length>MAX_IMG_CHARS+120000)return null;
+      m.media.size=Math.min(Number(m.media.size)||0,MAX_FILE_BYTES);
+    }
   }
   if(!m.text&&!m.media)return null;
   return m;
@@ -766,7 +778,8 @@ const recent=[];const recentIds=new Set();
 function slimMsg(m){
   const o={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
   if(validAvatar(m.avatar))o.avatar=m.avatar;
-  if(m.media&&m.media.kind==='image'&&m.media.data&&m.media.data.length<=26000)o.media={kind:'image',data:m.media.data,name:m.media.name||'',size:0};
+  if(m.media&&m.media.url&&MEDIA_URL_RE.test(m.media.url))o.media={kind:m.media.kind,url:m.media.url,name:m.media.name||'',size:m.media.size||0};
+  else if(m.media&&m.media.kind==='image'&&m.media.data&&m.media.data.length<=26000)o.media={kind:'image',data:m.media.data,name:m.media.name||'',size:0};
   else if(m.media&&!o.text)o.text=m.media.kind==='image'?t('sentPhoto'):m.media.kind==='audio'?t('sentVoice'):t('sentFile');
   return o;
 }
@@ -897,6 +910,7 @@ function baseMsg(){const m={id:uid.slice(0,6)+'-'+Date.now().toString(36)+rid(5)
 function updateOwnStates(){
   const pend=new Set(histOutbox.map(x=>x.id));
   for(const[id,row]of rendered){
+    if(row.dataset.uploading)continue; // upload progress owns this bubble's state
     const tk=row.querySelector('.tick');if(!tk)continue;
     const isPend=pend.has(id);
     let ss=row.querySelector('.sendstate');
@@ -937,6 +951,139 @@ function sendMedia(kind,data,name,size,caption,thumb){
   dispatch(m,hist);
   scrollBottom();
   return true;
+}
+/* ---------- large media upload (any video/audio/file up to 2 GB) ----------
+   The file uploads in 2 MB chunks to our own server; the group
+   message then carries only the file's URL, so MQTT/history stay
+   small and late joiners stream the same file. The bubble shows
+   immediately with local playback + progress, the pending upload
+   (file included) is kept on-device, and it resumes by itself
+   after a close/reopen or a dropped connection. */
+const pendingUploads=new Map(); // msgId -> {msg,blob,uploadId,running}
+function persistPendingUploads(){
+  const list=[...pendingUploads.values()].map(e=>({msg:e.msg,blob:e.blob,uploadId:e.uploadId||null}));
+  idb.set('pendingUploads',list);
+}
+function setUploadState(m,text){
+  m._uploadState=text;
+  const row=rendered.get(m.id);if(!row)return;
+  let ss=row.querySelector('.sendstate');
+  if(!ss){ss=document.createElement('div');ss.className='sendstate';row.querySelector('.bubble').appendChild(ss)}
+  ss.textContent=text;
+}
+async function uploadFetch(url,opts,timeoutMs){
+  const c=new AbortController();const to=setTimeout(()=>c.abort(),timeoutMs||120000);
+  try{return await fetch(url,Object.assign({signal:c.signal},opts||{}))}
+  finally{clearTimeout(to)}
+}
+async function runUpload(entry){
+  if(entry.running)return;entry.running=true;
+  const m=entry.msg,blob=entry.blob;
+  try{
+    if(!entry.uploadId){
+      const r=await uploadFetch(HIST_API+'/live-history.php?upload=init',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({kind:m.media.kind,mime:m.media.mime||blob.type||'application/octet-stream',
+          name:m.media.name,size:blob.size,uid})},30000);
+      const j=await r.json().catch(()=>null);
+      if(!r.ok||!j||!j.id)throw new Error('upload init '+(j&&j.message||r.status));
+      entry.uploadId=j.id;persistPendingUploads();
+    }
+    let offset=entry.offset||0,fails=0;
+    while(offset<blob.size){
+      const chunk=blob.slice(offset,Math.min(blob.size,offset+UPLOAD_CHUNK));
+      try{
+        const r=await uploadFetch(HIST_API+'/live-history.php?upload=chunk&id='+entry.uploadId+'&offset='+offset,
+          {method:'POST',headers:{'Content-Type':'application/octet-stream'},body:chunk});
+        const j=await r.json().catch(()=>null);
+        if(r.status===409&&j&&typeof j.size==='number'){offset=j.size;entry.offset=offset;continue}
+        if(!r.ok||!j||typeof j.size!=='number')throw new Error('chunk '+(j&&j.message||r.status));
+        offset=j.size;entry.offset=offset;fails=0;
+        setUploadState(m,t('uploading')+' '+Math.min(100,Math.round(offset/blob.size*100))+'% · '+fmtSize(blob.size));
+      }catch(e){
+        if(++fails>10)throw e;
+        setUploadState(m,t('uploading')+' '+Math.round(offset/blob.size*100)+'% …');
+        await new Promise(res=>setTimeout(res,Math.min(15000,1000*fails*fails)));
+      }
+    }
+    const fr=await uploadFetch(HIST_API+'/live-history.php?upload=finish',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:entry.uploadId})},60000);
+    const fj=await fr.json().catch(()=>null);
+    if(fr.status===409&&fj&&typeof fj.size==='number'&&fj.size<blob.size){
+      entry.offset=fj.size;entry.running=false;return runUpload(entry); // resume missing tail
+    }
+    if(!fr.ok||!fj||!fj.ok)throw new Error('upload finish '+(fj&&fj.message||fr.status));
+    // stored on the server: now send the message to the whole group
+    m.media={kind:m.media.kind,url:HIST_API+'/live-history.php?media='+entry.uploadId,
+      name:m.media.name,size:blob.size};
+    delete m._uploading;delete m._uploadState;
+    pendingUploads.delete(m.id);persistPendingUploads();
+    const row=rendered.get(m.id);
+    if(row){delete row.dataset.uploading;const ss=row.querySelector('.sendstate');if(ss)ss.remove();
+      const tk=row.querySelector('.tick');if(tk)tk.textContent='✓'}
+    addRecent(m);
+    const n=sendPayload(T_MSG,m,false);
+    if(n===0)toast(t('offlineQueued'));
+    const slot=Math.floor(m.ts/2000)%HIST_SLOTS;
+    sendPayload(T_HIST+slot,m,true);
+    histStore(m);
+    toast(t('uploadDone'));
+  }catch(e){
+    setUploadState(m,t('uploadFail'));
+    toast(t('uploadFail'));
+    const row=rendered.get(m.id);
+    if(row)row.onclick=()=>{row.onclick=null;entry.offset=entry.offset||0;runUpload(entry)};
+  }finally{entry.running=false}
+}
+function sendUpload(blob,kind,name,mime,caption){
+  if(blob.size>MAX_UPLOAD_BYTES){toast(t('tooBig'));return false}
+  if(!rateOk(true)){toast(t('waitSend'));return false}
+  markSent(true);
+  const m=baseMsg();m.text=caption||'';m._pending=true;m._uploading=true;
+  m.media={kind,url:URL.createObjectURL(blob),name:name||'file',size:blob.size,mime:mime||blob.type||''};
+  m._uploadState=t('uploading')+' 0% · '+fmtSize(blob.size);
+  seen.set(m.id,Date.now());queueRender(m);scrollBottom();
+  const cleanMsg=Object.assign({},m,{media:{kind,name:m.media.name,size:blob.size,mime:m.media.mime}});
+  delete cleanMsg._pending;delete cleanMsg._uploading;delete cleanMsg._uploadState;
+  const entry={msg:m,blob,uploadId:null,offset:0,running:false};
+  // persist a serialisable copy (no blob: URL) + the file itself
+  pendingUploads.set(m.id,Object.assign({},entry,{msg:cleanMsg}));
+  persistPendingUploads();
+  pendingUploads.set(m.id,entry);
+  runUpload(entry);
+  return true;
+}
+async function resumePendingUploads(){
+  try{
+    const list=await idb.get('pendingUploads');
+    if(!Array.isArray(list)||!list.length)return;
+    for(const saved of list){
+      if(!saved||!saved.msg||!saved.blob||pendingUploads.has(saved.msg.id))continue;
+      if(rendered.has(saved.msg.id))continue; // already in history: it did send
+      const m=saved.msg;m._pending=true;m._uploading=true;
+      m.media=Object.assign({},m.media,{url:URL.createObjectURL(saved.blob)});
+      m._uploadState=t('uploading')+' …';
+      seen.set(m.id,Date.now());queueRender(m);
+      const entry={msg:m,blob:saved.blob,uploadId:saved.uploadId||null,offset:0,running:false};
+      pendingUploads.set(m.id,entry);
+      runUpload(entry);
+    }
+    persistPendingUploads();
+  }catch(e){}
+}
+const EXT_MIME={mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska',
+  avi:'video/x-msvideo','3gp':'video/3gpp',mpeg:'video/mpeg',mpg:'video/mpeg',
+  mp3:'audio/mpeg',m4a:'audio/x-m4a',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};
+function kindMimeFor(file){
+  let mime=(file.type||'').split(';')[0].trim().toLowerCase();
+  const ext=(file.name||'').split('.').pop().toLowerCase();
+  if(!mime||mime==='application/octet-stream')mime=EXT_MIME[ext]||mime;
+  let kind='file';
+  if(mime.startsWith('video/'))kind='video';
+  else if(mime.startsWith('audio/'))kind='audio';
+  else if(mime.startsWith('image/'))kind='image';
+  return{kind,mime};
 }
 function publishMeta(newMeta,announceText){
   delete newMeta.name; // group name can never be published/changed
@@ -1146,7 +1293,7 @@ async function histWriteMsg(m){
   const clean={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
   if(validAvatar(m.avatar))clean.avatar=m.avatar;
   if(histMode==='php'){
-    if(m.media)clean.media=m.media;
+    if(m.media&&!(m.media.url&&m.media.url.startsWith('blob:')))clean.media=m.media;
     try{
       const r=await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({msg:clean})});
@@ -1445,19 +1592,26 @@ $('fileInput').addEventListener('change',e=>{
   const file=e.target.files[0];e.target.value='';
   if(!file)return;
   if(DENY_EXT.test(file.name)){toast(t('tooBig'));return}
-  if(file.size>MAX_FILE_BYTES){toast(t('tooBig'));return}
+  const{kind,mime}=kindMimeFor(file);
+  if(kind==='image'){handlePhoto(file);return}
+  if(file.size>MAX_UPLOAD_BYTES){toast(t('tooBig'));return}
+  const caption=input.value.trim();
+  const clearCaption=()=>{input.value='';store.set('draft','');idb.set('draft','');syncComposer()};
+  if(file.size>MAX_FILE_BYTES){
+    // any normal video/audio/file: chunked upload to our server, no 300 KB wall
+    if(sendUpload(file,kind,file.name,mime,caption))clearCaption();
+    return;
+  }
   const r=new FileReader();
   r.onload=()=>{
     const data=String(r.result||'');
-    let kind='file';
-    if(/^data:video\//.test(data))kind='video';
-    else if(/^data:audio\//.test(data))kind='audio';
-    else if(/^data:image\//.test(data)){handlePhoto(file);return}
-    if(data.length>MAX_IMG_CHARS+120000){toast(t('tooBig'));return}
-    sendMedia(kind,data,file.name,file.size,input.value.trim(),null);
-    input.value='';store.set('draft','');idb.set('draft','');syncComposer();
+    if(data.length>MAX_IMG_CHARS+120000){
+      if(sendUpload(file,kind,file.name,mime,caption))clearCaption();
+      return;
+    }
+    if(sendMedia(kind,data,file.name,file.size,caption,null))clearCaption();
   };
-  r.onerror=()=>toast(t('imgFail'));
+  r.onerror=()=>{if(sendUpload(file,kind,file.name,mime,caption))clearCaption()};
   r.readAsDataURL(file);
 });
 
@@ -1476,7 +1630,7 @@ $('micBtn').addEventListener('click',async()=>{
       $('micBtn').classList.remove('rec');$('micBtn').textContent='🎤';clearTimeout(recTimer);
       const blob=new Blob(recChunks,{type:recorder.mimeType||'audio/webm'});
       if(blob.size<800)return;
-      if(blob.size>MAX_FILE_BYTES){toast(t('tooBig'));return}
+      if(blob.size>MAX_FILE_BYTES){sendUpload(blob,'audio','voice-note',(blob.type||'audio/webm').split(';')[0],'');return}
       const r=new FileReader();
       r.onload=()=>sendMedia('audio',String(r.result),'voice-note',blob.size,'',null);
       r.readAsDataURL(blob);
@@ -1659,11 +1813,11 @@ applyLang();fillInfo();updateHeader();refreshProfileUI();
 input.value=store.get('draft','')||'';syncComposer();loadPosDraft();
 for(const m of store.get('recent',[]))acceptMsg(m,true);
 loadMqttOutbox();loadHistOutbox();
-histInit();
+histInit().then(()=>resumePendingUploads());
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-window.XGLive={version:'1.3.3',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,shareUrl,handle:'@xgroup',
-  connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
+window.XGLive={version:'1.4.0',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,shareUrl,handle:'@xgroup',
+  connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,sendUpload,uploads:()=>[...pendingUploads.keys()],online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
 </html>
