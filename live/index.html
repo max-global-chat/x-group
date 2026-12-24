@@ -5,24 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
-<title>X Group (@xgroup) — One Live Group for Everyone</title>
-<meta name="description" content="X Group @xgroup — one single live group for everyone. Join instantly, chat live, share photos and media. No login, no download.">
+<!-- Share preview: ONLY the image set for the group, nothing else.
+     og:image/twitter:image serve the current group image exactly as set
+     (full-bleed, no text/logo/other image). Title/description are empty
+     on purpose so no text appears around the image in a shared card. -->
+<title> </title>
 <link rel="canonical" href="https://x-group.is-a.dev/live/">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
 <meta name="theme-color" content="#e8490f">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="X Group">
-<meta property="og:title" content="X Group (@xgroup) — One Live Group for Everyone">
-<meta property="og:description" content="Join the one single X Group live room. Chat live, share photos and media — no login, just tap and join.">
+<meta property="og:title" content=" ">
+<meta property="og:description" content="">
 <meta property="og:url" content="https://x-group.is-a.dev/live/">
-<meta property="og:image" content="https://x-group.is-a.dev/og-image.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="https://spry-lightseagreen-eel-67.hostingersite.com/api/live-history.php?img=1">
+<meta property="og:image:alt" content="">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="X Group (@xgroup) — One Live Group for Everyone">
-<meta name="twitter:description" content="Join the one single X Group live room. Chat live, share photos and media — no login, just tap and join.">
-<meta name="twitter:image" content="https://x-group.is-a.dev/og-image.jpg">
+<meta name="twitter:title" content=" ">
+<meta name="twitter:description" content="">
+<meta name="twitter:image" content="https://spry-lightseagreen-eel-67.hostingersite.com/api/live-history.php?img=1">
+<meta name="twitter:image:alt" content="">
 <script>try{if(window.top!==window.self){document.documentElement.style.display='none';window.top.location=window.self.location.href;}}catch(e){}</script>
 <style>
 :root{
@@ -371,7 +373,7 @@ const I18N={
   publicNote:"This is one big public room — anyone with the link can read and post. Don't share private information here. Tap a sender's name to hide/block them on your device.",
   close:'Close',menu:'Menu',groupInfo:'Group info & QR code',darkMode:'Dark / light mode',blocked:'Blocked people',oneRoom:'One live room for everyone.',
   block:'Hide / block this person',online:'online (approx)',connecting:'Connecting to the live room…',reconnecting:'Connection lost — reconnecting… messages you send will go out when back.',
-  live:'live',msgPh:'Message @xgroup…',copied:'Link copied — share it anywhere!',shareText:'Join X Group @xgroup — one live group for everyone. Chat, photos & media, live:',
+  live:'live',msgPh:'Message @xgroup…',copied:'Link copied — share it anywhere!',
   newMsgs:'new messages',slow:'This room is very busy right now — showing the latest messages live.',waitSend:'Slow down a little — try again in a moment.',
   tooBig:'That file is over 300 KB, so it cannot be sent in this live room. Photos are compressed automatically.',imgFail:'Could not read that photo. Try another one.',
   sentPhoto:'📷 Photo',sentVoice:'🎤 Voice note',sentFile:'📎 File',changedImg:'changed the group photo',changedInfo:'updated the group description',
@@ -387,7 +389,7 @@ const I18N={
   publicNote:'यह एक बड़ा पब्लिक रूम है — लिंक वाला कोई भी पढ़ और लिख सकता है। निजी जानकारी यहाँ न डालें। किसी को छिपाने के लिए उसके नाम पर टैप करें।',
   close:'बंद करें',menu:'मेनू',groupInfo:'ग्रुप जानकारी व QR कोड',darkMode:'डार्क / लाइट मोड',blocked:'ब्लॉक किए लोग',oneRoom:'सबके लिए एक लाइव रूम।',
   block:'इस व्यक्ति को छिपाएँ / ब्लॉक करें',online:'ऑनलाइन (लगभग)',connecting:'लाइव रूम से जुड़ रहे हैं…',reconnecting:'कनेक्शन गया — फिर जुड़ रहे हैं… मैसेज वापस आते ही जाएँगे।',
-  live:'लाइव',msgPh:'@xgroup में मैसेज…',copied:'लिंक कॉपी हो गया — कहीं भी शेयर करें!',shareText:'X Group @xgroup जॉइन करें — सबके लिए एक लाइव ग्रुप। चैट, फोटो व मीडिया, लाइव:',
+  live:'लाइव',msgPh:'@xgroup में मैसेज…',copied:'लिंक कॉपी हो गया — कहीं भी शेयर करें!',
   newMsgs:'नए मैसेज',slow:'रूम अभी बहुत व्यस्त है — सबसे नए मैसेज लाइव दिखा रहे हैं।',waitSend:'थोड़ा धीरे — एक पल बाद फिर कोशिश करें।',
   tooBig:'यह फ़ाइल 300 KB से बड़ी है, इसलिए इस लाइव रूम में नहीं जा सकती। फोटो अपने-आप छोटे हो जाते हैं।',imgFail:'यह फोटो नहीं खुला। दूसरा चुनें।',
   sentPhoto:'📷 फोटो',sentVoice:'🎤 वॉइस नोट',sentFile:'📎 फ़ाइल',changedImg:'ने ग्रुप फोटो बदला',changedInfo:'ने ग्रुप विवरण बदला',
@@ -1486,10 +1488,15 @@ $('micBtn').addEventListener('click',async()=>{
 });
 
 /* ---------- share ---------- */
+/* Share ONLY the link — no title, no text — so the preview card is
+   just the group image. The ?v= version (group-image change time)
+   makes WhatsApp/Telegram fetch the CURRENT group image instead of
+   a cached card; it opens the same group at the same permanent link. */
+function shareUrl(){return SHARE_URL+((meta&&meta.ts)?('?v='+meta.ts):'')}
 async function shareGroup(){
-  const data={title:'X Group (@xgroup)',text:t('shareText'),url:SHARE_URL};
-  if(navigator.share){try{await navigator.share(data);return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(SHARE_URL);toast(t('copied'))}
+  const url=shareUrl();
+  if(navigator.share){try{await navigator.share({url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);toast(t('copied'))}
   catch(e){openInfo()}
 }
 $('shareBtn').addEventListener('click',shareGroup);
@@ -1497,7 +1504,7 @@ $('welcomeShare').addEventListener('click',shareGroup);
 $('infoShareBtn').addEventListener('click',shareGroup);
 $('mShare').addEventListener('click',()=>{closeSheet('menuSheet');shareGroup()});
 $('copyLinkBtn').addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText(SHARE_URL);toast(t('copied'))}
+  try{await navigator.clipboard.writeText(shareUrl());toast(t('copied'))}
   catch(e){$('shareLink').select();document.execCommand&&document.execCommand('copy');toast(t('copied'))}
 });
 function drawQr(){
@@ -1514,7 +1521,7 @@ function fillInfo(){
   $('infoDesc').textContent=meta.desc||'';
   $('infoImg').src=meta.img||DEFAULT_META.img;
   $('editGroupDesc').value=meta.desc||'';
-  $('shareLink').value=SHARE_URL;
+  $('shareLink').value=shareUrl();
 }
 function openInfo(){fillInfo();drawQr();updateHeader();openSheet('infoSheet')}
 $('groupImgBtn').addEventListener('click',openInfo);
@@ -1654,7 +1661,7 @@ loadMqttOutbox();loadHistOutbox();
 histInit();
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-window.XGLive={version:'1.3.1',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,handle:'@xgroup',
+window.XGLive={version:'1.3.2',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle,avatar:myAvatar,uid}),outboxState:()=>({mqtt:outbox.length,hist:histOutbox.length}),pos:()=>store.get('readPos',null),url:SHARE_URL,shareUrl,handle:'@xgroup',
   connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
