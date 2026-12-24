@@ -153,6 +153,7 @@ html[data-theme="dark"] .txt a{color:#53bdeb}
       <p id="youAreIn" style="font-weight:700;color:var(--brand)"></p>
       <button class="btn" id="welcomeShare">↗ <span data-i18n="invite">Invite people</span></button>
     </div>
+    <div id="histTop" class="sysline" style="display:none"><span id="histTopTxt"></span></div>
     <div id="msgList"></div>
   </main>
   <button id="newPill"></button>
@@ -315,7 +316,7 @@ const I18N={
   sentPhoto:'📷 Photo',sentVoice:'🎤 Voice note',sentFile:'📎 File',changedImg:'changed the group photo',changedInfo:'updated the group name/description',
   you:'You',blockedDone:'Blocked on this device. Their messages are hidden for you.',unblockAll:'Tap to unblock everyone',noneBlocked:'Nobody blocked.',
   groupSaved:'Group updated for everyone ✓',nameSaved:'Name saved ✓',recording:'Recording… tap 🎤 again to send (max 60s)',micDenied:'Microphone permission was denied.',
-  today:'Today',yesterday:'Yesterday',offlineQueued:'You are offline — your message will send when connection returns.'},
+  today:'Today',yesterday:'Yesterday',histLoading:'Loading earlier messages…',histStart:'This is the beginning of X Group @xgroup',offlineQueued:'You are offline — your message will send when connection returns.'},
  hi:{share:'शेयर',invite:'लोगों को बुलाएँ',welcome:'सबके लिए एक ही लाइव ग्रुप। चैट, फोटो और मीडिया — सब कुछ लाइव, यहीं। कोई लॉगिन नहीं, कोई डाउनलोड नहीं। बस hello कहिए 👋',
   photo:'फोटो',camera:'कैमरा',file:'वीडियो / ऑडियो / फ़ाइल',mediaNote:'फोटो अपने-आप छोटे हो जाते हैं। वीडियो/ऑडियो/फ़ाइल 300 KB तक।',
   yourName:'आपका नाम',nameSub:'आपको यूज़रनेम मिल चुका है — यहाँ सिर्फ़ चाहें तो बदलें। लॉगिन या फ़ोन नंबर नहीं चाहिए। सिर्फ़ इस डिवाइस पर सेव होता है।',displayName:'नाम',cancel:'रद्द करें',save:'सेव करें',youAre:'आप इस नाम से हैं',changeAnytime:'मेनू से कभी भी बदल सकते हैं।',
@@ -331,7 +332,7 @@ const I18N={
   sentPhoto:'📷 फोटो',sentVoice:'🎤 वॉइस नोट',sentFile:'📎 फ़ाइल',changedImg:'ने ग्रुप फोटो बदला',changedInfo:'ने ग्रुप नाम/विवरण बदला',
   you:'आप',blockedDone:'इस डिवाइस पर ब्लॉक हो गया। उनके मैसेज आपको नहीं दिखेंगे।',unblockAll:'सबको अनब्लॉक करने के लिए टैप करें',noneBlocked:'कोई ब्लॉक नहीं है।',
   groupSaved:'ग्रुप सबके लिए अपडेट हो गया ✓',nameSaved:'नाम सेव हो गया ✓',recording:'रिकॉर्डिंग… भेजने के लिए 🎤 फिर टैप करें (अधिकतम 60s)',micDenied:'माइक्रोफ़ोन की अनुमति नहीं मिली।',
-  today:'आज',yesterday:'कल',offlineQueued:'आप ऑफ़लाइन हैं — कनेक्शन आते ही मैसेज जाएगा।'}
+  today:'आज',yesterday:'कल',histLoading:'पुराने मैसेज लोड हो रहे हैं…',histStart:'यह X Group @xgroup की शुरुआत है',offlineQueued:'आप ऑफ़लाइन हैं — कनेक्शन आते ही मैसेज जाएगा।'}
 };
 let lang=store.get('lang','')||((navigator.language||'en').toLowerCase().startsWith('hi')?'hi':'en');
 const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
@@ -464,7 +465,7 @@ const IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const AUD_RE=/^data:audio\/[a-z0-9.+-]+(;[^;,=]+=[^;,]+)*;base64,[A-Za-z0-9+/=]+$/;
 const VID_RE=/^data:video\/[a-z0-9.+-]+(;[^;,=]+=[^;,]+)*;base64,[A-Za-z0-9+/=]+$/;
 function buildBubble(m){
-  const row=document.createElement('div');row.className='row'+(m.uid===uid?' me':'');row.dataset.id=m.id;
+  const row=document.createElement('div');row.className='row'+(m.uid===uid?' me':'');row.dataset.id=m.id;row.dataset.ts=m.ts;if(m._row)row.dataset.row=m._row;
   const bub=document.createElement('div');bub.className='bubble';
   if(m.uid!==uid){
     const s=document.createElement('button');s.className='sender';s.style.color=colorFor(m.uid);
@@ -502,10 +503,19 @@ function buildBubble(m){
   return row;
 }
 function trimDom(){
-  while(listEl.children.length>220){
+  // Cap DOM for low-end phones, but NEVER make older history unreachable:
+  // only trim while reading at the bottom, and rewind the history cursor
+  // to the first remaining row so scrolling up re-fetches what was trimmed.
+  if(!nearBottom())return;
+  while(listEl.children.length>600){
     const first=listEl.firstElementChild;
-    if(first&&first.dataset&&first.dataset.id)rendered.delete(first.dataset.id);
-    if(first)first.remove();else break;
+    if(!first)break;
+    if(first.dataset&&first.dataset.id)rendered.delete(first.dataset.id);
+    first.remove();
+  }
+  const firstRow=listEl.querySelector('.row[data-row]');
+  if(firstRow&&histCursor&&Number(firstRow.dataset.row)>histCursor){
+    histCursor=Number(firstRow.dataset.row);histHasMore=true;histExhausted=false;updateHistTop();
   }
 }
 function flushRender(){
@@ -568,6 +578,7 @@ function validMsg(m){
   return m;
 }
 function acceptMsg(m,isHist){
+  if(isHist&&m&&typeof m==='object')m.type='hist';
   m=validMsg(m);if(!m)return;
   if(blocked.has(m.uid))return;
   if(seen.has(m.id)){
@@ -581,7 +592,7 @@ function acceptMsg(m,isHist){
   if(seen.size>4000){const cut=Date.now()-3600e3;for(const[k,v]of seen)if(v<cut)seen.delete(k)}
   if(!isHist)noteInbound();
   // collapse exact repeats from same sender
-  if(m.text&&!m.media&&m.uid!==uid){
+  if(m.text&&!m.media&&m.uid!==uid&&!isHist){
     const key=m.uid+'|'+m.text;const prev=repeatKey.get(key);
     if(prev&&Date.now()-prev.ts<60000&&rendered.has(prev.id)){
       prev.count++;prev.ts=Date.now();
@@ -731,6 +742,7 @@ function dispatch(m,histVersion){
   // retained history slot (latest message in each 2s bucket) for fresh joiners
   const slot=Math.floor(m.ts/2000)%HIST_SLOTS;
   sendPayload(T_HIST+slot,histVersion||m,true);
+  histStore(m); // server-backed history: late joiners see this too
   return n;
 }
 function sendText(text){
@@ -760,8 +772,363 @@ function publishMeta(newMeta,announceText){
   updateHeader();fillInfo();
   sendPayload(T_META,meta,true);
   sendPayload(T_MSG,{type:'meta',meta},false);
+  histStoreMeta(meta);
   if(announceText)queueRender({id:'sys-'+Date.now(),type:'sys',ts:Date.now(),text:announceText});
 }
+
+/* ---------- BIP340 schnorr (history signing) ---------- */
+const sc_P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn; // field prime
+const sc_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n; // group order
+const sc_G = [ // generator, affine [x, y]
+  0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n,
+  0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n,
+];
+const sc_mod = (a, m = sc_P) => ((a % m) + m) % m;
+function sc_powmod(a, e, m = sc_P) {
+  let r = 1n; a = sc_mod(a, m);
+  while (e > 0n) { if (e & 1n) r = (r * a) % m; a = (a * a) % m; e >>= 1n; }
+  return r;
+}
+const sc_invP = a => sc_powmod(a, sc_P - 2n); // Fermat inverse sc_mod p
+
+// --- bytes / hex helpers ---
+const sc_hexToBytes = h => Uint8Array.from(h.match(/../g), b => parseInt(b, 16));
+const sc_bytesToHex = bs => [...bs].map(b => b.toString(16).padStart(2, '0')).join('');
+const sc_bigToBytes32 = x => sc_hexToBytes(x.toString(16).padStart(64, '0'));
+const sc_bytesToBig = bs => BigInt('0x' + (sc_bytesToHex(bs) || '0'));
+const sc_concat = (...arrs) => {
+  const out = new Uint8Array(arrs.reduce((s, a) => s + a.length, 0));
+  let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; }
+  return out;
+};
+async function sc_sha256(bytes) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+}
+const sc_tagHashCache = new Map();
+async function sc_taggedHash(tag, ...msgs) {
+  if (!sc_tagHashCache.has(tag)) sc_tagHashCache.set(tag, await sc_sha256(new TextEncoder().encode(tag)));
+  const th = sc_tagHashCache.get(tag);
+  return sc_sha256(sc_concat(th, th, ...msgs));
+}
+
+// --- secp256k1 Jacobian arithmetic (a=0); point = [X, Y, Z], Z=0 => infinity ---
+const sc_INF = [1n, 1n, 0n];
+function sc_jacDouble([x, y, z]) {
+  if (z === 0n || y === 0n) return sc_INF;
+  const y2 = sc_mod(y * y), s = sc_mod(4n * x * y2), m = sc_mod(3n * x * x);
+  const x3 = sc_mod(m * m - 2n * s);
+  return [x3, sc_mod(m * (s - x3) - 8n * y2 * y2), sc_mod(2n * y * z)];
+}
+function sc_jacAddAffine([x1, y1, z1], [ax, ay]) { // Jacobian + affine (mixed add)
+  if (z1 === 0n) return [ax, ay, 1n];
+  const z1z1 = sc_mod(z1 * z1), u2 = sc_mod(ax * z1z1), s2 = sc_mod(ay * z1 * z1z1);
+  const h = sc_mod(u2 - x1), r = sc_mod(2n * (s2 - y1));
+  if (h === 0n) return r === 0n ? sc_jacDouble([x1, y1, z1]) : sc_INF;
+  const i = sc_mod(4n * h * h), j = sc_mod(h * i), v = sc_mod(x1 * i);
+  const x3 = sc_mod(r * r - j - 2n * v);
+  return [x3, sc_mod(r * (v - x3) - 2n * y1 * j), sc_mod(2n * z1 * h)];
+}
+function sc_toAffine([x, y, z]) {
+  if (z === 0n) return null;
+  const zi = sc_invP(z), zi2 = sc_mod(zi * zi);
+  return [sc_mod(x * zi2), sc_mod(y * zi2 * zi)];
+}
+function sc_scalarMul(k, affinePt = sc_G) { // k * affinePt -> affine point (or null)
+  let q = sc_INF;
+  for (let i = 255; i >= 0; i--) {
+    q = sc_jacDouble(q);
+    if ((k >> BigInt(i)) & 1n) q = sc_jacAddAffine(q, affinePt);
+  }
+  return sc_toAffine(q);
+}
+function sc_liftX(x) { // even-y point with this x, or null (BIP340 lift_x)
+  if (x >= sc_P) return null;
+  const y2 = sc_mod(sc_mod(x * x) * x + 7n);
+  const y = sc_powmod(y2, (sc_P + 1n) / 4n);
+  if (sc_mod(y * y) !== y2) return null;
+  return [x, (y & 1n) ? sc_P - y : y];
+}
+
+// --- keys ---
+function sc_checkSecret(skHex) {
+  if (!/^[0-9a-fA-F]{64}$/.test(skHex)) throw new Error('secret key must be 64 hex chars');
+  const d = BigInt('0x' + skHex);
+  if (d === 0n || d >= sc_N) throw new Error('secret key out of range [1, n-1]');
+  return d;
+}
+function sc_schnorrPubkey(skHex) {
+  return sc_scalarMul(sc_checkSecret(skHex))[0].toString(16).padStart(64, '0');
+}
+function sc_schnorrKeypair() {
+  for (;;) {
+    const sk = new Uint8Array(32);
+    crypto.getRandomValues(sk);
+    const d = sc_bytesToBig(sk);
+    if (d > 0n && d < sc_N) return { skHex: sc_bytesToHex(sk), pkHex: sc_schnorrPubkey(sc_bytesToHex(sk)) };
+  }
+}
+
+// --- BIP340 sign / verify. msgHashHex = 32-byte message (Nostr: event id). ---
+// auxHex is optional and only for deterministic test vectors; default random.
+async function sc_schnorrSign(skHex, msgHashHex, auxHex) {
+  if (!/^[0-9a-fA-F]{64}$/.test(msgHashHex)) throw new Error('msg hash must be 64 hex chars');
+  const d0 = sc_checkSecret(skHex);
+  const pt = sc_scalarMul(d0);
+  const d = (pt[1] & 1n) ? sc_N - d0 : d0;              // even-y secret
+  const pk = sc_bigToBytes32(pt[0]), msg = sc_hexToBytes(msgHashHex.toLowerCase());
+  const aux = auxHex ? sc_hexToBytes(auxHex) : crypto.getRandomValues(new Uint8Array(32));
+  const t = sc_bigToBytes32(d);
+  const auxHash = await sc_taggedHash('BIP0340/aux', aux);
+  for (let i = 0; i < 32; i++) t[i] ^= auxHash[i];
+  const rand = await sc_taggedHash('BIP0340/nonce', t, pk, msg);
+  const k0 = sc_mod(sc_bytesToBig(rand), sc_N);
+  if (k0 === 0n) throw new Error('nonce generation failed (k=0)');
+  const R = sc_scalarMul(k0);
+  const k = (R[1] & 1n) ? sc_N - k0 : k0;               // even-y nonce point
+  const rx = sc_bigToBytes32(R[0]);
+  const e = sc_mod(sc_bytesToBig(await sc_taggedHash('BIP0340/challenge', rx, pk, msg)), sc_N);
+  const s = sc_mod(k + e * d, sc_N);
+  return sc_bytesToHex(sc_concat(rx, sc_bigToBytes32(s)));
+}
+// --- Nostr event (NIP-01): id = sc_sha256(JSON [0,pk,created_at,kind,tags,content]) ---
+async function sc_nostrEvent(skHex, { created_at, tags, content, kind = 1 }) {
+  const pubkey = sc_schnorrPubkey(skHex);
+  const id = sc_bytesToHex(await sc_sha256(new TextEncoder().encode(
+    JSON.stringify([0, pubkey, created_at, kind, tags, content]))));
+  const sig = await sc_schnorrSign(skHex, id);
+  return { id, pubkey, created_at, kind, tags, content, sig };
+}
+
+
+/* ---------- server-backed history (late joiners see ALL previous) ----------
+   Two backends, same page either way:
+   1. live-history.php on our Hostinger backend (no expiry, full media) —
+      used automatically once that file is uploaded.
+   2. Until then, the already-live /api/messages store (signed events,
+      room gc-xgroup0001, media chunked under its 100KB cap).
+   Fetch failure degrades to MQTT gossip; chat never blocks on history. */
+const HIST_PARAMS=new URLSearchParams(location.search);
+const HIST_API=(()=>{const v=HIST_PARAMS.get('histapi')||'';
+  return /^http:\/\/127\.0\.0\.1:\d+(\/api)?$/.test(v)?v:'https://spry-lightseagreen-eel-67.hostingersite.com/api'})();
+const HIST_ROOM=HIST_PARAMS.get('histroom')==='gc-xgtest0001'?'gc-xgtest0001':'gc-xgroup0001';
+let histMode=null; // 'php' | 'msg'
+let histCursor=0, histHasMore=true, histLoading=false, histExhausted=false, histStarted=false;
+const histParts=new Map(); // msgId -> {n,parts:Map}
+const histPending=new Map(); // msgId -> msg waiting for media parts
+function histSk(){
+  let sk=store.get('histSk','');
+  if(!/^[0-9a-f]{64}$/.test(sk)){sk=sc_schnorrKeypair().skHex;store.set('histSk',sk)}
+  return sk;
+}
+async function histFetch(url,opts){
+  const c=new AbortController();const to=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(url,Object.assign({signal:c.signal},opts||{}));clearTimeout(to);return r}
+  catch(e){clearTimeout(to);throw e}
+}
+function updateHistTop(){
+  const el=$('histTop');if(!el)return;
+  if(histLoading){el.style.display='';$('histTopTxt').textContent=t('histLoading')}
+  else if(histExhausted&&histStarted){el.style.display='';$('histTopTxt').textContent=t('histStart')}
+  else el.style.display='none';
+}
+async function histProbe(){
+  if(histMode)return histMode;
+  try{
+    const r=await histFetch(HIST_API+'/live-history.php?meta=1');
+    if(r.ok){const j=await r.json();if(j&&j.ok){histMode='php';if(j.meta)applyMeta(j.meta,false);return histMode}}
+  }catch(e){}
+  histMode='msg';return histMode;
+}
+/* --- writing --- */
+let histOutbox=store.get('histOutbox',[]);if(!Array.isArray(histOutbox))histOutbox=[];
+let histFlushing=false;
+function histQueue(m){
+  if(histOutbox.some(x=>x.id===m.id))return;
+  histOutbox.push(m);if(histOutbox.length>20)histOutbox=histOutbox.slice(-20);
+  try{store.set('histOutbox',histOutbox)}catch(e){/* media too big for storage: keep in memory */}
+}
+async function histPostEvent(content){
+  const ev=await sc_nostrEvent(histSk(),{created_at:Math.floor(Date.now()/1000),
+    tags:[['g',HIST_ROOM],['c','messages'],['push','0']],content:JSON.stringify(content)});
+  const r=await histFetch(HIST_API+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({room:HIST_ROOM,event:ev})});
+  if(!r.ok)throw new Error('hist post '+r.status);
+  return r.json().catch(()=>({}));
+}
+async function histWriteMsg(m){
+  await histProbe();
+  const clean={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
+  if(histMode==='php'){
+    if(m.media)clean.media=m.media;
+    const r=await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({msg:clean})});
+    if(!r.ok)throw new Error('php hist '+r.status);
+    return;
+  }
+  // messages-API backend: 100KB/event cap -> chunk big media into parts first
+  if(m.media&&m.media.data&&m.media.data.length>68000){
+    const data=m.media.data,n=Math.ceil(data.length/68000);
+    for(let i=0;i<n;i++)
+      await histPostEvent({id:m.id+'-p'+i,type:'mediapart',of:m.id,i,n,data:data.slice(i*68000,(i+1)*68000)});
+    clean.mediaParts={n,kind:m.media.kind,name:m.media.name||'',size:m.media.size||0};
+  }else if(m.media)clean.media=m.media;
+  await histPostEvent(clean);
+}
+async function histFlush(){
+  if(histFlushing||!histOutbox.length)return;
+  histFlushing=true;
+  while(histOutbox.length){
+    const m=histOutbox[0];
+    try{await histWriteMsg(m);histOutbox.shift();try{store.set('histOutbox',histOutbox)}catch(e){}}
+    catch(e){break} // retry later; message already visible live, never blocked
+  }
+  histFlushing=false;
+}
+function histStore(m){histQueue(m);histFlush()}
+async function histStoreMeta(mt){
+  try{
+    await histProbe();
+    if(histMode==='php'){
+      await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({meta:{name:mt.name,desc:mt.desc,img:mt.img,ts:mt.ts,by:mt.by}})});
+    }else{
+      await histPostEvent({id:'meta-'+mt.ts+'-'+uid.slice(0,6),type:'xgmeta',meta:mt});
+    }
+  }catch(e){}
+}
+setInterval(histFlush,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)histFlush()});
+/* --- reading --- */
+function histAssemble(m){
+  // returns true when ready to render (media complete or no parts needed)
+  if(!m.mediaParts)return true;
+  const got=histParts.get(m.id);
+  if(got&&got.parts.size>=m.mediaParts.n){
+    let data='';for(let i=0;i<m.mediaParts.n;i++)data+=got.parts.get(i)||'';
+    m.media={kind:m.mediaParts.kind,data,name:m.mediaParts.name,size:m.mediaParts.size};
+    delete m.mediaParts;histParts.delete(m.id);histPending.delete(m.id);
+    return true;
+  }
+  histPending.set(m.id,m);
+  return false;
+}
+function histNotePart(c){
+  if(!c||typeof c.of!=='string'||typeof c.data!=='string')return;
+  let got=histParts.get(c.of);
+  if(!got){got={n:c.n||0,parts:new Map()};histParts.set(c.of,got)}
+  got.n=c.n||got.n;got.parts.set(c.i,c.data);
+  const pend=histPending.get(c.of);
+  if(pend&&histAssemble(pend))renderHistoryMsgs([pend],false);
+}
+function renderHistoryMsgs(msgs,prepend){
+  const frag=document.createDocumentFragment();
+  let prevDay='';
+  const sorted=msgs.slice().sort((a,b)=>a.ts-b.ts);
+  for(const m of sorted){
+    if(rendered.has(m.id)||blocked.has(m.uid))continue;
+    m.type='hist';
+    const v=validMsg(m);if(!v)continue;
+    seen.set(v.id,Date.now());
+    const dl=dayLabel(v.ts);
+    if(dl!==prevDay){prevDay=dl;const d=document.createElement('div');d.className='daysep';
+      const sp=document.createElement('span');sp.textContent=dl;d.appendChild(sp);frag.appendChild(d)}
+    const row=buildBubble(v);frag.appendChild(row);rendered.set(v.id,row);
+  }
+  if(!frag.children.length)return 0;
+  if(prepend){
+    const oldH=msgsEl.scrollHeight,oldTop=msgsEl.scrollTop;
+    listEl.insertBefore(frag,listEl.firstChild);
+    msgsEl.scrollTop=oldTop+(msgsEl.scrollHeight-oldH);
+  }else{
+    // insert in ts order (a completed media message may belong mid-list)
+    const firstTs=sorted.length?sorted[0].ts:0;
+    let anchor=null;
+    for(const el of listEl.children){if(el.dataset&&el.dataset.ts&&Number(el.dataset.ts)>firstTs){anchor=el;break}}
+    if(anchor)listEl.insertBefore(frag,anchor);else listEl.appendChild(frag);
+  }
+  return frag.children.length;
+}
+async function histFetchPage(before){
+  await histProbe();
+  if(histMode==='php'){
+    const r=await histFetch(HIST_API+'/live-history.php?limit=60'+(before?'&before='+before:''));
+    if(!r.ok)throw new Error('php page '+r.status);
+    const j=await r.json();
+    if(j.meta)applyMeta(j.meta,false);
+    return{msgs:(j.messages||[]).map(m=>Object.assign(m,{_row:m.rowId})),
+      prev:j.prev,hasMore:!!j.hasMoreBefore};
+  }
+  const r=await histFetch(HIST_API+'/messages?room='+HIST_ROOM+'&limit=100&before='+(before||999999999));
+  if(!r.ok)throw new Error('msg page '+r.status);
+  const j=await r.json();
+  const msgs=[];
+  for(const ev of(j.messages||[])){
+    let c;try{c=JSON.parse(ev.content)}catch(e){continue}
+    if(!c||typeof c!=='object')continue;
+    if(c.type==='mediapart'){histNotePart(c);continue}
+    if(c.type==='xgmeta'){if(c.meta)applyMeta(c.meta,false);continue}
+    msgs.push(c);
+  }
+  return{msgs,prev:j.prev,hasMore:!!j.hasMoreBefore};
+}
+async function histLoadOlder(){
+  if(histLoading||!histHasMore)return;
+  histLoading=true;updateHistTop();
+  try{
+    const page=await histFetchPage(histCursor);
+    const ready=[];
+    for(const m of page.msgs)if(histAssemble(m))ready.push(m);
+    renderHistoryMsgs(ready,true);
+    if(page.prev)histCursor=page.prev;
+    histHasMore=page.hasMore&&page.msgs.length>0||page.hasMore;
+    if(!page.hasMore){histHasMore=false;histExhausted=true}
+    // a pending media message whose parts sit in the next older page:
+    if(histPending.size&&histHasMore){histLoading=false;return histLoadOlder()}
+  }catch(e){/* degrade to gossip history; retry on next scroll */}
+  histLoading=false;updateHistTop();
+}
+async function histInit(){
+  histStarted=true;histLoading=true;updateHistTop();
+  try{
+    const page=await histFetchPage(0);
+    const ready=[];
+    for(const m of page.msgs)if(histAssemble(m))ready.push(m);
+    renderHistoryMsgs(ready,true);
+    if(page.prev)histCursor=page.prev;
+    histHasMore=page.hasMore;
+    if(!page.hasMore)histExhausted=true;
+    scrollBottom();
+    if(histPending.size&&histHasMore){histLoading=false;await histLoadOlder();scrollBottom()}
+    if(histMode==='php')histMigrate();
+  }catch(e){/* offline/API down: gossip + on-device recent still show */}
+  histLoading=false;updateHistTop();histFlush();
+}
+/* one-time migration: copy messages-API history into live-history.php
+   (dedupe server-side makes this safe to repeat) */
+async function histMigrate(){
+  try{
+    const r=await histFetch(HIST_API+'/messages?room='+HIST_ROOM+'&limit=100&before=999999999');
+    if(!r.ok)return;
+    const j=await r.json();const msgs=[];
+    for(const ev of(j.messages||[])){
+      let c;try{c=JSON.parse(ev.content)}catch(e){continue}
+      if(!c||typeof c!=='object')continue;
+      if(c.type==='mediapart'){histNotePart(c);continue}
+      if(c.type==='xgmeta')continue;
+      msgs.push(c);
+    }
+    for(const m of msgs){
+      if(!histAssemble(m))continue;
+      const clean={id:m.id,uid:m.uid,ts:m.ts,name:m.name,handle:m.handle,text:m.text||''};
+      if(m.media)clean.media=m.media;
+      await histFetch(HIST_API+'/live-history.php',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({msg:clean})}).catch(()=>{});
+    }
+  }catch(e){}
+}
+msgsEl.addEventListener('scroll',()=>{
+  if(msgsEl.scrollTop<320&&histStarted&&histHasMore&&!histLoading)histLoadOlder();
+});
 
 /* ---------- composer ---------- */
 const input=$('msgInput');
@@ -985,9 +1352,10 @@ $('viewer').addEventListener('click',()=>$('viewer').classList.remove('show'));
 /* ---------- init ---------- */
 applyLang();fillInfo();updateHeader();syncComposer();
 for(const m of store.get('recent',[]))acceptMsg(m,true);
+histInit();
 onBrokerState();
 brokers.forEach((b,i)=>setTimeout(()=>b.connect(),i*350));
-window.XGLive={version:'1.1.0',me:()=>({name:myName,handle:myHandle}),url:SHARE_URL,handle:'@xgroup',
+window.XGLive={version:'1.2.0',histState:()=>({mode:histMode,cursor:histCursor,hasMore:histHasMore,exhausted:histExhausted,loading:histLoading,pending:histPending.size,outbox:histOutbox.length}),loadOlder:histLoadOlder,me:()=>({name:myName,handle:myHandle}),url:SHARE_URL,handle:'@xgroup',
   connected:()=>connectedCount(),brokers:()=>brokers.map(b=>({url:b.url,up:b.up})),sendText,online:onlineApprox,meta:()=>Object.assign({},meta)};
 </script>
 </body>
