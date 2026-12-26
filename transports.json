@@ -1,47 +1,47 @@
 {
   "version": 1,
-  "checkedAt": 1798223249002,
+  "checkedAt": 1798287941557,
   "relays": [
     {
       "url": "wss://nos.lol",
       "status": "healthy",
-      "latencyMs": 1651,
+      "latencyMs": 1418,
       "note": ""
     },
     {
       "url": "wss://relay.primal.net",
       "status": "healthy",
-      "latencyMs": 1366,
+      "latencyMs": 2040,
       "note": ""
     },
     {
       "url": "wss://relay.damus.io",
       "status": "down",
-      "latencyMs": null,
-      "note": "REQ failed: ws error"
+      "latencyMs": 804,
+      "note": "REQ ok, publish failed: ws error"
     },
     {
       "url": "wss://relay.snort.social",
       "status": "healthy",
-      "latencyMs": 1551,
+      "latencyMs": 1201,
       "note": ""
     },
     {
       "url": "wss://relay.nos.social",
       "status": "healthy",
-      "latencyMs": 846,
+      "latencyMs": 1084,
       "note": ""
     },
     {
       "url": "wss://nostr.mom",
       "status": "healthy",
-      "latencyMs": 1232,
+      "latencyMs": 1407,
       "note": ""
     },
     {
       "url": "wss://offchain.pub",
       "status": "healthy",
-      "latencyMs": 1003,
+      "latencyMs": 1028,
       "note": ""
     }
   ],
@@ -50,7 +50,7 @@
       "url": "wss://broker.emqx.io:8084/mqtt",
       "name": "EMQX",
       "status": "healthy",
-      "latencyMs": 191,
+      "latencyMs": 170,
       "note": ""
     },
     {
@@ -71,7 +71,7 @@
       "url": "wss://mqtt.iotbhai.io",
       "name": "iotbhai",
       "status": "healthy",
-      "latencyMs": 44,
+      "latencyMs": 97,
       "note": ""
     }
   ],
